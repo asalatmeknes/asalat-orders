@@ -19,7 +19,7 @@ function applyStatus(o,to){const now=Date.now();o.dates=Object.assign({},o.dates
 async function setOrderStatus(id,to){const o=orders.find(x=>x.id===id);if(!o)return;if(isDraft(o)){toast('المسودة تصبح «في انتظار التنفيذ» عند اعتمادها');return}if(!(await canStatus()))return;
  const lbl=to==='reactivate'?'إعادة تفعيل الطلبية':to==='resume'?'استئناف الطلبية إلى «'+ostName(o.prevStage||'new')+'»':'«'+ostName(to)+'»';
  if(!(await askDlg({title:'تغيير حالة الطلبية؟',msg:`${oNo(o).replace(/[⁦⁩]/g,'')||''} ${dn(o.client)}: ${ostName(ostOf(o))} ← ${lbl}`,ok:'تأكيد'})))return;
- applyStatus(o,to);upsertLocal(o);writeDoc('orders',o,true);if(order.id===id){Object.assign(order,{status:o.status,stage:o.stage,prevStage:o.prevStage,dates:o.dates});store('asalat-draft',order)}render(true);toast('الحالة: '+ostName(ostOf(o)))}
+ applyStatus(o,to);upsertLocal(o);writeDoc('orders',o,true);{const k={paused:'pause',resume:'resume',reactivate:'resume',canceled:'cancel'}[to];if(k)ntOrder(k,o.id,null,null)}if(order.id===id){Object.assign(order,{status:o.status,stage:o.stage,prevStage:o.prevStage,dates:o.dates});store('asalat-draft',order)}render(true);toast('الحالة: '+ostName(ostOf(o)))}
 /* product status, independent of the order status (OR25 / NO31) — no rule combines them yet */
 const itStage=(o,it)=>it.stage||(o.status==='saved'?stageOf(o)==='paused'?(o.prevStage||'new'):stageOf(o):'new');
 async function setItemStatus(id,i,to){const o=orders.find(x=>x.id===id);if(!o||!o.items[i])return;if(!(await canStatus()))return;const it=o.items[i];

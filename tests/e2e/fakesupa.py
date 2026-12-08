@@ -22,7 +22,7 @@ class FakeSupa:
     def reset(s):
         root = os.path.abspath(HERE + '/../..')
         subprocess.run(['psql', '-h', '/tmp/pg', '-p', '5499', '-U', 'postgres', '-q', '-c', 'drop database if exists t', '-c', 'create database t'], capture_output=True)
-        for f in [root + '/tests/sql/mock_supabase.sql', root + '/supabase/schema.sql', root + '/supabase/followups.sql']:
+        for f in [root + '/tests/sql/mock_supabase.sql', root + '/supabase/schema.sql', root + '/supabase/followups.sql', root + '/supabase/push.sql']:
             r = subprocess.run(PSQL + ['-f', f], capture_output=True, text=True)
             if r.returncode: raise RuntimeError(r.stderr)
     def sql(s, q, uid=None, role=None):
@@ -72,7 +72,7 @@ class FakeSupa:
         if op == 'query': return s.query(r, tok, role)
         if op == 'rpc':
             args = ','.join(f"{k} => {lit(v)}" for k, v in r['args'].items())
-            fol = r['fn'].startswith('follow') or r['fn'].startswith('fnotes')
+            fol = r['fn'].startswith(('follow', 'fnotes', 'order_notify', 'notify_me'))
             if fol:
                 t0, _ = s.sql("select extract(epoch from clock_timestamp())")
                 before, _ = s.j("select path from public.docs where col in ('follows','follow_fin','fnotes')")

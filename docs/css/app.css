@@ -241,6 +241,10 @@ body.gate .tabbar,body.gate #ualert{display:none!important}.login{max-width:440p
 .filt .pill{flex:none}
 /* salon stages (08/12): one scrolling line of stage pills */
 .stage>.srow:first-child{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.stage>.srow:first-child::-webkit-scrollbar{display:none}.stage>.srow:first-child>*{flex:none}
+/* notifications: bell and list */
+.ib.bell{position:relative}.bellcnt{position:absolute;top:-4px;inset-inline-end:-4px;font-style:normal;font-size:11px;line-height:18px;min-width:18px;padding:0 4px;border-radius:999px;background:var(--bad);color:#fff;text-align:center}
+.ntrow{width:100%;text-align:start;cursor:pointer;align-items:flex-start}.ntrow small{display:block;color:var(--mut)}.ntrow.unread{border-inline-start:4px solid var(--gold)}.ntrow.unread b::after{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--gold);margin-inline-start:6px;vertical-align:middle}
+.nt-head{margin-top:10px}.nt-foot{margin-top:12px}
 
 /* read-only accounts (workers): editing controls are hidden */
 body.ro .tabbar [data-view="new"], body.ro :is([data-add],[data-addclient],[data-addmid],[data-approve],[data-askdel],[data-askdelc],[data-bknow],[data-bkrestore],[data-cdraft],[data-cfadd],[data-cfdel],[data-clarch],[data-clarchive],[data-clmerge],[data-delclient],[data-delitem],[data-delmid],[data-delorder],[data-dtadd],[data-dtdel],[data-dtedit],[data-dtfix],[data-dtidel],[data-dtmenu],[data-edit],[data-editclient],[data-editorder],[data-idel],[data-mdel],[data-mto],[data-neworder],[data-omenu],[data-pedit],[data-pimg],[data-pimgdel],[data-pnew],[data-psadd],[data-psdel],[data-purge],[data-rec],[data-restore],[data-resume],[data-saveclient],[data-savedraft],[data-shnew],[data-shrev],[data-stadd],[data-stdel],[data-untrash]) { display: none !important; }

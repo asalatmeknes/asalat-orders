@@ -75,7 +75,7 @@ select pg_temp.as_user('11111111-1111-1111-1111-111111111111');
 select 'F45 restore' t, not ((public.follow_restore('fb1')->'data') ? 'deleted') ok;
 select public.follow_purge('fa1'); select 'F46 purge removes follow-up and money' t, count(*)=0 ok from docs where path in ('follows/fa1','follow_fin/fa1');
 select public.fnotes_seen((select jsonb_agg(split_part(path,'/',2)) from docs where col='fnotes' and data->>'to'='mgr'));
-select 'F47 notifications marked read are removed' t, count(*)=0 ok from docs where col='fnotes' and data->>'to'='mgr';
+select 'F47 notifications marked read' t, count(*)>0 and bool_and((data->>'read')::bool) ok from docs where col='fnotes' and data->>'to'='mgr';
 reset role;
 set role anon; select pg_temp.as_user('');
 select 'F48 no account sees nothing' t, count(*)=0 ok from docs where col in ('follows','follow_fin','fnotes');

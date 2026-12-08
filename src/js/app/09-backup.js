@@ -17,7 +17,7 @@ async function bkMake(kind,reason){if(!DB||!ASSETS||!navigator.onLine)throw Obje
   let drop=[];await bkSaveIdx(ix=>{const list=[e,...ix.list.filter(x=>x.id!==e.id)],keep=bkKeep(list,ix.pinned);drop=list.filter(x=>!keep.has(x.id));return{...ix,list:list.filter(x=>keep.has(x.id)),lastOk:e.at,lastErr:null}});
   for(const x of drop)for(const p of x.parts||[])try{await ASSETS.delete(p)}catch(er){}cleanOrphans();return e}
  catch(err){const msg=err&&err.code==='offline'?'لا يوجد اتصال':err&&err.code==='verify'?'فشل التحقق من النسخة':'تعذّر رفع النسخة';try{await bkSaveIdx(ix=>({...ix,lastErr:{at:Date.now(),msg,kind}}))}catch(e2){bkIdx.lastErr={at:Date.now(),msg,kind};store('asalat-bkindex',bkIdx)}
-  if((settings.notif||{}).backup!==false)toast('فشل النسخ الاحتياطي: '+msg);throw err}finally{bkBusy=false;updSync();if(['backup','more','home'].includes(view))render(true)}}
+  if((settings.notif||{}).backup!==false)toast('فشل النسخ الاحتياطي: '+msg);if(!(err&&err.code==='offline'))fCall('notify_me',{p_kind:'backup',p_text:msg,p_eid:null},null,null);throw err}finally{bkBusy=false;updSync();if(['backup','more','home'].includes(view))render(true)}}
 async function bkLoad(e){const chunks=[];let iv,z;for(const id of e.parts){const j=await(await assetFetch(id)).json();if(j.kind!=='asalat-backup'||j.id!==e.id)throw new Error('pkg');iv=j.iv;z=j.z;chunks[j.part]=j.data}
  const pl=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64d(iv)},await bkKey(),b64d(chunks.join(''))));const json=z?await inflateRaw(pl):pl;if(await sha256(json)!==e.sha)throw new Error('sha');const d=JSON.parse(dec8(json));if(!validApp(d))throw new Error('app');return d}
 const bkVerify=e=>bkLoad(e);
