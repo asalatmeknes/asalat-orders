@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261208094721 from src/js/app (23 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261208095226 from src/js/app (23 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -1341,7 +1341,7 @@ function acDrop(msg){acUI.msg=msg;session=null;store('asalat-gate-msg',msg);AUTH
 const acGateOn=()=>!(window.AUTH&&AUTH.active());
 async function acTouch(u){u.devices=u.devices||{};const d=u.devices[DEV]||{first:Date.now()};Object.assign(d,{name:d.name||devName(),last:Date.now(),removed:false});u.devices[DEV]=d;await putUser(u)}
 const AC_ERR={bad:'رقم الهاتف أو البريد أو كلمة المرور غير صحيحة',pending:'حسابك بانتظار موافقة المدير. أخبر المدير ليفعّله.',suspended:'هذا الحساب موقوف. تواصل مع المدير.',deleted:'هذا الحساب محذوف. تواصل مع المدير.',taken:'رقم الهاتف أو البريد مستعمل في حساب آخر',phone:'أدخل رقم هاتف صحيحاً',short:'كلمة المرور 6 أحرف على الأقل',offline:'لا يوجد اتصال بالإنترنت',nobackend:'لم يُربط التطبيق بقاعدة البيانات بعد',confirm:'خيار تأكيد البريد مفعّل في Supabase. يجب إيقافه.',denied:'ليست لديك صلاحية لهذا الإجراء'};
-const acErr=e=>AC_ERR[e&&e.code]||'تعذّر الاتصال، حاول مرة أخرى';
+const acErr=e=>AC_ERR[e&&e.code]||('تعذّر إتمام العملية'+(e&&e.message?' — '+String(e.message).slice(0,140):'، حاول مرة أخرى'));
 /* after a real sign-in: this device's account record (name, preferences, devices) */
 async function acEnter(){const p=AUTH.profile;if(!p)return;session={uid:p.uid,at:Date.now()};if(!DB&&AUTH.active()&&!AUTH.offline){try{DB=await claude.use('db')}catch(e){}}
  let u=users.find(x=>x.uid===p.uid);

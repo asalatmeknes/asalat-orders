@@ -108,7 +108,7 @@
     if (String(pw || '').length < 6) throw err('short');
     if (email) { const { data } = await sb.rpc('login_identity', { p_email: email }); if (data) throw err('taken'); }
     const { data, error } = await sb.auth.signUp({ email: loginOf(phone), password: pw, options: { data: { name, phone, email: email || '' } } });
-    if (error) throw err(/already registered|exists/i.test(error.message) ? 'taken' : 'error', error.message, error);
+    if (error) throw err(/already registered|exists/i.test(error.message) ? 'taken' : /confirmation|sending|smtp|mail/i.test(error.message) ? 'confirm' : 'error', error.message, error);
     if (!data.session) throw err('confirm', 'email confirmation is on');
     AUTH.user = data.user;
     return afterSignIn();
