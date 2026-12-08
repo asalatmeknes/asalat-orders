@@ -70,7 +70,7 @@ function vAccount(){const u=me();if(!u)return '<h2>الحساب</h2>';
 function acPrefs(){return `<div class="side"><h3>تفضيلاتي</h3><span class="lbl">حجم الخط</span><div class="fsz" role="group" aria-label="حجم الخط">${[['n','متوسط',22],['l','كبير',28],['xl','كبير جداً',34]].map(([k,n,z])=>`<button data-fsz="${k}" aria-pressed="${(prefs.font||'n')===k}"><b style="font-size:${z}px">Aa</b><span>${n}</span></button>`).join('')}</div>
 
  <span class="lbl">المظهر</span><div class="segc">${[['auto','حسب الهاتف'],['light','فاتح'],['dark','داكن']].map(([k,n])=>`<button data-pref="theme:${k}" aria-pressed="${(prefs.theme||'auto')===k}">${n}</button>`).join('')}</div>${me()?'<p class="note">تُحفظ مع حسابك وتعود على أي جهاز تدخل منه.</p>':''}</div>`}
-function acWork(){return `<details class="side" data-acwork ${acUI.work?'open':''}><summary><b>الأقسام والعمال والقيم الافتراضية</b></summary>${staffEditor()}
+function acWork(){return `<details class="side" data-acwork ${acUI.work?'open':''}><summary><b>القيم الافتراضية</b></summary>
  <h3 style="margin-top:18px">القيم الافتراضية للصالون الجديد</h3>
  <div class="grid2">${[['sd','depth','عمق الجلسة'],['sh','height','ارتفاع القاعدة'],['sc','corner','مقاس الزاوية'],['sb','box','عرض البوكس'],['sa','arm','عرض المسند']].map(([id,k,l])=>`<div><label class="lbl" for="${id}">${l}</label><div class="unit"><input id="${id}" data-set="${k}" inputmode="decimal" lang="en" dir="ltr" value="${esc(settings[k])}"><span>cm</span></div></div>`).join('')}</div>${tmEditor()}</details>`}
 /* AC20–AC23: accounts (manager). Permissions: manager = everything; worker = read only (decision of 08/12) */

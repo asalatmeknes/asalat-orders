@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261209021839 from src/js/app (30 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261209022904 from src/js/app (30 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -532,7 +532,7 @@ const I18N=(()=>{const T=[
 ['تسجيل صوت','Enregistrer un audio','Record audio'],['تسجيل فيديو','Enregistrer une vidéo','Record video'],['إرفاق تسجيل من الهاتف','Joindre un enregistrement','Attach a recording'],['التسجيلات','Enregistrements','Recordings'],['ملاحظة صوتية','Note vocale','Voice note'],['فيديو','Vidéo','Video'],['عنوان التسجيل (اختياري)','Titre (facultatif)','Recording title (optional)'],
 ['لمن هذا التسجيل؟','Pour qui est cet enregistrement ?','Who is this recording for?'],['جميع الأقسام','Tous les services','All departments'],['الأقسام','Services','Departments'],['العمال','Ouvriers','Workers'],['النجارة','Menuiserie','Carpentry'],['الخياطة','Couture','Sewing'],['الصبغ','Peinture','Painting'],['معاينة الجودة','Contrôle qualité','Quality check'],['التوصيل والتركيب','Livraison et pose','Delivery and fitting'],
 ['ورقة التصنيع والإرسال','Fiche de fabrication et envoi','Manufacturing sheet and sending'],['لمن هذه الورقة؟','Pour qui est cette fiche ?','Who is this sheet for?'],['ماذا تريد أن ترسل؟','Que voulez-vous envoyer ?','What do you want to send?'],['PDF فقط','PDF seulement','PDF only'],['إنشاء PDF والمتابعة','Créer le PDF et continuer','Create PDF and continue'],['المعاينة','Aperçu','Preview'],
-['الحساب والإعدادات','Compte et paramètres','Account and settings'],['الأقسام والعمال','Services et ouvriers','Departments and workers'],['حفظ الأقسام والعمال','Enregistrer services et ouvriers','Save departments and workers'],['قسم','Service','Department'],['عامل','Ouvrier','Worker'],['بدون قسم','Sans service','No department'],['اسم القسم','Nom du service','Department name'],['اسم العامل','Nom de l’ouvrier','Worker name'],
+['الحساب والإعدادات','Compte et paramètres','Account and settings'],['العمال والصلاحيات','Ouvriers et permissions','Workers and permissions'],['القيم الافتراضية','Valeurs par défaut','Defaults'],['الأقسام والعمال','Services et ouvriers','Departments and workers'],['حفظ الأقسام والعمال','Enregistrer services et ouvriers','Save departments and workers'],['قسم','Service','Department'],['عامل','Ouvrier','Worker'],['بدون قسم','Sans service','No department'],['اسم القسم','Nom du service','Department name'],['اسم العامل','Nom de l’ouvrier','Worker name'],
 ['حجم الخط','Taille du texte','Text size'],['متوسط','Moyen','Medium'],['كبير','Grand','Large'],['كبير جداً','Très grand','Extra large'],['اسم الشركة','Nom de l’entreprise','Company name'],['القيم الافتراضية للصالون الجديد','Valeurs par défaut du nouveau salon','Defaults for a new salon'],
 ['السلة فارغة.','La corbeille est vide.','Trash is empty.'],['بحث في المحذوفات','Rechercher dans la corbeille','Search trash'],['حُذفت في','supprimée le','deleted on'],['تبقى المحذوفات هنا دون مدة محددة. الحذف النهائي من صلاحيات المدير، ويحذف معها تسجيلاتها.','Les éléments supprimés restent ici sans limite. La suppression définitive est réservée au gérant et supprime aussi les enregistrements.','Deleted items stay here with no time limit. Permanent deletion is for the manager and also removes the recordings.'],
 ['كتالوج المنتجات والمواصفات. لا يرتبط تلقائياً بتسجيل الطلبيات، وتعديله لا يغيّر الطلبيات القديمة.','Catalogue des produits. Non lié à la saisie des commandes ; le modifier ne change pas les anciennes commandes.','Product catalogue. Not linked to order recording; editing it does not change past orders.'],['بحث في المنتجات','Rechercher un produit','Search products'],['منتج جديد','Nouveau produit','New product'],['لا توجد منتجات بعد.','Aucun produit.','No products yet.'],['بدون مواصفات','sans spécifications','no specifications'],
@@ -567,6 +567,9 @@ const I18NRX=[[/^(\d+) (طلبية|منتج|منتجات|زبون|مسودة|م�
 /* decision of 09/12: the manager chooses, for each worker, which notifications reach his devices; the worker only turns them on or off */
 let STNT=null;
 function stNtHtml(w,i){const off=Array.isArray(w.pushOff)?w.pushOff:[];return `<div class="stnt"><b>إشعارات ${esc(w.name||'العامل')}</b>${NT_WRK.map(k=>`<label class="aopt"><input type="checkbox" data-stntk="${i}:${k}" ${off.includes(k)?'':'checked'}><span><b>${esc(NK[k])}</b></span></label>`).join('')}<p class="note">تبقى كل الإشعارات ظاهرة له في الجرس داخل التطبيق. اضغط «حفظ» لاعتماد التغيير.</p></div>`}
+
+/* decision of 09/12: departments, workers and their permissions have their own page in «المزيد» */
+function vStaff(){return `${back('more','المزيد')}<h2 style="margin-top:10px">العمال والصلاحيات</h2><div class="side">${staffEditor()}</div>`}
 /* ---- languages (LANG01–LANG19): one registry for every interface language ----
    rtl: writing direction · fb: language used where a text has no translation (LANG19: English for the extra languages;
    the Arabic dialects fall back to the Arabic source) · pdf: language of documents and sheets (LANG06: Arabic for the
@@ -647,7 +650,7 @@ const pdfLang=()=>{const L=langOf(prefs.lang);return LANGS[L].pdf||L};
 ['الزاوية','ማዕዘን','',''],['الطبقة','ንብርብር','',''],['الأمامية','የፊት','',''],['إسفنج زاوية','የማዕዘን ፎም','بونج الزاوية','سفنج الزاوية'],['آخر استعمال:','መጨረሻ የተጠቀመበት፦','',''],
 ['فتح طلبية','ትዕዛዙን ክፈት','',''],['ورقة تقنية لصالون','የሳሎን ቴክኒካዊ ወረቀት፦','',''],['ورقة تقنية لستارة','የመጋረጃ ቴክኒካዊ ወረቀት፦','',''],['يراجعها المدير بعد الحفظ.','ከተቀመጠ በኋላ ሥራ አስኪያጁ ይገመግመዋል።','',''],
 ['قماش الطبقة','የንብርብሩ ጨርቅ','',''],['غير محدد.','አልተወሰነም።','',''],['إصلاح','ጥገና','',''],['بداية','መጀመሪያ','',''],['نهاية','መጨረሻ','',''],['الخدادية','የጀርባ ትራስ','الخدادية','المخدة'],
-['الدارجة المغربية','የሞሮኮ ዐረብኛ','',''],['العامية المصرية','የግብፅ ዐረብኛ','','']
+['الدارجة المغربية','የሞሮኮ ዐረብኛ','',''],['العمال والصلاحيات','ሠራተኞች እና ፈቃዶች','',''],['القيم الافتراضية','ነባሪ እሴቶች','',''],['العامية المصرية','የግብፅ ዐረብኛ','','']
 ];const am={},ma={},eg={};T.forEach(([a,x,m,e])=>{if(x)am[a]=x;if(m)ma[a]=m;if(e)eg[a]=e});I18N.am=am;I18N['ar-MA']=ma;I18N['ar-EG']=eg})();
 /* the dictionary a language reads: its own texts, then its fallback language (LANG19) */
 function trDict(L){const fb=(LANGS[L]||{}).fb;if(!fb)return I18N[L]||{};trDict.c=trDict.c||{};if(!trDict.c[L])trDict.c[L]=Object.assign({},I18N[fb]||{},I18N[L]||{});return trDict.c[L]}
@@ -970,7 +973,7 @@ function vFEdit(){if(!FE)return `<div class="empty">لا يوجد ما يُعد�
  <p class="note">${o?`الطلبية ${esc(oNo(o)||'')} · ${esc(dn(o.client))}`:''}</p>
  <label class="lbl" for="fe_amt">المبلغ (درهم)</label><input id="fe_amt" data-feamt data-ffree inputmode="decimal" dir="ltr" value="${esc(FE.fin.amount==null?'':FE.fin.amount)}">
  <label class="lbl" for="fe_worker">المسؤول عن التحصيل</label><select id="fe_worker" data-fe="worker" data-ffree><option value="">—</option>${cw.map(w=>`<option value="${w.id}"${f.worker===w.id?' selected':''}>${esc(w.name)}</option>`).join('')}</select>
- ${cw.length?'':'<p class="note">لا يوجد عمال مخوّلون بالتحصيل. فعّل الصلاحية من الإعدادات ← الأقسام والعمال (زر النقود) ثم احفظ.</p>'}
+ ${cw.length?'':'<p class="note">لا يوجد عمال مخوّلون بالتحصيل. فعّل الصلاحية من المزيد ← العمال والصلاحيات (زر النقود) ثم احفظ.</p>'}
  <label class="lbl" for="fe_desc">ملاحظة (اختياري)</label><textarea id="fe_desc" data-fe="desc" data-ffree rows="2">${esc(f.desc||'')}</textarea>
  <div class="row"><button class="btn main" data-fesave><i data-lucide="check"></i>حفظ</button><button class="btn" data-fecancel>إلغاء</button></div>`}
  return `<div class="srow"><button class="nav prev" data-fecancel><i data-lucide="chevron-right"></i>رجوع</button></div>
@@ -1218,10 +1221,10 @@ function homeSearch(q){const box=$('#hres'),main=$('#hmain'),cl=document.querySe
 function unsyncAlert(){const[k]=syncState(),pend=Object.keys(dirty).length||mediaPending();if(!(settings.notif||{}).unsynced&&settings.notif)return'';
  if(k==='bad'||(k==='wait'&&pend))return `<button class="warn ualert" data-syncnow role="alert"><i data-lucide="cloud-alert"></i><span><b>بيانات غير متزامنة</b><small>${k==='wait'?'محفوظة على هذا الهاتف، وستُرسل عند عودة الإنترنت.':'اضغط لإعادة المزامنة الآن.'}</small></span></button>`;return''}
 /* tab bar: right→left Home · Orders · New · Clients · More (visual order fixed in every language) */
-const MOREVIEWS=['more','follows','follow','fedit','products','product','trash','backup','settings','xport','stats'];
+const MOREVIEWS=['more','staff','follows','follow','fedit','products','product','trash','backup','settings','xport','stats'];
 function tabOf(v){return v==='client'?'clients':v==='order'?backView==='home'?'home':'orders':MOREVIEWS.includes(v)||v==='account'?'more':v}
 /* More */
-const MORE=[['follows','list-checks','المتابعات','MO09'],['products','package','المنتجات','MO01'],['trash','trash-2','سلة المحذوفات','MO04'],['backup','archive-restore','النسخ الاحتياطي','MO05'],['settings','settings','الإعدادات','MO06'],['xport','arrow-down-up','التصدير والاستيراد','MO07'],['stats','chart-column','الإحصائيات','MO08']];
+const MORE=[['follows','list-checks','المتابعات','MO09'],['products','package','المنتجات','MO01'],['trash','trash-2','سلة المحذوفات','MO04'],['backup','archive-restore','النسخ الاحتياطي','MO05'],['staff','users','العمال والصلاحيات','MO10'],['settings','settings','الإعدادات','MO06'],['xport','arrow-down-up','التصدير والاستيراد','MO07'],['stats','chart-column','الإحصائيات','MO08']];
 function vMore(){const bk=bkIndex(),fail=bk.lastErr&&(!bk.lastOk||bk.lastErr.at>bk.lastOk);
  return `<h2>المزيد</h2><div class="mgrid">${MORE.filter(([v])=>CANW()||v==='follows').map(([v,ic,n])=>`<button class="mtile" data-view="${v}"><i data-lucide="${ic}"></i><span>${n}</span>${v==='backup'&&fail?'<em class="mbad">فشل آخر نسخ</em>':''}${v==='trash'&&trash.o.length?`<em>${trash.o.length}</em>`:''}${v==='follows'&&(fUnseen()||follows.some(fLate))?`<em class="${follows.some(fLate)?'mbad':''}">${fUnseen()||follows.filter(fLate).length}</em>`:''}</button>`).join('')}</div>`}
 /* trash: no automatic deletion (TR06 rejected), search, deletion date, single restore / admin-only hard delete */
@@ -1998,7 +2001,7 @@ function vAccount(){const u=me();if(!u)return '<h2>الحساب</h2>';
 function acPrefs(){return `<div class="side"><h3>تفضيلاتي</h3><span class="lbl">حجم الخط</span><div class="fsz" role="group" aria-label="حجم الخط">${[['n','متوسط',22],['l','كبير',28],['xl','كبير جداً',34]].map(([k,n,z])=>`<button data-fsz="${k}" aria-pressed="${(prefs.font||'n')===k}"><b style="font-size:${z}px">Aa</b><span>${n}</span></button>`).join('')}</div>
 
  <span class="lbl">المظهر</span><div class="segc">${[['auto','حسب الهاتف'],['light','فاتح'],['dark','داكن']].map(([k,n])=>`<button data-pref="theme:${k}" aria-pressed="${(prefs.theme||'auto')===k}">${n}</button>`).join('')}</div>${me()?'<p class="note">تُحفظ مع حسابك وتعود على أي جهاز تدخل منه.</p>':''}</div>`}
-function acWork(){return `<details class="side" data-acwork ${acUI.work?'open':''}><summary><b>الأقسام والعمال والقيم الافتراضية</b></summary>${staffEditor()}
+function acWork(){return `<details class="side" data-acwork ${acUI.work?'open':''}><summary><b>القيم الافتراضية</b></summary>
  <h3 style="margin-top:18px">القيم الافتراضية للصالون الجديد</h3>
  <div class="grid2">${[['sd','depth','عمق الجلسة'],['sh','height','ارتفاع القاعدة'],['sc','corner','مقاس الزاوية'],['sb','box','عرض البوكس'],['sa','arm','عرض المسند']].map(([id,k,l])=>`<div><label class="lbl" for="${id}">${l}</label><div class="unit"><input id="${id}" data-set="${k}" inputmode="decimal" lang="en" dir="ltr" value="${esc(settings[k])}"><span>cm</span></div></div>`).join('')}</div>${tmEditor()}</details>`}
 /* AC20–AC23: accounts (manager). Permissions: manager = everything; worker = read only (decision of 08/12) */
@@ -2707,7 +2710,7 @@ function pvOpen(o){PV=Object.assign({},o);const el=$('#pdfv');el.innerHTML=`<div
 function pvSet(bytes,filename,share){if(!PV)return;PV.bytes=bytes;PV.filename=filename;PV.share=share;$('#pdfv').querySelectorAll('[data-pvshare],[data-pvsave]').forEach(b=>b.disabled=false);pvRender()}
 function pvClose(){const el=$('#pdfv');el.hidden=true;el.innerHTML='';document.body.classList.remove('pvopen');if(PV&&PV.url)URL.revokeObjectURL(PV.url);PV=null}
 async function pvRender(){const box=$('#pdfvp');if(!box||!PV||!PV.bytes)return;const me=PV;
- try{const lib=await pdfjs(),doc=await lib.getDocument({data:me.bytes.slice()}).promise;if(PV!==me)return;box.innerHTML='';
+ try{const lib=await pdfjs(),doc=await lib.getDocument({data:me.bytes.slice(),disableFontFace:true}).promise;if(PV!==me)return;box.innerHTML='';
   const W=Math.min(box.clientWidth||360,900),dpr=Math.min(2,window.devicePixelRatio||1);
   for(let n=1;n<=doc.numPages;n++){const pg=await doc.getPage(n),v1=pg.getViewport({scale:1}),sc=W/v1.width,vp=pg.getViewport({scale:sc}),vh=pg.getViewport({scale:sc*dpr});
    const wrap=document.createElement('div');wrap.className='pdfv-page';wrap.style.width=W+'px';wrap.style.height=vp.height+'px';
@@ -2751,7 +2754,7 @@ addEventListener('hashchange',()=>{if(/^#w-/i.test(location.hash))workerPage()})
 function render(keep){if(WM)return;document.body.classList.toggle('nocli',!cCan('file'));if(['clients','client'].includes(view)&&!cCan('file'))view='home';if(acGateOn()){document.body.classList.add('gate');$('#app').innerHTML=vLogin();icons();return}document.body.classList.remove('gate');if(view==='login')view='home';if(view==='new'){order.resume={step,sstep,edit,tab,sv:2};store('asalat-draft',order)}
  document.querySelectorAll('.tabbar button').forEach(b=>{if(b.dataset.view===tabOf(view))b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
  const app=$('#app');
- if(view!=='new')app.innerHTML=(['home','orders','order','clients'].includes(view)?'':'')+({home:vHome,orders:vOrders,clients:vClients,client:vClientProfile,order:vOrderView,account:vAccount,trash:vTrash,more:vMore,products:vProducts,product:vProduct,backup:vBackup,settings:vSettings,xport:vXport,stats:vStats,follows:vFollows,follow:vFollow,fedit:vFEdit,notes:vNotes})[view]();
+ if(view!=='new')app.innerHTML=(['home','orders','order','clients'].includes(view)?'':'')+({home:vHome,orders:vOrders,clients:vClients,client:vClientProfile,order:vOrderView,account:vAccount,trash:vTrash,more:vMore,products:vProducts,product:vProduct,backup:vBackup,settings:vSettings,staff:vStaff,xport:vXport,stats:vStats,follows:vFollows,follow:vFollow,fedit:vFEdit,notes:vNotes})[view]();
  else if(edit!=null){const it=order.items[edit];app.innerHTML=it.type==='salon'?vSalon(it):isSimple(it)?vSimple(it):vCurtain(it)}
  else app.innerHTML=[vClient,vItems,vSummary][step]();
  if(['home','orders','order','clients'].includes(view)&&Object.keys(conflicts).length){const cb=document.createElement('div');cb.innerHTML=conflictBox();const h=app.querySelector('.hero');(h?h.after(...cb.children):app.prepend(...cb.children))}drawAll();drawMinis();icons();hydrateMedia();ntBadge();{const sc=document.querySelector('.stage [aria-current=step]');if(sc&&sc.parentNode.scrollWidth>sc.parentNode.clientWidth)sc.parentNode.scrollLeft+=sc.getBoundingClientRect().left-sc.parentNode.getBoundingClientRect().left-(sc.parentNode.clientWidth-sc.offsetWidth)/2}if(view==='order')fitPages();updSync();if(uOn()!==!!uObs)startUnits();if(!keep)window.scrollTo(0,0)}

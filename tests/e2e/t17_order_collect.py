@@ -39,7 +39,7 @@ with sync_playwright() as p:
     wait(A, f"window.__ev('ffin[\"{fid}\"]&&ffin[\"{fid}\"].pstat===\"collected\"')", 10000)
     E(A, f"(()=>{{setOrderStatus('{oid}','done');return 1}})()"); A.wait_for_timeout(400)
     ok('after collecting: normal delivery dialog', 'تغيير حالة الطلبية' in A.inner_text('#v6dlg'))
-    E(A, "(()=>{view='settings';render();return 1})()"); A.wait_for_timeout(300)
+    E(A, "(()=>{view='staff';render();return 1})()"); A.wait_for_timeout(300)
     ok('settings: collect permission per worker', A.query_selector('[data-stcol=\"1\"][aria-pressed=true]') is not None and A.query_selector('[data-stcol=\"0\"][aria-pressed=false]') is not None)
     A.evaluate("document.querySelector('[data-stcol=\"0\"]').click()"); A.wait_for_timeout(200)
     ok('toggles on', E(A, "staff.workers[0].collect") is True)

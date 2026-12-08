@@ -118,7 +118,7 @@ print(AESGCM(cek).decrypt(n,ct,None)[:-1].decode())""", json.dumps(KP), s['body'
     ok('expired device removed automatically', len(fs.j("select 1 from push_subs where endpoint like '%gone%'")[0]) == 0)
     W.click('.tabbar [data-view=home]'); W.wait_for_timeout(200)
     W.uncheck if False else None
-    E(A, "(()=>{view='settings';render();return 1})()"); A.wait_for_timeout(400)
+    E(A, "(()=>{view='staff';render();return 1})()"); A.wait_for_timeout(400)
     A.evaluate("document.querySelector('[data-stnt=\"0\"]').click()"); A.wait_for_timeout(300)
     ok('manager: notification kinds for this worker', A.query_selector('[data-stntk="0:osheet"]') is not None and A.query_selector('[data-stntk="0:backup"]') is None)
     A.evaluate("(()=>{const c=document.querySelector('[data-stntk=\"0:osheet\"]');c.click()})()"); A.wait_for_timeout(200)
