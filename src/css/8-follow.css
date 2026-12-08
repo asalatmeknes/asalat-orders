@@ -31,3 +31,4 @@
 .ib.bell{position:relative}.bellcnt{position:absolute;top:-4px;inset-inline-end:-4px;font-style:normal;font-size:11px;line-height:18px;min-width:18px;padding:0 4px;border-radius:999px;background:var(--bad);color:#fff;text-align:center}
 .ntrow{width:100%;text-align:start;cursor:pointer;align-items:flex-start}.ntrow small{display:block;color:var(--mut)}.ntrow.unread{border-inline-start:4px solid var(--gold)}.ntrow.unread b::after{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--gold);margin-inline-start:6px;vertical-align:middle}
 .nt-head{margin-top:10px}.nt-foot{margin-top:12px}
+.lgcard{align-items:center}

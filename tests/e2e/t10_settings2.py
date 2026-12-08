@@ -12,6 +12,8 @@ with sync_playwright() as p:
     A.click('[data-cunit=m]'); A.wait_for_timeout(300); A.click('[data-pref="theme:dark"]'); A.wait_for_timeout(300)
     A.click('[data-dsdone]'); A.wait_for_timeout(300)
     t = A.inner_text('[data-dsedit]'); ok('summary updated', 'متر' in t and 'داكن' in t, t)
+    ok('language no longer in settings', A.query_selector('[data-lgedit]') is None)
+    E(A, "(()=>{view='account';render();return 1})()"); A.wait_for_timeout(300)
     A.click('[data-lgedit]'); A.wait_for_timeout(300); A.screenshot(path='/tmp/s2.png')
     A.click('[data-pref="lang:fr"]'); A.wait_for_timeout(500)
     ok('language changed & compact closed', E(A,'prefs.lang')=='fr' and A.query_selector('.lgmini') is None)

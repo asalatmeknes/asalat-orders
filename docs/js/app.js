@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261208154823 from src/js/app (26 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261208155107 from src/js/app (26 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -1414,11 +1414,11 @@ window.addEventListener('click',async e=>{if(e.target.closest('[data-pref^="lang
   render(true);return}
  const nav=e.target.closest('[data-view]');if(!nav||!EDITS.some(x=>x.dirty()))return;e.preventDefault();e.stopImmediatePropagation();
  if(await leaveOk())nav.click()},true);
+/* language: one compact card, on the account page of every user (decision of 08/12) */
+function langCard(){return `<div class="side"><h3>اللغة</h3><div class="item lgcard"><span class="ic"><i data-lucide="languages"></i></span><span class="grow"><b>${{ar:'العربية',fr:'Français',en:'English'}[prefs.lang||'ar']}</b></span>${LG_EDIT?`<div class="lgmini" role="group" aria-label="اللغة">${[['ar','ع'],['fr','FR'],['en','EN']].map(([k,t])=>`<button data-pref="lang:${k}" aria-pressed="${(prefs.lang||'ar')===k}">${t}</button>`).join('')}</div>`:`<button class="btn" data-lgedit><i data-lucide="pencil"></i>تغيير</button>`}</div></div>`}
 function vSettings(){const A=isAdmin(),dis=A?'':'disabled',n=settings.notif||{};
  return `${back('more','المزيد')}<h2 style="margin-top:10px">الإعدادات</h2>
  
- <h3 class="sth">اللغة</h3>
- <div class="item" style="align-items:center"><span class="ic"><i data-lucide="languages"></i></span><span class="grow"><b>${{ar:'العربية',fr:'Français',en:'English'}[prefs.lang||'ar']}</b></span>${LG_EDIT?`<div class="lgmini" role="group" aria-label="اللغة">${[['ar','ع'],['fr','FR'],['en','EN']].map(([k,t])=>`<button data-pref="lang:${k}" aria-pressed="${(prefs.lang||'ar')===k}">${t}</button>`).join('')}</div>`:`<button class="btn" data-lgedit><i data-lucide="pencil"></i>تغيير</button>`}</div>
  <h3 class="sth">العرض والقياس والترقيم</h3>
  ${!DS_EDIT?`<button class="item dsum" data-dsedit style="width:100%;text-align:start;align-items:center"><span class="grow"><span class="dsr"><span>حجم الخط</span><b>${{n:'متوسط',l:'كبير',xl:'كبير جداً'}[prefs.font||'n']}</b></span><span class="dsr"><span>الوضع الليلي</span><b>${{auto:'حسب الهاتف',light:'فاتح',dark:'داكن'}[prefs.theme||'auto']}</b></span><span class="dsr"><span>وحدة القياس</span><b>${{cm:'سنتيمتر',m:'متر',in:'إنش'}[settings.unit||'cm']}</b></span><span class="dsr"><span>ترقيم الطلبيات</span><b dir="ltr">${esc((settings.numPrefix||'')+String(Math.max(+settings.numStart||1,1)).padStart(+settings.numPad||3,'0'))}</b></span></span><i data-lucide="pencil"></i></button>`:`<div class="side">
  <span class="lbl">حجم الخط</span><div class="fsz" role="group" aria-label="حجم الخط">${[['n','متوسط',22],['l','كبير',28],['xl','كبير جداً',34]].map(([k,t,z])=>`<button data-pref="font:${k}" aria-pressed="${prefs.font===k}"><b style="font-size:${z}px">Aa</b><span>${t}</span></button>`).join('')}</div>
@@ -1828,13 +1828,13 @@ function vAccount(){const u=me();if(!u)return '<h2>الحساب</h2>';
  <div class="dd"><button class="kebab" data-acmenu aria-label="خيارات الحساب" aria-haspopup="true" aria-expanded="${!!acUI.menu}"><i data-lucide="ellipsis-vertical"></i></button>${acUI.menu?`<div class="ddm" style="inset-inline-start:auto;inset-inline-end:0"><button data-acedit><i data-lucide="pencil"></i> تعديل البيانات الشخصية</button><button data-acphoto><i data-lucide="camera"></i> الصورة الشخصية</button></div>`:''}</div></div>
  ${acUI.edit?`<div class="side"><h3>البيانات الشخصية</h3><label class="lbl" for="acn">الاسم</label><input id="acn" data-acf="name" value="${esc(u.name)}"><label class="lbl" for="acp">رقم الهاتف (للدخول)</label><input id="acp" data-acf="phone" value="${esc(u.phone)}" inputmode="tel" dir="ltr" lang="en"><label class="lbl" for="ace">البريد الإلكتروني</label><input id="ace" data-acf="email" value="${esc(u.email)}" type="email" dir="ltr" lang="en">
  <div class="row"><button class="btn main" data-acsave><i data-lucide="save"></i>حفظ</button><button class="btn" data-aceditx>إلغاء</button></div><p class="note">بعد تغيير الهاتف يكون الدخول بالرقم الجديد.</p></div>`:''}
- ${mgr?"":acPrefs()}${ntDeviceHtml()}${mgr?'':ntPrefsHtml()}
+ ${langCard()}${mgr?"":acPrefs()}${ntDeviceHtml()}${mgr?'':ntPrefsHtml()}
  <div class="side"><h3>الأمان</h3><div class="row"><button class="btn" data-acpw><i data-lucide="key-round"></i>تغيير كلمة المرور</button></div><p class="note">الدخول بالبصمة والتحقق بخطوتين مؤجلان.</p></div>
  <div class="side"><h3>الأجهزة المتصلة (${devs.length})</h3>${devs.map(([id,d])=>`<div class="item"><span class="ic"><i data-lucide="smartphone"></i></span><span class="grow"><b>${esc(d.name||'جهاز')}${id===DEV?' · هذا الجهاز':''}</b><small>آخر استعمال: ${dtDay(d.last)}</small></span>${id===DEV?'':`<button class="btn" data-acdevx="${id}">إزالة</button>`}</div>`).join('')}<p class="note">يمكن الدخول من عدة أجهزة. الجهاز المُزال يخرج من الحساب عند اتصاله.</p></div>
  ${mgr?acWorkers():''}
  <div class="row"><button class="btn" data-aclogout><i data-lucide="log-out"></i>تسجيل الخروج</button></div>`}
 function acPrefs(){return `<div class="side"><h3>تفضيلاتي</h3><span class="lbl">حجم الخط</span><div class="fsz" role="group" aria-label="حجم الخط">${[['n','متوسط',22],['l','كبير',28],['xl','كبير جداً',34]].map(([k,n,z])=>`<button data-fsz="${k}" aria-pressed="${(prefs.font||'n')===k}"><b style="font-size:${z}px">Aa</b><span>${n}</span></button>`).join('')}</div>
- <span class="lbl">اللغة</span><div class="segc">${[['ar','العربية'],['fr','Français'],['en','English']].map(([k,n])=>`<button data-pref="lang:${k}" aria-pressed="${(prefs.lang||'ar')===k}">${n}</button>`).join('')}</div>
+
  <span class="lbl">المظهر</span><div class="segc">${[['auto','حسب الهاتف'],['light','فاتح'],['dark','داكن']].map(([k,n])=>`<button data-pref="theme:${k}" aria-pressed="${(prefs.theme||'auto')===k}">${n}</button>`).join('')}</div>${me()?'<p class="note">تُحفظ مع حسابك وتعود على أي جهاز تدخل منه.</p>':''}</div>`}
 function acWork(){return `<details class="side" data-acwork ${acUI.work?'open':''}><summary><b>الأقسام والعمال والقيم الافتراضية</b></summary>${staffEditor()}
  <h3 style="margin-top:18px">القيم الافتراضية للصالون الجديد</h3>
