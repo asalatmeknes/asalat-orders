@@ -1,0 +1,90 @@
+/* ---- PDF primitives ---- */
+const PW=595.28,PH=841.89,PMG=28,PCW=PW-2*PMG,PHDR=98,PFTR=26,PTOP=PH-PMG-PHDR,PBOT=PMG+PFTR;
+const PC={g:'#0A4040',go:'#D1AF82',iv:'#F7F6F2',t:'#1E2B2B',m:'#5C6B69',l:'#E3DCCB',dgo:'#8A6420'};
+const PFS={body:13.5,th:10.5,h:15,sm:10.5,cap:11.5};
+const nf=v=>{const s=(Math.round(v*100)/100).toString();return s==='-0'?'0':s};
+const hx=c=>{c=String(c).replace('#','');if(c.length===3)c=c.split('').map(x=>x+x).join('');return[0,2,4].map(i=>nf(parseInt(c.substr(i,2),16)/255)).join(' ')};
+const u16=s=>{let h='';for(const ch of s){const c=ch.codePointAt(0);if(c>0xFFFF){const v=c-0x10000;h+=(0xD800+(v>>10)).toString(16).padStart(4,'0')+(0xDC00+(v&1023)).toString(16).padStart(4,'0')}else h+=c.toString(16).padStart(4,'0')}return h.toUpperCase()};
+/* decision of 08/12: documents in French/English are laid out left-to-right (mirror of the Arabic layout).
+   Diagrams are never mirrored: only their place on the page moves. */
+let PMIR=false,PMIR_OFF=0;const MIR=()=>PMIR&&!PMIR_OFF;
+function pdfNew(){PMIR=prefs.lang!=='ar';PMIR_OFF=0;return{pages:[],fm:{r:new Map(),b:new Map()},gs:new Map(),img:null}}
+function pText(P,pg,str,x,y,o={}){str=unitText(trText(str));if(MIR()){x=PW-x;o=Object.assign({},o,{align:o.align==='c'?'c':o.align==='r'?'l':'r'})}if(prefs.lang!=='ar'&&!/[\u0600-\u06FF]/.test(str)&&o.rtl!==false)o=Object.assign({},o,{rtl:false});const r=tRun(str,o.bold,o.size||PFS.body,o.rtl!==false);if(!r.g.length)return r;
+ const fm=P.fm[r.f];r.g.forEach((g,i)=>{if(!fm.has(g))fm.set(g,r.u[i])});
+ const m=o.mat||[1,0,0,1],dx=o.align==='r'?-r.w:o.align==='c'?-r.w/2:0,X=x+m[0]*dx,Y=y+m[1]*dx,hex=r.g.map(g=>g.toString(16).padStart(4,'0')).join('');
+ const tm=`${nf(m[0])} ${nf(m[1])} ${nf(m[2])} ${nf(m[3])} ${nf(X)} ${nf(Y)} Tm`,tf=`/F${r.f} ${nf(r.size)} Tf`;
+ let s='';
+ if(o.halo){const p=o.hw||1.5,a=-p,b=r.w+p,c=-r.size*.28-p*.4,d=r.size*.78+p*.4,C=(s,t)=>[X+m[0]*s+m[2]*t,Y+m[1]*s+m[3]*t],q=[C(a,c),C(b,c),C(b,d),C(a,d)];s+=`q ${o.hop<1?`/${pGS(P,o.hop,1)} gs `:''}${hx(o.halo)} rg ${q.map((z,i)=>nf(z[0])+' '+nf(z[1])+(i?' l':' m')).join(' ')} h f Q `}
+ s+=`BT ${tf} ${hx(o.color||PC.t)} rg ${tm} <${hex}> Tj ET\n`;pg.ops.push(s);
+ if(o.link)pg.links.push({x1:Math.min(X,X+r.w),y1:Y-r.size*.3,x2:Math.max(X,X+r.w),y2:Y+r.size*.95,url:o.link});return{...r,x:X}}
+function pRect(pg,x,y,w,h,o={}){if(MIR())x=PW-x-w;const r=o.r||0;let p;if(r){const k=r*.5523;p=`${nf(x+r)} ${nf(y)} m ${nf(x+w-r)} ${nf(y)} l ${nf(x+w-r+k)} ${nf(y)} ${nf(x+w)} ${nf(y+r-k)} ${nf(x+w)} ${nf(y+r)} c ${nf(x+w)} ${nf(y+h-r)} l ${nf(x+w)} ${nf(y+h-r+k)} ${nf(x+w-r+k)} ${nf(y+h)} ${nf(x+w-r)} ${nf(y+h)} c ${nf(x+r)} ${nf(y+h)} l ${nf(x+r-k)} ${nf(y+h)} ${nf(x)} ${nf(y+h-r+k)} ${nf(x)} ${nf(y+h-r)} c ${nf(x)} ${nf(y+r)} l ${nf(x)} ${nf(y+r-k)} ${nf(x+r-k)} ${nf(y)} ${nf(x+r)} ${nf(y)} c h`}else p=`${nf(x)} ${nf(y)} ${nf(w)} ${nf(h)} re`;
+ pg.ops.push(`q ${o.fill?hx(o.fill)+' rg ':''}${o.stroke?hx(o.stroke)+' RG '+nf(o.lw||.8)+' w ':''}${p} ${o.fill&&o.stroke?'B':o.fill?'f':'S'} Q\n`)}
+const pLine=(pg,x1,y1,x2,y2,c,w=.8)=>(MIR()&&(x1=PW-x1,x2=PW-x2),pg.ops).push(`q ${hx(c)} RG ${nf(w)} w ${nf(x1)} ${nf(y1)} m ${nf(x2)} ${nf(y2)} l S Q\n`);
+function pGS(P,ca,CA){const k=nf(ca)+'_'+nf(CA);if(!P.gs.has(k))P.gs.set(k,'G'+P.gs.size);return P.gs.get(k)}
+/* ---- SVG (DOM) → vector PDF ---- */
+const mMul=(A,B)=>[A[0]*B[0]+A[2]*B[1],A[1]*B[0]+A[3]*B[1],A[0]*B[2]+A[2]*B[3],A[1]*B[2]+A[3]*B[3],A[0]*B[4]+A[2]*B[5]+A[4],A[1]*B[4]+A[3]*B[5]+A[5]];
+const mAp=(M,x,y)=>[M[0]*x+M[2]*y+M[4],M[1]*x+M[3]*y+M[5]];
+const mOf=m=>m?[m.a,m.b,m.c,m.d,m.e,m.f]:[1,0,0,1,0,0];
+/* brand palette for diagrams (PDF04): wood → gold + hatching, sponge → green, others neutral */
+const PMAP={'#8b6b4a':'#d1af82','#4a3520':'#8a6a3a','#6b4a2b':'#8a6420','#5a6fd6':'#2e6b66','#3e4fb8':'#0a4040','#d9603b':'#0a4040','#16203a':'#1e2b2b','#262b3d':'#1b1f1f','#b9a27a':'#d1af82','#e6dfcc':'#efe4cf','#9fb3c8':'#9dbdb8','#5d6680':'#5c6b69','#1f2d96':'#0a4040','#7a6a50':'#6f5a35'};
+const rgbHex=s=>{const m=String(s).match(/rgba?\(([^)]+)\)/);if(!m)return null;const p=m[1].split(/[ ,/]+/).filter(Boolean).map(Number);if(p.length>3&&p[3]===0)return null;return'#'+p.slice(0,3).map(v=>Math.round(v).toString(16).padStart(2,'0')).join('')};
+function svgPath(d){const tk=String(d).match(/[a-zA-Z]|-?(?:\d*\.\d+|\d+\.?)(?:e[-+]?\d+)?/gi)||[];let i=0,cmd='',x=0,y=0,sx=0,sy=0,cx=0,cy=0,pc='';const S=[],N=()=>+tk[i++];
+ const arc=(x1,y1,rx,ry,ph,fa,fs,x2,y2)=>{if(!rx||!ry){S.push(['L',x2,y2]);return}rx=Math.abs(rx);ry=Math.abs(ry);const r=ph*Math.PI/180,co=Math.cos(r),si=Math.sin(r),dx=(x1-x2)/2,dy=(y1-y2)/2,xp=co*dx+si*dy,yp=-si*dx+co*dy;let L=xp*xp/(rx*rx)+yp*yp/(ry*ry);if(L>1){rx*=Math.sqrt(L);ry*=Math.sqrt(L)}
+  const sg=fa===fs?-1:1,num=rx*rx*ry*ry-rx*rx*yp*yp-ry*ry*xp*xp,c0=sg*Math.sqrt(Math.max(0,num/(rx*rx*yp*yp+ry*ry*xp*xp))),cxp=c0*rx*yp/ry,cyp=-c0*ry*xp/rx,ccx=co*cxp-si*cyp+(x1+x2)/2,ccy=si*cxp+co*cyp+(y1+y2)/2;
+  const an=(ux,uy,vx,vy)=>{const a=Math.atan2(ux*vy-uy*vx,ux*vx+uy*vy);return a};let t1=an(1,0,(xp-cxp)/rx,(yp-cyp)/ry),dt=an((xp-cxp)/rx,(yp-cyp)/ry,(-xp-cxp)/rx,(-yp-cyp)/ry);if(!fs&&dt>0)dt-=2*Math.PI;if(fs&&dt<0)dt+=2*Math.PI;
+  const n=Math.ceil(Math.abs(dt)/(Math.PI/2)),h=dt/n,k=4/3*Math.tan(h/4),P=t=>[ccx+rx*Math.cos(t)*co-ry*Math.sin(t)*si,ccy+rx*Math.cos(t)*si+ry*Math.sin(t)*co],D=t=>[-rx*Math.sin(t)*co-ry*Math.cos(t)*si,-rx*Math.sin(t)*si+ry*Math.cos(t)*co];
+  for(let j=0;j<n;j++){const a=t1+j*h,b=a+h,p1=P(a),p2=P(b),d1=D(a),d2=D(b);S.push(['C',p1[0]+k*d1[0],p1[1]+k*d1[1],p2[0]-k*d2[0],p2[1]-k*d2[1],p2[0],p2[1]])}};
+ while(i<tk.length){if(/[a-z]/i.test(tk[i]))cmd=tk[i++];const rel=cmd===cmd.toLowerCase(),C=cmd.toUpperCase(),ox=rel?x:0,oy=rel?y:0;
+  if(C==='M'){x=ox+N();y=oy+N();sx=x;sy=y;S.push(['M',x,y]);cmd=rel?'l':'L'}
+  else if(C==='L'){x=ox+N();y=oy+N();S.push(['L',x,y])}
+  else if(C==='H'){x=(rel?x:0)+N();S.push(['L',x,y])}else if(C==='V'){y=(rel?y:0)+N();S.push(['L',x,y])}
+  else if(C==='C'){const a=[ox+N(),oy+N(),ox+N(),oy+N(),ox+N(),oy+N()];S.push(['C',...a]);cx=a[2];cy=a[3];x=a[4];y=a[5]}
+  else if(C==='S'){const r1=/[CS]/.test(pc)?[2*x-cx,2*y-cy]:[x,y],a=[ox+N(),oy+N(),ox+N(),oy+N()];S.push(['C',r1[0],r1[1],...a]);cx=a[0];cy=a[1];x=a[2];y=a[3]}
+  else if(C==='Q'||C==='T'){let q1;if(C==='Q')q1=[ox+N(),oy+N()];else q1=/[QT]/.test(pc)?[2*x-cx,2*y-cy]:[x,y];const e=[ox+N(),oy+N()];S.push(['C',x+2/3*(q1[0]-x),y+2/3*(q1[1]-y),e[0]+2/3*(q1[0]-e[0]),e[1]+2/3*(q1[1]-e[1]),e[0],e[1]]);cx=q1[0];cy=q1[1];x=e[0];y=e[1]}
+  else if(C==='A'){const rx=N(),ry=N(),ph=N(),fa=N(),fs=N(),ex=ox+N(),ey=oy+N();arc(x,y,rx,ry,ph,fa,fs,ex,ey);x=ex;y=ey}
+  else if(C==='Z'){S.push(['Z']);x=sx;y=sy}else{i++;continue}pc=C}
+ return S}
+function svgSegs(el){const t=el.tagName.toLowerCase(),A=k=>parseFloat(el.getAttribute(k))||0;
+ if(t==='path')return svgPath(el.getAttribute('d'));
+ if(t==='line')return[['M',A('x1'),A('y1')],['L',A('x2'),A('y2')]];
+ if(t==='polygon'||t==='polyline'){const n=(el.getAttribute('points')||'').trim().split(/[\s,]+/).map(Number),S=[];for(let i=0;i+1<n.length;i+=2)S.push([i?'L':'M',n[i],n[i+1]]);if(t==='polygon')S.push(['Z']);return S}
+ if(t==='rect'){const x=A('x'),y=A('y'),w=A('width'),h=A('height');return[['M',x,y],['L',x+w,y],['L',x+w,y+h],['L',x,y+h],['Z']]}
+ if(t==='circle'||t==='ellipse'){const cx=A('cx'),cy=A('cy'),rx=t==='circle'?A('r'):A('rx'),ry=t==='circle'?A('r'):A('ry'),k=.5523;return[['M',cx+rx,cy],['C',cx+rx,cy+k*ry,cx+k*rx,cy+ry,cx,cy+ry],['C',cx-k*rx,cy+ry,cx-rx,cy+k*ry,cx-rx,cy],['C',cx-rx,cy-k*ry,cx-k*rx,cy-ry,cx,cy-ry],['C',cx+k*rx,cy-ry,cx+rx,cy-k*ry,cx+rx,cy],['Z']]}
+ return null}
+const segOps=(S,M)=>S.map(s=>s[0]==='Z'?'h':s[0]==='C'?[0,2,4].map(j=>mAp(M,s[j+1],s[j+2]).map(nf).join(' ')).join(' ')+' c':mAp(M,s[1],s[2]).map(nf).join(' ')+(s[0]==='M'?' m':' l')).join(' ');
+function segEnds(S){const pts=[];S.forEach(s=>{if(s[0]==='M'||s[0]==='L')pts.push([s[1],s[2]]);else if(s[0]==='C')pts.push([s[1],s[2]],[s[3],s[4]],[s[5],s[6]])});if(pts.length<2)return null;
+ let a=1;while(a<pts.length-1&&pts[a][0]===pts[0][0]&&pts[a][1]===pts[0][1])a++;let b=pts.length-2;while(b>0&&pts[b][0]===pts[pts.length-1][0]&&pts[b][1]===pts[pts.length-1][1])b--;
+ return{s:pts[0],sd:[pts[a][0]-pts[0][0],pts[a][1]-pts[0][1]],e:pts[pts.length-1],ed:[pts[pts.length-1][0]-pts[b][0],pts[pts.length-1][1]-pts[b][1]]}}
+function hatch(pg,S,M,col,cross){if(MIR())M=mMul([-1,0,0,1,PW,0],M);const P=[];S.forEach(s=>{if(s[0]!=='Z')for(let j=1;j<s.length;j+=2)P.push(mAp(M,s[j],s[j+1]))});const xs=P.map(p=>p[0]),ys=P.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),sp=4.2;
+ let l='';for(let c=x0-(y1-y0);c<x1;c+=sp)l+=`${nf(c)} ${nf(y0)} m ${nf(c+(y1-y0))} ${nf(y1)} l `;if(cross)for(let c=x0;c<x1+(y1-y0);c+=sp)l+=`${nf(c)} ${nf(y0)} m ${nf(c-(y1-y0))} ${nf(y1)} l `;
+ pg.ops.push(`q ${segOps(S,M)} W n ${hx(col)} RG .55 w ${l}S Q\n`)}
+function svgCrop(svg,pad=8){const R=svg.getBoundingClientRect();let a=1e9,b=1e9,c=-1e9,d=-1e9;svg.querySelectorAll('path,rect,line,polygon,polyline,circle,ellipse,text').forEach(e=>{const r=e.getBoundingClientRect();if(!r.width&&!r.height)return;a=Math.min(a,r.left-R.left);b=Math.min(b,r.top-R.top);c=Math.max(c,r.right-R.left);d=Math.max(d,r.bottom-R.top)});return c>a?{x:a-pad,y:b-pad,w:c-a+2*pad,h:d-b+2*pad}:null}
+function svgDraw(P,pg,svg,bx,by,bw,bh,cr){if(MIR())bx=PW-bx-bw;PMIR_OFF++;try{return svgDraw0(P,pg,svg,bx,by,bw,bh,cr)}finally{PMIR_OFF--}}
+function svgDraw0(P,pg,svg,bx,by,bw,bh,cr){const W=parseFloat(svg.getAttribute('width'))||svg.clientWidth||360,H=parseFloat(svg.getAttribute('height'))||svg.clientHeight||290,C=cr||{x:0,y:0,w:W,h:H},s=Math.min(bw/C.w,bh/C.h),ox=bx+(bw-C.w*s)/2-C.x*s,oy=by-(bh-C.h*s)/2+C.y*s,OUT=[s,0,0,-s,ox,oy];
+ const vb=svg.viewBox&&svg.viewBox.baseVal&&svg.viewBox.baseVal.width?svg.viewBox.baseVal:null,root=vb?mMul(OUT,[W/vb.width,0,0,H/vb.height,-vb.x*W/vb.width,-vb.y*H/vb.height]):OUT;
+ const CTM=el=>{let m=[1,0,0,1,0,0],e=el;while(e&&e!==svg){const tl=e.transform&&e.transform.baseVal;if(tl&&tl.numberOfItems){const c=tl.consolidate();if(c)m=mMul(mOf(c.matrix),m)}e=e.parentNode}return mMul(root,m)};
+ const sc=M=>Math.sqrt(Math.abs(M[0]*M[3]-M[1]*M[2]));
+ const marker=(el,ref,pt,dir,M,sw,start)=>{const id=(ref.match(/#([^"')]+)/)||[])[1];const mk=id&&svg.querySelector('#'+CSS.escape(id));if(!mk)return;const v=mk.viewBox.baseVal,mw=parseFloat(mk.getAttribute('markerWidth'))||3,rx=parseFloat(mk.getAttribute('refX'))||0,ry=parseFloat(mk.getAttribute('refY'))||0,or=mk.getAttribute('orient')||'0';
+  const d=[M[0]*dir[0]+M[2]*dir[1],M[1]*dir[0]+M[3]*dir[1]];let ang=or==='auto'||or==='auto-start-reverse'?Math.atan2(d[1],d[0]):(-parseFloat(or)||0)*Math.PI/180;if(start&&or==='auto-start-reverse')ang+=Math.PI;
+  const p=mAp(M,pt[0],pt[1]),k=sw*sc(M)*mw/((v&&v.width)||mw),co=Math.cos(ang),si=Math.sin(ang),fl=(M[0]*M[3]-M[1]*M[2])<0?-1:1,MK=mMul([co,si,-si,co,p[0],p[1]],[k,0,0,k*fl,-rx*k,-ry*k*fl]);
+  mk.querySelectorAll('path,polygon,polyline,rect,circle,line').forEach(c=>{const S=svgSegs(c);if(!S)return;const f=c.getAttribute('fill')||'#000';pg.ops.push(`q ${hx(PMAP[f.toLowerCase()]||f)} rg ${segOps(S,MK)} f Q\n`)})};
+ const walk=el=>{for(const c of el.children){const t=c.tagName.toLowerCase();if(['defs','marker','title','style','clippath','mask','pattern','lineargradient','radialgradient','metadata'].includes(t))continue;
+  const cs=getComputedStyle(c);if(cs.display==='none'||cs.visibility==='hidden')continue;if(t==='g'||t==='svg'||t==='a'){walk(c);continue}
+  const M=CTM(c),op=+cs.opacity||1;
+  if(t==='text'){const txt=c.textContent.replace(/\s+/g,' ').trim();if(!txt)continue;const x=parseFloat(c.getAttribute('x'))||0,y=parseFloat(c.getAttribute('y'))||0,fs=parseFloat(cs.fontSize)||14,k=Math.hypot(M[0],M[1]),u=[M[0]/k,M[1]/k],up=[-u[1],u[0]],size=fs*k;
+   let p=mAp(M,x,y);const db=cs.dominantBaseline||c.getAttribute('dominant-baseline')||'';if(/middle|central/.test(db))p=[p[0]-up[0]*.35*size,p[1]-up[1]*.35*size];
+   const rtl=cs.direction==='rtl',an=cs.textAnchor||'start',al=an==='middle'?'c':(an==='end')!==rtl?'r':'l';let fill=rgbHex(cs.fill)||'#000000';const fo=(+cs.fillOpacity||1)*op;fill=PMAP[fill]||fill;
+   const st=rgbHex(cs.stroke),halo=/stroke/.test(cs.paintOrder||'')&&st&&cs.stroke!=='none'?(PMAP[st]||st):(fill==='#ffffff'?PC.g:null),hw=halo?(fill==='#ffffff'?1.8:Math.max(1.2,(parseFloat(cs.strokeWidth)||1)*k*.5)):0,hop=fill==='#ffffff'?.85:1;
+   if(fo<1)pg.ops.push(`q /${pGS(P,fo,1)} gs\n`);pText(P,pg,txt,p[0],p[1],{size,bold:(parseInt(cs.fontWeight)||400)>=600,color:fill,align:al,rtl,mat:[u[0],u[1],up[0],up[1]],halo,hw,hop});if(fo<1)pg.ops.push('Q\n');continue}
+  const S=svgSegs(c);if(!S||!S.length)continue;const fillRaw=cs.fill&&cs.fill!=='none'?rgbHex(cs.fill):null,strokeRaw=cs.stroke&&cs.stroke!=='none'?rgbHex(cs.stroke):null,fo=(+cs.fillOpacity)*op,so=(+cs.strokeOpacity)*op,sw=parseFloat(cs.strokeWidth)||1;
+  const isWood=fillRaw==='#8b6b4a',isBox=fillRaw==='#6b4a2b',fill=fillRaw&&(isWood?'#d1af82':isBox?'#a88552':(PMAP[fillRaw]||fillRaw)),stroke=strokeRaw&&(PMAP[strokeRaw]||strokeRaw),closed=!/^(line|polyline)$/.test(t);
+  if(fill&&closed){const g=fo<1?`/${pGS(P,fo,1)} gs `:'';pg.ops.push(`q ${g}${hx(fill)} rg ${segOps(S,M)} f Q\n`);if((isWood&&fo>=.5)||isBox)hatch(pg,S,M,isBox?'#5e4520':'#9c7a45',isBox)}
+  if(stroke){const da=cs.strokeDasharray&&cs.strokeDasharray!=='none'?'['+cs.strokeDasharray.split(/[ ,]+/).map(v=>nf(parseFloat(v)*sc(M))).join(' ')+'] 0 d ':'',g=so<1?`/${pGS(P,1,so)} gs `:'';
+   pg.ops.push(`q ${g}${hx(stroke)} RG ${nf(sw*sc(M))} w ${da}${cs.strokeLinecap==='round'?'1 J ':''}${cs.strokeLinejoin==='round'?'1 j ':''}${segOps(S,M)} S Q\n`)}
+  const ms=cs.markerStart&&cs.markerStart!=='none'?cs.markerStart:c.getAttribute('marker-start'),me=cs.markerEnd&&cs.markerEnd!=='none'?cs.markerEnd:c.getAttribute('marker-end');
+  if(ms||me){const E=segEnds(S);if(E){if(ms)marker(c,ms,E.s,E.sd,M,sw,true);if(me)marker(c,me,E.e,E.ed,M,sw,false)}}}};
+ walk(svg)}
+/* mount an SVG string/element offscreen so styles & transforms resolve like in the app (rtl, light colours) */
+function svgMount(fill){const box=document.createElement('div');box.dir='rtl';box.style.cssText='position:absolute;left:0;top:0;direction:rtl;color:#16203a;--soft:#ffffff;--line:#dde1ee;--bad:#b3261e;--pri:#0A4040';$('#pdfwork').appendChild(box);const sv=fill(box);return{sv,done:()=>box.remove()}}
+function planSvgEl(it,mode){return svgMount(box=>{const W=360,H=290,sv=document.createElementNS('http://www.w3.org/2000/svg','svg');sv.setAttribute('width',W);sv.setAttribute('height',H);sv.style.cssText=`width:${W}px;height:${H}px;display:block`;box.appendChild(sv);drawPlan(sv,it,null,mode);return sv})}
+function strSvgEl(s){return svgMount(box=>{box.innerHTML=s;return box.querySelector('svg')})}

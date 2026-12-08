@@ -1,0 +1,119 @@
+/* ---------- calculation ---------- */
+function triGeom(S,d){const r2=Math.SQRT2,c=S+d-d*r2;return{S,d,c,ok:S>d&&c>0,side:d,back:d*(r2-1),diag:c*r2,chamfer:(S-d)*r2}}
+function triSVG(S,d,W=340,H=300,full){const g=triGeom(S,d);if(!g.ok)return'';const pad=56,R=Math.max(S,130),sc=Math.min((W-pad*2)/R,(H-pad*2)/R),X=x=>pad+x*sc,Y=y=>pad+y*sc,pt=(x,y)=>`${X(x).toFixed(1)},${Y(y).toFixed(1)}`;
+ const hex=full?[[0,0],[S,0],[S,d],[d,S],[0,S]]:[[g.c,0],[S,0],[S,d],[d,S],[0,S],[0,g.c]],lab=(x1,y1,x2,y2,t,ox,oy)=>{const mx=(X(x1)+X(x2))/2+ox,my=(Y(y1)+Y(y2))/2+oy;return `<text x="${mx}" y="${my}" text-anchor="middle" dominant-baseline="middle" font-size="14" font-weight="700" fill="#d9603b" paint-order="stroke" stroke="#ffffff" stroke-width="4">${t}</text>`};
+ return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Tajawal, Arial, sans-serif"><rect x="${X(0)}" y="${Y(0)}" width="${S*sc}" height="${S*sc}" fill="none" stroke="#9aa0b4" stroke-dasharray="5 4"/>
+ ${full?'':`<polygon points="${pt(0,0)} ${pt(g.c,0)} ${pt(0,g.c)}" fill="#6b4a2b"/>`}<polygon points="${hex.map(p=>pt(...p)).join(' ')}" fill="#5a6fd6" fill-opacity=".85" stroke="#16203a" stroke-width="1.5"/>
+ ${full?lab(0,0,S,0,fU(S),0,-14)+lab(0,S,0,0,fU(S),-24,0):lab(g.c,0,S,0,fU(g.back),0,-14)+lab(0,S,0,g.c,fU(g.back),-24,0)+lab(0,g.c,g.c,0,fU(g.diag),14,14)+`<text x="${X(g.c/3)}" y="${Y(g.c/3)+4}" text-anchor="middle" font-size="11" fill="#ffffff">بوكس مثلث</text>`}${lab(S,0,S,d,fU(g.side),24,0)}${lab(S,d,d,S,fU(g.chamfer),18,18)}${lab(d,S,0,S,fU(g.side),0,16)}
+ <text x="${W/2}" y="${Y(S)+38}" text-anchor="middle" font-size="14" fill="#5d6680">الزاوية ${fU(S)}</text></svg>`}
+function calc(it){syncR(it);const sh=SHAPES[it.shape];if(!sh)return null;const d=num(it.depth)||75,out={};
+ sidesOf(it).forEach(k=>{out[k]={wood:num(it.wood[k]),s:0,e:0,ded:[]}});
+ const ded=(k,pos,v,lab)=>{out[k][pos]+=v;if(v)out[k].ded.push(`${f1(v)} (${lab})`)};
+ (cornersOf(it)||[]).forEach(([p,n],i)=>{const c=it.corners[i]||{};
+  if(c.type==='pass'){if(c.over===n)ded(p,'e',d,'يمر عليه '+n);else ded(n,'s',d,'يمر عليه '+p)}
+  else{ded(p,'e',num(c.a),'زاوية');ded(n,'s',num(c.b),'زاوية')}});
+ (endsOf(it)||[]).forEach(([k,p])=>{const t=(it.etype||{})[k+p]||'arm';if(t!=='none')ded(k,p,num(it.ends[k+p]),t==='box'?'بوكس':'مسند')});
+ sidesOf(it).forEach(k=>{const o=out[k],A=o.s,B=Math.max(A,o.wood-o.e);let segs=[[A,B]];o.boxes=[];
+  ((it.mids||{})[k]||[]).forEach(m=>{const w=num(m.w)||40,p0=m.pos===''||m.pos==null?A+(B-A-w)/2:num(m.pos);o.boxes.push([p0,p0+w]);o.ded.push(`${f1(w)} (بوكس وسط)`);
+   segs=segs.flatMap(([x,y])=>p0+w<=x||p0>=y?[[x,y]]:[[x,Math.min(p0,y)],[Math.max(p0+w,x),y]].filter(([u,v])=>v-u>0.5))});
+  const multi=segs.length>1;o.segs=segs.map(([x,y],j)=>{const key=multi?k+(j+1):k,c=it.cush[key]||{},len=y-x,cn=Math.round(num(c.n)),cs=cn&&len?rc(len/cn):0;return{key,name:multi?k+(j+1):k,a:x,b:y,len,cn,cs,ctot:cn*cs}});
+  o.mat=o.segs.reduce((t,g)=>t+g.len,0)});
+ return out}
+function options(L){if(L<40)return[];const r=[];for(let n=1;n<=20;n++){const sz=L/n;if(sz>=70&&sz<=110)r.push({n,s:rc(sz)})}return r}
+function issues(it){if(isSimple(it))return issuesSimple(it);const out=[];
+ if(it.type!=='salon'){ensureC(it);if(cshape(it)==='R'&&!arcCheck(it).ok)out.push(arcCheck(it).msg);if(!cTotal(it)||!num(it.height))out.push('أدخل العرض والارتفاع.');for(let i=0;i<Math.min(3,+it.layers||1);i++)if(!it.fabrics[i])out.push(`قماش ${layerName(i)} غير محدد.`);return out}
+ const sh=SHAPES[it.shape];if(!sh)return['اختر شكل الجلسة.'];const c=calc(it);
+ sidesOf(it).forEach(k=>{const w=num(it.wood[k]);if(!w){out.push(`الضلع ${k}: طول الخشب ناقص.`);return}
+  if(w<20)out.push(`الضلع ${k}: ${w} صغير جداً، هل هو بالمتر؟`);else if(w<60||w>2000)out.push(`الضلع ${k}: ${w}‎ cm غير معتاد.`);
+  if(c[k].mat<=0)out.push(`الضلع ${k}: لا يبقى طول للإسفنج بعد الزوايا والمساند.`);
+  else c[k].segs.forEach(g=>{if(!g.cn)out.push(`الإسفنج ${g.name}: اختر عدد الوسائد (${f1(g.len)}‎ cm).`);else if(g.cs<70||g.cs>110)out.push(`الإسفنج ${g.name}: مقاس الوسادة ${g.cs}‎ cm غير معتاد.`)});
+  c[k].boxes.forEach(([x,y])=>{if(x<0||y>c[k].wood)out.push(`بوكس وسط ${k} يخرج عن طول الخشب.`)})});
+ if(it.shape==='O'){const a=num(it.wood.A),cc=num(it.wood.C),b=num(it.wood.B),dd=num(it.wood.D);if(a&&cc&&Math.abs(a-cc)>5)out.push(`A و C متقابلان ويختلفان بـ ${f1(Math.abs(a-cc))}‎ cm.`);if(b&&dd&&Math.abs(b-dd)>5)out.push(`B و D متقابلان ويختلفان بـ ${f1(Math.abs(b-dd))}‎ cm.`)}
+ it.corners.forEach((cn,i)=>{if(cn.type!=='pass'&&(!num(cn.a)||!num(cn.b)))out.push(`الزاوية ${i+1}: المقاس ناقص.`);else if(cn.type==='poly'){const t=Math.tan(polyAng(it)/2*Math.PI/180),mn=(num(it.depth)||75)/t;if(num(cn.a)<=mn)out.push(`الزاوية ${i+1}: مقاس الزاوية يجب أن يكون أكبر من ${f1(mn)}.`)}else if((cn.type==='tri'||cn.type==='cushion')&&!triGeom(num(cn.a),num(it.depth)||75).ok)out.push(`الزاوية ${i+1}: مقاس الزاوية يجب أن يكون أكبر من عمق الإسفنج.`)});
+ return out}
+
+/* ---------- 2D plan ---------- */
+function frames(it){syncR(it);const d=num(it.depth)||75,L=k=>num(it.wood[k])||(k==='A'?400:/\d/.test(k)?150:300),sh=it.shape,gv=sh==='O'?cjoin(it):'';
+ if(sh==='R'){const g=rGeo(it);return{d,W:0,H:0,L,F:{A:{arc:1,R:g.R,c:[g.R,g.R],a0:Math.PI/2+g.al/2,o:[0,0],u:[1,0],n:[0,1]}}}}
+ if(sh==='P'){const n=pN(it),ext=360/n,F={};let ph=ext-180,x=0,y=0,xs=[0],ys=[0];sidesOf(it).forEach(k=>{const r=ph*Math.PI/180,u=[Math.cos(r),Math.sin(r)];F[k]={o:[x,y],u,n:[-u[1],u[0]]};x+=u[0]*L(k);y+=u[1]*L(k);xs.push(x);ys.push(y);ph+=ext});
+  return{d,W:Math.max(...xs),H:Math.max(...ys),L,F}}
+ if(gv==='US'||gv==='LS'||gv==='LL'){const g=Math.max(60,d);let W,H;const F={};
+  if(gv==='US'){W=Math.max(L('A'),L('C'));H=Math.max(L('B'),L('D'))+g+d;F.A={o:[(W-L('A'))/2,0],u:[1,0],n:[0,1]};F.D={o:[(W-L('A'))/2,L('D')],u:[0,-1],n:[1,0]};F.B={o:[(W+L('A'))/2,0],u:[0,1],n:[-1,0]}}
+  else if(gv==='LS'){W=Math.max(L('A'),L('C'));H=L('B')+g+d;F.A={o:[W-L('A'),0],u:[1,0],n:[0,1]};F.B={o:[W,0],u:[0,1],n:[-1,0]}}
+  else{W=Math.max(L('A'),L('C'))+g+d;H=Math.max(L('B'),L('D'))+g+d;F.A={o:[W-L('A'),0],u:[1,0],n:[0,1]};F.B={o:[W,0],u:[0,1],n:[-1,0]};F.D={o:[0,H],u:[0,-1],n:[1,0]}}
+  F.C=gv==='LL'?{o:[L('C'),H],u:[-1,0],n:[0,-1]}:{o:[(W+L('C'))/2,H],u:[-1,0],n:[0,-1]};return{d,W,H,L,F}}
+ if(gv==='M'||gv==='AA'){const gap=Math.max(90,d*1.2),wA=gv==='AA'?L('A1')+L('A2')+gap:L('A'),wC=L('C1')+L('C2')+gap,W=Math.max(wA,wC),H=Math.max(L('B'),L('D'));
+  const F={B:{o:[W,0],u:[0,1],n:[-1,0]},C1:{o:[W,H],u:[-1,0],n:[0,-1]},C2:{o:[L('C2'),H],u:[-1,0],n:[0,-1]},D:{o:[0,H],u:[0,-1],n:[1,0]}};
+  if(gv==='AA'){F.A1={o:[0,0],u:[1,0],n:[0,1]};F.A2={o:[W-L('A2'),0],u:[1,0],n:[0,1]}}else F.A={o:[0,0],u:[1,0],n:[0,1]};
+  return{d,W,H,L,F}}
+ const W=L('A');let H=sh==='I'?d*2.2:sh==='L'?L('B'):sh==='U'?Math.max(L('B'),L('C')):Math.max(L('B'),L('D'));
+ const F={A:{o:[0,0],u:[1,0],n:[0,1]},B:{o:[W,0],u:[0,1],n:[-1,0]}};
+ if(sh==='U')F.C={o:[0,L('C')],u:[0,-1],n:[1,0]};
+ if(sh==='O'){F.C=it.cjoin==='D'?{o:[L('C'),H],u:[-1,0],n:[0,-1]}:{o:[W,H],u:[-1,0],n:[0,-1]};F.D={o:[0,H],u:[0,-1],n:[1,0]}}
+ return{d,W,H,L,F}}
+const SHEET=244,rnd5=x=>x-Math.floor(x)>0.5?Math.ceil(x):Math.floor(x);
+function innerWood(it){const d=num(it.depth)||75,{L}=frames(it),sides=sidesOf(it),st={},en={};sides.forEach(k=>{st[k]=0;en[k]=0});
+ (cornersOf(it)||[]).forEach(([p,n],i)=>{const cn=it.corners[i]||{},a=num(cn.a)||d,b=num(cn.b)||d;if(cn.type==='pass'){if(cn.over===n)en[p]=d;else st[n]=d}else{en[p]=a;st[n]=b}});
+ const out={};sides.forEach(k=>{const s0=st[k],e0=L(k)-en[k],len=e0-s0;if(!(len>0)){out[k]=[];return}const nP=Math.ceil(len/SHEET),pc=[];let p=s0;for(let i=0;i<nP;i++){const sz=i<nP-1?rnd5(len/nP):rnd5(e0-p);pc.push({a:p,b:i<nP-1?p+sz:e0,len:sz});p+=sz}out[k]=pc});return out}
+function drawPlan(svg,it,hi,mode){
+ if(!svg||!SHAPES[it.shape])return;
+ const{d,W,H,L,F}=frames(it),c=calc(it),sides=sidesOf(it),mini=mode==='mini',wood=mode==='wood';
+ const at=(k,p,q)=>{const f=F[k];if(f.arc){const ph=f.a0+p/f.R,r=f.R-q;return[f.c[0]+r*Math.cos(ph),f.c[1]+r*Math.sin(ph)]}return[f.o[0]+f.u[0]*p+f.n[0]*q,f.o[1]+f.u[1]*p+f.n[1]*q]};
+ const samp=(k,a,b,q)=>{const n=Math.max(2,Math.ceil(Math.abs(b-a)/8)),o=[];for(let i=0;i<=n;i++)o.push(at(k,a+(b-a)*i/n,q));return o},tang=(k,p)=>{const e1=at(k,p-1,0),e2=at(k,p+1,0);let g=Math.atan2(e2[1]-e1[1],e2[0]-e1[0])*180/Math.PI;if(g>90)g-=180;if(g<=-90)g+=180;return g},paths=[];
+ const LN=(k,a,b,q,t)=>{if(F[k].arc)paths.push({pts:samp(k,a,b,q),t});else lines.push([at(k,a,q),at(k,b,q),t])};
+ const PM=it.shape==='P'?Math.tan(Math.PI/pN(it)):0,PS=it.shape==='P'?sidesOf(it):[],mj=(k,p,q)=>{if(!PM)return p;const i=PS.indexOf(k),len=L(k);if(i>0&&p<8)return p+q*PM;if(i<PS.length-1&&p>len-8)return p-q*PM;return p};
+ const quad=(k,p1,p2,q1,q2)=>F[k].arc?[...samp(k,p1,p2,q1),...samp(k,p1,p2,q2).reverse()]:[at(k,mj(k,p1,q1),q1),at(k,mj(k,p2,q1),q1),at(k,mj(k,p2,q2),q2),at(k,mj(k,p1,q2),q2)];
+ const pts=[[0,0],[W,0],[W,H],[0,H]],shapes=[],labels=[],lines=[],rings=[];
+ const P=(arr,attr)=>{arr.forEach(p=>pts.push(p));shapes.push({arr,attr})};
+ const MAT=mini?'#9aa0b4':'#5a6fd6',DARK='#262b3d',BOX='#6b4a2b';
+ const inner0=mode==='inner';sides.forEach(k=>P(quad(k,0,L(k),0,d),`fill="${mini?'#c9ccd8':'#8b6b4a'}" fill-opacity="${mini?1:inner0?.12:.55}"`));
+ const inner=mode==='inner',IW=inner?innerWood(it):null;
+ sides.forEach(k=>{const len=L(k),o=c[k];
+  if(inner){const e1=at(k,0,0),e2=at(k,len,0);let ang=Math.atan2(e2[1]-e1[1],e2[0]-e1[0])*180/Math.PI;if(ang>90)ang-=180;if(ang<=-90)ang+=180;pts.push(at(k,len/2,-44));
+   IW[k].forEach((g,j)=>{P(quad(k,g.a+1,g.b-1,0,d),'fill="#8b6b4a" stroke="#4a3520" stroke-width="1"');const m=at(k,(g.a+g.b)/2,d/2);labels.push({x:m[0],y:m[1],t:IW[k].length>1?k+'-'+(j+1):k,cls:'side'});const mp=at(k,(g.a+g.b)/2,-26);labels.push({x:mp[0],y:mp[1],t:f1(g.len)+'‎ cm',cls:'wdim',deg:F[k].arc?tang(k,(g.a+g.b)/2):ang});LN(k,g.a,g.b,-9,'w');lines.push([at(k,g.a,0),at(k,g.a,-15),'t']);lines.push([at(k,g.b,0),at(k,g.b,-15),'t'])});return}
+  const ms=o.s,me=len-o.e;
+  const ins=mini?0:Math.min(6,d*.08);
+  const gsg=o.wood?o.segs:[{a:ms,b:me,len:me-ms,cn:0,cs:0,name:k}];
+  gsg.forEach(g=>{if(g.b<=g.a)return;P(quad(k,g.a+ins,g.b-ins,ins,d-ins),`fill="${hi===k?HOT:MAT}" fill-opacity="${mini?1:.85}"`);
+   if(!mini&&g.cn&&g.cs){let p=g.a;for(let i=0;i<g.cn&&p<g.b-1;i++){const q=Math.min(p+g.cs,g.b);P(quad(k,p+3,q-3,3,d*.3),'fill="#ffffff" fill-opacity=".85"');p=q}}
+   if(!mini){const m=at(k,(g.a+g.b)/2,d*.65);labels.push({x:m[0],y:m[1],t:g.name,cls:'side'});if(mode==='mat'&&o.wood){const e1=at(k,0,0),e2=at(k,len,0);let ang=Math.atan2(e2[1]-e1[1],e2[0]-e1[0])*180/Math.PI;if(ang>90)ang-=180;if(ang<=-90)ang+=180;const mp=at(k,(g.a+g.b)/2,-26);labels.push({x:mp[0],y:mp[1],t:f1(g.len)+'‎ cm',cls:'mdim',deg:F[k].arc?tang(k,(g.a+g.b)/2):ang});LN(k,g.a,g.b,-9,'m');lines.push([at(k,g.a,-2),at(k,g.a,-15),'t']);lines.push([at(k,g.b,-2),at(k,g.b,-15),'t'])}}});
+  (o.boxes||[]).forEach(([x,y])=>P(quad(k,x,y,0,d),`fill="${BOX}"`));
+  if(!mini){const off=wood?-30:mode==='plan'?-26:-24,e1=at(k,0,0),e2=at(k,len,0);let ang=Math.atan2(e2[1]-e1[1],e2[0]-e1[0])*180/Math.PI;if(ang>90)ang-=180;if(ang<=-90)ang+=180;
+   const vert=Math.abs(e2[0]-e1[0])<1,lp=at(k,len/2,off);if(!wood)pts.push(at(k,len/2,-44));
+   if(mode!=='mat')labels.push({x:lp[0],y:lp[1],t:num(it.wood[k])?f1(num(it.wood[k]))+'‎ cm':'',cls:'dim',deg:F[k].arc?tang(k,len/2):ang,key:k,mid:at(k,len/2,0),n:F[k].n,vert});
+   if(wood)LN(k,0,len,-14);else if(mode==='plan'){LN(k,0,len,-9,'w');lines.push([at(k,0,0),at(k,0,-15),'t']);lines.push([at(k,len,0),at(k,len,-15),'t'])}}});
+ if(!mini&&it.shape==='R'){const len=L('A'),p1=at('A',0,0),p2=at('A',len,0),g=rGeo(it);lines.push([p1,p2,'e']);const m=[(p1[0]+p2[0])/2,(p1[1]+p2[1])/2+22];pts.push([m[0],m[1]+14]);labels.push({x:m[0],y:m[1],t:'المدخل '+f1(g.c)+'‎ cm',cls:'edim'})}
+ if(!inner)(endsOf(it)||[]).forEach(([k,p])=>{const t=(it.etype||{})[k+p]||'arm',v=t==='none'?0:num(it.ends[k+p]);const len=L(k),w=Math.max(v,mini?8:0);if(!w)return;P(p==='s'?quad(k,0,w,0,d):quad(k,len-w,len,0,d),`fill="${hi==='e'+k+p?HOT:t==='box'?BOX:DARK}"`)});
+ (cornersOf(it)||[]).forEach(([p,n],i)=>{const cn=it.corners[i]||{},C=at(n,0,0),up=F[p].u,un=F[n].u,a=num(cn.a)||d,b=num(cn.b)||d;
+  const on=hi==='c'+i,fillOn=on&&mini,q=[C,[C[0]+un[0]*b,C[1]+un[1]*b],[C[0]+un[0]*b-up[0]*a,C[1]+un[1]*b-up[1]*a],[C[0]-up[0]*a,C[1]-up[1]*a]];
+  const box=cn.type==='pass'?[C,[C[0]+un[0]*d,C[1]+un[1]*d],[C[0]+un[0]*d-up[0]*d,C[1]+un[1]*d-up[1]*d],[C[0]-up[0]*d,C[1]-up[1]*d]]:q;
+  if(on&&!mini)rings.push(box);
+  if(cn.type==='poly'){const u1=[-up[0],-up[1]],u2=un,n1=F[p].n,n2=F[n].n,cs=u1[0]*u2[0]+u1[1]*u2[1],ct=Math.sqrt((1+cs)/(1-cs)),S=a,V=C,pt=(o,u,t,nn,dd)=>[o[0]+u[0]*t+nn[0]*dd,o[1]+u[1]*t+nn[1]*dd];
+   const poly=[V,pt(V,u1,S,n1,0),pt(V,u1,S,n1,d),pt(V,u1,d*ct,n1,d),pt(V,u2,S,n2,d),pt(V,u2,S,n2,0)];P(poly,inner?'fill="#dfe2ec" stroke="#b8bdcf" stroke-dasharray="4 3"':`fill="${fillOn?HOT:MAT}" fill-opacity="${mini?1:.9}" stroke="#16203a" stroke-width="1"`);return}
+  if(inner){if(cn.type!=='pass')P(q,'fill="#dfe2ec" stroke="#b8bdcf" stroke-dasharray="4 3"');return}
+  if(cn.type==='pass'){if(fillOn)P(box,`fill="${HOT}"`);return}
+  if(cn.type==='tri'){const g=triGeom(a,d),L2=(u,v)=>[C[0]+un[0]*u-up[0]*v,C[1]+un[1]*u-up[1]*v];if(g.ok){P([L2(0,0),L2(g.c,0),L2(0,g.c)],`fill="${fillOn?HOT:BOX}"`);P([[g.c,0],[a,0],[a,d],[d,a],[0,a],[0,g.c]].map(([u,v])=>L2(u,v)),`fill="${fillOn?HOT:MAT}" fill-opacity="${mini?1:.9}" stroke="#16203a" stroke-width="1"`)}else P(q,`fill="${DARK}"`)}
+  else if(cn.type==='cushion'&&a>d){const L2=(u,v)=>[C[0]+un[0]*u-up[0]*v,C[1]+un[1]*u-up[1]*v];P([[0,0],[a,0],[a,d],[d,a],[0,a]].map(([u,v])=>L2(u,v)),`fill="${fillOn?HOT:MAT}" fill-opacity="${mini?1:.9}" stroke="#16203a" stroke-width="1"`)}
+  else P(q,`fill="${fillOn?HOT:cn.type==='table'?DARK:mini?DARK:'#3e4fb8'}"`)});
+ const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),x0=Math.min(...xs),y0=Math.min(...ys),x1=Math.max(...xs),y1=Math.max(...ys);
+ const bw=svg.clientWidth||600,bh=svg.clientHeight||300,hasV=sides.some(k=>F[k].u[0]===0),px=mini?10:wood?(hasV?112:24):22,py=mini?10:wood?46:22,sc=Math.min((bw-px*2)/(x1-x0||1),(bh-py*2)/(y1-y0||1));
+ const ox=(bw-(x1-x0)*sc)/2-x0*sc,oy=(bh-(y1-y0)*sc)/2-y0*sc,X=p=>[p[0]*sc+ox,p[1]*sc+oy],T=p=>X(p).map(v=>v.toFixed(1)).join(',');
+ let s=`<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="${HOT}"/></marker><marker id="arw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6b4a2b"/></marker><marker id="arm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#3e4fb8"/></marker></defs>`;
+ s+=shapes.map(z=>`<polygon points="${z.arr.map(T).join(' ')}" ${z.attr}/>`).join('');
+ s+=rings.map(r=>{const c=r.map(X),cx=c.reduce((t,p)=>t+p[0],0)/4,cy=c.reduce((t,p)=>t+p[1],0)/4,g=c.map(([x,y])=>[x+(x-cx)*.25,y+(y-cy)*.25]);return `<polygon points="${g.map(p=>p.map(v=>v.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="${HOT}" stroke-width="3" stroke-dasharray="6 4"/>`}).join('');
+ s+=lines.map(([a,b,t])=>{const A=X(a),B=X(b);if(t==='e')return `<line x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}" stroke="${HOT}" stroke-width="2" stroke-dasharray="6 4" marker-start="url(#ar)" marker-end="url(#ar)"/>`;if(t==='t')return `<line x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}" stroke="#9aa0b4" stroke-width="1"/>`;if(t)return `<line x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}" stroke="${t==='w'?'#6b4a2b':'#3e4fb8'}" stroke-width="1.3" marker-start="url(#ar${t})" marker-end="url(#ar${t})"/>`;return `<line x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}" stroke="${HOT}" stroke-width="3" marker-start="url(#ar)" marker-end="url(#ar)"/>`}).join('');
+ s+=paths.map(z=>{const d='M'+z.pts.map(p=>X(p).map(v=>v.toFixed(1)).join(' ')).join('L');return z.t?`<path d="${d}" fill="none" stroke="${z.t==='w'?'#6b4a2b':'#3e4fb8'}" stroke-width="1.3" marker-start="url(#ar${z.t})" marker-end="url(#ar${z.t})"/>`:`<path d="${d}" fill="none" stroke="${HOT}" stroke-width="3" marker-start="url(#ar)" marker-end="url(#ar)"/>`}).join('');
+ const dims={};
+ s+=labels.map(l=>{const[x,y]=X([l.x,l.y]);
+  if(l.cls==='side')return `<text x="${x}" y="${y+6}" text-anchor="middle" font-size="16" font-weight="700" fill="#fff">${l.t}</text>`;
+  if(l.cls==='edim')return `<text x="${x}" y="${y+5}" text-anchor="middle" font-size="15" font-weight="700" fill="${HOT}" paint-order="stroke" stroke="var(--soft)" stroke-width="4">${esc(l.t)}</text>`;
+  if(l.cls==='wdim')return `<text x="${x}" y="${y+5}" transform="rotate(${l.deg} ${x} ${y})" text-anchor="middle" font-size="15" font-weight="700" fill="#6b4a2b" paint-order="stroke" stroke="var(--soft)" stroke-width="4">${esc(l.t)}</text>`;
+  if(l.cls==='mdim')return l.t?`<text x="${x}" y="${y+5}" transform="rotate(${l.deg} ${x} ${y})" text-anchor="middle" font-size="15" font-weight="700" fill="#3e4fb8" paint-order="stroke" stroke="var(--soft)" stroke-width="4">${esc(l.t)}</text>`:'';
+  if(l.cls==='dim'){const m=X(l.mid),o=l.vert?62:30;dims[l.key]=[m[0]-l.n[0]*o,m[1]-l.n[1]*o];if(wood||!l.t)return'';return `<text x="${x}" y="${y+5}" transform="rotate(${l.deg} ${x} ${y})" text-anchor="middle" font-size="15" font-weight="700" fill="currentColor" paint-order="stroke" stroke="var(--soft)" stroke-width="4">${esc(l.t)}</text>`}
+  return `<text x="${x}" y="${y+5}" text-anchor="middle" font-size="13" fill="currentColor" paint-order="stroke" stroke="var(--soft)" stroke-width="4">${esc(l.t)}</text>`}).join('');
+ svg.innerHTML=s;
+ if(wood){const ov=svg.parentElement.querySelector('.ov');if(ov)ov.querySelectorAll('.dimin').forEach(el=>{const p=dims[el.dataset.k];if(p){el.style.left=p[0]+'px';el.style.top=p[1]+'px'}})}}
+function drawAll(){const it=edit!=null&&order.items[edit];if(!it||it.type!=='salon')return;document.querySelectorAll('svg[data-plan]').forEach(s=>drawPlan(s,it,s.dataset.hi||null,s.dataset.plan))}
+const LEGEND=`<div class="legend"><span><i style="background:#8b6b4a;opacity:.7"></i>الخشب</span><span><i style="background:#5a6fd6"></i>الإسفنج</span><span><i style="background:#262b3d"></i>مسند / زاوية خشبية</span><span><i style="background:#6b4a2b"></i>بوكس</span></div>`;
+const mini=(hi)=>`<div class="mini"><svg data-plan="mini" data-hi="${hi}" aria-hidden="true"></svg></div>`;
+

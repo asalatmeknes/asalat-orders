@@ -1,0 +1,83 @@
+/* ---- logo image (original file, not redrawn) ---- */
+async function pImg(src){const im=new Image();im.src=src;await (im.decode?im.decode().catch(()=>new Promise(r=>{im.onload=im.onerror=r})):new Promise(r=>{im.onload=im.onerror=r}));const w=im.naturalWidth,h=im.naturalHeight;if(!w)return null;
+ const cv=document.createElement('canvas');cv.width=w;cv.height=h;const cx=cv.getContext('2d');cx.drawImage(im,0,0);const d=cx.getImageData(0,0,w,h).data,rgb=new Uint8Array(w*h*3),a=new Uint8Array(w*h);
+ for(let i=0,j=0,k=0;i<d.length;i+=4){rgb[j++]=d[i];rgb[j++]=d[i+1];rgb[j++]=d[i+2];a[k++]=d[i+3]}return{w,h,rgb,a}}
+async function zDeflate(u){if(typeof CompressionStream==='undefined')return null;try{const cs=new CompressionStream('deflate'),wr=cs.writable.getWriter();wr.write(u);wr.close();return new Uint8Array(await new Response(cs.readable).arrayBuffer())}catch(e){return null}}
+/* ---- assemble the PDF file ---- */
+async function pdfBytes(P,meta={}){const enc=new TextEncoder(),objs=[null],add=o=>{objs.push(o);return objs.length-1};
+ const stream=async(dict,data,raw)=>{let u=typeof data==='string'?enc.encode(data):data;const z=raw?null:await zDeflate(u);return[`<< ${dict} /Length ${(z||u).length}${z?' /Filter /FlateDecode':''} >>\nstream\n`,z||u,'\nendstream']};
+ const F=pfLoad(),fontRef={};
+ for(const k of['r','b']){const fm=P.fm[k];if(!fm.size)continue;const f=F[k],sc=1000/f.upm,name=k==='r'?'/ASLTMA+DejaVuSans':'/ASLTMB+DejaVuSans-Bold',gl=[...fm.keys()].sort((a,b)=>a-b);
+  const ff=add(await stream(`/Length1 ${f.u.length}`,f.u));
+  const fd=add(`<< /Type /FontDescriptor /FontName ${name} /Flags 4 /FontBBox [${f.bb.map(v=>Math.round(v*sc)).join(' ')}] /ItalicAngle 0 /Ascent ${Math.round(f.asc*sc)} /Descent ${Math.round(f.dsc*sc)} /CapHeight ${Math.round(f.asc*sc)} /StemV ${k==='b'?120:80} /FontFile2 ${ff} 0 R >>`);
+  const lig=new Set(Array.from({length:8},(_,j)=>f.map.get(0xFEF5+j))),Wd=gl.map(g=>`${g} [${g>=f.ng?Math.round(f.adv[f.map.get(0xFEF5+g-f.ng)]*sc/2):lig.has(g)?Math.round(f.adv[g]*sc/2):Math.round(f.adv[g]*sc)}]`).join(' '),mx=gl[gl.length-1],c2g=new Uint8Array((mx+1)*2),sp=f.map.get(32)||3;for(let c=0;c<=mx;c++){const g=c>=f.ng?sp:c;c2g[c*2]=g>>8;c2g[c*2+1]=g&255}const cg=add(await stream('',c2g));
+  const cid=add(`<< /Type /Font /Subtype /CIDFontType2 /BaseFont ${name} /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> /FontDescriptor ${fd} 0 R /DW 1000 /W [${Wd}] /CIDToGIDMap ${cg} 0 R >>`);
+  let cm='/CIDInit /ProcSet findresource begin\n12 dict begin\nbegincmap\n/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def\n/CMapName /Adobe-Identity-UCS def\n/CMapType 2 def\n1 begincodespacerange\n<0000> <FFFF>\nendcodespacerange\n';
+  for(let i=0;i<gl.length;i+=100){const ch=gl.slice(i,i+100);cm+=`${ch.length} beginbfchar\n`+ch.map(g=>`<${g.toString(16).padStart(4,'0')}> <${u16(fm.get(g))}>`).join('\n')+'\nendbfchar\n'}
+  cm+='endcmap\nCMapName currentdict /CMap defineresource pop\nend\nend';const tu=add(await stream('',cm));
+  fontRef[k]=add(`<< /Type /Font /Subtype /Type0 /BaseFont ${name} /Encoding /Identity-H /DescendantFonts [${cid} 0 R] /ToUnicode ${tu} 0 R >>`)}
+ let imRef=0,im2=0;if(P.img){const I=P.img,sm=add(await stream(`/Type /XObject /Subtype /Image /Width ${I.w} /Height ${I.h} /ColorSpace /DeviceGray /BitsPerComponent 8`,I.a));imRef=add(await stream(`/Type /XObject /Subtype /Image /Width ${I.w} /Height ${I.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /SMask ${sm} 0 R`,I.rgb));
+  if(P.gold){const g=new Uint8Array(I.rgb.length);for(let i=0;i<g.length;i+=3){g[i]=0xD1;g[i+1]=0xAF;g[i+2]=0x82}im2=add(await stream(`/Type /XObject /Subtype /Image /Width ${I.w} /Height ${I.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /SMask ${sm} 0 R`,g))}}
+ const gsD=[...P.gs.entries()].map(([k,n])=>{const[ca,CA]=k.split('_');return `/${n} << /Type /ExtGState /ca ${ca} /CA ${CA} >>`}).join(' ');
+ const res=`<< /Font << ${Object.entries(fontRef).map(([k,r])=>`/F${k} ${r} 0 R`).join(' ')} >>${imRef?` /XObject << /Im1 ${imRef} 0 R${im2?` /Im2 ${im2} 0 R`:''} >>`:''}${gsD?` /ExtGState << ${gsD} >>`:''} >>`,resRef=add(res);
+ const pagesRef=add(null),kids=[];
+ for(const pg of P.pages){const ct=add(await stream('',pg.ops.join('')));const an=pg.links.map(l=>add(`<< /Type /Annot /Subtype /Link /Rect [${[l.x1,l.y1,l.x2,l.y2].map(nf).join(' ')}] /Border [0 0 0] /A << /Type /Action /S /URI /URI (${String(l.url).replace(/[\\()]/g,'\\$&').replace(/[^\x20-\x7e]/g,'')}) >> >>`));
+  kids.push(add(`<< /Type /Page /Parent ${pagesRef} 0 R /MediaBox [0 0 ${PW} ${PH}] /Resources ${resRef} 0 R /Contents ${ct} 0 R${an.length?` /Annots [${an.map(a=>a+' 0 R').join(' ')}]`:''} >>`))}
+ objs[pagesRef]=`<< /Type /Pages /Kids [${kids.map(k=>k+' 0 R').join(' ')}] /Count ${kids.length} >>`;
+ const info=add(`<< /Title <FEFF${u16(meta.title||'')}> /Author <FEFF${u16('أصالة مكناس')}> /Producer (Asalat orders V5) >>`);
+ const cat=add(`<< /Type /Catalog /Pages ${pagesRef} 0 R /Lang (ar) /ViewerPreferences << /Direction /R2L /DisplayDocTitle true >> >>`);
+ const chunks=[],offs=[];let len=0;const put=x=>{const b=typeof x==='string'?enc.encode(x):x;chunks.push(b);len+=b.length};
+ put('%PDF-1.7\n');put(new Uint8Array([37,226,227,207,211,10]));
+ for(let n=1;n<objs.length;n++){offs[n]=len;put(`${n} 0 obj\n`);[].concat(objs[n]).forEach(put);put('\nendobj\n')}
+ const xr=len;put(`xref\n0 ${objs.length}\n0000000000 65535 f \n`);for(let n=1;n<objs.length;n++)put(String(offs[n]).padStart(10,'0')+' 00000 n \n');
+ put(`trailer\n<< /Size ${objs.length} /Root ${cat} 0 R /Info ${info} 0 R >>\nstartxref\n${xr}\n%%EOF`);
+ const out=new Uint8Array(len);let o=0;chunks.forEach(c=>{out.set(c,o);o+=c.length});return out}
+/* ---- layout blocks ---- */
+const XR=PW-PMG;
+function bGap(h){return{gap:h}}
+function bHead(t,o={}){return{h:28,keep:true,head:t,draw:(P,pg,y)=>{pText(P,pg,t,XR,y-17,{size:PFS.h,bold:true,color:PC.g,align:'r'});pLine(pg,PMG,y-24,XR,y-24,PC.go,1)}}}
+function bCont(t){return{h:20,draw:(P,pg,y)=>pText(P,pg,t+' (تابع)',XR,y-13,{size:PFS.sm,bold:true,color:PC.m,align:'r'})}}
+/* cell: string | {t,b,c,link,sub,swatch,box} */
+function tblBlocks(title,cols,head,rows,o={}){const xs=[];let x=XR;cols.forEach(c=>{const w=c*PCW;xs.push([x-w,x]);x-=w});
+ const cellLines=(c,i)=>{const cc=typeof c==='object'&&c?c:{t:c};if(cc.box)return{cc,ls:[],sub:[]};const pad=(cc.swatch?18:0)+8;return{cc,ls:tWrap(cc.t,cc.b,cc.size||PFS.body,xs[i][1]-xs[i][0]-pad),sub:cc.sub?tWrap(cc.sub,false,PFS.sm,xs[i][1]-xs[i][0]-8):[]}};
+ const mk=(cells,isHead)=>{const L=cells.map(cellLines),fz=isHead?PFS.th:PFS.body,lh=fz*1.3,h=Math.max(...L.map(l=>l.ls.length*((l.cc.size||fz)*1.3)+l.sub.length*PFS.sm*1.3),lh)+12;
+  return{h,keep:!!isHead,draw:(P,pg,y)=>{if(isHead)pRect(pg,PMG,y-h,PCW,h,{fill:PC.iv});
+   L.forEach((l,i)=>{const[x0,x1]=xs[i],z=isHead?PFS.th:(l.cc.size||PFS.body);let yy=y-6-z*.95;
+    if(l.cc.box){pRect(pg,(x0+x1)/2-6,y-h/2-6,12,12,{stroke:PC.g,lw:1});return}
+    let xr=x1-4;if(l.cc.swatch){pRect(pg,xr-12,yy-1,12,12,{fill:l.cc.swatch,stroke:'#6f5a35',lw:.6});xr-=18}
+    l.ls.forEach(t=>{pText(P,pg,t,xr,yy,{size:z,bold:isHead?false:l.cc.b,color:isHead?PC.m:(l.cc.c||PC.t),align:'r',link:l.cc.link});if(l.cc.link)pLine(pg,xr-tW(t,l.cc.b,z),yy-2,xr,yy-2,l.cc.c||PC.g,.6);yy-=z*1.3});
+    l.sub.forEach(t=>{pText(P,pg,t,xr,yy,{size:PFS.sm,color:PC.m,align:'r'});yy-=PFS.sm*1.3})});
+   pLine(pg,PMG,y-h,XR,y-h,PC.l,.7)}}};
+ const out=[];if(title)out.push(bHead(title));const hb=head?mk(head,true):null;if(hb)out.push(hb);
+ rows.forEach(r=>{const b=mk(r,false);b.tbl={head:hb,title};out.push(b)});return out}
+/* PDF19: each salon diagram on its own full-width row — dark-green title bar, diagram on the left,
+   measurement table on the right; never split between pages, never shrunk to fit */
+function bPlanSec(title,mk,rows){rows=rows.slice().sort((p,q)=>String(p[0]).localeCompare(String(q[0]),'en',{numeric:true}));const m0=mk();let cr=null;try{cr=svgCrop(m0.sv,10)}finally{m0.done()}const barH=30,gap=12,dw=PCW*.58,tw=PCW-dw-gap-14,dh=Math.min(dw*(cr?cr.h/cr.w:290/360),330),cz=16,vz=17,sz=10,rg=7,cw=Math.max(46,tw*.28);
+ const R=rows.map(r=>{const sub=r[2]?tWrap(r[2],false,sz,tw-cw-16):[],code=tWrap(r[0],true,r[0].length>4?12:cz,cw-8);return{r,sub,code,h:Math.max(32,Math.max(code.length,1)*16+10,vz*1.25+12+sub.length*sz*1.3)}});
+ const th=R.reduce((t,r)=>t+r.h+rg,0)-rg,bodyH=Math.max(dh,th)+16,h=barH+bodyH+4;
+ return{h,diag:true,draw:(P,pg,y,sc=1)=>{const bh=bodyH*sc;pRect(pg,PMG,y-barH-bh,PCW,barH+bh,{stroke:PC.l,lw:1,r:8});pRect(pg,PMG,y-barH,PCW,barH,{fill:PC.g,r:8});pRect(pg,PMG,y-barH,PCW,10,{fill:PC.g});
+  pText(P,pg,title,PW/2,y-20,{size:16,bold:true,color:'#FFFFFF',align:'c'});
+  const top=y-barH-8,dhh=Math.min(dh,bh-16),m=mk();try{svgDraw(P,pg,m.sv,PMG+8,top-Math.max(0,(bh-16-dhh)/2),dw,dhh,cr)}finally{m.done()}
+  const t1=XR-10,t0=t1-tw;let yy=top-Math.max(0,(bh-16-th)/2);
+  R.forEach(({r,sub,code,h:rh})=>{pRect(pg,t0,yy-rh,tw,rh,{fill:'#F1E9DA',stroke:'#E2D6BF',lw:.6,r:7});pRect(pg,t1-cw,yy-rh,cw,rh,{fill:PC.g,r:7});
+   const cs=r[0].length>4?12:cz;code.forEach((t,q)=>pText(P,pg,t,t1-cw/2,yy-rh/2-cs*.35+(code.length-1)*8-q*16,{size:cs,bold:true,color:'#FFFFFF',align:'c',rtl:!/^[A-Z0-9-]+$/.test(r[0])}));
+   const vx=t0+(tw-cw)/2;pText(P,pg,r[1],vx,yy-(sub.length?vz+4:rh/2+vz*.35),{size:vz,bold:true,color:PC.t,align:'c',rtl:false});
+   sub.forEach((t,q)=>pText(P,pg,t,vx,yy-vz-8-sz*1.3*(q+1),{size:sz,color:PC.m,align:'c'}));yy-=rh+rg})}}}
+function bWoodBox(lines){const z=20,h=24+lines.length*30;return{h,keep:false,draw:(P,pg,y)=>{pRect(pg,PMG,y-h+6,PCW,h-6,{fill:'#F3F3F1',stroke:PC.l,lw:.8,r:8});
+  lines.forEach(([k,v],q)=>{const yy=y-26-q*30;pText(P,pg,k,PW/2+30,yy,{size:17,bold:true,color:PC.g,align:'l',rtl:true});pText(P,pg,v,PW/2-10,yy,{size:k==='عرض الخشب:'?24:16,bold:true,color:PC.g,align:'r',rtl:false})})}}}
+/* diagrams side by side (never split between pages) */
+function bDiag(items,cols){const n=cols||items.length,gap=12,w=(PCW-gap*(n-1))/n,hs=items.map(d=>d.text?52:w*(d.h/d.w)),capH=items.some(d=>d.cap)?20:0,h=capH+Math.max(...hs)+10;
+ return{h,diag:true,draw:(P,pg,y,sc=1)=>{items.forEach((d,i)=>{const x1=XR-i*(w+gap),x0=x1-w;
+  if(d.cap){const ls=tWrap(d.cap,true,PFS.cap,w-4);pText(P,pg,ls[0],x1-2,y-13,{size:PFS.cap,bold:true,color:PC.g,align:'r'})}
+  const top=y-capH,bh=(h-capH-10)*sc;pRect(pg,x0,top-bh-6,w,bh+6,{stroke:PC.l,lw:.8,r:6});
+  if(d.text){pText(P,pg,d.text,(x0+x1)/2,top-bh/2-8,{size:PFS.body,bold:true,color:PC.t,align:'c'});return}
+  const m=d.mk();try{svgDraw(P,pg,m.sv,x0+3,top-3,w-6,bh)}finally{m.done()}})}}}
+function bLegend(){const it=[['wood','الخشب'],['sponge','الإسفنج'],['arm','مسند / زاوية خشبية'],['box','بوكس']];return{h:24,draw:(P,pg,y)=>{let x=XR;it.forEach(([k,t])=>{const yy=y-17;
+  if(k==='wood'){pRect(pg,x-14,yy-2,14,12,{fill:'#e6d1b0'});hatch(pg,[['M',x-14,yy-2],['L',x,yy-2],['L',x,yy+10],['L',x-14,yy+10],['Z']],[1,0,0,1,0,0],'#9c7a45')}
+  else if(k==='box'){pRect(pg,x-14,yy-2,14,12,{fill:'#a88552'});hatch(pg,[['M',x-14,yy-2],['L',x,yy-2],['L',x,yy+10],['L',x-14,yy+10],['Z']],[1,0,0,1,0,0],'#5e4520',true)}
+  else pRect(pg,x-14,yy-2,14,12,{fill:k==='sponge'?'#2e6b66':'#1b1f1f'});pRect(pg,x-14,yy-2,14,12,{stroke:'#1e2b2b',lw:.5});
+  const r=pText(P,pg,t,x-19,yy,{size:PFS.sm+1,color:PC.t,align:'r'});x-=19+r.w+14;if(k!=='box'){pLine(pg,x+6,yy-3,x+6,yy+11,PC.m,.6);x-=10}})}}}
+function bPara(t,o={}){const z=o.size||PFS.body;return tWrap(t,o.b,z,PCW-8).map(l=>({h:z*1.45,draw:(P,pg,y)=>pText(P,pg,l,XR-4,y-z*1.05,{size:z,bold:o.b,color:o.c||PC.t,align:'r'})}))}
+function bLinkBox(url,code){const h=code?62:30;return{h,draw:(P,pg,y)=>{pRect(pg,PMG,y-h,PCW,h-4,{stroke:PC.go,lw:1.5,r:6});
+  const r=pText(P,pg,'عرض جميع تسجيلات المنتج',XR-10,y-20,{size:13,bold:true,color:PC.g,align:'r',link:url});pLine(pg,r.x,y-22,r.x+r.w,y-22,PC.g,.6);
+  if(code){const a=pText(P,pg,'رمز الدخول:',XR-10,y-38,{size:PFS.sm,color:PC.t,align:'r'});pText(P,pg,code,XR-16-a.w,y-38,{size:13,bold:true,color:PC.g,align:'r',rtl:false});pText(P,pg,'الرابط يفتح صفحة التسجيلات في المتصفح، ثم يُطلب هذا الرمز.',XR-10,y-53,{size:9.5,color:PC.m,align:'r'})}}}}

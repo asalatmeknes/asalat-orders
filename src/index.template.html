@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تسجيل طلبية</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+<!--CSS0-->
+</head>
+<body dir="rtl">
+<!--CSS1-->
+<div class="wrap"><div class="card" id="app"></div></div>
+<nav class="tabbar" id="tabbar" aria-label="الأقسام">
+  <button data-view="home"><i data-lucide="house"></i>الرئيسية</button>
+  <button data-view="orders"><i data-lucide="folder-open"></i>الطلبيات</button>
+  <button data-view="new" class="fab"><i data-lucide="plus"></i>طلبية جديدة</button>
+  <button data-view="clients"><i data-lucide="users"></i>الزبائن</button>
+  <button data-view="more"><i data-lucide="layout-grid"></i>المزيد</button>
+</nav>
+<div class="toast" id="toast" role="status"></div> <div id="v6dlg" hidden></div> <div class="sheet-bg" id="stsheet" hidden><div class="osheet" id="stbox" role="dialog" aria-modal="true" aria-labelledby="stt"></div></div>
+<div class="syncb" id="syncb" role="status" aria-live="polite"></div>
+<div class="sheet-bg" id="asheet" hidden><div class="osheet" role="dialog" aria-modal="true" aria-labelledby="ast"><h3 id="ast">لمن هذا التسجيل؟</h3><div id="asbody" class="shb"></div><div class="row" style="margin:12px 16px 0"><button class="btn main" data-asok>حفظ</button><button class="btn" data-asx>إلغاء</button></div></div></div>
+<div class="sheet-bg" id="tpsheet" hidden><div class="osheet" id="tpbox" role="dialog" aria-modal="true" aria-labelledby="tptt"></div></div>
+<div class="sheet-bg" id="shsheet" hidden><div class="osheet" id="shbox" role="dialog" aria-modal="true" aria-labelledby="shtt"></div></div>
+<div class="ptr" id="ptr" aria-hidden="true"><span><i data-lucide="refresh-cw"></i></span></div>
+<div class="sheet-bg" id="osheet" hidden><div class="osheet" role="dialog" aria-modal="true" aria-labelledby="osht"><h3 id="osht">خيارات الطلبية</h3><button class="opt" data-om="edit"><i data-lucide="pencil"></i>تعديل الطلبية</button><button class="opt del" data-om="del"><i data-lucide="trash-2"></i>حذف الطلبية</button><button class="btn cancel" data-om="x">إلغاء</button></div></div>
+<div id="dlg2" hidden style="position:fixed;inset:0;z-index:21;background:rgba(10,14,30,.55);display:grid;place-items:center;padding:20px"><div role="alertdialog" aria-labelledby="dlg2t" style="background:var(--bg);color:var(--ink);border-radius:18px;padding:20px;max-width:360px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.3)"><h3 id="dlg2t" style="font-size:calc(20px*var(--fs,1))">حذف الطلبية نهائياً؟</h3><p id="dlg2m" style="margin:8px 0 16px;color:var(--mut)"></p><div style="display:grid;gap:8px"><button class="btn" data-dlg2="yes" style="background:#d04545;color:#fff;border-color:#d04545">حذف نهائياً</button><button class="btn" data-dlg2="no">تراجع</button></div></div></div>
+<div id="dlg" hidden style="position:fixed;inset:0;z-index:20;background:rgba(10,14,30,.55);display:grid;place-items:center;padding:20px"><div role="alertdialog" aria-labelledby="dlgt" style="background:var(--bg);color:var(--ink);border-radius:18px;padding:20px;max-width:360px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.3)"><h3 id="dlgt" style="font-size:calc(20px*var(--fs,1))">تغييرات غير محفوظة</h3><p style="margin:8px 0 16px;color:var(--mut)">عدّلت ملف الزبون ولم تحفظه. هل تريد حفظ التغييرات؟</p><div style="display:grid;gap:8px"><button class="btn main" data-dlg="save">حفظ</button><button class="btn" data-dlg="discard">عدم الحفظ</button><button class="btn" data-dlg="cancel">رجوع للتعديل</button></div></div></div>
+<div id="pdfwork" aria-hidden="true" dir="ltr" style="position:fixed;left:-10000px;top:0;width:794px;color-scheme:light"></div>
+
+<!--CSS2-->
+
+<script src="https://cdn.jsdelivr.net/npm/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+<!--APPJS-->
+</body>
+</html>

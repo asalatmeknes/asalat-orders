@@ -1,0 +1,200 @@
+const $=s=>document.querySelector(s);
+function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
+function CANW(){return ROLE()==='manager'}
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>{if(v==null||v==='')return 0;const s=String(v).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(',','.');const x=parseFloat(s);return isFinite(x)&&x>=0?x:0};
+const f1=x=>Math.round(x*10)/10;
+const rc=x=>{const f=Math.floor(x);return x-f>0.5?f+1:f};
+
+ const icons=()=>{try{window.lucide&&lucide.createIcons()}catch(e){}};
+const HOT='#d9603b';
+
+const SHAPES={I:{n:'مستقيمة',sides:['A']},L:{n:'شكل L',sides:['A','B']},U:{n:'شكل U',sides:['C','A','B']},O:{n:'صالة G',sides:['A','B','C','D']},P:{n:'مضلع',sides:['A','B','C','D','E']},R:{n:'دائرية',sides:['A']}};
+const CORNERS={R:[],L:[['A','B']],U:[['C','A'],['A','B']],O:[['A','B'],['B','C'],['D','A']],I:[]};
+const cjoin=it=>GDEF[it.cjoin]?it.cjoin:'B';
+const GDEF={B:{sides:['A','B','C','D'],corners:[['A','B'],['B','C'],['D','A']],ends:[['C','e'],['D','s']]},
+ D:{sides:['A','B','C','D'],corners:[['A','B'],['C','D'],['D','A']],ends:[['B','e'],['C','s']]},
+ M:{sides:['A','B','C1','C2','D'],corners:[['A','B'],['B','C1'],['C2','D'],['D','A']],ends:[['C1','e'],['C2','s']]},
+ AA:{sides:['A1','A2','B','C1','C2','D'],corners:[['A2','B'],['B','C1'],['C2','D'],['D','A1']],ends:[['A1','e'],['A2','s'],['C1','e'],['C2','s']]},
+ US:{sides:['D','A','B','C'],corners:[['D','A'],['A','B']],ends:[['D','s'],['B','e'],['C','s'],['C','e']]},
+ LS:{sides:['A','B','C'],corners:[['A','B']],ends:[['A','s'],['B','e'],['C','s'],['C','e']]},
+ LL:{sides:['A','B','C','D'],corners:[['A','B'],['C','D']],ends:[['A','s'],['B','e'],['C','s'],['D','e']]}};
+function rGeo(it){const len=num(it.ra)||900,c=Math.min(Math.max(num(it.ro)||0,1),len*.98),k=c/len;let lo=1e-6,hi=Math.PI-1e-6;for(let i=0;i<60;i++){const m=(lo+hi)/2;if(Math.sin(m)/m>k)lo=m;else hi=m}const th=lo+hi,Rr=len/th;return{len,c,R:Rr,D:2*Rr,th,al:2*Math.PI-th}}
+function syncR(it){if(it.shape==='R'){if(it.ra==null)it.ra='900';if(it.ro==null)it.ro='120';it.wood=it.wood||{};it.wood.A=String(num(it.ra)||900)}}
+const LET='ABCDEFGHIJK',pN=it=>Math.min(12,Math.max(3,+it.pn||6));
+function polyAng(it){const n=pN(it);return 180-360/n}
+function sidesOf(it){if(it.shape==='P')return LET.slice(0,pN(it)-1).split('');return it.shape==='O'?GDEF[cjoin(it)].sides:(SHAPES[it.shape]||{sides:[]}).sides}
+function cornersOf(it){if(it.shape==='P')return[];if(it.shape==='O')return GDEF[cjoin(it)].corners;return CORNERS[it.shape]}
+function endsOf(it){if(it.shape==='P'){const sd=sidesOf(it);return[[sd[0],'s'],[sd[sd.length-1],'e']]}if(it.shape==='O')return GDEF[cjoin(it)].ends;return ENDS[it.shape]}
+const ENDS={R:[['A','s'],['A','e']],I:[['A','s'],['A','e']],L:[['A','s'],['B','e']],U:[['C','s'],['B','e']],O:[]};
+const CTYPE={
+ table:{n:'مربعة خشبية',d:'بوكس في الزاوية',svg:'<rect x="20" y="10" width="34" height="34" fill="currentColor"/>'},
+ cushion:{n:'إسفنج زاوية',d:'قطعة إسفنج كاملة بدون بوكس',svg:'<path d="M18 6h38v28l-12 12H18z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>'},
+ tri:{n:'مثلثة',d:'بوكس مثلث + إسفنج مقصوص',svg:'<path d="M18 6h22L18 28z" fill="currentColor"/><path d="M40 6h16v28l-12 12H18V28z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>'},
+ poly:{n:'مائلة',d:'قطع مائل + إسفنج زاوية',svg:''},
+ pass:{n:'تداخل',d:'إسفنج يمر فوق الآخر',svg:'<rect x="6" y="10" width="62" height="14" fill="none" stroke="currentColor" stroke-width="3"/><rect x="54" y="24" width="14" height="26" fill="none" stroke="currentColor" stroke-width="3"/>'}};
+const ICON={
+ R:'<svg viewBox="0 0 72 56"><path d="M24 50A22 22 0 1 1 48 50" fill="none" stroke="currentColor" stroke-width="9" opacity=".8"/></svg>',
+ P:'<svg viewBox="0 0 72 56"><path d="M22 48L8 28L22 8H50L64 28L50 48" fill="none" stroke="currentColor" stroke-width="8" stroke-linejoin="round" opacity=".8"/></svg>',
+ salon:'<svg viewBox="0 0 72 56" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><path d="M6 22h60v22H6z"/><path d="M10 22v-8h52v8"/><path d="M12 44v6M60 44v6"/></svg>',
+ curtain:'<svg viewBox="0 0 72 56" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6h60"/><path d="M12 6c0 16 6 30 14 44M20 6c0 14 4 28 10 44"/><path d="M60 6c0 16-6 30-14 44M52 6c0 14-4 28-10 44"/></svg>',
+ I:'<svg viewBox="0 0 72 56"><rect x="6" y="20" width="60" height="14" rx="2" fill="currentColor" opacity=".8"/></svg>',
+ L:'<svg viewBox="0 0 72 56"><path d="M6 6h60v44H52V20H6z" fill="currentColor" opacity=".8"/></svg>',
+ U:'<svg viewBox="0 0 72 56"><path d="M6 6h60v44H52V20H20v30H6z" fill="currentColor" opacity=".8"/></svg>',
+ O:'<svg viewBox="0 0 72 56"><path d="M6 6h60v44H6zM20 20v16h32V20z" fill="currentColor" fill-rule="evenodd" opacity=".8"/></svg>'};
+
+/* ---------- storage ---------- */
+const load=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k)||'null');return v??d}catch(e){return d}};
+const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let settings=Object.assign({depth:'75',height:'27',corner:'80',arm:'10',box:'40',company:'أصالة مكناس'},load('asalat-settings',{}));
+let orders=load('asalat-orders',[]);if(!settings.font)settings.font='l';
+const FZ={n:1,l:1.15,xl:1.32};function applyFont(){document.documentElement.style.setProperty('--fs',String(FZ[prefs.font]||1));document.body.style.zoom=''}
+const HW={hook:'هوك',wave:'ويفي',other:'أخرى'};
+const LCOL=['#b9a27a','#e6dfcc','#9fb3c8'];
+const newCurtain=()=>({type:'curtain',room:'',width:'',height:'',mount:'rail',hw:'hook',hwOther:'',layers:'1',fabrics:['','',''],note:''});
+const CSH={I:'مستقيمة',L:'شكل L',U:'شكل U',P:'مضلعة',R:'دائرية'};
+const cshape=it=>CSH[it.cshape]?it.cshape:'I',cpn=it=>Math.min(8,Math.max(3,+it.cpn||3));
+function cSegs(it){const k=cshape(it);return k==='L'?['A','B']:k==='U'?['A','B','C']:k==='P'?'ABCDEFGH'.slice(0,cpn(it)).split(''):k==='R'?['A']:[]}
+function cTotal(it){const k=cshape(it);if(k==='I')return num(it.width);return cSegs(it).reduce((t,x)=>t+num((it.cs||{})[x]),0)}
+function arcCheck(it){const len=num((it.cs||{}).A),c=num(it.cro),mn=Math.ceil(len*2/Math.PI*10)/10;if(!len)return{ok:false,msg:'أدخل طول القوس.'};if(!c)return{ok:false,msg:`أدخل عرض الفتحة (من ${f1(mn)} إلى أقل من ${f1(len)} cm).`};if(c>=len)return{ok:false,msg:`عرض الفتحة (${f1(c)}) يجب أن يكون أقل من طول القوس (${f1(len)}).`};if(c<mn)return{ok:false,msg:`عرض الفتحة ${f1(c)} cm أصغر من الحد الأدنى ${f1(mn)} cm: القوس سيتجاوز نصف دائرة. صحّح أحد المقاسين.`};return{ok:true}}
+function cArc(it){const len=num((it.cs||{}).A)||300,c=num(it.cro),kk=c/len;let lo=1e-6,hi=Math.PI-1e-6;for(let i=0;i<60;i++){const m=(lo+hi)/2;if(Math.sin(m)/m>kk)lo=m;else hi=m}const th=lo+hi;return{len,c,th,R:len/th}}
+function cPlanSVG(it,W,H){const k=cshape(it);if(k==='I')return'';if(k==='R'&&!arcCheck(it).ok)return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Tajawal, Arial, sans-serif"><text x="${W/2}" y="${H/2}" text-anchor="middle" font-size="15" fill="#b3261e">لا يمكن رسم القوس: المقاسات متعارضة</text></svg>`;const segs=cSegs(it),L=x=>num((it.cs||{})[x])||100,P=[],lab=[];let g='';
+ if(k==='R'){const a=cArc(it),n=48;for(let i=0;i<=n;i++){const ph=-Math.PI/2-a.th/2+a.th*i/n;P.push([a.R*Math.cos(ph),a.R*Math.sin(ph)])}lab.push({p:[0,-a.R],t:f1(a.len)+'‎ cm',n:[0,-1]});lab.push({p:[0,P[0][1]],t:'الفتحة '+f1(a.c)+'‎ cm',n:[0,1],ch:1})}
+ else{const turns={L:[0,90],U:[-90,0,90]}[k];const n=segs.length,t=180/(n+1);let x=0,y=0;P.push([0,0]);segs.forEach((s2,i)=>{const deg=k==='P'?-(n-1)*t/2+i*t:turns[i],r=deg*Math.PI/180,u=[Math.cos(r),Math.sin(r)],l=L(s2),m=[x+u[0]*l/2,y+u[1]*l/2];x+=u[0]*l;y+=u[1]*l;P.push([x,y]);lab.push({p:m,t:s2+' '+(num((it.cs||{})[s2])?f1(num(it.cs[s2]))+'‎ cm':'؟'),n:[u[1],-u[0]]})})}
+ const xs=P.map(p=>p[0]),ys=P.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),pad=56,sc=Math.min((W-pad*2)/(x1-x0||1),(H-pad*2)/(y1-y0||1)),ox=(W-(x1-x0)*sc)/2-x0*sc,oy=(H-(y1-y0)*sc)/2-y0*sc,X=p=>[(p[0]*sc+ox).toFixed(1),(p[1]*sc+oy).toFixed(1)];
+ g+=`<path d="M${P.map(p=>X(p).join(' ')).join('L')}" fill="none" stroke="#262b3d" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`;
+ if(k==='R'){const A=X(P[0]),B=X(P[P.length-1]);g+=`<line x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}" stroke="#d9603b" stroke-width="2" stroke-dasharray="6 4" marker-start="url(#cpa)" marker-end="url(#cpa)"/>`}
+ g+=lab.map(l=>{const q=X(l.p),an=l.ch?'middle':l.n[0]>.5?'start':l.n[0]<-.5?'end':'middle',x=+q[0]+l.n[0]*(l.ch?0:12),y=+q[1]+l.n[1]*20;return `<text x="${x}" y="${y+5}" text-anchor="${an}" font-size="14" font-weight="700" fill="#d9603b" paint-order="stroke" stroke="#ffffff" stroke-width="4">${esc(l.t)}</text>`}).join('');
+ g+=`<text x="${W/2}" y="${H-10}" text-anchor="middle" font-size="12" fill="#5d6680">منظر من الأعلى · المجموع ${f1(cTotal(it)||0)}‎ cm</text>`;
+ return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Tajawal, Arial, sans-serif"><defs><marker id="cpa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#d9603b"/></marker></defs>${g}</svg>`}
+function ensureC(it){if(!it.hw)it.hw='hook';if(it.hwOther==null)it.hwOther='';if(!Array.isArray(it.fabrics))it.fabrics=['','',''];while(it.fabrics.length<3)it.fabrics.push('')}
+const hwName=it=>it.hw==='other'?(it.hwOther||'أخرى'):HW[it.hw]||'—';
+const layerName=i=>i===0?'الطبقة 1 (الأمامية)':'الطبقة '+(i+1);
+function curtainSVG(it,W,H){ensureC(it);const w=cTotal(it),h=num(it.height),n=Math.min(3,+it.layers||1);
+ const x0=34,x1=W-64,y0=50,y1=H-58,aw=x1-x0,ah=y1-y0,ratio=w&&h?w/h:1.15;let rw,rh;if(aw/ah>ratio){rh=ah;rw=ah*ratio}else{rw=aw;rh=aw/ratio}
+ const xL=x0+(aw-rw)/2,yT=y0,R=Math.round;let g='';
+ g+=`<defs><marker id="ca" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#d9603b"/></marker></defs>`;
+ const yy=yT+8,hh=rh-8,panel=(x,ww,i)=>{let o=`<rect x="${x}" y="${yy}" width="${ww}" height="${hh}" fill="${LCOL[i]}" stroke="#7a6a50" stroke-width="1"/>`;for(let px=x+10;px<x+ww-4;px+=14)o+=`<line x1="${px}" y1="${yy+2}" x2="${px}" y2="${yy+hh-2}" stroke="#ffffff" stroke-opacity=".45"/>`;return o};
+ const badge=(cx,i)=>`<circle cx="${cx}" cy="${yy+hh-16}" r="11" fill="#ffffff" stroke="#16203a"/><text x="${cx}" y="${yy+hh-11}" text-anchor="middle" font-size="13" font-weight="700" fill="#16203a">${i+1}</text>`;
+ for(let i=n-1;i>=0;i--){if(i===n-1){g+=panel(xL,rw,i)+badge(xL+rw/2,i)}else{const f=(0.2+i*0.13)*rw;g+=panel(xL,f,i)+panel(xL+rw-f,f,i)+badge(xL+f-16,i)+badge(xL+rw-f+16,i)}}
+ const rod=it.mount==='rod';g+=`<line x1="${xL-10}" y1="${yT+4}" x2="${xL+rw+10}" y2="${yT+4}" stroke="#262b3d" stroke-width="${rod?6:4}" stroke-linecap="round"/>`;
+ if(rod)g+=`<circle cx="${xL-12}" cy="${yT+4}" r="6" fill="#262b3d"/><circle cx="${xL+rw+12}" cy="${yT+4}" r="6" fill="#262b3d"/>`;
+ if(it.hw==='hook')for(let px=xL+8;px<xL+rw-4;px+=14)g+=`<circle cx="${px}" cy="${yT+9}" r="2.5" fill="#262b3d"/>`;
+ if(it.hw==='wave'){let d=`M${xL} ${yT+10}`;for(let px=xL;px<xL+rw;px+=16)d+=` q8 8 16 0`;g+=`<path d="${d}" fill="none" stroke="#262b3d" stroke-width="2"/>`}
+ g+=`<text x="${xL+rw/2}" y="${yT-12}" text-anchor="middle" font-size="14" font-weight="700" fill="#16203a">${rod?'عمود':'سكة'} · ${esc(hwName(it))}</text>`;
+ const yb=yT+rh+22;g+=`<line x1="${xL}" y1="${yb}" x2="${xL+rw}" y2="${yb}" stroke="#d9603b" stroke-width="2.5" marker-start="url(#ca)" marker-end="url(#ca)"/><text x="${xL+rw/2}" y="${yb+20}" text-anchor="middle" font-size="15" font-weight="700" fill="#d9603b">العرض ${w?f1(w)+'‎ cm':'؟'}</text>`;
+ const xr=xL+rw+26;g+=`<line x1="${xr}" y1="${yT+8}" x2="${xr}" y2="${yT+rh}" stroke="#d9603b" stroke-width="2.5" marker-start="url(#ca)" marker-end="url(#ca)"/><text x="${xr+20}" y="${yT+rh/2}" text-anchor="middle" font-size="15" font-weight="700" fill="#d9603b" transform="rotate(-90 ${xr+20} ${yT+rh/2})">الارتفاع ${h?f1(h)+'‎ cm':'؟'}</text>`;
+ return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Tajawal, Arial, sans-serif">${g}</svg>`}
+function curtainSheet(it){ensureC(it);const n=Math.min(3,+it.layers||1);
+ return `<div class="sheet"><h3>المقاسات والتركيب</h3><table><tr><td>المكان</td><td>${esc(it.room||'—')}</td></tr><tr><td>الشكل</td><td>${CSH[cshape(it)]}${cshape(it)==='P'?' · '+cpn(it)+' أجزاء':''}</td></tr>${cSegs(it).map(k=>`<tr><td>${cshape(it)==='R'?'طول القوس':'الجزء '+k}</td><td class="n">${num((it.cs||{})[k])?f1(num(it.cs[k]))+'‎ cm':'ناقص'}</td></tr>`).join('')}${cshape(it)==='R'?`<tr><td>عرض الفتحة</td><td class="n">${num(it.cro)?f1(num(it.cro))+'‎ cm':'—'}</td></tr>`:''}<tr><td>العرض الكلي</td><td class="n">${cTotal(it)?f1(cTotal(it))+'‎ cm':'ناقص'}</td></tr><tr><td>الارتفاع</td><td class="n">${num(it.height)?f1(num(it.height))+'‎ cm':'ناقص'}</td></tr><tr><td>التركيب</td><td>${it.mount==='rod'?'عمود':'سكة'}</td></tr><tr><td>نوع الحديد</td><td>${esc(hwName(it))}</td></tr><tr><td>عدد الطبقات</td><td>${n}</td></tr></table></div>
+ <div class="sheet"><h3>قماش كل طبقة</h3><table>${Array.from({length:n},(_,i)=>`<tr><td><span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:${LCOL[i]};border:1px solid #7a6a50;vertical-align:-2px;margin-inline-end:6px"></span>${layerName(i)}</td><td>${esc(it.fabrics[i]||'لم يُحدَّد')}</td></tr>`).join('')}</table></div>${it.note?`<div class="sheet"><h3>ملاحظات</h3><div>${esc(it.note)}</div></div>`:''}`}
+const EMIRATES=['أبوظبي','دبي','الشارقة','عجمان','أم القيوين','رأس الخيمة','الفجيرة'];
+const dn=c=>(c&&(c.nick||c.name))||'بدون اسم';
+const snap=c=>({nick:c.nick||'',name:c.name||'',phone:c.phone||'',emirate:c.emirate||''});
+const waNum=p=>{let d=String(p||'').replace(/\D/g,'');if(d.startsWith('00'))d=d.slice(2);if(d.startsWith('0'))d='971'+d.slice(1);return d};
+const blank=()=>({id:'o'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),client:{nick:'',name:'',phone:'',emirate:''},items:[],updated:'',status:'draft',clientId:null});
+let order=load('asalat-draft',null)||blank();
+let view='home',step=0,edit=null,sstep=0,tab='wood',selC=0,curClient=null;
+let clients=load('asalat-clients',[]);let trash=load('asalat-trash',{o:[],c:[]});const DAY=864e5,KEEP=30;
+function splitTrash(kind){const arr=kind==='o'?orders:clients,del=arr.filter(x=>x.deleted),live=arr.filter(x=>!x.deleted),ids=new Set(del.map(x=>x.id)),liveIds=new Set(live.map(x=>x.id));trash[kind]=[...del,...trash[kind].filter(x=>!ids.has(x.id)&&!liveIds.has(x.id)&&(!DB||!dbReadyK(kind)))].sort((a,b)=>b.deleted-a.deleted);if(kind==='o')orders=live;else clients=live;store('asalat-trash',trash);purge()}
+function dbReadyK(k){return k==='o'?dbReady:cliReady}
+function colOf(k){return k==='o'?'orders':'clients'}
+function hardDel(k,id){const gone=trash[k].find(x=>x.id===id);if(k==='o'&&gone){allMedia(gone).forEach(m=>dropMedia(m));(gone.shares||[]).forEach(sh=>{if(DB)DB.doc('shares/'+sh.sid).delete().catch(()=>{})})}clearDirty(colOf(k),id);trash[k]=trash[k].filter(x=>x.id!==id);store('asalat-trash',trash);if(DB){const c=colOf(k);inflight++;updSync();writing=writing.then(()=>DB.collection(c).doc(id).delete()).catch(()=>{}).finally(()=>{inflight--;updSync()})}}
+function purge(){/* V6: no automatic deletion (TR06 rejected) */}
+function trashIt(k,id){const arr=k==='o'?orders:clients,x=arr.find(y=>y.id===id);if(!x)return;x.deleted=Date.now();if(k==='o'){orders=orders.filter(y=>y.id!==id);store('asalat-orders',orders);if(order.id===id){order=blank();store('asalat-draft',order);edit=null;step=0}}else{clients=clients.filter(y=>y.id!==id);store('asalat-clients',clients)}trash[k].unshift(x);store('asalat-trash',trash);writeDoc(colOf(k),x,true)}
+setTimeout(()=>{try{purge()}catch(e){}},0);
+function untrash(k,id){const x=trash[k].find(y=>y.id===id);if(!x)return;delete x.deleted;trash[k]=trash[k].filter(y=>y.id!==id);store('asalat-trash',trash);if(k==='o')upsertLocal(x);else{clients.unshift(x);store('asalat-clients',clients)}writeDoc(colOf(k),x,true)}let cdraft=null,cdirty=false,pendingView=null,cedit=false;
+function leaveClient(to){if(cedit&&cdirty){pendingView=to;$('#dlg').hidden=false;$('#dlg [data-dlg=save]').focus();return false}cdraft=null;cedit=false;return true}
+function commitClient(){if(!cdraft)return;if(cdraft.cno==null)delete cdraft.cno;document.querySelectorAll('[data-cf]').forEach(el=>{cdraft[el.dataset.cf]=el.value});const c=JSON.parse(JSON.stringify(cdraft));persistClient(c,true);syncOrdersFromClient(c);orders.filter(o=>o.clientId===c.id).forEach(o=>writeDoc('orders',o,true));cdraft=null;cdirty=false;cedit=false;toast('تم حفظ ملف الزبون')}
+const openClient=c=>{cdraft=null;cdirty=false;cedit=false;curClient=c.id};
+const hasContent=o=>o.items.length||o.client.name||o.client.nick||o.client.phone;
+let DB=null,dbReady=false,cliReady=false,migrated=false,writing=Promise.resolve();const pends={};
+const DEV=(()=>{let d=load('asalat-dev','');if(!d){d='d'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);store('asalat-dev',d)}return d})();
+let dirty=load('asalat-dirty',{}),conflicts=load('asalat-conflicts',{}),orphans=load('asalat-orphans',[]);
+const keyOf=(col,id)=>col+'/'+id,isDirty=(col,id)=>!!dirty[keyOf(col,id)];
+function markDirty(col,id){dirty[keyOf(col,id)]=1;store('asalat-dirty',dirty)}
+function clearDirty(col,id){delete dirty[keyOf(col,id)];store('asalat-dirty',dirty)}
+function upsertLocal(o){const c=JSON.parse(JSON.stringify(o)),i=orders.findIndex(x=>x.id===o.id);if(i>=0){const ex=orders[i];if(ex.noFinal&&!c.noFinal){c.no=ex.no;c.noFinal=true}if((ex.rev||0)>(c.rev||0))c.rev=ex.rev;orders[i]=c}else orders.unshift(c);orders.sort((a,b)=>(b.ts||0)-(a.ts||0));store('asalat-orders',orders)}
+function findLocal(col,id){const k=col==='orders'?'o':'c',arr=k==='o'?orders:clients;return arr.find(x=>x.id===id)||trash[k].find(x=>x.id===id)||null}
+function setLocal(col,id,f){const k=col==='orders'?'o':'c';[k==='o'?orders:clients,trash[k]].forEach(a=>a.forEach(x=>{if(x.id===id)f(x)}));if(col==='orders'&&order.id===id){f(order);store('asalat-draft',order)}store(k==='o'?'asalat-orders':'asalat-clients',k==='o'?orders:clients);store('asalat-trash',trash)}
+let inflight=0,mediaBusy=0,numbering=false;const fails=new Map(),pendGo={},chain={};
+function busyKey(col,id){return isDirty(col,id)}
+const strip=o=>{const c=JSON.parse(JSON.stringify(o||{}));delete c.rev;delete c.dev;delete c.ts;delete c.updated;delete c.resume;return JSON.stringify(c)};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function pushDoc(col,id){const key=keyOf(col,id);if(conflicts[key])return;const local=findLocal(col,id);if(!local){clearDirty(col,id);return}
+ const ref=DB.collection(col).doc(id);let lease=typeof ref.acquire==='function'?null:{acquired:true};for(let t=0;t<6&&!lease;t++){lease=await ref.acquire({holder:DEV,ttlMs:3000});if(lease&&lease.acquired)break;lease=null;await sleep(700+Math.random()*600)}
+ if(!lease||!lease.acquired)throw Object.assign(new Error('busy'),{code:'busy'});
+ const snap=typeof ref.get==='function'?await ref.get():{exists:false},remote=snap.exists?snap.data():null,cur=findLocal(col,id)||local;
+ if(remote&&remote.id&&(remote.rev||0)!==(cur.rev||0)&&strip(remote)!==strip(cur)){conflicts[key]={col,id,theirs:JSON.parse(JSON.stringify(remote)),at:Date.now()};store('asalat-conflicts',conflicts);return}
+ const c=JSON.parse(JSON.stringify(cur));delete c.resume;c.rev=((remote&&remote.rev)||0)+1;c.dev=DEV;await ref.set(c);setLocal(col,id,x=>{x.rev=c.rev});
+ if(strip(findLocal(col,id))===strip(c))clearDirty(col,id)}
+function writeDoc(col,o,now){if(!CANW())return;if(o&&o.id)markDirty(col,o.id);if(!DB){updSync();return}const key=keyOf(col,o.id);clearTimeout(pends[key]);
+ const go=()=>{delete pendGo[key];delete pends[key];inflight++;updSync();chain[key]=(chain[key]||Promise.resolve()).then(()=>pushDoc(col,o.id)).then(()=>{fails.delete(key)}).catch(e=>{fails.set(key,{col,id:o.id});if(e&&e.code==='quota_exceeded')toast('المساحة ممتلئة، احذف بيانات قديمة')}).finally(()=>{inflight--;updSync()});writing=Promise.all([writing,chain[key]]).then(()=>{},()=>{})};
+ if(now)go();else{pendGo[key]=go;pends[key]=setTimeout(go,1200);updSync()}}
+function flushWrites(){Object.values(pendGo).forEach(f=>{try{f()}catch(e){}});if(DB)Object.keys(dirty).forEach(k=>{if(pendGo[k]||conflicts[k])return;const i=k.indexOf('/');writeDoc(k.slice(0,i),{id:k.slice(i+1)},true)});return Promise.all(Object.values(chain).map(p=>p.catch(()=>{})))}
+function mergeCol(col,remote){const k=col==='orders'?'o':'c',local=[...(k==='o'?orders:clients),...trash[k]],lm=new Map(local.map(x=>[x.id,x])),ids=new Set(),out=[],push=[];
+ remote.forEach(r=>{ids.add(r.id);const l=lm.get(r.id);out.push(l&&isDirty(col,r.id)?l:JSON.parse(JSON.stringify(r)))});
+ local.forEach(l=>{if(ids.has(l.id))return;if(isDirty(col,l.id)||!l.rev){out.push(l);push.push(l)}});
+ const live=out.filter(x=>!x.deleted),del=out.filter(x=>x.deleted).sort((a,b)=>b.deleted-a.deleted);trash[k]=del;
+ if(k==='o'){orders=live.sort((a,b)=>(b.ts||0)-(a.ts||0));store('asalat-orders',orders)}else{clients=live;store('asalat-clients',clients)}store('asalat-trash',trash);try{purge()}catch(e){}return push}
+function resolveConflict(key,choice){const cf=conflicts[key];if(!cf)return;delete conflicts[key];store('asalat-conflicts',conflicts);
+ if(choice==='mine'){setLocal(cf.col,cf.id,x=>{x.rev=cf.theirs.rev||0});writeDoc(cf.col,{id:cf.id},true);toast('سيتم اعتماد نسختك')}
+ else{const t=cf.theirs,k=cf.col==='orders'?'o':'c',rep=a=>a.map(x=>x.id===t.id?JSON.parse(JSON.stringify(t)):x);if(k==='o'){orders=rep(orders);trash.o=rep(trash.o);if(order.id===t.id){order=JSON.parse(JSON.stringify(t));store('asalat-draft',order)}}else{clients=rep(clients);trash.c=rep(trash.c)}clearDirty(cf.col,cf.id);mergeCol(cf.col,[...(k==='o'?orders:clients),...trash[k]]);toast('تم اعتماد النسخة الأخرى')}
+ render(true)}
+function conflictBox(){const ks=Object.keys(conflicts);if(!ks.length)return'';return ks.map(k=>{const cf=conflicts[k],l=findLocal(cf.col,cf.id),nm=cf.col==='orders'?'طلبية '+dn((l||cf.theirs).client):'زبون '+dn(l||cf.theirs);return `<div class="warn conf" role="alert"><b>تعارض في التعديل: ${esc(nm)}</b><p style="margin:4px 0 8px">عُدّلت من جهاز آخر بعد آخر مزامنة لهذا الجهاز. اختر النسخة المعتمدة:</p><div class="row" style="margin-top:0"><button class="btn" data-conf="${esc(k)}|mine">اعتماد نسختي</button><button class="btn" data-conf="${esc(k)}|theirs">اعتماد النسخة الأخرى</button></div></div>`}).join('')}
+async function assignNos(){if(!CANW()||!DB||!navigator.onLine||numbering||!dbReady)return;const need=[...orders,...trash.o].filter(o=>!o.noFinal&&hasContent(o));if(!need.length)return;numbering=true;updSync();let again=false;
+ try{const ref=DB.doc('meta/counter'),ls=await ref.acquire({holder:DEV,ttlMs:5000});if(!ls||!ls.acquired){again=true;return}
+  const all=(await DB.collection('orders').get()).docs.map(d=>d.data()).filter(o=>o&&o.id),snap=await ref.get();
+  const used=new Map();all.filter(o=>o.noFinal&&o.no).forEach(o=>used.set(+o.no,o.id));let next=Math.max(+settings.numStart||1,(snap.exists&&+snap.data().next)||1,...[...used.keys()].map(n=>n+1),1);
+  const cand=[...new Map([...all.filter(o=>!o.noFinal&&o.client&&Array.isArray(o.items)),...need].map(o=>[o.id,o])).values()].filter(o=>!o.noFinal&&!(used.size&&[...used.values()].includes(o.id))).sort((a,b)=>(a.ts||0)-(b.ts||0));
+  const legacy=new Map();cand.forEach(o=>{if(o.no)legacy.set(+o.no,(legacy.get(+o.no)||[]).concat(o.id))});
+  for(const o of cand){let n=+o.no||0;if(!(n&&!used.has(n)&&legacy.get(n)[0]===o.id))n=next++;used.set(n,o.id);next=Math.max(next,n+1);
+   if(findLocal('orders',o.id))setLocal('orders',o.id,x=>{x.no=n;x.noFinal=true;x.noFmt={p:settings.numPrefix==null?'#':settings.numPrefix,d:+settings.numPad||3}});else{const c=JSON.parse(JSON.stringify(o));c.no=n;c.noFinal=true;c.noFmt={p:settings.numPrefix==null?'#':settings.numPrefix,d:+settings.numPad||3};mergeCol('orders',[...orders,...trash.o,c])}writeDoc('orders',{id:o.id},true)}
+  await ref.set({next,at:Date.now(),by:DEV});await flushWrites()}catch(e){again=true}finally{numbering=false;updSync();if(again)setTimeout(assignNos,3000);if(['home','orders','order'].includes(view))render(true)}}
+function syncState(){if(Object.keys(conflicts).length)return['bad','تعارض يحتاج قرارك','triangle-alert'];if(!DB)return['local','محفوظة على هذا الجهاز فقط','hard-drive'];
+ const pend=Object.keys(dirty).length||mediaPending();if(!navigator.onLine)return['wait',pend?'محفوظة محلياً · بانتظار الاتصال':'بانتظار الاتصال','wifi-off'];
+ if(inflight||Object.keys(pendGo).length||mediaBusy||numbering)return['save','جارٍ الحفظ والمزامنة…','loader'];if(fails.size||mediaFailed()||(dbReady&&pend))return['bad','فشل المزامنة · ستُعاد المحاولة','cloud-alert'];
+ if(!dbReady||!cliReady)return['save','جارٍ الاتصال…','loader'];return['ok','محفوظة ومتزامنة','cloud-check']}
+function updSync(){const el=document.getElementById('syncb');if(!el)return;const[k,t,ic]=syncState(),pend=Object.keys(dirty).length||mediaPending()||Object.keys(prodDirty||{}).length;if(k==='ok'&&Date.now()-(prefs.lastSync||0)>30000){prefs.lastSync=Date.now();savePrefs()}
+ const ua=document.getElementById('ualert');if(ua){const h=unsyncAlert();if(ua.innerHTML!==h){ua.innerHTML=h;icons()}}
+ const st=k+(bkBusy?'b':'');if(el.dataset.k===st&&el.textContent===t)return;el.dataset.k=st;el.hidden=k==='ok'&&!bkBusy;el.className='syncb '+k+((k==='bad'||(k==='wait'&&pend))?' alert':'');el.innerHTML=`<i data-lucide="${bkBusy&&k==='ok'?'archive':ic}"></i><span></span>`;el.querySelector('span').textContent=bkBusy&&k==='ok'?'جارٍ النسخ الاحتياطي…':t;icons()}
+addEventListener('online',()=>{fails.clear();flushWrites();retryMedia();cleanOrphans();assignNos();updSync()});addEventListener('offline',updSync);setInterval(()=>{if(navigator.onLine&&DB&&(fails.size||Object.keys(dirty).length||mediaFailed()||orphans.length)){fails.clear();flushWrites();retryMedia();cleanOrphans()}updSync()},20000);
+function persist(o,now){if(!hasContent(o))return;upsertLocal(o);writeDoc('orders',o,now);if(!o.noFinal){clearTimeout(persist.t);persist.t=setTimeout(assignNos,1500)}}
+function upsertClient(c){const i=clients.findIndex(x=>x.id===c.id);if(i>=0)clients[i]=c;else clients.unshift(c);store('asalat-clients',clients)}
+function persistClient(c,now){if(!c.cno&&!c.mergedInto)assignCno(c);c.ts=Date.now();upsertClient(c);writeDoc('clients',c,now)}
+const digits=x=>String(x||'').replace(/\D/g,'');
+const newClient=src=>({id:'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),nick:src.nick||'',name:src.name||'',phone:src.phone||'',phone2:'',emirate:src.emirate||'',address:'',map:'',note:'',ts:Date.now()});
+function findClient(src){const ph=digits(src.phone);if(ph.length>=8){const m=clients.find(c=>digits(c.phone)===ph||digits(c.phone2)===ph);if(m)return m}if(src.name||src.nick){const n=(src.name||'').trim(),k=(src.nick||'').trim();return clients.find(c=>((n&&(c.name||'').trim()===n)||(!n&&k&&(c.nick||'').trim()===k))&&(!ph||!digits(c.phone)))}return null}
+function linkClient(){const oc=order.client;if(!oc.name&&!oc.nick&&!oc.phone)return;let c=order.clientId&&clients.find(x=>x.id===order.clientId);
+ if(!c){c=findClient(oc)||newClient(oc);order.clientId=c.id}
+ c.nick=oc.nick||'';c.name=oc.name||'';c.phone=oc.phone||'';c.emirate=oc.emirate||'';persistClient(c);save()}
+function syncOrdersFromClient(c){orders.forEach(o=>{if(o.clientId===c.id&&isDraft(o)){o.client=snap(c);upsertLocal(o);writeDoc('orders',o)}});if(order.clientId===c.id){order.client=snap(c);store('asalat-draft',order)}}
+function migrate(){if(migrated)return;migrated=true;setTimeout(fixCnos,800);orders.forEach(o=>{if(o.clientId||(!o.client.name&&!o.client.nick&&!o.client.phone))return;let c=findClient(o.client);if(!c){c=newClient(o.client);persistClient(c)}o.clientId=c.id;upsertLocal(o);writeDoc('orders',o)})}
+const save=()=>{lastEdit={id:order.id,t:Date.now()};refreshMissing(order);order.updated=new Date().toLocaleString('ar-MA');order.ts=Date.now();store('asalat-draft',order);persist(order)};
+try{if(window.claude&&claude.use)claude.use('db').then(d=>{DB=d;if(!DB)return;if(WM)return;subStaff();subSettings();subProducts();subBackups();subUsers();if(session){const u=me();if(u)acTouch(u)}flushProds();let tm=setTimeout(()=>{if(!dbReady&&view!=='new')toast('تعذّر الوصول إلى الطلبيات المحفوظة الآن')},10000);
+ DB.collection('orders').onSnapshot(snap=>{const remote=snap.docs.map(x=>x.data()).filter(o=>o&&o.id&&o.client&&Array.isArray(o.items));const push=mergeCol('orders',remote);
+  if(!snap.metadata.fromCache&&!dbReady){dbReady=true;clearTimeout(tm);setTimeout(bkAuto,6000);push.forEach(o=>writeDoc('orders',o,true));flushWrites();setTimeout(assignNos,500);retryMedia();cleanOrphans()}
+  if(dbReady&&cliReady)migrate();
+  if((['home','orders','clients','trash','stats','more'].includes(view)||(view==='order'&&DT.sig!==dtSig(orders.find(x=>x.id===curOrder))&&![...document.querySelectorAll('audio,video')].some(m=>!m.paused)&&!rec))&&!document.querySelector('#v6dlg:not([hidden])'))render(true);updSync()},()=>{clearTimeout(tm);updSync()});
+ DB.collection('clients').onSnapshot(snap=>{const remote=snap.docs.map(x=>x.data()).filter(c=>c&&c.id&&!c.items);const push=mergeCol('clients',remote);
+  if(!snap.metadata.fromCache&&!cliReady){cliReady=true;push.forEach(c=>writeDoc('clients',c,true))}
+  if(dbReady&&cliReady)migrate();
+  if(['home','orders','clients','trash'].includes(view))render(true);updSync()},()=>{updSync()})}).catch(()=>{})}catch(e){}
+setTimeout(()=>{if(!DB){migrate();if(view==='home')render(true)}},3000);
+async function doRefresh(){const pt=$('#ptr');pt.style.transform='translateY(0)';pt.classList.add('spin');try{await flushWrites();retryMedia();
+ if(DB&&navigator.onLine){const[os,cs]=await Promise.all([DB.collection('orders').get(),DB.collection('clients').get()]);
+  mergeCol('orders',os.docs.map(x=>x.data()).filter(o=>o&&o.id&&o.client&&Array.isArray(o.items)));mergeCol('clients',cs.docs.map(x=>x.data()).filter(c=>c&&c.id&&!c.items));await flushWrites();flushProds();assignNos();prefs.lastSync=Date.now();savePrefs();toast('تم التحديث')}
+ else toast(navigator.onLine?'محفوظة على هذا الجهاز فقط':'لا يوجد اتصال بالإنترنت، البيانات المحلية محفوظة')}catch(e){toast('تعذّر التحديث الآن')}
+ pt.classList.remove('spin');pt.style.transform='';if(['home','orders','clients','trash','settings','stats'].includes(view))render(true);updSync()}
+(()=>{let y0=null,dy=0;const ok=()=>['home','orders','clients'].includes(view)&&window.scrollY<=0&&$('#osheet').hidden;
+ addEventListener('touchstart',e=>{y0=ok()&&!e.target.closest('.sw>.item.drag,input,textarea')?e.touches[0].clientY:null;dy=0},{passive:true});
+ addEventListener('touchmove',e=>{if(y0==null)return;dy=e.touches[0].clientY-y0;if(dy>0&&window.scrollY<=0)$('#ptr').style.transform=`translateY(${Math.min(dy,90)-60}px)`},{passive:true});
+ addEventListener('touchend',()=>{if(y0==null)return;y0=null;if(dy>75)doRefresh();else $('#ptr').style.transform=''})})();
+const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2200)};
+const newSalon=()=>({type:'salon',shape:'',depth:settings.depth,height:settings.height,wood:{A:'',B:'',C:'',D:''},corners:[],ends:{},cush:{},note:''});
+function ensure(it){const cs=cornersOf(it)||[];if(it.shape==='P'){while(it.corners.length<cs.length)it.corners.push({type:'poly',a:settings.corner,b:settings.corner});it.corners.forEach(c=>{c.type='poly';c.b=c.a})}
+ while(it.corners.length<cs.length)it.corners.push({type:'cushion',a:settings.corner,b:settings.corner});it.corners.length=cs.length;
+ cs.forEach(([p,n],i)=>{const c=it.corners[i];if(c.over!==p&&c.over!==n)c.over=n==='A'?n:p});
+ if(!it.etype)it.etype={};if(!it.mids)it.mids={};
+ (endsOf(it)||[]).forEach(([s,p])=>{if(it.ends[s+p]==null)it.ends[s+p]=settings.arm;if(!it.etype[s+p])it.etype[s+p]=num(it.ends[s+p])?'arm':'none'})}
+

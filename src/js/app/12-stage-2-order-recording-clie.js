@@ -1,0 +1,79 @@
+/* ======================================================================
+   V7 · stage 2 — order recording: client step, products, review & approval
+   (NO01–NO34, NO54–NO72). Geometry engines untouched; NO35–NO53 deferred.
+   ====================================================================== */
+const SIMPLE={tbig:['طاولة كبيرة','table'],tsmall:['طاولة صغيرة','table'],box:['بوكس زاوية','box'],arm:['مسند خشبي','armchair'],other:['منتج آخر','package']};
+const isSimple=it=>!!SIMPLE[it.type];
+const newSimple=t=>({type:t,label:'',name:'',qty:1,note:'',media:[],uid:'i'+rid(10)});
+const qtyOf=it=>Math.max(1,parseInt(it.qty)||1);
+function itemTitle(it){return it.label||(it.type==='salon'?'صالون '+(SHAPES[it.shape]?SHAPES[it.shape].n:''):it.type==='curtain'?'ستارة'+(it.room?' '+it.room:''):it.type==='other'?(it.name||'منتج آخر'):SIMPLE[it.type]?SIMPLE[it.type][0]:'منتج')}
+/* issues of simple products; salon/curtain keep their own checks */
+function issuesSimple(it){const o=[];if(it.type==='other'&&!String(it.name||'').trim())o.push('اسم المنتج ناقص.');if(!(parseInt(it.qty)>=1))o.push('الكمية ناقصة.');return o}
+function orderMissing(o){return(o.items||[]).flatMap((it,i)=>issues(it).map(t=>({i,uid:itemUid(it),t})))}
+/* ---------- step 0: client (NO01–NO12; client data edited only in Clients — NO07 rejected) ---------- */
+let newCli=null;
+function recentClients(){const last=new Map();orders.forEach(o=>{if(o.clientId){const t=Math.max(last.get(o.clientId)||0,o.ts||0);last.set(o.clientId,t)}});return clients.slice().sort((a,b)=>(last.get(b.id)||b.ts||0)-(last.get(a.id)||a.ts||0)).slice(0,5)}
+const cliRow=(c,attr)=>`<button class="item" style="width:100%;text-align:start;cursor:pointer" ${attr}><span class="ic"><i data-lucide="user"></i></span><span class="grow"><b>${c.cno?`<span class="cno">${esc(cnoTxt(c))}</span> `:''}${esc(dn(c))}</b><small>${c.phone?`<span dir="ltr">${esc(c.phone)}</span>`:'بدون هاتف'}${c.emirate?' · '+esc(c.emirate):''}</small></span></button>`;
+function pickList(q){q=(q||'').trim();if(!q)return'';const qd=digits(q),m=clients.filter(c=>cMatch(c,q)||(qd&&c.cno&&String(c.cno)===String(+qd))).slice(0,8);return m.map(c=>cliRow(c,`data-pick="${c.id}"`)).join('')||'<p class="note">لا يوجد زبون بهذا البحث.</p>'}
+function vClient(){const linked=order.clientId&&clients.find(x=>x.id===order.clientId),c=order.client||{};
+ return stageBar(MAIN,0,[],'التالي',true)+`<h2>الزبون</h2>
+ ${linked||c.nick||c.name||c.phone?`<div class="item"><span class="ic"><i data-lucide="user-check"></i></span><div class="grow"><b>${linked&&linked.cno?`<span class="cno">${esc(cnoTxt(linked))}</span> `:''}${esc(dn(c))}</b><small>${c.phone?`<span dir="ltr">${esc(c.phone)}</span>`:'بدون هاتف'}${c.emirate?' · '+esc(c.emirate):''}</small></div><button class="btn" data-unlink>تغيير</button></div><p class="note">تعديل بيانات الزبون يتم من قسم الزبائن. تغيير الزبون لا يمس المنتجات والمقاسات.</p>`
+ :`<label class="lbl" for="cs">ابحث عن زبون (الاسم، الهاتف، رقم الزبون)</label><input id="cs" data-csearch placeholder="ابحث…" autocomplete="off"><div id="cpick"></div>
+ ${recentClients().length?`<span class="lbl">آخر الزبائن</span>${recentClients().map(x=>cliRow(x,`data-pick="${x.id}"`)).join('')}`:''}
+ ${newCli?`<div class="side" style="margin-top:12px"><h3>زبون جديد</h3><label class="lbl" for="ncn">اللقب</label><input id="ncn" data-nc="nick" value="${esc(newCli.nick)}"><label class="lbl" for="ncf">الاسم</label><input id="ncf" data-nc="name" value="${esc(newCli.name)}"><label class="lbl" for="ncp">الهاتف (واتساب)</label><input id="ncp" data-nc="phone" value="${esc(newCli.phone)}" inputmode="tel" lang="en" dir="ltr"><label class="lbl" for="nce">الإمارة</label>${emSelect('data-nc="emirate" id="nce"',newCli.emirate)}<p class="note">الاسم والهاتف اختياريان.</p><div id="ncdup"></div><div class="row"><button class="btn main" data-ncsave>إضافة واختيار</button><button class="btn" data-ncx>إلغاء</button></div></div>`
+ :`<div class="row"><button class="btn" data-ncnew><i data-lucide="user-plus"></i>زبون جديد</button></div>`}
+ <p class="note" style="margin-top:12px">يمكن المتابعة بدون زبون وربطها به لاحقاً.</p>`}`}
+async function addClientInOrder(){const n=newCli;const ph=digits(n.phone);const dup=ph.length>=8&&clients.find(c=>digits(c.phone)===ph);
+ if(dup){const use=await askDlg({title:'زبون موجود بنفس الهاتف',msg:`${dn(dup)} مسجّل بالرقم نفسه. استعماله بدل إنشاء زبون مكرر؟`,ok:'استعمال الزبون الموجود',cancel:'إلغاء'});if(!use)return;pickClient(dup);return}
+ const c=newClient(n);assignCno(c);persistClient(c,true);pickClient(c)}
+function pickClient(c){order.clientId=c.id;order.client=snap(c);newCli=null;save();render(true);toast('تم اختيار الزبون')}
+/* ---------- step 1: products (NO13–NO34) ---------- */
+function vItems(){const tot={};order.items.forEach(it=>{const k=itemTitle(it).split(' ')[0]==='صالون'?'صالون':it.type==='curtain'?'ستارة':SIMPLE[it.type]?(it.type==='other'?(it.name||'منتج آخر'):SIMPLE[it.type][0]):'منتج';tot[k]=(tot[k]||0)+qtyOf(it)});
+ const list=order.items.map((it,i)=>{const n=issues(it).length;return `<div class="item icard"><span class="ic">${ICON[it.type]?ICON[it.type].replace('viewBox','width="32" height="25" viewBox'):`<i data-lucide="${(SIMPLE[it.type]||[,'package'])[1]}"></i>`}</span><div class="grow"><b>${i+1}. ${esc(itemTitle(it))}${qtyOf(it)>1?` <span class="qty">× ${qtyOf(it)}</span>`:''}</b><small>${line(it)}${n?` · <span style="color:var(--bad)">${n} <span>نقص</span></span>`:''}</small></div>
+  <span class="iact"><button class="kebab" data-mv="${i}:-1" aria-label="تحريك للأعلى" ${i?'':'disabled'}><i data-lucide="arrow-up"></i></button><button class="kebab" data-mv="${i}:1" aria-label="تحريك للأسفل" ${i<order.items.length-1?'':'disabled'}><i data-lucide="arrow-down"></i></button><button class="btn" data-edit="${i}"><i data-lucide="pencil"></i>تعديل</button><button class="kebab" data-idel="${i}" aria-label="حذف المنتج"><i data-lucide="trash-2"></i></button></span></div>`}).join('')||`<div class="empty">لا توجد منتجات بعد. اختر منتجاً لإضافته.</div>`;
+ return stageBar(MAIN,1,[],'التالي',order.items.length>0)+`<h2>منتجات الطلبية</h2>${list}
+ ${order.items.length?`<div class="side psum"><b>ملخص المنتجات</b> ${Object.entries(tot).map(([k,v])=>`<span>${esc(k)}: <b>${v}</b></span>`).join(' · ')}</div>`:''}
+ <span class="lbl">أضف منتجاً</span>${addTiles()}`}
+function addTiles(){return `<div class="tiles t3"><button class="tile" data-add="salon">${ICON.salon}صالون مغربي</button><button class="tile" data-add="curtain">${ICON.curtain}ستائر</button>${Object.entries(SIMPLE).map(([k,[n,ic]])=>`<button class="tile" data-add="${k}"><i data-lucide="${ic}" class="tic"></i>${n}</button>`).join('')}</div>`}
+function vSimple(it){return stageBar(['المنتج'],0,[],'حفظ والعودة',true)+`<h2>${esc(SIMPLE[it.type][0])}</h2>
+ ${it.type==='other'?`<label class="lbl" for="sn">اسم المنتج</label><input id="sn" data-sf="name" value="${esc(it.name)}" placeholder="مثال: خزانة">`:''}
+ <label class="lbl" for="sl">تسمية المنتج (اختياري)</label><input id="sl" data-sf="label" value="${esc(it.label)}" placeholder="مثال: طاولة الصالون الكبير">
+ <label class="lbl" for="sq">الكمية</label><input id="sq" data-sf="qty" value="${esc(it.qty)}" inputmode="numeric" lang="en" dir="ltr">
+ <label class="lbl" for="snt">ملاحظات</label><textarea id="snt" data-sf="note" rows="2">${esc(it.note)}</textarea>
+ <span class="lbl">صور وتسجيلات لهذا المنتج</span>${mediaBlock(edit)}
+ <div class="row"><button class="btn" data-delitem><i data-lucide="trash-2"></i>حذف هذا المنتج</button></div>`}
+/* ---------- step 2: review & approval (NO54–NO72) ---------- */
+let approving=false;
+function vSummary(){const miss=orderMissing(order),ok=order.items.filter(it=>!issues(it).length).length,pct=order.items.length?Math.round(ok/order.items.length*100):0;
+ return stageBar(MAIN,2,[],'اعتماد الطلبية',order.items.length>0)+`<h2>مراجعة الطلبية</h2><p class="note">${esc(dn(order.client))} · ${order.items.length} <span>منتج</span></p>
+ ${order.items.length?`<div class="side"><b>اكتمال المعلومات</b> <b>${pct}%</b><div class="prog"><i style="inline-size:${pct}%"></i></div>${miss.length?`<p class="note">${miss.length} <span>معلومات ناقصة. يمكن اعتماد الطلبية واستكمالها لاحقاً.</span></p>`:''}</div>`:'<div class="warn">لا يمكن اعتماد طلبية بلا منتجات، لكن يمكن حفظها كمسودة.</div>'}
+ ${order.items.map((it,i)=>{const is=issues(it),ph=(it.media||[]).filter(m=>m.kind==='image').length,rec=(it.media||[]).filter(m=>m.kind!=='image').length;return `<div class="side rcard"><div class="rch"><b>${i+1}. ${esc(itemTitle(it))}${qtyOf(it)>1?` × ${qtyOf(it)}`:''}</b><span><button class="btn" data-edit="${i}"><i data-lucide="pencil"></i>تعديل</button><button class="kebab" data-idel="${i}" aria-label="حذف المنتج"><i data-lucide="trash-2"></i></button></span></div>
+  <small>${line(it)}</small><small>${rec} <span>تسجيل</span> · ${ph} <span>صورة</span></small>${is.length?`<ul class="miss">${is.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'<small class="okc">مكتمل ✓</small>'}</div>`}).join('')}
+ <span class="lbl">أضف منتجاً</span>${addTiles()}
+ <h3 style="margin-top:18px">ملاحظات عامة للطلبية</h3><textarea id="onote" data-on="note" rows="3" placeholder="ملاحظات الطلبية…">${esc(order.note||'')}</textarea>${mediaBlock('o')}
+ <div class="row"><button class="btn" data-savedraft><i data-lucide="save"></i>حفظ كمسودة</button><button class="btn main" data-approve ${order.items.length?'':'disabled'}><i data-lucide="check-check"></i>اعتماد الطلبية</button></div>
+ ${orders.some(x=>x.id===order.id)?`<div class="row"><button class="btn" data-delorder="${order.id}"><i data-lucide="trash-2"></i>حذف الطلبية</button></div>`:''}`}
+async function approveOrder(){if(approving)return;if(!order.items.length){toast('أضف منتجاً واحداً على الأقل، أو احفظ الطلبية كمسودة');return}
+ const bad=order.items.findIndex(it=>it.type==='curtain'&&cshape(it)==='R'&&!arcCheck(it).ok);if(bad>=0){toast(`المنتج ${bad+1}: مقاسات القوس متعارضة، صحّحها قبل الحفظ`);return}
+ const miss=orderMissing(order);approving=true;
+ try{const okk=await askDlg({title:'اعتماد الطلبية؟',msg:miss.length?`تحتوي الطلبية على ${miss.length} معلومات ناقصة. ستُحفظ مع الطلبية لاستكمالها لاحقاً.`:`${order.items.length} منتجات. ستصبح الطلبية «في انتظار التنفيذ».`,ok:'اعتماد'});if(!okk)return;
+  linkClient();order.status='saved';if(!order.stage)order.stage='new';order.missing=miss;order.dates=Object.assign({},order.dates,{approved:order.dates&&order.dates.approved||Date.now()});save();persist(order,true);
+  const id=order.id;order=blank();step=0;edit=null;store('asalat-draft',order);toast('تم حفظ الطلبية');scrollMem.order=0;backView='orders';curOrder=id;view='order';render()}
+ finally{setTimeout(()=>{approving=false},600)}}
+function saveDraftLeave(){if(!hasContent(order)){toast('لا يوجد ما يُحفظ');return}save();persist(order,true);order=blank();step=0;edit=null;store('asalat-draft',order);view='home';render();toast('حُفظت المسودة')}
+/* keep the missing-info list of saved orders up to date */
+function refreshMissing(o){if(o&&o.status==='saved')o.missing=orderMissing(o)}
+window.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||!b.closest('#app'))return;const d=b.dataset;
+ if(d.ncnew!=null){newCli={nick:'',name:'',phone:'',emirate:''};render(true);return}if(d.ncx!=null){newCli=null;render(true);return}if(d.ncsave!=null){e.stopPropagation();addClientInOrder();return}
+ if(d.mv){e.stopPropagation();const[i,dl]=d.mv.split(':').map(Number),j=i+dl;if(j<0||j>=order.items.length)return;const t=order.items[i];order.items[i]=order.items[j];order.items[j]=t;save();render(true);return}
+ if(d.idel){e.stopPropagation();const i=+d.idel,it=order.items[i];if(!(await askDlg({title:'حذف المنتج؟',msg:`${i+1}. ${itemTitle(it)} مع مقاساته وتسجيلاته. بقية المنتجات لا تتأثر.`,ok:'حذف',danger:1})))return;(it.media||[]).forEach(m=>dropMedia(m));order.items.splice(i,1);save();render(true);toast('تم حذف المنتج');return}
+ if(d.approve!=null){e.stopPropagation();approveOrder();return}if(d.savedraft!=null){e.stopPropagation();saveDraftLeave();return}},true);
+document.addEventListener('input',e=>{const t=e.target,d=t.dataset||{};if(d.csearch!=null){const el=$('#cpick');if(el){el.innerHTML=pickList(t.value);icons()}return}if(d.nc&&newCli){newCli[d.nc]=t.value;if(d.nc==='phone'){const ph=digits(t.value),x=ph.length>=8&&clients.find(c=>digits(c.phone)===ph),el=$('#ncdup');if(el)el.innerHTML=x?`<div class="warn">الرقم مسجّل للزبون ${esc(dn(x))}.</div>`:''}return}
+ if(d.sf&&edit!=null&&order.items[edit]){order.items[edit][d.sf]=d.sf==='qty'?t.value.replace(/[^\d]/g,''):t.value;save();return}
+ if(d.ilabel&&edit!=null&&order.items[edit]){order.items[edit].label=t.value;save()}});
+document.addEventListener('change',e=>{const t=e.target,d=t.dataset||{};if(d.nc&&newCli)newCli[d.nc]=t.value});
+
+const cnoTxt=c=>c&&c.cno?'C-'+String(c.cno).padStart(3,'0'):'';
+function assignCno(c){if(!c||c.cno)return;c.cno=Math.max(0,...[...clients,...trash.c].map(x=>+x.cno||0))+1}
+
+/* V7 stage 3 */

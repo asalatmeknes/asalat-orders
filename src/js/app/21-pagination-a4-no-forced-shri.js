@@ -1,0 +1,76 @@
+/* ---- pagination: A4, no forced shrinking, header + page numbers on every page (PDF02/03/05/06) ---- */
+function paginate(P,prods){const avail=PTOP-PBOT;let pg=null,y=0;
+ const np=hd=>{pg={ops:[],links:[],hd};P.pages.push(pg);y=PTOP};
+ for(const pr of prods){np(pr.hd);const B=pr.blocks.slice();
+  for(let i=0;i<B.length;i++){const b=B[i];
+   if(b.gap!=null){if(y<PTOP)y-=b.gap;continue}
+   if(b.brk){if(y<PTOP-140)np(pr.hd);continue}
+   {const hOf=x=>x.group?x.items.reduce((t,z)=>t+(z.gap!=null?z.gap:z.h),0):x.h;let nk=hOf(b);if(b.keep){let j=i+1;while(j<B.length&&B[j].gap!=null)j++;if(B[j])nk+=Math.min(hOf(B[j]),B[j].group?120:hOf(B[j]))}if(y<PTOP&&y-nk<PBOT){let mv=-1;for(let k=i+1;k<B.length;k++){const f=B[k];if(f.float&&y-hOf(f)>=PBOT){mv=k;break}}if(mv>0){const f=B.splice(mv,1)[0];B.splice(i,0,f);i--;continue}}}
+   if(b.group){const H=b.items.reduce((t,x)=>t+(x.gap!=null?x.gap:x.h),0);if(H<=avail&&y-H<PBOT&&y<PTOP)np(pr.hd);B.splice(i,1,...b.items.filter((x,k)=>!(k===0&&x.gap!=null&&y===PTOP)));i--;continue}
+   let need=b.h;if(b.keep){let j=i+1;while(j<B.length&&B[j].gap!=null)j++;const nx=B[j];if(nx)need+=nx.group?Math.min(nx.items.filter(x=>x.gap==null).slice(0,3).reduce((t,x)=>t+x.h,0),avail-b.h):nx.keep?nx.h+((B[j+1]&&B[j+1].h)||0)+((B[j+1]&&B[j+1].tbl&&B[j+2]&&B[j+2].tbl&&B[j+2].h)||0):nx.h}
+   if(y-need<PBOT&&y<PTOP){np(pr.hd);if(b.tbl){if(b.tbl.title){const c=bCont(b.tbl.title);c.draw(P,pg,y);y-=c.h}if(b.tbl.head){b.tbl.head.draw(P,pg,y);y-=b.tbl.head.h}}}
+   if(b.diag)(P.dbg=P.dbg||[]).push({pg:P.pages.length,top:y,bot:y-Math.min(b.h,avail),bt:PBOT,tp:PTOP});
+   if(b.diag&&b.h>avail){b.draw(P,pg,y,(avail-30)/(b.h-30));y-=avail;continue}
+   b.draw(P,pg,y);y-=b.h}}}
+function pHeaderFooter(P,title){const n=P.pages.length,d=new Date(),date=`${d.getDate()}/${d.getMonth()+1}/${d.getFullYear()}`;
+ if(P.img&&!('gold' in P)){let t=0;for(let i=0;i<P.img.a.length;i+=7)if(P.img.a[i]<200)t++;P.gold=t>P.img.a.length/7*.2}
+ P.pages.forEach((pg,k)=>{const h=pg.hd,o=[];const sav=pg.ops;pg.ops=o;const top=PH-PMG,bh=42;
+  pRect(pg,PMG,top-bh,PCW,bh,{fill:PC.g,r:6});
+  if(P.img){const lh=34,lw=lh*P.img.w/P.img.h;const lx=X=>MIR()?PW-X-lw:X;if(P.gold)o.push(`q ${nf(lw)} 0 0 ${nf(lh)} ${nf(lx(PMG+12))} ${nf(top-bh/2-lh/2)} cm /Im2 Do Q\n`);else{pRect(pg,PMG+8,top-bh+5,lw+10,bh-10,{fill:'#FFFFFF',r:5});o.push(`q ${nf(lw*.85)} 0 0 ${nf(lh*.85)} ${nf(MIR()?PW-PMG-13-lw*.85:PMG+13)} ${nf(top-bh/2-lh*.425)} cm /Im1 Do Q\n`)}}
+  if(!h.title&&prefs.lang!=='ar'){const t1=pText(P,pg,trText('ورقة تصنيع '+(h.kind||'').trim())+' · ',XR-14,top-bh/2-6,{size:17,bold:true,color:'#FFFFFF',align:'r'});pText(P,pg,h.client||'',XR-14-t1.w,top-bh/2-6,{size:17,bold:true,color:'#FFFFFF',align:'r'})}else{const ttl=h.title||(trText('ورقة تصنيع '+(h.kind||'').trim())+' '+(h.client||''));pText(P,pg,ttl,XR-14,top-bh/2-6,{size:17,bold:true,color:'#FFFFFF',align:'r'})}
+  const parts=h.title?[h.l2,h.l3,'تاريخ الإصدار: '+date].filter(Boolean):['رقم الطلبية: '+(h.no||'رقم مؤقت'),'الزبون: '+h.client,'المنتج: '+h.product,'القسم: '+h.aud,'تاريخ الإصدار: '+date];if(!h.title&&parts[0].length+parts[1].length<70){}
+  const z=12.5,lines=[[]];let w=0;parts.forEach(t=>{const tw=tW(t,false,z)+22;if(w+tw>PCW-16&&lines[lines.length-1].length&&lines.length<3){lines.push([]);w=0}lines[lines.length-1].push(t);w+=tw});
+  const ih=lines.length*21+8;pRect(pg,PMG,top-bh-ih,PCW,ih,{fill:PC.iv});lines.forEach((L,li)=>{let x=XR-10;const yy=top-bh-19-li*21;L.forEach((t,q)=>{if(q){pLine(pg,x-5,yy-3,x-5,yy+12,PC.m,.7);x-=14}const k=t.indexOf(':');if(prefs.lang!=='ar'){const lb=trText(t.slice(0,k)).trim(),a=pText(P,pg,lb+': ',x,yy,{size:z,color:PC.m,align:'r'}),r=pText(P,pg,t.slice(k+1).trim(),x-a.w,yy,{size:z,bold:true,color:PC.t,align:'r'});x-=a.w+r.w+4}else{const a=pText(P,pg,t.slice(0,k+1),x,yy,{size:z,color:PC.m,align:'r'});const r=pText(P,pg,t.slice(k+1),x-a.w,yy,{size:z,bold:true,color:PC.t,align:'r'});x-=a.w+r.w+4}})});
+  pLine(pg,PMG,PMG+16,XR,PMG+16,PC.l,.6);pText(P,pg,`صفحة ${k+1} من ${n}`,PW/2,PMG+4,{size:9.5,color:PC.m,align:'c'});pText(P,pg,'أصالة مكناس',XR,PMG+4,{size:8.5,color:PC.m,align:'r'});
+  pg.ops=o.concat(sav)})}
+/* build the manufacturing sheet PDF for an order (all products or one) for one audience */
+async function sheetPDF(o,idxs,aud,shares,secs){const P=pdfNew(),prods=[];secs=secs||secsFor(aud);
+ const audT=!aud||aud==='all'?'جميع الأقسام':(()=>{const w=aud.startsWith('w:')&&staff.workers.find(x=>'w:'+x.id===aud),d=deptOf(aud);return w?w.name+(d?' ('+d.name+')':''):audName(aud)})();
+ for(const i of idxs){const b=prodBlocks(o,i,aud,shares[i],secs);if(b&&b.length)prods.push({hd:{no:oNo(o),client:dn(o.client),product:itemName(o.items[i],i),kind:o.items[i].type==='salon'?'صالون':o.items[i].type==='curtain'?'ستارة':itemTitle(o.items[i]),aud:audT},blocks:b})}
+ if(!prods.length)return null;try{P.img=await pImg(logoDoc())}catch(e){P.img=null}
+ paginate(P,prods);pHeaderFooter(P);const bytes=await pdfBytes(P,{title:'ورقة تصنيع · '+dn(o.client)});return{bytes,pages:P.pages.length,dbg:P.dbg||[]}}
+
+async function makeSheet(o,only,aud,opt={}){const idxs=o.items.map((_,i)=>i).filter(i=>only==null||i===only);const shares={},secs=opt.secs||secsFor(aud);
+ if(secs.includes('recs'))for(const i of idxs){const it=o.items[i],{mine,gen}=shareRecs(o,it,aud);if([...mine,...gen].some(mDone)){try{shares[i]=await ensureShare(o,i,aud)}catch(e){shares[i]=null}}}
+ if(Object.values(shares).some(Boolean))saveOrderObj(o);
+ const r=await sheetPDF(o,idxs,aud,shares,secs);if(!r)throw Object.assign(new Error('empty'),{code:idxs.some(i=>prodBlocks(o,i,aud,null,TPLS.all))?'nosec':'empty'});
+ const nm=dn(o.client).replace(/[^\p{L}\p{N} _-]/gu,'').trim()||'بدون اسم',dd=new Date(),kind=only==null?'طلبية':o.items[only].type==='curtain'?'ستارة':'صالون',who=aud&&aud!=='all'?' - '+audName(aud):'';
+ return{bytes:r.bytes,pages:r.pages,dbg:r.dbg,filename:`ورقة تصنيع ${kind} ${nm}${who} ${dd.getDate()}-${dd.getMonth()+1}-${dd.getFullYear()}.pdf`.replace(/[^\p{L}\p{N} ._-]/gu,''),shares}}
+/* ---------- department sheet contents: interactive model (PDF09) ---------- */
+let TP=null;
+function openTpl(i){const d=staff.depts[i];if(!d)return;TP={i,sec:(Array.isArray(d.sec)&&d.sec.length?d.sec:TPLS[tplGuess(d.name||'')]).slice()};drawTpl();$('#tpsheet').hidden=false}
+function drawTpl(){const d=staff.depts[TP.i],g=tplGuess(d.name||''),grp=[['salon','الصالون'],['curtain','الستائر'],['common','عام']];
+ $('#tpbox').innerHTML=`<h3 id="tptt">محتوى ورقة التصنيع · ${esc(d.name||'قسم')}</h3><div class="shb"><p class="note">النموذج المقترح لهذا القسم: <b>${TPLN[g]}</b>${Array.isArray(d.sec)&&d.sec.length?' · معدَّل':''}. اختر ما يظهر في أوراق هذا القسم وعماله. لا تظهر الأسعار أو المعلومات المالية في أي ورقة.</p>
+ ${grp.map(([k,n])=>`<div class="agrp">${n}</div>${SECS.filter(x=>x[0]===k).map(([,id,t])=>`<label class="aopt"><input type="checkbox" data-tpc="${id}" ${TP.sec.includes(id)?'checked':''}><span><b>${t}</b></span></label>`).join('')}`).join('')}
+ <div class="row"><button class="btn" data-tpreset><i data-lucide="rotate-ccw"></i>النموذج المقترح</button>${DL?'<button class="btn" data-tpdemo><i data-lucide="file-down"></i>PDF تجريبي</button>':''}</div></div>
+ <div class="row" style="margin:12px 16px 0"><button class="btn main" data-tpok>اعتماد المحتوى</button><button class="btn" data-tpx>إلغاء</button></div>`;icons()}
+async function tplDemo(btn){const d=staff.depts[TP.i],o=orders.find(x=>x.items&&x.items.some(it=>prodBlocks(x,x.items.indexOf(it),'d:'+d.id,null,TPLS.all)));if(!o){toast('لا توجد طلبية فيها مقاسات لعرضها');return}
+ btn.disabled=true;try{const c=JSON.parse(JSON.stringify(o)),r=await makeSheet(c,null,'d:'+d.id,{secs:TP.sec});await DL.save({filename:'نموذج ورقة '+(d.name||'قسم').replace(/[^\p{L}\p{N} _-]/gu,'')+'.pdf',data:r.bytes})}catch(e){toast(e&&e.code==='nosec'?'لا يوجد محتوى لهذا الاختيار في الطلبية':e&&e.code==='declined'?'تم الإلغاء':'تعذّر إنشاء PDF')}btn.disabled=false}
+/* ---------- manufacturing sheet + WhatsApp flow (M03) ---------- */
+let SH=null;
+async function openSheet(o,only){const miss=(o.items||[]).map((it,i)=>[i,issues(it)]).filter(([i,x])=>x.length&&(only==null||i===only));if(miss.length&&!(await askDlg({title:'معلومات ناقصة',msg:`ورقة التصنيع ستتضمن ${miss.reduce((t,[,x])=>t+x.length,0)} معلومات ناقصة (${miss.map(([i])=>itemTitle(o.items[i])).join('، ')}). المتابعة؟`,ok:'متابعة رغم النقص'})))return;openSheet0(o,only)}
+function openSheet0(o,only){SH={o,only,aud:'all',mode:'pdf',pick:{},step:1,files:null,saved:0};drawSheet();$('#shsheet').hidden=false}
+function shRecs(){const o=SH.o,idxs=o.items.map((_,i)=>i).filter(i=>SH.only==null||i===SH.only),seen=new Set(),r=[];idxs.forEach(i=>{const {mine,gen}=shareRecs(o,o.items[i],SH.aud);[...mine,...gen].forEach(m=>{if(!seen.has(m.id)){seen.add(m.id);r.push({m,i})}})});return r}
+function shSelected(){const r=shRecs();return r.filter(({m})=>SH.mode==='pdf'?false:SH.mode==='audio'?m.kind==='audio':SH.mode==='video'?m.kind!=='audio':SH.mode==='all'?true:!!SH.pick[m.id])}
+function drawSheet(){const o=SH.o,r=shRecs(),sel=shSelected(),uns=r.filter(({m})=>!mDone(m)).length,size=sel.reduce((t,{m})=>t+(m.size||0),0);
+ const auds=[['all','جميع الأقسام'],...staff.depts.map(d=>['d:'+d.id,d.name]),...staff.workers.map(w=>['w:'+w.id,w.name+(w.dept?' · '+audName('d:'+w.dept):'')])];
+ const prod=SH.only==null?'كل منتجات الطلبية':itemName(o.items[SH.only],SH.only);
+ let h=`<h3 id="shtt">ورقة التصنيع والإرسال</h3><div class="shb">`;
+ if(SH.step===1){h+=`<label class="lbl" for="shaud">لمن هذه الورقة؟</label><select id="shaud" data-shaud>${auds.map(([v,t])=>`<option value="${esc(v)}" ${SH.aud===v?'selected':''}>${esc(t)}</option>`).join('')}</select>
+  <span class="lbl">ماذا تريد أن ترسل؟</span>${[['pdf','PDF فقط'],['audio','PDF مع الملاحظات الصوتية'],['video','PDF مع مقاطع الفيديو'],['all','PDF مع جميع التسجيلات'],['pick','اختيار التسجيلات يدوياً']].map(([v,t])=>`<label class="aopt"><input type="radio" name="shmode" value="${v}" ${SH.mode===v?'checked':''}><span><b>${t}</b></span></label>`).join('')}
+  ${SH.mode==='pick'?`<div class="agrp">التسجيلات الخاصة بهذه الجهة</div>${r.map(({m,i})=>`<label class="aopt"><input type="checkbox" data-shpick="${m.id}" ${SH.pick[m.id]?'checked':''}><span><b>${esc(m.title||(m.kind==='audio'?'ملاحظة صوتية':'فيديو'))}</b><small>${m.kind==='audio'?'صوت':'فيديو'} · ${fmtDur(m.dur)} · ${mb(m.size||0)}</small></span></label>`).join('')||'<p class="note">لا توجد تسجيلات لهذه الجهة.</p>'}`:''}
+  <div class="shprev"><div><b>المعاينة</b></div><div>الجهة: ${esc(audName(SH.aud))}</div><div>الزبون: ${esc(dn(o.client))}</div><div>رقم الطلبية: ${oNo(o)||'رقم مؤقت'}</div><div>المنتج: ${esc(prod)}</div><div>محتوى الورقة: ${esc(secsFor(SH.aud).filter(k=>k!=='recs').map(k=>(SECS.find(x=>x[1]===k)||[,,k])[2]).join('، '))}</div><div>الملفات: PDF${sel.length?` + ${sel.length} ${sel.length===1?'تسجيل':'تسجيلات'}`:''} · الحجم التقريبي للتسجيلات: ${mb(size)}</div>${sel.length?`<ul>${sel.map(({m})=>`<li>${m.kind==='audio'?'صوت':'فيديو'}: ${esc(m.title||'بدون عنوان')} (${fmtDur(m.dur)}, ${mb(m.size||0)})</li>`).join('')}</ul>`:''}</div>
+  ${uns?`<div class="warn" role="alert">${uns} من تسجيلات هذه الجهة لم تكتمل مزامنتها: لن يُنشأ لها رابط في PDF.</div>`:''}
+  ${!DB||!navigator.onLine?'<div class="warn">غير متصل: سيُنشأ PDF بدون روابط التسجيلات.</div>':''}
+  <div class="row"><button class="btn main" data-shgo><i data-lucide="file-down"></i>إنشاء PDF والمتابعة</button></div>`}
+ else{h+=`<p class="note">احفظ الملفات على الهاتف واحداً بعد الآخر، ثم أرسلها من واتساب.</p>${SH.files.map((f,n)=>`<div class="item" style="margin-top:8px"><span class="grow"><b>${esc(f.name)}</b><small>${mb(f.size)}${f.err?' · '+esc(f.err):''}</small></span>${f.done?'<span class="tag">تم الحفظ ✓</span>':`<button class="btn" data-shsave="${n}" ${n!==SH.files.findIndex(x=>!x.done)?'disabled':''}>حفظ</button>`}</div>`).join('')}
+  ${SH.files.every(f=>f.done)?`<a class="btn wa" style="width:100%;margin-top:12px" href="https://wa.me/?text=${encodeURIComponent(SH.msg)}" target="_blank" rel="noopener"><i data-lucide="send"></i>فتح واتساب وإرفاق الملفات المحفوظة</a>`:''}
+  <p class="note" style="margin-top:10px">في واتساب: اختر العامل، ثم 📎 ← المستند أو الصور، وأرفق الملفات المحفوظة.</p>`}
+ h+=`</div><button class="btn cancel" data-shclose>إغلاق</button>`;$('#shbox').innerHTML=h;icons()}
+async function shGo(btn){const o=SH.o,sel=shSelected();btn.disabled=true;btn.textContent='جارٍ إنشاء PDF…';
+ try{const r=await makeSheet(o,SH.only,SH.aud);const files=[{name:r.filename,size:r.bytes.length,data:r.bytes,kind:'pdf'}];
+  for(const {m} of sel){let b=mediaMem[m.id]||await IDB.get(m.id);if(!b&&mDone(m)){try{b=await fetchMedia(m)}catch(e){}}const ext=(m.name&&m.name.includes('.'))?m.name.split('.').pop():(m.type.split('/')[1]||'bin').replace('quicktime','mov').replace('x-m4a','m4a');files.push({name:`${(m.title||(m.kind==='audio'?'ملاحظة صوتية':'فيديو')).replace(/[^\p{L}\p{N} _-]/gu,'').trim()||m.kind} - ${dn(o.client).replace(/[^\p{L}\p{N} _-]/gu,'')}.${ext}`,size:m.size||0,blob:b,err:b?'':'الملف غير متوفر بعد على هذا الهاتف'})}
+  const sh=Object.values(r.shares).find(Boolean);SH.msg=`أصالة مكناس · ${oNo(o).replace(/[\u2066\u2069]/g,'')||''} · ${dn(o.client)}\nورقة تصنيع: ${SH.only==null?'كل المنتجات':itemName(o.items[SH.only],SH.only)} · ${audName(SH.aud)}${sh?`\nتسجيلات المنتج: ${APPURL()}#w-${sh.sid}\nرمز الدخول: ${sh.code}`:''}`;
+  SH.files=files;SH.step=2;drawSheet()}catch(e){toast(e&&e.code==='empty'?'أدخل المقاسات أولاً':e&&e.code==='nosec'?'لا يوجد في هذا المنتج محتوى خاص بهذا القسم':'تعذّر إنشاء PDF، حاول مرة أخرى');console.error(e);btn.disabled=false;btn.textContent='إنشاء PDF والمتابعة'}}
+async function shSave(n){const f=SH.files[n];if(!DL){toast('الحفظ غير متاح هنا');return}if(!f.data&&!f.blob){f.done=true;drawSheet();return}
+ try{const data=f.data||new Uint8Array(await f.blob.arrayBuffer());await DL.save({filename:f.name,data});f.done=true;f.err=''}catch(e){f.err=e&&e.code==='declined'?'تم الإلغاء، اضغط حفظ مرة أخرى':'تعذّر الحفظ'}drawSheet()}
