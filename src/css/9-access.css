@@ -14,3 +14,9 @@ body::before{content:"";position:fixed;top:0;inset-inline:0;height:env(safe-area
 /* workers (decision of 08/12): no "More" page (products, statistics and management are for the manager) */
 body.ro .tabbar [data-view="more"]{display:none!important}
 body.ro .tabbar{grid-template-columns:repeat(3,minmax(0,1fr))}
+
+/* dark appearance: on-screen diagrams keep readable lines (the PDF is not affected) */
+#app svg [stroke="#262b3d"], #app svg [stroke="#16203a"], #app svg [stroke="#1e2b2b"]{stroke:light-dark(#262b3d,#e9e4d8)}
+#app svg [fill="#262b3d"], #app svg [fill="#16203a"]{fill:light-dark(#262b3d,#e9e4d8)}
+#app svg [fill="#5d6680"]{fill:light-dark(#5d6680,#b8c4c2)}
+#app svg [fill="#16203a"][stroke="#ffffff"]{stroke:light-dark(#fff,#0c2224)}
