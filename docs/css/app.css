@@ -244,3 +244,11 @@ body.ro .tabbar{grid-template-columns:repeat(3,minmax(0,1fr))}
 .lprev img{max-width:100%;max-height:100%;object-fit:contain}
 .item>.lprev{width:96px!important;height:64px!important;padding:6px 8px}
 .item>.lprev img{height:auto;width:auto}
+.lgmini{display:flex;gap:4px}.lgmini button{min-width:40px;padding:6px 8px;border:1px solid var(--line,#e3ddd2);border-radius:10px;background:none;font:inherit;font-size:14px;color:inherit}
+.lgmini button[aria-pressed=true]{background:var(--green);color:#fff;border-color:var(--green)}
+.dsum small{line-height:1.8}.dsum>i{flex:none;opacity:.7}
+.dsum .grow{display:flex;flex-direction:column;gap:6px}
+.dsum .dsr{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:.92em}
+.dsum .dsr>span{opacity:.7}.dsum .dsr>b{display:inline;font-weight:700}
+.dsum>i{margin-inline-start:12px}
+.dsum .dsr>b{white-space:nowrap}
