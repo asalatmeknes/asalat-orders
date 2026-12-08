@@ -8,7 +8,7 @@ with sync_playwright() as p:
         E(A, f"(async()=>{{await AUTH.createWorker({{name:'{nm}',phone:'{ph}',pw:'temp123'}});return 1}})()")
     fs.sql("update profiles set worker_id='w1' where name='حميد'"); fs.sql("update profiles set worker_id='w2' where name='سعيد'")
     oid = E(A, MK); wait(A, "window.__ev('!Object.keys(dirty).length')", 10000)
-    E(A, "(()=>{view='settings';render();return 1})()"); A.wait_for_timeout(300)
+    E(A, "(()=>{view='staff';render();return 1})()"); A.wait_for_timeout(300)
     A.evaluate("document.querySelector('[data-stci=\"0\"]').click()"); A.wait_for_timeout(200)
     ok('manager: client details per department', all(A.query_selector(f'[data-stcik="0:{k}"]') is not None for k in ('name','phone','loc','file')))
     cw, W = device(b, fs); login(W, '0502222222', 'temp123'); home(W); wait(W, f"window.__ev('orders.some(o=>o.id===\"{oid}\")')", 10000)

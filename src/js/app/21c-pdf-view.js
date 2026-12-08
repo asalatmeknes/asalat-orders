@@ -11,7 +11,7 @@ function pvOpen(o){PV=Object.assign({},o);const el=$('#pdfv');el.innerHTML=`<div
 function pvSet(bytes,filename,share){if(!PV)return;PV.bytes=bytes;PV.filename=filename;PV.share=share;$('#pdfv').querySelectorAll('[data-pvshare],[data-pvsave]').forEach(b=>b.disabled=false);pvRender()}
 function pvClose(){const el=$('#pdfv');el.hidden=true;el.innerHTML='';document.body.classList.remove('pvopen');if(PV&&PV.url)URL.revokeObjectURL(PV.url);PV=null}
 async function pvRender(){const box=$('#pdfvp');if(!box||!PV||!PV.bytes)return;const me=PV;
- try{const lib=await pdfjs(),doc=await lib.getDocument({data:me.bytes.slice()}).promise;if(PV!==me)return;box.innerHTML='';
+ try{const lib=await pdfjs(),doc=await lib.getDocument({data:me.bytes.slice(),disableFontFace:true}).promise;if(PV!==me)return;box.innerHTML='';
   const W=Math.min(box.clientWidth||360,900),dpr=Math.min(2,window.devicePixelRatio||1);
   for(let n=1;n<=doc.numPages;n++){const pg=await doc.getPage(n),v1=pg.getViewport({scale:1}),sc=W/v1.width,vp=pg.getViewport({scale:sc}),vh=pg.getViewport({scale:sc*dpr});
    const wrap=document.createElement('div');wrap.className='pdfv-page';wrap.style.width=W+'px';wrap.style.height=vp.height+'px';
