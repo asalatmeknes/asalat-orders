@@ -3,7 +3,7 @@ build(); srv = serve(); fs = FakeSupa()
 MK = """(()=>{const it=newSalon();it.shape='L';it.wood=Object.assign(it.wood,{A:'400',B:'300'});ensure(it);it.note='قماش مخمل أخضر';
  const c=newCurtain();Object.assign(c,{room:'الصالون',width:'300',height:'260'});
  const o={...blank(),client:{nick:'NICK',name:'',phone:'0509998877',emirate:'دبي'},items:[it,c]};o.status='saved';o.stage='STAGE';persist(o,true);linkClient();return o.id})()"""
-STAFF = "(()=>{staff={depts:[{id:'d1',name:'الخياطة'},{id:'d2',name:'التوصيل'}],workers:[{id:'w1',name:'حميد',dept:'d1'},{id:'w2',name:'سعيد',dept:'d2'}]};saveStaff();return 1})()"
+STAFF = "(()=>{staff={depts:[{id:'d1',name:'الخياطة'},{id:'d2',name:'التوصيل'}],workers:[{id:'w1',name:'حميد',dept:'d1'},{id:'w2',name:'سعيد',dept:'d2',collect:true}]};saveStaff();return 1})()"
 def st(pg, fid): return E(pg, f"(follows.find(f=>f.id==='{fid}')||{{}}).status")
 def flushed(pg): return wait(pg, "window.__ev('!fq.length')", 12000)
 def sheet_sig(pg, oid): return E(pg, f"(async()=>{{const o=JSON.parse(JSON.stringify(orders.find(x=>x.id==='{oid}')));const r=await sheetPDF(o,[0],'all',{{}},TPLS.all);return r.pages+':'+r.bytes.length}})()")

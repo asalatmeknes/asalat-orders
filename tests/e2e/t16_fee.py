@@ -3,7 +3,7 @@ build(); srv = serve(); fs = FakeSupa()
 def flushed(pg): return wait(pg, "window.__ev('!fq.length')", 12000)
 with sync_playwright() as p:
     b = launch(p); ca, A = device(b, fs); register(A, 'المدير', '0501111111', 'secret1'); home(A)
-    E(A, "(()=>{staff={depts:[{id:'d1',name:'الخياطة'},{id:'d2',name:'التوصيل'}],workers:[{id:'w1',name:'حميد',dept:'d1'},{id:'w2',name:'سعيد',dept:'d2'}]};saveStaff();return 1})()")
+    E(A, "(()=>{staff={depts:[{id:'d1',name:'الخياطة'},{id:'d2',name:'التوصيل'}],workers:[{id:'w1',name:'حميد',dept:'d1'},{id:'w2',name:'سعيد',dept:'d2',collect:true}]};saveStaff();return 1})()")
     for nm, ph in (('حميد', '0502222222'), ('سعيد', '0503333333')):
         E(A, f"(async()=>{{await AUTH.createWorker({{name:'{nm}',phone:'{ph}',pw:'temp123'}});return 1}})()")
     fs.sql("update profiles set worker_id='w1' where name='حميد'"); fs.sql("update profiles set worker_id='w2' where name='سعيد'")

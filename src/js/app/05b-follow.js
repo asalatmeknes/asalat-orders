@@ -12,7 +12,7 @@
 const FT=[['forgot','قطعة منسية','package-search',0,1,0],['missing','قطعة ناقصة','puzzle',1,1,0],['addon','إضافة بطلب الزبون','circle-plus',1,1,0],
  ['broken','قطعة مكسورة أو تالفة','shield-alert',1,1,0],['dims','خطأ في المقاسات','ruler',1,1,0],['color','خطأ في اللون أو القماش','palette',1,1,1],
  ['repair','إصلاح أو صيانة','wrench',1,0,0],['replace','استبدال قطعة','repeat',1,1,1],['install','استكمال التركيب','hammer',0,1,0],
- ['return','استرجاع قطعة من الزبون','undo-2',0,0,1],['modify','تعديل منتج','pencil-ruler',1,1,0],['other','أخرى','circle-dot',1,0,0]];
+ ['return','استرجاع قطعة من الزبون','undo-2',0,0,1],['modify','تعديل منتج','pencil-ruler',1,1,0],['other','أخرى','circle-dot',1,0,0],['collect','تحصيل مبلغ','banknote',0,1,0]];
 const FTM=Object.fromEntries(FT.map(t=>[t[0],t]));
 const FS=[['new','جديدة'],['wait','انتظار التنفيذ'],['doing','قيد التنفيذ'],['done','تم التنفيذ'],['ready','جاهزة للتوصيل'],['delivered','تم التسليم'],['closed','مكتملة'],['paused','موقوفة'],['canceled','ملغية']];
 const FSN=Object.fromEntries(FS);
@@ -31,7 +31,8 @@ function fPayLocal(x,act,got,st){x={...x};const amt=+x.amount||0;
  else if(act==='approved'){x.pstat='approved';if(got!=null)x.got=got}
  else if(act==='got'){x.got=got;if(got<amt&&x.pstat==='collected'&&['delivered','closed'].includes(st))x.pstat='approved'}
  else if(act==='recv')Object.assign(x,{recv:true,recvAt:Date.now()});return x}
-const fCollector=f=>{const me=fMe();return !!me&&(f.deliver?f.deliver===me:f.worker===me)};
+const wCollects=id=>!!(staff.workers.find(w=>w.id===id)||{}).collect;
+const fCollector=f=>{const me=fMe();return !!me&&wCollects(me)&&(f.deliver?f.deliver===me:f.worker===me)};
 const FOPEN=s=>!['closed','canceled'].includes(s);
 let fRemote=load('asalat-follows-r',[]),ffin=load('asalat-ffin',{}),fnotes=load('asalat-fnotes',[]),fq=load('asalat-fq',[]),follows=[],ftrash=[],curFollow=null,fReady=false,FE=null,FD={menu:false,pdf:null};
 let FF={q:'',chip:'open',menu:'',dept:'',worker:'',st:'',type:'',per:'all',sort:'pri',notes:false};
@@ -49,6 +50,8 @@ const wName=id=>{const w=staff.workers.find(x=>x.id===id);return w?w.name:''};
 const dName=id=>{const d=staff.depts.find(x=>x.id===id);return d?d.name:''};
 const fFor=o=>follows.filter(f=>f.order===o.id);
 const fOpenOf=o=>follows.reduce((n,f)=>n+(f.order===o.id&&FOPEN(f.status)?1:0),0);
+/* an amount still to collect on an order (its follow-ups with a fee not received, or a debt) */
+const fMoneyOf=o=>follows.find(f=>f.order===o.id&&!f.deleted&&f.status!=='canceled'&&(fFeeOpen(f)||fDebt(f)));
 const fMine=f=>{const me=fMe();return !!me&&(f.worker===me||f.deliver===me)};
 const fMediaAll=()=>[...follows,...ftrash].flatMap(f=>f.media||[]);
 const fTxt=h=>{const d=document.createElement('div');d.innerHTML=h;return d.textContent.replace(/\s+/g,' ').trim()};
@@ -84,7 +87,7 @@ const fRenderViews=['follows','follow','order','home','more','orders','trash','s
 function fRender(){if(fRenderViews.includes(view)&&!document.querySelector('#v6dlg:not([hidden])')&&![...document.querySelectorAll('audio,video')].some(m=>!m.paused)&&!(view==='follow'&&document.activeElement&&document.activeElement.matches('textarea,input'))&&!rec)render(true);updMoreBadge()}
 function fCall(fn,args,fid,local,extra){/* a double tap sends one call */const fk=fn+fid+JSON.stringify(args||{})+JSON.stringify(extra&&extra.media?extra.media.map(m=>m.id):'');if(fCall.last&&fCall.last.k===fk&&Date.now()-fCall.last.t<800)return;fCall.last={k:fk,t:Date.now()};
  const e={eid:'e'+Date.now().toString(36)+rid(6),fn,args:args||{},fid,local,at:Date.now(),...(extra||{})};if(fn==='follow_act'||'p_eid' in e.args)e.args.p_eid=e.eid;fq.push(e);fSave();fRebuild();fRender();fFlush();return e}
-const fErr=e=>{const m=(e&&e.message)||'';return /forbidden/.test(m)?'لا تملك صلاحية هذا الإجراء':/bad_step/.test(m)?'لا يمكن الانتقال إلى هذه المرحلة الآن':/no_order/.test(m)?'الطلبية غير موجودة':/not_found/.test(m)?'المتابعة غير موجودة':/empty/.test(m)?'اكتب ملاحظة أو أضف ملفاً':'تعذّر تنفيذ العملية على الخادم'};
+const fErr=e=>{const m=(e&&e.message)||'';return /not_collector/.test(m)?'هذا العامل غير مخوّل بتحصيل المبالغ':/forbidden/.test(m)?'لا تملك صلاحية هذا الإجراء':/bad_step/.test(m)?'لا يمكن الانتقال إلى هذه المرحلة الآن':/no_order/.test(m)?'الطلبية غير موجودة':/not_found/.test(m)?'المتابعة غير موجودة':/empty/.test(m)?'اكتب ملاحظة أو أضف ملفاً':'تعذّر تنفيذ العملية على الخادم'};
 async function fFlush(){if(fFlush.busy||!navigator.onLine||!window.AUTH||!AUTH.sb||!AUTH.active()||AUTH.offline)return;fFlush.busy=1;let changed=false;
  try{while(fq.length){const e=fq[0];
    if(e.fn==='_media'){/* photos and recordings: upload first, then attach them with a note */
@@ -135,6 +138,7 @@ function fHomeLine(){const op=follows.filter(f=>FOPEN(f.status)),late=op.filter(
 function fTab(o,miss){const L=fFor(o).sort((a,b)=>(FOPEN(b.status)-FOPEN(a.status))||(b.no||0)-(a.no||0)),open=L.filter(f=>FOPEN(f.status)),done=L.filter(f=>!FOPEN(f.status));
  const canAdd=o.status==='saved'&&(fMgr()||AUTH.active());
  return `<div class="sechead" style="margin-top:4px"><h3>المتابعات</h3>${canAdd?`<button class="btn main" data-fadd="${o.id}"><i data-lucide="plus"></i>${fMgr()?'إضافة متابعة':'تسجيل متابعة'}</button>`:''}</div>
+ ${canAdd&&fMgr()?`<button class="btn" data-fcoll="${o.id}" style="width:100%;margin-bottom:8px"><i data-lucide="banknote"></i>إضافة مبلغ للتحصيل</button>`:''}
  ${o.status!=='saved'?'<p class="note">تُضاف المتابعات بعد اعتماد الطلبية.</p>':''}
  ${open.map(f=>fCard(f,{noOrder:1})).join('')||(o.status==='saved'?'<div class="empty">لا توجد متابعات مفتوحة لهذه الطلبية.</div>':'')}
  ${done.length?`<button class="btn" data-fdone style="width:100%;margin-top:8px"><i data-lucide="${FD.done?'eye-off':'eye'}"></i>${FD.done?'إخفاء':'إظهار'} المتابعات المكتملة والملغية (${done.length})</button>${FD.done?done.map(f=>fCard(f,{noOrder:1,noSteps:1})).join(''):''}`:''}
@@ -215,30 +219,31 @@ function fNew(oid,itemUidV){const o=orders.find(x=>x.id===oid);if(!o)return;let 
  FD.from='order';view='fedit';render()}
 function fEdit(f){FE={isNew:false,rev:f.rev||0,f:JSON.parse(JSON.stringify(f)),fin:{...(ffin[f.id]||{paid:false,amount:''})},files:[],more:true};view='fedit';render()}
 function vFEdit(){if(!FE)return `<div class="empty">لا يوجد ما يُعدَّل.</div>`;const f=FE.f,M=fMgr(),o=orders.find(x=>x.id===f.order),t=FTM[f.type],sh=f.type&&(FE.more||M);
- const inp=(k,l,o2={})=>`<label class="lbl" for="fe_${k}">${l}</label><input id="fe_${k}" data-fe="${k}" data-ffree value="${esc(f[k]==null?'':f[k])}"${o2.num?' inputmode="numeric" dir="ltr"':''}${o2.type?` type="${o2.type}"`:''}${o2.ph?` placeholder="${o2.ph}"`:''}>`;
+ const C=f.type==='collect',inp=(k,l,o2={})=>`<label class="lbl" for="fe_${k}">${l}</label><input id="fe_${k}" data-fe="${k}" data-ffree value="${esc(f[k]==null?'':f[k])}"${o2.num?' inputmode="numeric" dir="ltr"':''}${o2.type?` type="${o2.type}"`:''}${o2.ph?` placeholder="${o2.ph}"`:''}>`;
  const chk=(k,l)=>`<label class="aopt"><input type="checkbox" data-fe="${k}" data-ffree ${f[k]?'checked':''}><span><b>${l}</b></span></label>`;
  /* the responsible worker is chosen among the workers of the chosen department */
  const wsel=(k,l,dept)=>`<label class="lbl" for="fe_${k}">${l}</label><select id="fe_${k}" data-fe="${k}" data-ffree><option value="">—</option>${staff.workers.filter(w=>!dept||w.dept===dept).map(w=>`<option value="${w.id}"${f[k]===w.id?' selected':''}>${esc(w.name)}${w.dept?' · '+esc(dName(w.dept)):''}</option>`).join('')}</select>`;
  return `<div class="srow"><button class="nav prev" data-fecancel><i data-lucide="chevron-right"></i>رجوع</button></div>
  <h2 style="margin-top:10px">${FE.isNew?(M?'متابعة جديدة':'تسجيل متابعة'):'تعديل المتابعة '+fNo(f)}</h2>
  <p class="note">${o?`الطلبية ${esc(oNo(o)||'')} · ${esc(dn(o.client))}`:''}${M?'':' · يراجعها المدير بعد الحفظ.'}</p>
- <span class="lbl">نوع المتابعة</span><div class="ftypes">${FT.map(([k,n,ic])=>`<button data-fet="${k}" aria-pressed="${f.type===k}"><i data-lucide="${ic}"></i><span>${n}</span></button>`).join('')}</div>
+ <span class="lbl">نوع المتابعة</span><div class="ftypes">${FT.filter(t=>t[0]!=='collect'||M).map(([k,n,ic])=>`<button data-fet="${k}" aria-pressed="${f.type===k}"><i data-lucide="${ic}"></i><span>${n}</span></button>`).join('')}</div>
  ${f.type?`${inp('title','عنوان مختصر للعمل المطلوب',{ph:t[1]})}
- <label class="lbl" for="fe_item">المنتج المرتبط</label><select id="fe_item" data-fe="item" data-ffree><option value="">الطلبية بشكل عام</option>${(o?o.items:[]).map((it,i)=>`<option value="${esc(itemUid(it))}"${f.item&&f.item===it.uid?' selected':''}>${i+1}. ${esc(itemTitle(it))}</option>`).join('')}</select>
- <div class="grid2">${inp('qty','عدد القطع',{num:1})}${M?`<div><label class="lbl" for="fe_due">موعد الإنجاز (اختياري)</label><input id="fe_due" type="date" data-fe="due" data-ffree value="${esc(f.due||'')}"></div>`:''}</div>
+ ${C?'':`<label class="lbl" for="fe_item">المنتج المرتبط</label><select id="fe_item" data-fe="item" data-ffree><option value="">الطلبية بشكل عام</option>${(o?o.items:[]).map((it,i)=>`<option value="${esc(itemUid(it))}"${f.item&&f.item===it.uid?' selected':''}>${i+1}. ${esc(itemTitle(it))}</option>`).join('')}</select>
+ `}<div class="grid2">${C?'':inp('qty','عدد القطع',{num:1})}${M?`<div><label class="lbl" for="fe_due">موعد الإنجاز (اختياري)</label><input id="fe_due" type="date" data-fe="due" data-ffree value="${esc(f.due||'')}"></div>`:''}</div>
  <label class="lbl" for="fe_desc">وصف العمل والتعليمات</label><textarea id="fe_desc" data-fe="desc" data-ffree rows="3">${esc(f.desc||'')}</textarea>
- ${['addon','missing','broken','dims','color','replace','modify'].includes(f.type)||f.specs||FE.more?`<label class="lbl" for="fe_specs">المقاسات والمواصفات</label><textarea id="fe_specs" data-fe="specs" data-ffree rows="3">${esc(f.specs||'')}</textarea>${f.item?`<button class="btn" data-feimp style="margin-top:6px"><i data-lucide="copy"></i>استيراد مواصفات المنتج الأصلي</button><p class="note">نسخة تُعدَّل هنا فقط، دون تغيير المنتج الأصلي.</p>`:''}`:''}
+ ${!C&&(['addon','missing','broken','dims','color','replace','modify'].includes(f.type)||f.specs||FE.more)?`<label class="lbl" for="fe_specs">المقاسات والمواصفات</label><textarea id="fe_specs" data-fe="specs" data-ffree rows="3">${esc(f.specs||'')}</textarea>${f.item?`<button class="btn" data-feimp style="margin-top:6px"><i data-lucide="copy"></i>استيراد مواصفات المنتج الأصلي</button><p class="note">نسخة تُعدَّل هنا فقط، دون تغيير المنتج الأصلي.</p>`:''}`:''}
  ${chk('urgent','مستعجلة')}
- ${sh?`<span class="lbl">ما الذي تحتاجه؟</span>${chk('make','تحتاج إلى تصنيع أو إصلاح')}${chk('deliverNeed','تحتاج إلى توصيل')}${chk('retNeed','تحتاج إلى استرجاع قطعة من الزبون')}`:''}
- ${M?`<label class="lbl" for="fe_dept">القسم المسؤول</label><select id="fe_dept" data-fe="dept" data-ffree><option value="">—</option>${staff.depts.map(d=>`<option value="${d.id}"${f.dept===d.id?' selected':''}>${esc(d.name)}</option>`).join('')}</select>
-  ${wsel('worker','العامل المسؤول',f.dept)}${f.deliverNeed?wsel('deliver','مسؤول التوصيل (تنتقل إليه بعد التجهيز)'):''}
+ ${sh&&!C?`<span class="lbl">ما الذي تحتاجه؟</span>${chk('make','تحتاج إلى تصنيع أو إصلاح')}${chk('deliverNeed','تحتاج إلى توصيل')}${chk('retNeed','تحتاج إلى استرجاع قطعة من الزبون')}`:''}
+ ${M?`${C?`<label class="lbl" for="fe_worker">المسؤول عن التحصيل</label><select id="fe_worker" data-fe="worker" data-ffree><option value="">—</option>${staff.workers.filter(w=>w.collect||w.id===f.worker).map(w=>`<option value="${w.id}"${f.worker===w.id?' selected':''}>${esc(w.name)}${w.dept?' · '+esc(dName(w.dept)):''}</option>`).join('')}</select>${staff.workers.some(w=>w.collect)?'':'<p class="note">لا يوجد عمال مخوّلون بتحصيل المبالغ. فعّل الصلاحية من الإعدادات ← العمال.</p>'}`:`<label class="lbl" for="fe_dept">القسم المسؤول</label><select id="fe_dept" data-fe="dept" data-ffree><option value="">—</option>${staff.depts.map(d=>`<option value="${d.id}"${f.dept===d.id?' selected':''}>${esc(d.name)}</option>`).join('')}</select>
+  ${wsel('worker','العامل المسؤول',f.dept)}`}${f.deliverNeed&&!C?wsel('deliver','مسؤول التوصيل (تنتقل إليه بعد التجهيز)'):''}
   ${!staff.workers.length?'<p class="note">أضف العمال وأقسامهم من الإعدادات، واربط كل عامل بحسابه من صفحة الحساب.</p>':''}
-  ${['addon','modify','repair','replace','other'].includes(f.type)||FE.fin.paid||FE.more?`<span class="lbl">الدفع</span><div class="segc"><button data-fepaid="0" aria-pressed="${!FE.fin.paid}">مجانية</button><button data-fepaid="1" aria-pressed="${!!FE.fin.paid}">مقابل رسوم</button></div>${FE.fin.paid?`<label class="lbl" for="fe_amt">المبلغ (درهم)</label><input id="fe_amt" data-feamt data-ffree inputmode="decimal" dir="ltr" value="${esc(FE.fin.amount==null?'':FE.fin.amount)}"><span class="lbl">حالة الدفع</span><div class="segc">${FPAY.map(([k,n])=>`<button data-fepstat="${k}" aria-pressed="${(FE.fin.pstat||'unpaid')===k}">${n}</button>`).join('')}</div>`:''}<p class="note">المعلومات المالية يراها المدير فقط.</p>`:''}`:''}
+  ${['addon','modify','repair','replace','other','collect'].includes(f.type)||FE.fin.paid||FE.more?`${C?'':`<span class="lbl">الدفع</span><div class="segc"><button data-fepaid="0" aria-pressed="${!FE.fin.paid}">مجانية</button><button data-fepaid="1" aria-pressed="${!!FE.fin.paid}">مقابل رسوم</button></div>`}${FE.fin.paid?`<label class="lbl" for="fe_amt">${C?'المبلغ المطلوب تحصيله (درهم)':'المبلغ (درهم)'}</label><input id="fe_amt" data-feamt data-ffree inputmode="decimal" dir="ltr" value="${esc(FE.fin.amount==null?'':FE.fin.amount)}"><span class="lbl">حالة الدفع</span><div class="segc">${FPAY.map(([k,n])=>`<button data-fepstat="${k}" aria-pressed="${(FE.fin.pstat||'unpaid')===k}">${n}</button>`).join('')}</div>`:''}<p class="note">المعلومات المالية يراها المدير فقط.</p>`:''}`:''}
  ${FE.isNew?`<span class="lbl">الصور والتسجيلات</span><button class="btn" data-fefiles style="width:100%"><i data-lucide="camera"></i>إضافة صور أو تسجيلات${FE.files.length?` (${FE.files.length})`:''}</button><p class="note">تُرفع بعد الحفظ، ويمكن إضافة المزيد من صفحة المتابعة.</p>`:''}
  ${!FE.more?'<button class="btn" data-femore style="width:100%;margin-top:10px">حقول إضافية</button>':''}
  <div class="row"><button class="btn main" data-fesave><i data-lucide="check"></i>حفظ</button><button class="btn" data-fecancel>إلغاء</button></div>`:'<p class="note" style="margin-top:12px">اختر نوع المتابعة لعرض الحقول المناسبة.</p>'}`}
 function feRead(){document.querySelectorAll('[data-fe]').forEach(el=>{const k=el.dataset.fe;FE.f[k]=el.type==='checkbox'?el.checked:el.value});const a=document.querySelector('[data-feamt]');if(a)FE.fin.amount=a.value}
 function feSave(){feRead();const f=FE.f,M=fMgr(),o=orders.find(x=>x.id===f.order);if(!f.type){toast('اختر نوع المتابعة');return}
+ if(f.type==='collect'){if(!(+FE.fin.amount>0)){toast('أدخل المبلغ المطلوب تحصيله');return}if(!f.worker||!wCollects(f.worker)){toast('اختر المسؤول عن التحصيل من العمال المخوّلين');return}Object.assign(f,{dept:(staff.workers.find(w=>w.id===f.worker)||{}).dept||'',make:false,deliverNeed:true,retNeed:false,deliver:'',item:null,qty:1});FE.fin.paid=true;if(FE.isNew)f.status='ready'}
  if(!String(f.title||'').trim())f.title=FTM[f.type][1];f.qty=Math.max(1,parseInt(f.qty)||1);
  if(o&&f.item){const i=o.items.findIndex(it=>it.uid===f.item);f.iidx=i>=0?i:null;f.iname=i>=0?`${i+1}. ${itemTitle(o.items[i])}`:''}else{f.item=null;f.iidx=null;f.iname=''}
  if(!f.deliverNeed)f.deliver='';if(f.status==='new'&&(f.worker||f.dept)&&FE.isNew)f.status='wait';
@@ -293,14 +298,16 @@ async function fImport(list,fin,replace){if(!fMgr()||!AUTH.sb)return 0;const r=a
 
 /* ---------- events ---------- */
 window.addEventListener('input',e=>{const t=e.target;if(t.matches&&t.matches('[data-fq]')){FF.q=t.value;clearTimeout(FF.t);FF.t=setTimeout(()=>{const p=t.selectionStart;render(true);const n=document.querySelector('[data-fq]');if(n){n.focus();try{n.setSelectionRange(p,p)}catch(x){}}},250)}});
-window.addEventListener('change',e=>{const t=e.target;if(!t.matches)return;if(t.matches('[data-ffl]')){FF[t.dataset.ffl]=t.value||(t.dataset.ffl==='per'?'all':t.dataset.ffl==='sort'?'pri':'');render(true)}
+window.addEventListener('input',e=>{const t=e.target;if(FE&&view==='fedit'&&t.matches&&t.matches('[data-fe],[data-feamt]'))feRead()});
+window.addEventListener('change',e=>{const t=e.target;if(!t.matches)return;if(FE&&view==='fedit'&&t.matches('[data-fe],[data-feamt]')&&!t.matches('[data-fe="deliverNeed"],[data-fe="item"],[data-fe="dept"]'))feRead();if(t.matches('[data-ffl]')){FF[t.dataset.ffl]=t.value||(t.dataset.ffl==='per'?'all':t.dataset.ffl==='sort'?'pri':'');render(true)}
  else if(t.matches('[data-fe="deliverNeed"],[data-fe="item"],[data-fe="dept"]')&&FE){feRead();const w=staff.workers.find(x=>x.id===FE.f.worker);if(FE.f.dept&&w&&w.dept!==FE.f.dept)FE.f.worker='';render(true)}});
-window.addEventListener('click',async e=>{const b=e.target.closest('[data-fopen],[data-fact],[data-fadd],[data-fdone],[data-fch],[data-ffm],[data-ffreset],[data-fback],[data-fmenu],[data-fm],[data-fgo],[data-fpost],[data-frec],[data-fpay],[data-fpdfshare],[data-fpdfx],[data-fet],[data-fesave],[data-fecancel],[data-feimp],[data-femore],[data-fepaid],[data-fepstat],[data-fefiles],[data-frestore],[data-fpurge],[data-fimg]');
+window.addEventListener('click',async e=>{const b=e.target.closest('[data-fopen],[data-fact],[data-fadd],[data-fcoll],[data-fdone],[data-fch],[data-ffm],[data-ffreset],[data-fback],[data-fmenu],[data-fm],[data-fgo],[data-fpost],[data-frec],[data-fpay],[data-fpdfshare],[data-fpdfx],[data-fet],[data-fesave],[data-fecancel],[data-feimp],[data-femore],[data-fepaid],[data-fepstat],[data-fefiles],[data-frestore],[data-fpurge],[data-fimg]');
  if(!b||!b.closest('#app'))return;const d=b.dataset;
  if(d.fact!=null){e.stopPropagation();const[id,a]=d.fact.split(':'),f=follows.find(x=>x.id===id);if(!f)return;b.disabled=true;
   if(a==='delivered'&&!(await askDlg({title:'تأكيد التسليم؟',msg:`${fNo(f)} · ${f.title||''}`,ok:'تم التسليم'})))return render(true);
   fCall('follow_act',{p_id:id,p_act:a,p_to:null,p_note:'',p_media:null},id);toast(FSTEP[a]);return}
  if(d.fopen!=null){e.stopPropagation();if(!follows.some(x=>x.id===d.fopen)&&!ftrash.some(x=>x.id===d.fopen)){toast('المتابعة لم تعد متاحة');return}FD={menu:false,pdf:null,done:FD.done,from:view==='order'?'order':'follows',oid:view==='order'?curOrder:null};curFollow=d.fopen;ntRead(fnotes.filter(n=>n.fid===d.fopen).map(n=>n.id));view='follow';render();return}
+ if(d.fcoll){e.stopPropagation();fNew(d.fcoll,null);FE.f.type='collect';Object.assign(FE.f,{make:false,deliverNeed:true});FE.fin={paid:true,amount:'',pstat:'unpaid'};render();return}
  if(d.fadd!=null){e.stopPropagation();const[oid,iu]=d.fadd.split(':');fNew(oid,iu||null);return}
  if(d.fdone!=null){FD.done=!FD.done;render(true);return}
  if(d.fch){FF.chip=d.fch;render(true);return}if(d.ffm!=null){e.stopPropagation();FF.menu=FF.menu==='more'?'':'more';render(true);return}
@@ -324,7 +331,7 @@ window.addEventListener('click',async e=>{const b=e.target.closest('[data-fopen]
  if(d.fpdfshare!=null){const p=FD.pdf;if(!p)return;try{await DL.save({filename:p.name,data:p.bytes})}catch(x){if(!(x&&x.code==='declined'))toast('تعذّرت المشاركة')}return}
  if(d.fpdfx!=null){FD.pdf=null;render(true);return}
  if(d.fimg){const m=fMediaAll().find(x=>x.id===d.fimg);if(m&&murl[m.id])window.open(murl[m.id],'_blank');return}
- if(d.fet&&FE){feRead();const t=FTM[d.fet];if(FE.f.type!==d.fet){FE.f.type=d.fet;if(FE.isNew){FE.f.make=!!t[3];FE.f.deliverNeed=!!t[4];FE.f.retNeed=!!t[5]}}render(true);return}
+ if(d.fet&&FE){feRead();const t=FTM[d.fet];if(FE.f.type!==d.fet){FE.f.type=d.fet;if(FE.isNew){FE.f.make=!!t[3];FE.f.deliverNeed=!!t[4];FE.f.retNeed=!!t[5]}if(d.fet==='collect'){FE.fin={...FE.fin,paid:true,pstat:FE.fin.pstat||'unpaid'};FE.f.item=null}}render(true);return}
  if(d.femore!=null&&FE){feRead();FE.more=true;render(true);return}
  if(d.fepaid!=null&&FE){feRead();FE.fin.paid=d.fepaid==='1';render(true);return}
  if(d.fepstat&&FE){feRead();FE.fin.pstat=d.fepstat;render(true);return}

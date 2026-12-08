@@ -121,7 +121,7 @@ document.addEventListener('click',e=>{const t=e.target;
  if(t.id==='osheet'){closeMenu();return}
  const km=t.closest('[data-omenu]');if(km){e.stopPropagation();openMenu(km.dataset.omenu);return}
  const card=t.closest('.ocard[data-open]');if(card&&!t.closest('button:not(.ocard)')){const a=document.activeElement;if(a&&a.blur)a.blur();goOrder(card.dataset.open);return}
- const sp=t.closest('[data-tpl],[data-tpok],[data-tpx],[data-tpreset],[data-tpdemo],[data-mto],[data-asok],[data-asx],[data-shgo],[data-shsave],[data-shshare],[data-shclose],[data-sheet],[data-shrev],[data-shnew],[data-stadd],[data-stdel],[data-stsave]');
+ const sp=t.closest('[data-tpl],[data-tpok],[data-tpx],[data-tpreset],[data-tpdemo],[data-mto],[data-asok],[data-asx],[data-shgo],[data-shsave],[data-shshare],[data-shclose],[data-sheet],[data-shrev],[data-shnew],[data-stadd],[data-stdel],[data-stsave],[data-stcol]');
  if(sp){const d=sp.dataset;
   if(d.tpl!=null){openTpl(+d.tpl)}
   else if(d.tpok!=null){const dp=staff.depts[TP.i];const order0=SECS.map(x=>x[1]);dp.sec=order0.filter(k=>TP.sec.includes(k));store('asalat-staff',staff);$('#tpsheet').hidden=true;TP=null;saveStaff();render(true)}
@@ -137,6 +137,7 @@ document.addEventListener('click',e=>{const t=e.target;
   else if(d.shclose!=null){$('#shsheet').hidden=true;SH=null}
   else if(d.sheet){const[oid,ix]=d.sheet.split(':');const o=orders.find(x=>x.id===oid);if(o)openSheet(JSON.parse(JSON.stringify(o)),ix===''?null:+ix)}
   else if(d.shrev||d.shnew){const[oid,sid]=(d.shrev||d.shnew).split(':');const o=JSON.parse(JSON.stringify(orders.find(x=>x.id===oid)||{}));if(!o.id)return;(async()=>{const old=(o.shares||[]).find(x=>x.sid===sid);if(!await revokeShare(o,sid))return;if(d.shnew&&old){const i=o.items.findIndex(it=>it.uid===old.item);if(i>=0)await ensureShare(o,i,old.aud)}saveOrderObj(o);render(true);toast(d.shnew?'تم إصدار رابط ورمز جديدين':'تم إيقاف الرابط')})()}
+  else if(d.stcol!=null){const w=staff.workers[+d.stcol];if(w){w.collect=!w.collect;store('asalat-staff',staff);render(true)}}
   else if(d.stadd){staff[d.stadd].push(d.stadd==='depts'?{id:rid(8),name:''}:{id:rid(8),name:'',dept:''});store('asalat-staff',staff);render(true)}
   else if(d.stdel){const[k,i]=d.stdel.split(':');staff[k].splice(+i,1);store('asalat-staff',staff);render(true)}
   else if(d.stsave!=null){staff.depts=staff.depts.filter(x=>x.name.trim());staff.workers=staff.workers.filter(x=>x.name.trim());saveStaff();render(true)}

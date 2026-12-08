@@ -10,7 +10,7 @@ set role authenticated; select pg_temp.as_user('11111111-1111-1111-1111-11111111
 select public.admin_set_profile('22222222-2222-2222-2222-222222222222','active','worker','حميد','w1');
 select public.admin_set_profile('33333333-3333-3333-3333-333333333333','active','worker','سعيد','w2');
 insert into docs(path,data) values('orders/o1','{"id":"o1","no":3,"client":{"nick":"الشيخ"},"items":[{"type":"salon"}],"status":"saved","stage":"delivered"}'),
- ('meta/staff','{"depts":[{"id":"d1","name":"الخياطة"},{"id":"d2","name":"التوصيل"}],"workers":[{"id":"w1","name":"حميد","dept":"d1"},{"id":"w2","name":"سعيد","dept":"d2"}]}');
+ ('meta/staff','{"depts":[{"id":"d1","name":"الخياطة"},{"id":"d2","name":"التوصيل"}],"workers":[{"id":"w1","name":"حميد","dept":"d1"},{"id":"w2","name":"سعيد","dept":"d2","collect":true}]}');
 
 -- F01 manager creates; server numbers, stamps, keeps money apart
 select 'F01 manager creates follow-up' t, (public.follow_save('fa1','{"order":"o1","item":0,"type":"addon","title":"مخدة إضافية","worker":"w1","make":true,"deliverNeed":true,"status":"wait","dev":"A"}','{"paid":true,"amount":"150","pstat":"paid"}',0)->'data'->>'no') is not null ok;
@@ -118,7 +118,7 @@ select 'F66 then delivered' t, public.follow_act('fc3','delivered',null,'',null,
 reset role;
 select public.follow_late_scan(); select public.follow_late_scan();
 select 'F67 daily debt reminder, once a day' t, count(*)=1 ok from docs where col='fnotes' and data->>'k'='debt' and data->>'fid'='fc3';
-select 'F68 no amount inside the follow-up' t, (select data::text from docs where path='follows/fc3') !~ '120|200' ok;
+select 'F68 no amount inside the follow-up' t, (select data::text from docs where path='follows/fc3') !~ '"(amount|got|paid)": ' and (select data::text from docs where path='follows/fc3') !~ '"120"|: 120[,}]' ok;
 set role authenticated; select pg_temp.as_user('33333333-3333-3333-3333-333333333333');
 select 'F69 the collector still sees the debt' t, count(*)=1 ok from docs where path='follow_fin/fc3';
 select public.follow_act('fc3','collected',null,'',null,'d3'); select 'F70 he collects the rest later' t, not public.fee_debt('fc3') ok;
@@ -127,3 +127,14 @@ select pg_temp.as_user('11111111-1111-1111-1111-111111111111');
 select public.follow_pay('fc3','recv'); select 'F72 manager received the cash' t, (select (data->>'recv')::bool from docs where path='follow_fin/fc3') ok;
 select public.follow_pay('fc1','got',100); select 'F73 less received after delivery → debt' t, public.fee_debt('fc1') ok;
 select public.follow_pay('fc1','paid'); select 'F74 paid in full clears it' t, not public.fee_debt('fc1') and not public.fee_open('fc1') ok;
+reset role; select 'F75 worker told when the delivery is allowed' t, count(*)>=2 ok from docs where col='fnotes' and data->>'k'='payok';
+-- amount to collect on an order: only workers allowed to collect
+set role authenticated; select pg_temp.as_user('11111111-1111-1111-1111-111111111111');
+do $$ begin perform public.follow_save('fk1','{"order":"o1","type":"collect","title":"تحصيل","worker":"w1","make":false,"deliverNeed":true,"status":"ready","dev":"A"}','{"paid":true,"amount":"500","pstat":"unpaid"}',0); raise notice 'F76 FAIL'; exception when others then raise notice 'F76 ok: worker not allowed to collect refused'; end $$;
+select 'F77 amount to collect given to an allowed worker' t, (public.follow_save('fk2','{"order":"o1","type":"collect","title":"تحصيل","worker":"w2","make":false,"deliverNeed":true,"status":"ready","dev":"A"}','{"paid":true,"amount":"500","pstat":"unpaid"}',0)->>'ok')::bool ok;
+reset role; select 'F78 he is told there is money to collect' t, count(*)=1 ok from docs where col='fnotes' and data->>'k'='collect' and data->>'fid'='fk2';
+set role authenticated;
+select public.follow_save('fk3','{"order":"o1","type":"addon","title":"z","worker":"w2","deliver":"w1","make":false,"deliverNeed":true,"status":"ready","dev":"A"}','{"paid":true,"amount":"90","pstat":"unpaid"}',0);
+select pg_temp.as_user('22222222-2222-2222-2222-222222222222');
+select 'F79 a delivery worker not allowed to collect sees no amount' t, count(*)=0 ok from docs where path='follow_fin/fk3';
+do $$ begin perform public.follow_act('fk3','collected',null,'',null,'k1'); raise notice 'F80 FAIL'; exception when others then raise notice 'F80 ok: and cannot mark it collected'; end $$;

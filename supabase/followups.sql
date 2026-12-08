@@ -31,9 +31,15 @@ language sql stable security definer set search_path = public as $$
     or coalesce(d->>'by','') = coalesce(auth.uid()::text,'-')), false)
 $$;
 -- the person who hands the piece to the client (and collects a fee): the delivery worker, else the worker
+-- workers the manager authorised to collect money (meta/staff: workers[].collect)
+create or replace function public.can_collect(w text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select coalesce(w,'') <> '' and exists(select 1 from public.docs d, jsonb_array_elements(coalesce(d.data->'workers','[]'::jsonb)) x
+                where d.path = 'meta/staff' and x->>'id' = w and coalesce((x->>'collect')::boolean,false))
+$$;
 create or replace function public.follow_collector(p_id text) returns boolean
 language sql stable security definer set search_path = public as $$
-  select coalesce((select public.is_active() and public.my_worker_id() <> '' and
+  select coalesce((select public.is_active() and public.can_collect(public.my_worker_id()) and
      (case when coalesce(data->>'deliver','') <> '' then data->>'deliver' else coalesce(data->>'worker','') end) = public.my_worker_id()
    from public.docs where path = 'follows/' || p_id and data->>'deleted' is null), false)
 $$;
@@ -143,6 +149,7 @@ begin
   select data into ord from public.docs where path = 'orders/' || (p_data->>'order');
   if ord is null then raise exception 'no_order'; end if;
   st := coalesce(p_data->>'status', 'new');
+  if p_data->>'type' = 'collect' and not public.can_collect(p_data->>'worker') then raise exception 'not_collector'; end if;
   if not public.fstatus_ok(st) then raise exception 'bad_status'; end if;
   -- fields the server owns
   d := p_data - '{no,rev,created,updated,hist,by,deleted,amount,paid}'::text[];
@@ -157,7 +164,8 @@ begin
         'ono',     coalesce(ord->'no', 'null'::jsonb));
   if cur is null then
     d := public.fhist(d, jsonb_build_object('k','st','to',st));
-    perform public.fnotify(d->>'worker', d, 'assign');
+    -- an amount to collect on an order: the delivery worker is told there is money to collect
+    perform public.fnotify(d->>'worker', d, case when d->>'type' = 'collect' then 'collect' else 'assign' end);
   else
     if cur->>'status' is distinct from st then
       d := public.fhist(d, jsonb_build_object('k','st','from',cur->>'status','to',st));
@@ -225,7 +233,7 @@ begin
     d := d || jsonb_build_object('status', nx);
     if nx = 'done' then perform public.fnotify('mgr', d, 'done'); end if;
     if nx = 'ready' then perform public.fnotify('mgr', d, 'ready');
-      perform public.fnotify(coalesce(nullif(d->>'deliver',''), d->>'worker'), d, case when public.fee_open(p_id) then 'collect' else 'ready' end); end if;
+      perform public.fnotify(coalesce(nullif(d->>'deliver',''), d->>'worker'), d, case when public.fee_open(p_id) and public.can_collect(coalesce(nullif(d->>'deliver',''), d->>'worker')) then 'collect' else 'ready' end); end if;
     if nx = 'delivered' then perform public.fnotify('mgr', d, 'delivered'); end if;
     if p_act = 'reopen' then perform public.fnotify(d->>'worker', d, 'reopen'); end if;
   elsif p_act = 'collected' then
@@ -389,7 +397,7 @@ revoke all on function public.fhist(jsonb, jsonb) from public, anon, authenticat
 do $$ declare f text; begin
   foreach f in array array['my_worker_id()','my_dept()','follow_mine(jsonb)','follow_visible(jsonb)','my_name()',
     'follow_save(text,jsonb,jsonb,int)','follow_act(text,text,text,text,jsonb,text)','follow_propose(text,jsonb)',
-    'follow_delete(text)','follow_restore(text)','follow_import(jsonb,jsonb,boolean)','follow_pay(text,text,numeric)','follow_collector(text)','fee_open(text)','fee_debt(text)','follow_purge(text)','fnotes_seen(jsonb)'] loop
+    'follow_delete(text)','follow_restore(text)','follow_import(jsonb,jsonb,boolean)','follow_pay(text,text,numeric)','follow_collector(text)','fee_open(text)','fee_debt(text)','can_collect(text)','follow_purge(text)','fnotes_seen(jsonb)'] loop
     execute format('revoke execute on function public.%s from public, anon', f);
     execute format('grant execute on function public.%s to authenticated', f);
   end loop;
@@ -399,6 +407,7 @@ grant execute on function public.fstatus_ok(text) to authenticated;
 -- anon still needs follow_visible for the docs_read policy evaluation (returns false for anon)
 grant execute on function public.follow_visible(jsonb) to anon;
 grant execute on function public.follow_collector(text) to anon;
+grant execute on function public.can_collect(text) to anon;
 grant execute on function public.follow_mine(jsonb) to anon;
 grant execute on function public.my_worker_id() to anon;
 grant execute on function public.my_dept() to anon;
