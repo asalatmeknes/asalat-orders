@@ -21,7 +21,16 @@ const FNK={assign:'أُسندت إليك متابعة',edit:'عُدّلت تعل
 /* payment of a follow-up with a fee (manager only) */
 const FPAY=[['unpaid','لم يُدفع بعد'],['paid','تم الدفع'],['approved','موافقة على التسليم دون دفع']],FPAYN={unpaid:'لم يُدفع بعد',paid:'تم الدفع',approved:'التسليم موافق عليه دون دفع',collected:'حصّله عامل التوصيل'},fPayName=x=>FPAYN[(x&&x.pstat)||'unpaid']||FPAYN.unpaid;
 /* a fee still to be paid blocks the delivery until it is collected, paid, or the manager approves */
-const fFee=f=>{const x=ffin[f.id];return x&&x.paid?x:null},fFeeOpen=f=>{const x=fFee(f);return !!x&&(x.pstat||'unpaid')==='unpaid'};
+const fFee=f=>{const x=ffin[f.id];return x&&x.paid?x:null};
+/* what is left of the fee; open = blocks the delivery; debt = the manager let it go without the rest (same rules as the server) */
+const fLeft=x=>!x||!x.paid||x.pstat==='paid'?0:Math.max((+x.amount||0)-(+x.got||0),0);
+const fFeeOpen=f=>{const x=fFee(f);return !!x&&fLeft(x)>0&&x.pstat!=='approved'},fDebt=f=>{const x=fFee(f);return !!x&&fLeft(x)>0&&x.pstat==='approved'};
+/* the manager's payment step, applied locally the same way the server does */
+function fPayLocal(x,act,got,st){x={...x};const amt=+x.amount||0;
+ if(act==='paid')Object.assign(x,{pstat:'paid',got:amt});else if(act==='unpaid'){delete x.got;delete x.recv;x.pstat='unpaid'}
+ else if(act==='approved'){x.pstat='approved';if(got!=null)x.got=got}
+ else if(act==='got'){x.got=got;if(got<amt&&x.pstat==='collected'&&['delivered','closed'].includes(st))x.pstat='approved'}
+ else if(act==='recv')Object.assign(x,{recv:true,recvAt:Date.now()});return x}
 const fCollector=f=>{const me=fMe();return !!me&&(f.deliver?f.deliver===me:f.worker===me)};
 const FOPEN=s=>!['closed','canceled'].includes(s);
 let fRemote=load('asalat-follows-r',[]),ffin=load('asalat-ffin',{}),fnotes=load('asalat-fnotes',[]),fq=load('asalat-fq',[]),follows=[],ftrash=[],curFollow=null,fReady=false,FE=null,FD={menu:false,pdf:null};
@@ -48,14 +57,14 @@ const fTxt=h=>{const d=document.createElement('div');d.innerHTML=h;return d.text
 function fNext(f,act,to){const st=f.status,mk=f.make!==false,dl=!!f.deliverNeed,mgr=fMgr(),me=fMe(),mayDel=mgr||(f.deliver?f.deliver===me:(!!me&&f.worker===me));
  switch(act){case'start':return['new','wait'].includes(st)?'doing':null;case'done':return['new','wait','doing'].includes(st)?'done':null;
   case'ready':return dl&&(st==='done'||(!mk&&['new','wait','doing'].includes(st)))?'ready':null;case'delivered':return dl&&st==='ready'&&mayDel&&!fFeeOpen(f)?'delivered':null;
-  case'collected':return fFeeOpen(f)&&(mgr||fCollector(f))?st:null;
+  case'collected':return(fFeeOpen(f)||fDebt(f))&&(mgr||fCollector(f))?st:null;
   case'set':return mgr&&FSN[to]?to:null;case'pause':return mgr&&!['paused','closed','canceled'].includes(st)?'paused':null;case'resume':return mgr&&st==='paused'?(f.pausedFrom||'wait'):null;
   case'cancel':return mgr&&st!=='canceled'?'canceled':null;case'close':return mgr&&st!=='closed'?'closed':null;case'reopen':return mgr&&['closed','canceled','delivered','done'].includes(st)?'wait':null}return null}
 /* the next useful step(s) offered as buttons */
 function fSteps(f){if(f.deleted||!(fMgr()||fMine(f)||f.by===(AUTH.user&&AUTH.user.id)))return[];const mk=f.make!==false,out=[];
  if(mk){if(fNext(f,'start'))out.push('start');if(fNext(f,'done'))out.push('done')}
  if(fNext(f,'ready')&&(fMgr()||f.status!=='new'||!mk))out.push('ready');if(fNext(f,'delivered'))out.push('delivered');
- if(!fMgr()&&f.status==='ready'&&fFeeOpen(f)&&fCollector(f))out.push('collected');
+ if(!fMgr()&&fCollector(f)&&((f.status==='ready'&&fFeeOpen(f))||fDebt(f)))out.push('collected');
  if(fMgr()&&(f.status==='delivered'||(f.status==='done'&&!f.deliverNeed)))out.push('close');return out.slice(0,2)}
 
 /* ---------- local copy + queue ---------- */
@@ -64,8 +73,8 @@ function fApply(L,e){const i=L.findIndex(x=>x.id===e.fid);
  if(i<0)return;const f={...L[i],_pend:1},a=e.args||{};
  if(e.fn==='follow_act'){const nx=['note','problem','postpone','collected'].includes(a.p_act)?null:fNext(f,a.p_act,a.p_to);if(nx){if(a.p_act==='pause')f.pausedFrom=f.status;f.status=nx}
   f.hist=[...(f.hist||[]),{k:nx?'st':a.p_act,from:L[i].status,to:nx,note:a.p_note||'',at:e.at,name:(AUTH.profile&&AUTH.profile.name)||'',pend:1}]}
- if(a.p_act==='collected'&&ffin[f.id])ffin[f.id]={...ffin[f.id],pstat:'collected'};
- if(e.fn==='follow_pay'&&ffin[f.id])ffin[f.id]={...ffin[f.id],pstat:a.p_pstat};
+ if(a.p_act==='collected'&&ffin[f.id])ffin[f.id]={...ffin[f.id],pstat:'collected',got:ffin[f.id].amount,recv:false};
+ if(e.fn==='follow_pay'&&ffin[f.id])ffin[f.id]=fPayLocal(ffin[f.id],a.p_act,a.p_got,f.status);
  if(e.fn==='_media')f.media=[...(f.media||[]),...e.media.filter(m=>!(f.media||[]).some(x=>x.id===m.id))];
  if(e.fn==='follow_delete')f.deleted=e.at;if(e.fn==='follow_restore')delete f.deleted;if(e.fn==='follow_purge'){L.splice(i,1);return}L[i]=f}
 function fRebuild(){const L=JSON.parse(JSON.stringify(fRemote));fq.forEach(e=>{try{fApply(L,e)}catch(x){}});follows=L.filter(f=>!f.deleted);ftrash=L.filter(f=>f.deleted)}
@@ -116,7 +125,7 @@ function fCard(f,opt={}){const late=fLate(f),mc=(f.media||[]).length,steps=fStep
  <span class="ono">${fNo(f)}${opt.noOrder?'':` · ${esc(fONo(f))} ${esc(fClient(f))}`}</span><b>${esc(f.title||(FTM[f.type]||FTM.other)[1])}</b>
  <span class="meta">${(FTM[f.type]||FTM.other)[1]}${fItemName(f)?' · '+esc(fItemName(f)):''}${f.qty>1?' · × '+esc(f.qty):''}</span>
  ${f.dept||f.worker||f.deliver?`<span class="meta">${[dName(f.dept),wName(f.worker)].filter(Boolean).map(esc).join(' · ')}${f.deliver?' · التوصيل: '+esc(wName(f.deliver)):''}</span>`:''}
- <span class="ftags">${fStChip(f)}${f.urgent?'<span class="stc hot">مستعجلة</span>':''}${late?'<span class="stc late">متأخرة</span>':''}${f.due?`<span class="stc cx"><i data-lucide="calendar"></i>${fmtDay(fDue(f))}</span>`:''}${mc?`<span class="stc cx"><i data-lucide="paperclip"></i>${mc}</span>`:''}${fFeeOpen(f)&&(fMgr()||fCollector(f))?'<span class="stc hot">مبلغ للتحصيل</span>':''}${f.proposed?'<span class="stc dr">بانتظار مراجعة المدير</span>':''}${f._pend?'<span class="stc cx"><i data-lucide="cloud-upload"></i></span>':''}</span>
+ <span class="ftags">${fStChip(f)}${f.urgent?'<span class="stc hot">مستعجلة</span>':''}${late?'<span class="stc late">متأخرة</span>':''}${f.due?`<span class="stc cx"><i data-lucide="calendar"></i>${fmtDay(fDue(f))}</span>`:''}${mc?`<span class="stc cx"><i data-lucide="paperclip"></i>${mc}</span>`:''}${fFeeOpen(f)&&(fMgr()||fCollector(f))?'<span class="stc hot">مبلغ للتحصيل</span>':''}${fDebt(f)&&(fMgr()||fCollector(f))?'<span class="stc hot">دين</span>':''}${f.proposed?'<span class="stc dr">بانتظار مراجعة المدير</span>':''}${f._pend?'<span class="stc cx"><i data-lucide="cloud-upload"></i></span>':''}</span>
  ${steps.length&&!opt.noSteps?`<span class="fsteps">${steps.map(a=>`<button class="btn${a==='close'?'':' main'}" data-fact="${f.id}:${a}">${FSTEP[a]}</button>`).join('')}</span>`:''}</div></div>`}
 
 /* home: a short line, only when something is open (MG18) */
@@ -164,7 +173,7 @@ function vFollow(){const f=follows.find(x=>x.id===curFollow)||ftrash.find(x=>x.i
  return `<div class="srow" style="justify-content:space-between"><button class="nav prev" data-fback><i data-lucide="chevron-right"></i>${FD.from==='order'?'الطلبية':'المتابعات'}</button>
  ${menu.length?`<span class="dd"><button class="kebab" data-fmenu aria-label="خيارات المتابعة" aria-expanded="${FD.menu}"><i data-lucide="more-vertical"></i></button>${FD.menu?`<div class="ddm">${menu.map(([k,ic,n])=>`<button data-fm="${k}"><i data-lucide="${ic}"></i>${n}</button>`).join('')}</div>`:''}</span>`:''}</div>
  <div class="dthead"><h2><span class="dtno">${fNo(f)}</span> ${esc(f.title||t[1])}</h2><small>${t[1]}</small>
- <div class="dtst">${fStChip(f)}${f.urgent?'<span class="stc hot">مستعجلة</span>':''}${late?'<span class="stc late">متأخرة</span>':''}${fFeeOpen(f)&&(fMgr()||fCollector(f))?'<span class="stc hot">مبلغ للتحصيل</span>':''}${f.proposed?'<span class="stc dr">بانتظار مراجعة المدير</span>':''}${f._pend?'<span class="dtsync wait"><i data-lucide="cloud-upload"></i>بانتظار المزامنة</span>':''}${f.deleted?'<span class="stc cx">في سلة المحذوفات</span>':''}</div></div>
+ <div class="dtst">${fStChip(f)}${f.urgent?'<span class="stc hot">مستعجلة</span>':''}${late?'<span class="stc late">متأخرة</span>':''}${fFeeOpen(f)&&(fMgr()||fCollector(f))?'<span class="stc hot">مبلغ للتحصيل</span>':''}${fDebt(f)&&(fMgr()||fCollector(f))?'<span class="stc hot">دين</span>':''}${f.proposed?'<span class="stc dr">بانتظار مراجعة المدير</span>':''}${f._pend?'<span class="dtsync wait"><i data-lucide="cloud-upload"></i>بانتظار المزامنة</span>':''}${f.deleted?'<span class="stc cx">في سلة المحذوفات</span>':''}</div></div>
  ${steps.length&&!f.deleted?`<div class="row">${steps.map(a=>`<button class="btn main" data-fact="${f.id}:${a}">${FSTEP[a]}</button>`).join('')}</div>`:''}
  ${fFeeBox(f)}
  ${M&&f.proposed?`<div class="warn">سجّل هذه المتابعة عامل. راجعها وأسندها ثم احفظ.<div class="row"><button class="btn main" data-fm="edit">مراجعة واعتماد</button></div></div>`:''}
@@ -182,13 +191,23 @@ function vFollow(){const f=follows.find(x=>x.id===curFollow)||ftrash.find(x=>x.i
   <div class="grid2" style="margin-top:8px"><button class="btn" data-frec="audio"><i data-lucide="${on?'square':'mic'}"></i>${on?'إيقاف التسجيل':'تسجيل صوت'}</button><button class="btn" data-frec="video"><i data-lucide="camera"></i>صورة أو فيديو</button></div>
   <button class="btn" data-frec="attach" style="width:100%;margin-top:8px"><i data-lucide="paperclip"></i>إرفاق من الهاتف</button>${on?`<div class="recbar" role="status"><span class="dot"></span>جارٍ التسجيل <span id="rect">0:00</span></div>`:''}</div>`:''}
  ${FD.pdf&&FD.pdf.id===f.id?`<div class="side" style="margin-top:14px"><h3>ورقة المتابعة</h3><p class="note">${esc(FD.pdf.name)} · ${FD.pdf.pages} ${FD.pdf.pages>1?'صفحات':'صفحة'}</p><div class="row"><button class="btn main" data-fpdfshare><i data-lucide="share-2"></i>مشاركة (واتساب)</button><button class="btn" data-fpdfx>إغلاق</button></div></div>`:''}
- <h3 style="margin-top:14px">السجل</h3><div class="fhist">${(f.hist||[]).slice().reverse().map(h=>`<div class="fh"><b>${h.k==='st'?(h.from?`${FSN[h.from]||h.from} ← `:'')+(FSN[h.to]||h.to):h.k==='collected'?'تم تحصيل المبلغ':h.k==='pay'?'الدفع: '+(FPAYN[h.to]||''):h.k==='problem'?'مشكلة':h.k==='postpone'?'طلب تأجيل':h.k==='worker'?'تغيير العامل: '+esc(wName(h.to)||'—'):'ملاحظة'}</b>${h.note?`<span>${esc(h.note)}</span>`:''}${(h.media||[]).length?`<span><i data-lucide="paperclip"></i> ${h.media.length}</span>`:''}<small>${esc(h.name||'')} · ${fmtDay(h.at)} ${h.at?new Date(h.at).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):''}${h.pend?' · بانتظار المزامنة':''}</small></div>`).join('')||'<p class="note">لا يوجد سجل بعد.</p>'}</div>`}
+ <h3 style="margin-top:14px">السجل</h3><div class="fhist">${(f.hist||[]).slice().reverse().map(h=>`<div class="fh"><b>${h.k==='st'?(h.from?`${FSN[h.from]||h.from} ← `:'')+(FSN[h.to]||h.to):h.k==='collected'?'تم تحصيل المبلغ':h.k==='pay'?(h.to==='got'?'تسجيل المبلغ المحصّل':h.to==='recv'?'استلام المبلغ من العامل':'الدفع: '+(FPAYN[h.to]||'')):h.k==='problem'?'مشكلة':h.k==='postpone'?'طلب تأجيل':h.k==='worker'?'تغيير العامل: '+esc(wName(h.to)||'—'):'ملاحظة'}</b>${h.note?`<span>${esc(h.note)}</span>`:''}${(h.media||[]).length?`<span><i data-lucide="paperclip"></i> ${h.media.length}</span>`:''}<small>${esc(h.name||'')} · ${fmtDay(h.at)} ${h.at?new Date(h.at).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):''}${h.pend?' · بانتظار المزامنة':''}</small></div>`).join('')||'<p class="note">لا يوجد سجل بعد.</p>'}</div>`}
 
 /* fee to collect before delivery: the delivery person sees the amount; the manager sets the payment */
-function fFeeBox(f){const x=fFee(f);if(!x||f.deleted)return'';const amt=x.amount!=null&&x.amount!==''?`${esc(x.amount)} درهم`:'';
- if(fMgr())return fFeeOpen(f)?`<div class="warn fee"><b>المبلغ لم يُدفع بعد${amt?' · '+amt:''}</b><p class="note">لا يمكن تأكيد التسليم قبل التحصيل أو الدفع أو موافقتك.</p><div class="row"><button class="btn main" data-fpay="paid">تم الدفع</button><button class="btn" data-fpay="approved">موافقة على التسليم دون دفع</button></div></div>`:'';
+function fFeeBox(f){const x=fFee(f);if(!x||f.deleted)return'';const dh=v=>`${esc(v)} درهم`,amt=+x.amount||0,got=+x.got||0,left=fLeft(x);
+ if(fMgr()){const who=wName(f.deliver||f.worker),out=[];
+  if(fFeeOpen(f))out.push(`<div class="warn fee"><b>المبلغ لم يُدفع بالكامل · ${dh(amt)}</b>${got?`<p class="note">وصل منه: ${dh(got)} · الباقي: ${dh(left)}</p>`:''}<p class="note">لا يمكن تأكيد التسليم قبل الدفع الكامل أو موافقتك.</p>
+   <label class="lbl" for="fe_got">المبلغ المحصّل فعلاً</label><div class="row"><input id="fe_got" type="number" inputmode="decimal" min="0" max="${amt}" value="${got||''}"><button class="btn" data-fpay="got">حفظ المبلغ</button></div>
+   <div class="row"><button class="btn main" data-fpay="paid">تم الدفع</button><button class="btn" data-fpay="approved">موافقة على التسليم دون دفع${got?' الباقي':''}</button></div></div>`);
+  if(fDebt(f))out.push(`<div class="warn fee"><b>دين على ${esc(who||'العامل')} · الباقي ${dh(left)}</b><p class="note">يصلك تنبيه يومي حتى يتم التحصيل.</p>
+   <label class="lbl" for="fe_got">المبلغ المحصّل فعلاً</label><div class="row"><input id="fe_got" type="number" inputmode="decimal" min="0" max="${amt}" value="${got||''}"><button class="btn" data-fpay="got">حفظ المبلغ</button></div>
+   <div class="row"><button class="btn main" data-fpay="paid">تم الدفع</button></div></div>`);
+  if(x.collectedBy&&got>0&&['collected','approved'].includes(x.pstat)&&!x.recv)out.push(`<div class="warn fee"><b>المبلغ عند ${esc(x.collectedBy)} · ${dh(got)}</b><div class="row"><button class="btn main" data-fpay="recv">استلمت المبلغ من العامل</button></div></div>`);
+  return out.join('')}
  if(!fCollector(f))return'';
- return fFeeOpen(f)?`<div class="warn fee"><b>حصّل ${amt||'المبلغ'} قبل التسليم</b><p class="note">اضغط «تم التحصيل» بعد استلام المبلغ من الزبون، ثم «تم التسليم».</p></div>`:`<p class="note fee-ok">${esc(fPayName(x))}</p>`}
+ if(fFeeOpen(f))return`<div class="warn fee"><b>حصّل ${dh(left)} قبل التسليم</b><p class="note">اضغط «تم التحصيل» بعد استلام المبلغ كاملاً من الزبون، ثم «تم التسليم». إذا دفع الزبون جزءاً فقط، أبلغ المدير.</p></div>`;
+ if(fDebt(f))return`<div class="warn fee"><b>باقي ${dh(left)} لم يُحصَّل من الزبون</b><p class="note">بعد تحصيله اضغط «تم التحصيل».</p></div>`;
+ return`<p class="note fee-ok">${esc(fPayName(x))}</p>`}
 /* ---------- the form: quick, for the phone; extra fields follow the type ---------- */
 function fNew(oid,itemUidV){const o=orders.find(x=>x.id===oid);if(!o)return;let iidx=null,iu=null,inm='';
  if(itemUidV){iidx=o.items.findIndex(it=>itemUid(it)===itemUidV);if(iidx>=0){iu=itemUidV;inm=`${iidx+1}. ${itemTitle(o.items[iidx])}`;if(fMgr()&&!o.items[iidx].uid)saveOrderObj(o)}else iidx=null}
@@ -298,7 +317,10 @@ window.addEventListener('click',async e=>{const b=e.target.closest('[data-fopen]
  if(d.fpost){const f=follows.find(x=>x.id===curFollow),ta=document.querySelector('[data-fnote]'),txt=(ta&&ta.value||'').trim();if(!f)return;if(!txt){toast(d.fpost==='postpone'?'اكتب سبب التأجيل':d.fpost==='problem'?'صف المشكلة':'اكتب الملاحظة');return}
   fCall('follow_act',{p_id:f.id,p_act:d.fpost,p_to:null,p_note:txt,p_media:null},f.id);toast(d.fpost==='postpone'?'أُرسل طلب التأجيل':d.fpost==='problem'?'أُرسل البلاغ':'أُضيفت الملاحظة');return}
  if(d.frec){const id=curFollow;if(d.frec==='audio')startAudio('F:'+id);else fPickFiles(ms=>{if(ms.length)fQueueMedia(id,ms,'');toast('تم حفظ الملفات، تُرفع تلقائياً')},d.frec==='video'?'video':'');return}
- if(d.fpay){const f=follows.find(x=>x.id===curFollow);if(!f)return;fCall('follow_pay',{p_id:f.id,p_pstat:d.fpay},f.id);toast(d.fpay==='paid'?'تم تسجيل الدفع':'تمت الموافقة على التسليم');return}
+ if(d.fpay){const f=follows.find(x=>x.id===curFollow),x=f&&fFee(f);if(!x)return;let got=null;
+  if(d.fpay==='got'){const v=($('#fe_got')||{}).value;got=v===''?NaN:+v;if(!(got>=0&&got<=(+x.amount||0)))return toast('أدخل مبلغاً بين 0 و'+(+x.amount||0))}
+  if(d.fpay==='approved'&&!(await askDlg({title:'موافقة على التسليم دون دفع؟',msg:`الباقي (${fLeft(x)} درهم) يبقى ديناً على ${wName(f.deliver||f.worker)||'العامل'}، ويصلك تنبيه يومي حتى يتم التحصيل.`,ok:'موافقة'})))return;
+  fCall('follow_pay',{p_id:f.id,p_act:d.fpay,p_got:got},f.id);toast({paid:'تم تسجيل الدفع',approved:'تمت الموافقة على التسليم',got:'تم حفظ المبلغ',recv:'تم تسجيل الاستلام'}[d.fpay]);return}
  if(d.fpdfshare!=null){const p=FD.pdf;if(!p)return;try{await DL.save({filename:p.name,data:p.bytes})}catch(x){if(!(x&&x.code==='declined'))toast('تعذّرت المشاركة')}return}
  if(d.fpdfx!=null){FD.pdf=null;render(true);return}
  if(d.fimg){const m=fMediaAll().find(x=>x.id===d.fimg);if(m&&murl[m.id])window.open(murl[m.id],'_blank');return}

@@ -146,6 +146,12 @@ begin
     begin insert into public.notify_log(eid) values ('late-' || (f->>'id') || '-' || day); exception when unique_violation then continue; end;
     perform public.fnotify('mgr', f, 'late'); perform public.fnotify(f->>'worker', f, 'late'); n := n + 1;
   end loop;
+  -- a fee delivered without being fully paid: reminds the manager every day until it is collected
+  for f in select d.data from public.docs d
+      where d.col = 'follows' and d.data->>'deleted' is null and d.data->>'status' <> 'canceled' and public.fee_debt(d.data->>'id') loop
+    begin insert into public.notify_log(eid) values ('debt-' || (f->>'id') || '-' || day); exception when unique_violation then continue; end;
+    perform public.fnotify('mgr', f, 'debt'); n := n + 1;
+  end loop;
   -- tidy: read notifications after 30 days, any after 90 days, old event ids after 60 days
   delete from public.docs where col = 'fnotes' and ((coalesce((data->>'read')::boolean,false) and (data->>'at')::bigint < public.fnow() - 30::bigint*864e5)
                                                    or (data->>'at')::bigint < public.fnow() - 90::bigint*864e5);

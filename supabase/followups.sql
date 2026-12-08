@@ -38,9 +38,22 @@ language sql stable security definer set search_path = public as $$
    from public.docs where path = 'follows/' || p_id and data->>'deleted' is null), false)
 $$;
 -- a fee not paid yet blocks the delivery (paid to the manager, collected by the worker, or delivery approved by the manager)
+-- what is left of a fee: the amount minus what was received (nothing once the manager marks it paid)
+create or replace function public.fee_left(f jsonb) returns numeric
+language sql immutable as $$
+  select case when f is null or not coalesce((f->>'paid')::boolean,false) or coalesce(f->>'pstat','unpaid') = 'paid' then 0
+              else greatest(coalesce((f->>'amount')::numeric,0) - coalesce((f->>'got')::numeric,0), 0) end
+$$;
+-- a fee not fully received blocks the delivery, unless the manager approved the delivery (the rest is then a debt)
 create or replace function public.fee_open(p_id text) returns boolean
 language sql stable security definer set search_path = public as $$
-  select coalesce((select coalesce((data->>'paid')::boolean,false) and coalesce(data->>'pstat','unpaid') = 'unpaid'
+  select coalesce((select public.fee_left(data) > 0 and coalesce(data->>'pstat','unpaid') <> 'approved'
+                   from public.docs where path = 'follow_fin/' || p_id), false)
+$$;
+-- delivered (or approved) without the full fee: a debt kept on the collecting worker until it is collected
+create or replace function public.fee_debt(p_id text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select coalesce((select public.fee_left(data) > 0 and data->>'pstat' = 'approved'
                    from public.docs where path = 'follow_fin/' || p_id), false)
 $$;
 create or replace function public.follow_visible(d jsonb) returns boolean
@@ -217,9 +230,10 @@ begin
     if p_act = 'reopen' then perform public.fnotify(d->>'worker', d, 'reopen'); end if;
   elsif p_act = 'collected' then
     -- the delivery person received the fee from the client
-    if not (mgr or public.follow_collector(p_id)) or not public.fee_open(p_id) then raise exception 'bad_step'; end if;
-    perform public.fput('follow_fin/' || p_id, (select data from public.docs where path = 'follow_fin/' || p_id)
-      || jsonb_build_object('pstat','collected','collectedAt', public.fnow(), 'collectedBy', public.my_name()));
+    -- (also the rest of a debt, after the delivery). The full amount is assumed; only the manager corrects it.
+    if not (mgr or public.follow_collector(p_id)) or not (public.fee_open(p_id) or public.fee_debt(p_id)) then raise exception 'bad_step'; end if;
+    perform public.fput('follow_fin/' || p_id, (select data || jsonb_build_object('pstat','collected','got', data->'amount','recv', false,
+      'collectedAt', public.fnow(), 'collectedBy', public.my_name()) from public.docs where path = 'follow_fin/' || p_id));
     d := public.fhist(d, jsonb_build_object('k','collected','note',coalesce(p_note,''),'eid',p_eid));
     perform public.fnotify('mgr', d, 'collected');
   elsif p_act in ('note','problem','postpone') then
@@ -239,21 +253,40 @@ begin
   return jsonb_build_object('ok', true, 'data', d);
 end $$;
 
--- ------------------------------------------------------------ manager: payment status of a fee
-create or replace function public.follow_pay(p_id text, p_pstat text) returns jsonb
+-- ------------------------------------------------------------ manager: payment of a fee
+-- p_act: paid (paid in full to the manager) | approved (deliver without the rest: a debt) | unpaid (reset)
+--        got (the amount really received, p_got) | recv (the manager received the cash from the worker)
+-- No amount goes into the follow-up itself (the maker can read it): only into follow_fin.
+drop function if exists public.follow_pay(text, text);
+create or replace function public.follow_pay(p_id text, p_act text, p_got numeric default null) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare f jsonb; d jsonb;
+declare f jsonb; d jsonb; amt numeric; g numeric; was boolean;
 begin
   if not public.is_manager() then raise exception 'forbidden'; end if;
-  if p_pstat not in ('unpaid','paid','approved') then raise exception 'bad_status'; end if;
+  if p_act not in ('unpaid','paid','approved','got','recv') then raise exception 'bad_status'; end if;
   select data into f from public.docs where path = 'follow_fin/' || p_id;
   select data into d from public.docs where path = 'follows/' || p_id;
   if f is null or d is null or not coalesce((f->>'paid')::boolean,false) then raise exception 'not_found'; end if;
-  perform public.fput('follow_fin/' || p_id, f || jsonb_build_object('pstat', p_pstat, 'updated', public.fnow()));
-  d := public.fhist(d, jsonb_build_object('k','pay','to',p_pstat));
+  amt := coalesce((f->>'amount')::numeric, 0);
+  if p_got is not null and (p_got < 0 or p_got > amt) then raise exception 'bad_amount'; end if;
+  was := public.fee_open(p_id);
+  if p_act = 'paid' then f := f || jsonb_build_object('pstat','paid','got',amt);
+  elsif p_act = 'unpaid' then f := (f - 'got' - 'recv' - 'recvAt') || jsonb_build_object('pstat','unpaid');
+  elsif p_act = 'approved' then f := f || jsonb_build_object('pstat','approved') || case when p_got is null then '{}'::jsonb else jsonb_build_object('got',p_got) end;
+  elsif p_act = 'got' then
+    if p_got is null then raise exception 'bad_amount'; end if;
+    f := f || jsonb_build_object('got', p_got);
+    -- less than the full amount after the delivery: the rest becomes a debt
+    if p_got < amt and coalesce(f->>'pstat','unpaid') = 'collected' and d->>'status' in ('delivered','closed') then f := f || jsonb_build_object('pstat','approved'); end if;
+  else
+    if coalesce(f->>'pstat','') not in ('collected','approved') or coalesce((f->>'got')::numeric,0) <= 0 then raise exception 'bad_step'; end if;
+    f := f || jsonb_build_object('recv', true, 'recvAt', public.fnow());
+  end if;
+  perform public.fput('follow_fin/' || p_id, f || jsonb_build_object('updated', public.fnow()));
+  d := public.fhist(d, jsonb_build_object('k','pay','to',p_act));
   d := d || jsonb_build_object('updated', public.fnow(), 'rev', coalesce((d->>'rev')::int,0) + 1);
   perform public.fput('follows/' || p_id, d);
-  if p_pstat in ('paid','approved') then perform public.fnotify(coalesce(nullif(d->>'deliver',''), d->>'worker'), d, 'payok'); end if;
+  if was and not public.fee_open(p_id) then perform public.fnotify(coalesce(nullif(d->>'deliver',''), d->>'worker'), d, 'payok'); end if;
   return jsonb_build_object('ok', true, 'data', d);
 end $$;
 
@@ -356,7 +389,7 @@ revoke all on function public.fhist(jsonb, jsonb) from public, anon, authenticat
 do $$ declare f text; begin
   foreach f in array array['my_worker_id()','my_dept()','follow_mine(jsonb)','follow_visible(jsonb)','my_name()',
     'follow_save(text,jsonb,jsonb,int)','follow_act(text,text,text,text,jsonb,text)','follow_propose(text,jsonb)',
-    'follow_delete(text)','follow_restore(text)','follow_import(jsonb,jsonb,boolean)','follow_pay(text,text)','follow_collector(text)','fee_open(text)','follow_purge(text)','fnotes_seen(jsonb)'] loop
+    'follow_delete(text)','follow_restore(text)','follow_import(jsonb,jsonb,boolean)','follow_pay(text,text,numeric)','follow_collector(text)','fee_open(text)','fee_debt(text)','follow_purge(text)','fnotes_seen(jsonb)'] loop
     execute format('revoke execute on function public.%s from public, anon', f);
     execute format('grant execute on function public.%s to authenticated', f);
   end loop;

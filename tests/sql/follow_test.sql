@@ -104,3 +104,26 @@ select 'F59 manager approves the delivery without payment' t, (public.follow_pay
 select pg_temp.as_user('33333333-3333-3333-3333-333333333333');
 select 'F60 approved → delivery allowed' t, public.follow_act('fc2','delivered',null,'',null,'c5')->'data'->>'status'='delivered' ok;
 reset role; select 'F61 manager told: collected' t, count(*)=1 ok from docs where col='fnotes' and data->>'k'='collected';
+-- partial payment, debt, cash handed to the manager
+reset role; set role authenticated; select pg_temp.as_user('11111111-1111-1111-1111-111111111111');
+select public.follow_save('fc3','{"order":"o1","type":"addon","title":"y","worker":"w1","deliver":"w2","make":false,"deliverNeed":true,"status":"ready","dev":"A"}','{"paid":true,"amount":"200","pstat":"unpaid"}',0);
+select 'F62 manager records a partial amount' t, (public.follow_pay('fc3','got',120)->>'ok')::bool ok;
+do $$ begin perform public.follow_pay('fc3','got',250); raise notice 'F63 FAIL'; exception when others then raise notice 'F63 ok: more than the amount refused'; end $$;
+select pg_temp.as_user('33333333-3333-3333-3333-333333333333');
+do $$ begin perform public.follow_act('fc3','delivered',null,'',null,'d1'); raise notice 'F64 FAIL'; exception when others then raise notice 'F64 ok: partial payment still blocks the delivery'; end $$;
+select pg_temp.as_user('11111111-1111-1111-1111-111111111111');
+select public.follow_pay('fc3','approved'); select 'F65 manager approves the rest: a debt' t, public.fee_debt('fc3') ok;
+select pg_temp.as_user('33333333-3333-3333-3333-333333333333');
+select 'F66 then delivered' t, public.follow_act('fc3','delivered',null,'',null,'d2')->'data'->>'status'='delivered' ok;
+reset role;
+select public.follow_late_scan(); select public.follow_late_scan();
+select 'F67 daily debt reminder, once a day' t, count(*)=1 ok from docs where col='fnotes' and data->>'k'='debt' and data->>'fid'='fc3';
+select 'F68 no amount inside the follow-up' t, (select data::text from docs where path='follows/fc3') !~ '120|200' ok;
+set role authenticated; select pg_temp.as_user('33333333-3333-3333-3333-333333333333');
+select 'F69 the collector still sees the debt' t, count(*)=1 ok from docs where path='follow_fin/fc3';
+select public.follow_act('fc3','collected',null,'',null,'d3'); select 'F70 he collects the rest later' t, not public.fee_debt('fc3') ok;
+do $$ begin perform public.follow_pay('fc3','recv'); raise notice 'F71 FAIL'; exception when others then raise notice 'F71 ok: only the manager confirms receiving the cash'; end $$;
+select pg_temp.as_user('11111111-1111-1111-1111-111111111111');
+select public.follow_pay('fc3','recv'); select 'F72 manager received the cash' t, (select (data->>'recv')::bool from docs where path='follow_fin/fc3') ok;
+select public.follow_pay('fc1','got',100); select 'F73 less received after delivery → debt' t, public.fee_debt('fc1') ok;
+select public.follow_pay('fc1','paid'); select 'F74 paid in full clears it' t, not public.fee_debt('fc1') and not public.fee_open('fc1') ok;
