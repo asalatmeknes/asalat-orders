@@ -78,7 +78,7 @@ window.addEventListener('click',async e=>{const b=e.target.closest('button');if(
  if(CLS.menu&&!b.closest('.dd')){CLS.menu=null;render(true)}},true);
 document.addEventListener('input',e=>{const t=e.target;if(t.hasAttribute&&t.hasAttribute('data-clsearch'))CLS.q=t.value;
  if(t.dataset&&t.dataset.cf==='phone'&&cdraft){const ph=digits(t.value),x=ph.length>=8&&clients.find(c=>c.id!==cdraft.id&&digits(c.phone).slice(-9)===ph.slice(-9)),el=$('#cfdup');if(el)el.innerHTML=x?`<div class="warn">الرقم مسجّل للزبون ${esc(dn(x))}${x.cno?' ('+cnoTxt(x)+')':''}. يمكن دمجهما من قائمة الزبائن.</div>`:''}},true);
-function itemMini(o,i){const it=o.items[i];if(it.type==='curtain'&&(cTotal(it)||num(it.height)))return `<span class="mini" aria-hidden="true">${curtainSVG(it,160,110).replace('<svg ','<svg style="width:100%;height:100%" ')}</span>`;
+function itemMini(o,i){const it=o.items[i];if(it.type==='curtain'&&(cTotal(it)||num(it.height)))return curtainMini(it);
  if(it.type==='salon'&&SHAPES[it.shape])return `<span class="mini" aria-hidden="true"><svg data-mini="${o.id}:${i}" width="64" height="48" viewBox="0 0 64 48"></svg></span>`;return''}
 
 /* V7 stage 5 */

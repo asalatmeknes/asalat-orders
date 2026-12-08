@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261208112024 from src/js/app (23 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261208112521 from src/js/app (23 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -628,8 +628,13 @@ const oCreated=o=>{const m=/^o([0-9a-z]{8})/.exec(o.id||'');const t=m?parseInt(m
 const prodKinds=o=>{const n=[];(o.items||[]).forEach(it=>{const s=it.type==='salon'?'صالون '+(SHAPES[it.shape]?SHAPES[it.shape].n:''):it.type==='curtain'?'ستارة'+(cshape(it)!=='I'?' '+CSH[cshape(it)]:''):itemTitle(it);if(!n.includes(s.trim()))n.push(s.trim())});return n.join(' · ')||'بدون منتجات'};
 let lastEdit={id:null,t:0};const scrollMem={};let backView='home';
 /* mini diagram of the first measurable product (salon plan or curtain) */
+/* simple curtain pictogram for cards (no labels or arrows): rail + side panels + centre sheer */
+function curtainMini(it){const n=Math.min(3,+it.layers||1);let g='<line x1="6" y1="8" x2="58" y2="8" stroke="#3a3f4a" stroke-width="3" stroke-linecap="round"/>';
+ const panel=(x,w,c)=>{let r=`<rect x="${x}" y="10" width="${w}" height="32" fill="${c}" stroke="#8a6a3a" stroke-width=".8"/>`;for(let k=1;k<4;k++)r+=`<line x1="${x+w*k/4}" y1="10" x2="${x+w*k/4}" y2="42" stroke="#8a6a3a" stroke-opacity=".35" stroke-width=".7"/>`;return r};
+ if(n>1)g+=panel(20,24,'#e9e2d2');g+=panel(8,13,'#c9a97a')+panel(43,13,'#c9a97a');
+ return `<span class="mini" aria-hidden="true"><svg width="64" height="48" viewBox="0 0 64 48">${g}</svg></span>`}
 function miniSvg(o){const i=(o.items||[]).findIndex(it=>(it.type==='salon'&&SHAPES[it.shape])||(it.type==='curtain'&&(cTotal(it)||num(it.height))));if(i<0)return'';const it=o.items[i];
- if(it.type==='curtain')return `<span class="mini" aria-hidden="true">${curtainSVG(it,160,110).replace('<svg ','<svg style="width:100%;height:100%" ')}</span>`;
+ if(it.type==='curtain')return curtainMini(it);
  return `<span class="mini" aria-hidden="true"><svg data-mini="${o.id}:${i}" width="64" height="48" viewBox="0 0 64 48"></svg></span>`}
 function drawMinis(){document.querySelectorAll('svg[data-mini]').forEach(sv=>{const[id,i]=sv.dataset.mini.split(':');const o=orders.find(x=>x.id===id)||trash.o.find(x=>x.id===id);const it=o&&o.items[+i];if(!it)return;try{sv.style.width='64px';sv.style.height='48px';drawPlan(sv,JSON.parse(JSON.stringify(it)),null,'mini')}catch(e){}})}
 function homeCard(o){const fresh=lastEdit.id===o.id&&Date.now()-lastEdit.t<90000,cx=o.status==='canceled';
@@ -1325,7 +1330,7 @@ window.addEventListener('click',async e=>{const b=e.target.closest('button');if(
  if(CLS.menu&&!b.closest('.dd')){CLS.menu=null;render(true)}},true);
 document.addEventListener('input',e=>{const t=e.target;if(t.hasAttribute&&t.hasAttribute('data-clsearch'))CLS.q=t.value;
  if(t.dataset&&t.dataset.cf==='phone'&&cdraft){const ph=digits(t.value),x=ph.length>=8&&clients.find(c=>c.id!==cdraft.id&&digits(c.phone).slice(-9)===ph.slice(-9)),el=$('#cfdup');if(el)el.innerHTML=x?`<div class="warn">الرقم مسجّل للزبون ${esc(dn(x))}${x.cno?' ('+cnoTxt(x)+')':''}. يمكن دمجهما من قائمة الزبائن.</div>`:''}},true);
-function itemMini(o,i){const it=o.items[i];if(it.type==='curtain'&&(cTotal(it)||num(it.height)))return `<span class="mini" aria-hidden="true">${curtainSVG(it,160,110).replace('<svg ','<svg style="width:100%;height:100%" ')}</span>`;
+function itemMini(o,i){const it=o.items[i];if(it.type==='curtain'&&(cTotal(it)||num(it.height)))return curtainMini(it);
  if(it.type==='salon'&&SHAPES[it.shape])return `<span class="mini" aria-hidden="true"><svg data-mini="${o.id}:${i}" width="64" height="48" viewBox="0 0 64 48"></svg></span>`;return''}
 
 /* V7 stage 5 */
