@@ -18,6 +18,8 @@ const FS=[['new','جديدة'],['wait','انتظار التنفيذ'],['doing','
 const FSN=Object.fromEntries(FS);
 const FSTEP={start:'بدء التنفيذ',done:'تم التنفيذ',ready:'جاهزة للتوصيل',delivered:'تم التسليم',close:'إغلاق المتابعة'};
 const FNK={assign:'أُسندت إليك متابعة',edit:'عُدّلت تعليمات متابعة',done:'انتهى تنفيذ متابعة',ready:'متابعة جاهزة للتوصيل',delivered:'تم تسليم متابعة',postpone:'طلب تأجيل متابعة',problem:'إبلاغ عن مشكلة في متابعة',proposed:'متابعة جديدة سجّلها عامل',reopen:'أُعيد فتح متابعة',note:'ملاحظة جديدة على متابعة',late:'متابعة متأخرة عن موعدها'};
+/* payment of a follow-up with a fee (manager only) */
+const FPAY=[['unpaid','لم يُدفع بعد'],['paid','تم الدفع']],fPayName=x=>x&&x.pstat==='paid'?'تم الدفع':'لم يُدفع بعد';
 const FOPEN=s=>!['closed','canceled'].includes(s);
 let fRemote=load('asalat-follows-r',[]),ffin=load('asalat-ffin',{}),fnotes=load('asalat-fnotes',[]),fq=load('asalat-fq',[]),follows=[],ftrash=[],curFollow=null,fReady=false,FE=null,FD={menu:false,pdf:null};
 let FF={q:'',chip:'open',menu:'',dept:'',worker:'',st:'',type:'',per:'all',sort:'pri',notes:false};
@@ -160,7 +162,7 @@ function vFollow(){const f=follows.find(x=>x.id===curFollow)||ftrash.find(x=>x.i
  <div class="side">${fRow('الطلبية',o?`<button class="lnk" data-fgo="${o.id}">${esc(fONo(f))} · ${esc(fClient(f))}</button>`:esc(fONo(f)+' '+fClient(f)))}${fRow('المنتج',esc(fItemName(f)||'الطلبية بشكل عام'))}${fRow('الكمية',f.qty?esc(f.qty):'')}
  ${fRow('القسم',esc(dName(f.dept)))}${fRow('العامل المسؤول',esc(wName(f.worker)))}${fRow('مسؤول التوصيل',esc(wName(f.deliver)))}${fRow('موعد الإنجاز',f.due?fmtDay(fDue(f)):'')}
  ${fRow('يحتاج',[f.make!==false?'تصنيع أو إصلاح':'',f.deliverNeed?'توصيل':'',f.retNeed?'استرجاع قطعة':''].filter(Boolean).join(' · '))}
- ${M&&fin?fRow('الدفع',fin.paid?`مدفوعة${fin.amount!=null&&fin.amount!==''?' · '+esc(fin.amount)+' درهم':''}`:'مجانية'):''}
+ ${M&&fin?fRow('الدفع',fin.paid?`مقابل رسوم${fin.amount!=null&&fin.amount!==''?' · '+esc(fin.amount)+' درهم':''} · ${fPayName(fin)}`:'مجانية'):''}
  ${fRow('أُنشئت',fmtDay(f.created))}${fRow('آخر تعديل',fmtDay(f.updated))}${fRow('تاريخ الإنجاز',fmtDay(f.doneAt))}${fRow('تاريخ التسليم',fmtDay(f.deliveredAt))}</div>
  ${f.desc?`<h3 style="margin-top:14px">العمل المطلوب والتعليمات</h3><p class="fpre">${esc(f.desc)}</p>`:''}
  ${f.specs?`<h3 style="margin-top:14px">المقاسات والمواصفات</h3><p class="fpre">${esc(f.specs)}</p>`:''}
@@ -198,7 +200,7 @@ function vFEdit(){if(!FE)return `<div class="empty">لا يوجد ما يُعد�
  ${M?`<label class="lbl" for="fe_dept">القسم المسؤول</label><select id="fe_dept" data-fe="dept" data-ffree><option value="">—</option>${staff.depts.map(d=>`<option value="${d.id}"${f.dept===d.id?' selected':''}>${esc(d.name)}</option>`).join('')}</select>
   ${wsel('worker','العامل المسؤول',f.dept)}${f.deliverNeed?wsel('deliver','مسؤول التوصيل (تنتقل إليه بعد التجهيز)'):''}
   ${!staff.workers.length?'<p class="note">أضف العمال وأقسامهم من الإعدادات، واربط كل عامل بحسابه من صفحة الحساب.</p>':''}
-  ${['addon','modify','repair','replace','other'].includes(f.type)||FE.fin.paid||FE.more?`<span class="lbl">الدفع</span><div class="segc"><button data-fepaid="0" aria-pressed="${!FE.fin.paid}">مجانية</button><button data-fepaid="1" aria-pressed="${!!FE.fin.paid}">مدفوعة</button></div>${FE.fin.paid?`<label class="lbl" for="fe_amt">المبلغ (درهم)</label><input id="fe_amt" data-feamt data-ffree inputmode="decimal" dir="ltr" value="${esc(FE.fin.amount==null?'':FE.fin.amount)}">`:''}<p class="note">المعلومات المالية يراها المدير فقط.</p>`:''}`:''}
+  ${['addon','modify','repair','replace','other'].includes(f.type)||FE.fin.paid||FE.more?`<span class="lbl">الدفع</span><div class="segc"><button data-fepaid="0" aria-pressed="${!FE.fin.paid}">مجانية</button><button data-fepaid="1" aria-pressed="${!!FE.fin.paid}">مقابل رسوم</button></div>${FE.fin.paid?`<label class="lbl" for="fe_amt">المبلغ (درهم)</label><input id="fe_amt" data-feamt data-ffree inputmode="decimal" dir="ltr" value="${esc(FE.fin.amount==null?'':FE.fin.amount)}"><span class="lbl">حالة الدفع</span><div class="segc">${FPAY.map(([k,n])=>`<button data-fepstat="${k}" aria-pressed="${(FE.fin.pstat||'unpaid')===k}">${n}</button>`).join('')}</div>`:''}<p class="note">المعلومات المالية يراها المدير فقط.</p>`:''}`:''}
  ${FE.isNew?`<span class="lbl">الصور والتسجيلات</span><button class="btn" data-fefiles style="width:100%"><i data-lucide="camera"></i>إضافة صور أو تسجيلات${FE.files.length?` (${FE.files.length})`:''}</button><p class="note">تُرفع بعد الحفظ، ويمكن إضافة المزيد من صفحة المتابعة.</p>`:''}
  ${!FE.more?'<button class="btn" data-femore style="width:100%;margin-top:10px">حقول إضافية</button>':''}
  <div class="row"><button class="btn main" data-fesave><i data-lucide="check"></i>حفظ</button><button class="btn" data-fecancel>إلغاء</button></div>`:'<p class="note" style="margin-top:12px">اختر نوع المتابعة لعرض الحقول المناسبة.</p>'}`}
@@ -210,7 +212,7 @@ function feSave(){feRead();const f=FE.f,M=fMgr(),o=orders.find(x=>x.id===f.order
  const keep=['order','item','iidx','iname','type','title','desc','qty','specs','dept','worker','deliver','due','urgent','make','deliverNeed','retNeed','status','share'],data={dev:DEV};keep.forEach(k=>{if(f[k]!==undefined)data[k]=f[k]});
  if(!FE.isNew&&f.proposed&&M)data.proposed=false;
  const local={...data,id:f.id,proposed:M?(FE.isNew?false:data.proposed===false?false:f.proposed):true,updated:Date.now(),ono:o&&o.no,oclient:o?o.client:{}};
- if(M)fCall('follow_save',{p_id:f.id,p_data:data,p_fin:{paid:!!FE.fin.paid,amount:FE.fin.paid?String(FE.fin.amount||''):''},p_rev:FE.isNew?0:FE.rev},f.id,local);
+ if(M)fCall('follow_save',{p_id:f.id,p_data:data,p_fin:{paid:!!FE.fin.paid,amount:FE.fin.paid?String(FE.fin.amount||''):'',pstat:FE.fin.paid?(FE.fin.pstat||'unpaid'):''},p_rev:FE.isNew?0:FE.rev},f.id,local);
  else fCall('follow_propose',{p_id:f.id,p_data:data},f.id,{...local,worker:fMe(),by:AUTH.user&&AUTH.user.id,status:'new'});
  if(FE.files.length)fQueueMedia(f.id,FE.files,'');const id=f.id;FE=null;curFollow=id;view='follow';render();toast(M?'تم حفظ المتابعة':'تم تسجيل المتابعة، يراجعها المدير')}
 /* photos / recordings: saved on the phone first (IndexedDB), uploaded by the queue */
@@ -251,8 +253,8 @@ function fStatsHtml(){const rg=perRange(SS.per,SS.from,SS.to),L=[...follows].fil
  ${fk('قطع منسية',c('forgot'))}${fk('قطع ناقصة',c('missing'))}${fk('قطع مكسورة',c('broken'))}${fk('إضافات بطلب الزبائن',c('addon'))}${fk('إصلاحات وتعديلات',c('repair')+c('modify'))}</div>
  <div class="grid2" style="margin-top:10px"><div class="side"><b>حسب القسم</b>${by('dept',dName)}</div><div class="side"><b>حسب النوع</b>${by('type',k=>(FTM[k]||[])[1])}</div></div>`}
 function fTrashHtml(){if(!fMgr()||!ftrash.length)return'';return `<h3 style="margin-top:16px">المتابعات</h3>${ftrash.map(f=>`<div class="item"><span class="ic"><i data-lucide="list-checks"></i></span><div class="grow"><b>${fNo(f)} · ${esc(f.title||'')}</b><small>${esc(fONo(f))} ${esc(fClient(f))} · <span>حُذفت في</span> ${fmtDay(f.deleted)}</small></div><button class="btn" data-frestore="${f.id}"><i data-lucide="rotate-ccw"></i>استرجاع</button><button class="btn" data-fpurge="${f.id}" aria-label="حذف نهائي" style="color:#d04545"><i data-lucide="x"></i></button></div>`).join('')}`}
-const FXH=['رقم المتابعة','رقم الطلبية','الزبون','النوع','العنوان','المنتج','الكمية','القسم','العامل','مسؤول التوصيل','الحالة','الأولوية','موعد الإنجاز','تاريخ الإنشاء','تاريخ الإنجاز','تاريخ التسليم','الدفع','المبلغ'];
-function fTable(list,fin){return[FXH,...list.map(f=>[fNo(f),fONo(f).replace(/[⁦⁩]/g,''),fClient(f),(FTM[f.type]||FTM.other)[1],f.title||'',fItemName(f),f.qty||1,dName(f.dept),wName(f.worker),wName(f.deliver),f.deleted?'محذوفة':FSN[f.status]||'',f.urgent?'مستعجلة':'عادية',f.due||'',fmtDay(f.created),fmtDay(f.doneAt),fmtDay(f.deliveredAt),(fin[f.id]||{}).paid?'مدفوعة':'مجانية',(fin[f.id]||{}).amount||''])]}
+const FXH=['رقم المتابعة','رقم الطلبية','الزبون','النوع','العنوان','المنتج','الكمية','القسم','العامل','مسؤول التوصيل','الحالة','الأولوية','موعد الإنجاز','تاريخ الإنشاء','تاريخ الإنجاز','تاريخ التسليم','الدفع','المبلغ','حالة الدفع'];
+function fTable(list,fin){return[FXH,...list.map(f=>[fNo(f),fONo(f).replace(/[⁦⁩]/g,''),fClient(f),(FTM[f.type]||FTM.other)[1],f.title||'',fItemName(f),f.qty||1,dName(f.dept),wName(f.worker),wName(f.deliver),f.deleted?'محذوفة':FSN[f.status]||'',f.urgent?'مستعجلة':'عادية',f.due||'',fmtDay(f.created),fmtDay(f.doneAt),fmtDay(f.deliveredAt),(fin[f.id]||{}).paid?'مقابل رسوم':'مجانية',(fin[f.id]||{}).amount||'',(fin[f.id]||{}).paid?fPayName(fin[f.id]):''])]}
 function fSnapshot(){return{follows:JSON.parse(JSON.stringify([...follows,...ftrash].map(f=>{const c={...f};delete c._pend;return c}))),followFin:JSON.parse(JSON.stringify(ffin))}}
 async function fImport(list,fin,replace){if(!fMgr()||!AUTH.sb)return 0;const r=await AUTH.sb.rpc('follow_import',{p_list:list||[],p_fin:fin||{},p_replace:!!replace});if(r.error)throw r.error;if(DB&&DB.refresh)DB.refresh();return(r.data&&r.data.count)||0}
 
@@ -260,7 +262,7 @@ async function fImport(list,fin,replace){if(!fMgr()||!AUTH.sb)return 0;const r=a
 window.addEventListener('input',e=>{const t=e.target;if(t.matches&&t.matches('[data-fq]')){FF.q=t.value;clearTimeout(FF.t);FF.t=setTimeout(()=>{const p=t.selectionStart;render(true);const n=document.querySelector('[data-fq]');if(n){n.focus();try{n.setSelectionRange(p,p)}catch(x){}}},250)}});
 window.addEventListener('change',e=>{const t=e.target;if(!t.matches)return;if(t.matches('[data-ffl]')){FF[t.dataset.ffl]=t.value||(t.dataset.ffl==='per'?'all':t.dataset.ffl==='sort'?'pri':'');render(true)}
  else if(t.matches('[data-fe="deliverNeed"],[data-fe="item"],[data-fe="dept"]')&&FE){feRead();const w=staff.workers.find(x=>x.id===FE.f.worker);if(FE.f.dept&&w&&w.dept!==FE.f.dept)FE.f.worker='';render(true)}});
-window.addEventListener('click',async e=>{const b=e.target.closest('[data-fopen],[data-fact],[data-fadd],[data-fdone],[data-fch],[data-ffm],[data-ffreset],[data-fback],[data-fmenu],[data-fm],[data-fgo],[data-fpost],[data-frec],[data-fpdfshare],[data-fpdfx],[data-fet],[data-fesave],[data-fecancel],[data-feimp],[data-femore],[data-fepaid],[data-fefiles],[data-frestore],[data-fpurge],[data-fimg]');
+window.addEventListener('click',async e=>{const b=e.target.closest('[data-fopen],[data-fact],[data-fadd],[data-fdone],[data-fch],[data-ffm],[data-ffreset],[data-fback],[data-fmenu],[data-fm],[data-fgo],[data-fpost],[data-frec],[data-fpdfshare],[data-fpdfx],[data-fet],[data-fesave],[data-fecancel],[data-feimp],[data-femore],[data-fepaid],[data-fepstat],[data-fefiles],[data-frestore],[data-fpurge],[data-fimg]');
  if(!b||!b.closest('#app'))return;const d=b.dataset;
  if(d.fact!=null){e.stopPropagation();const[id,a]=d.fact.split(':'),f=follows.find(x=>x.id===id);if(!f)return;b.disabled=true;
   if(a==='delivered'&&!(await askDlg({title:'تأكيد التسليم؟',msg:`${fNo(f)} · ${f.title||''}`,ok:'تم التسليم'})))return render(true);
@@ -288,6 +290,7 @@ window.addEventListener('click',async e=>{const b=e.target.closest('[data-fopen]
  if(d.fet&&FE){feRead();const t=FTM[d.fet];if(FE.f.type!==d.fet){FE.f.type=d.fet;if(FE.isNew){FE.f.make=!!t[3];FE.f.deliverNeed=!!t[4];FE.f.retNeed=!!t[5]}}render(true);return}
  if(d.femore!=null&&FE){feRead();FE.more=true;render(true);return}
  if(d.fepaid!=null&&FE){feRead();FE.fin.paid=d.fepaid==='1';render(true);return}
+ if(d.fepstat&&FE){feRead();FE.fin.pstat=d.fepstat;render(true);return}
  if(d.feimp!=null&&FE){feRead();const o=orders.find(x=>x.id===FE.f.order),it=o&&o.items.find(x=>x.uid===FE.f.item);if(it){const s=fTxt(line(it))+(it.note?'\n'+it.note:'');FE.f.specs=(FE.f.specs?FE.f.specs+'\n':'')+s;render(true)}return}
  if(d.fefiles!=null&&FE){feRead();fPickFiles(ms=>{FE&&FE.files.push(...ms);render(true)});return}
  if(d.fesave!=null&&FE){if(feSave.t&&Date.now()-feSave.t<1500)return;feSave.t=Date.now();feSave();return}
