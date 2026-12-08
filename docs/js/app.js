@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261208151015 from src/js/app (26 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261208153714 from src/js/app (26 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -817,7 +817,8 @@ function fEdit(f){FE={isNew:false,rev:f.rev||0,f:JSON.parse(JSON.stringify(f)),f
 function vFEdit(){if(!FE)return `<div class="empty">لا يوجد ما يُعدَّل.</div>`;const f=FE.f,M=fMgr(),o=orders.find(x=>x.id===f.order),t=FTM[f.type],sh=f.type&&(FE.more||M);
  const inp=(k,l,o2={})=>`<label class="lbl" for="fe_${k}">${l}</label><input id="fe_${k}" data-fe="${k}" data-ffree value="${esc(f[k]==null?'':f[k])}"${o2.num?' inputmode="numeric" dir="ltr"':''}${o2.type?` type="${o2.type}"`:''}${o2.ph?` placeholder="${o2.ph}"`:''}>`;
  const chk=(k,l)=>`<label class="aopt"><input type="checkbox" data-fe="${k}" data-ffree ${f[k]?'checked':''}><span><b>${l}</b></span></label>`;
- const wsel=(k,l)=>`<label class="lbl" for="fe_${k}">${l}</label><select id="fe_${k}" data-fe="${k}" data-ffree><option value="">—</option>${staff.workers.map(w=>`<option value="${w.id}"${f[k]===w.id?' selected':''}>${esc(w.name)}${w.dept?' · '+esc(dName(w.dept)):''}</option>`).join('')}</select>`;
+ /* the responsible worker is chosen among the workers of the chosen department */
+ const wsel=(k,l,dept)=>`<label class="lbl" for="fe_${k}">${l}</label><select id="fe_${k}" data-fe="${k}" data-ffree><option value="">—</option>${staff.workers.filter(w=>!dept||w.dept===dept).map(w=>`<option value="${w.id}"${f[k]===w.id?' selected':''}>${esc(w.name)}${w.dept?' · '+esc(dName(w.dept)):''}</option>`).join('')}</select>`;
  return `<div class="srow"><button class="nav prev" data-fecancel><i data-lucide="chevron-right"></i>رجوع</button></div>
  <h2 style="margin-top:10px">${FE.isNew?(M?'متابعة جديدة':'تسجيل متابعة'):'تعديل المتابعة '+fNo(f)}</h2>
  <p class="note">${o?`الطلبية ${esc(oNo(o)||'')} · ${esc(dn(o.client))}`:''}${M?'':' · يراجعها المدير بعد الحفظ.'}</p>
@@ -830,7 +831,7 @@ function vFEdit(){if(!FE)return `<div class="empty">لا يوجد ما يُعد�
  ${chk('urgent','مستعجلة')}
  ${sh?`<span class="lbl">ما الذي تحتاجه؟</span>${chk('make','تحتاج إلى تصنيع أو إصلاح')}${chk('deliverNeed','تحتاج إلى توصيل')}${chk('retNeed','تحتاج إلى استرجاع قطعة من الزبون')}`:''}
  ${M?`<label class="lbl" for="fe_dept">القسم المسؤول</label><select id="fe_dept" data-fe="dept" data-ffree><option value="">—</option>${staff.depts.map(d=>`<option value="${d.id}"${f.dept===d.id?' selected':''}>${esc(d.name)}</option>`).join('')}</select>
-  ${wsel('worker','العامل المسؤول')}${f.deliverNeed?wsel('deliver','مسؤول التوصيل (تنتقل إليه بعد التجهيز)'):''}
+  ${wsel('worker','العامل المسؤول',f.dept)}${f.deliverNeed?wsel('deliver','مسؤول التوصيل (تنتقل إليه بعد التجهيز)'):''}
   ${!staff.workers.length?'<p class="note">أضف العمال وأقسامهم من الإعدادات، واربط كل عامل بحسابه من صفحة الحساب.</p>':''}
   ${['addon','modify','repair','replace','other'].includes(f.type)||FE.fin.paid||FE.more?`<span class="lbl">الدفع</span><div class="segc"><button data-fepaid="0" aria-pressed="${!FE.fin.paid}">مجانية</button><button data-fepaid="1" aria-pressed="${!!FE.fin.paid}">مدفوعة</button></div>${FE.fin.paid?`<label class="lbl" for="fe_amt">المبلغ (درهم)</label><input id="fe_amt" data-feamt data-ffree inputmode="decimal" dir="ltr" value="${esc(FE.fin.amount==null?'':FE.fin.amount)}">`:''}<p class="note">المعلومات المالية يراها المدير فقط.</p>`:''}`:''}
  ${FE.isNew?`<span class="lbl">الصور والتسجيلات</span><button class="btn" data-fefiles style="width:100%"><i data-lucide="camera"></i>إضافة صور أو تسجيلات${FE.files.length?` (${FE.files.length})`:''}</button><p class="note">تُرفع بعد الحفظ، ويمكن إضافة المزيد من صفحة المتابعة.</p>`:''}
@@ -893,7 +894,7 @@ async function fImport(list,fin,replace){if(!fMgr()||!AUTH.sb)return 0;const r=a
 /* ---------- events ---------- */
 window.addEventListener('input',e=>{const t=e.target;if(t.matches&&t.matches('[data-fq]')){FF.q=t.value;clearTimeout(FF.t);FF.t=setTimeout(()=>{const p=t.selectionStart;render(true);const n=document.querySelector('[data-fq]');if(n){n.focus();try{n.setSelectionRange(p,p)}catch(x){}}},250)}});
 window.addEventListener('change',e=>{const t=e.target;if(!t.matches)return;if(t.matches('[data-ffl]')){FF[t.dataset.ffl]=t.value||(t.dataset.ffl==='per'?'all':t.dataset.ffl==='sort'?'pri':'');render(true)}
- else if(t.matches('[data-fe="deliverNeed"],[data-fe="item"]')&&FE){feRead();render(true)}});
+ else if(t.matches('[data-fe="deliverNeed"],[data-fe="item"],[data-fe="dept"]')&&FE){feRead();const w=staff.workers.find(x=>x.id===FE.f.worker);if(FE.f.dept&&w&&w.dept!==FE.f.dept)FE.f.worker='';render(true)}});
 window.addEventListener('click',async e=>{const b=e.target.closest('[data-fopen],[data-fact],[data-fadd],[data-fdone],[data-fch],[data-ffm],[data-ffreset],[data-fback],[data-fmenu],[data-fm],[data-fgo],[data-fpost],[data-frec],[data-fpdfshare],[data-fpdfx],[data-fet],[data-fesave],[data-fecancel],[data-feimp],[data-femore],[data-fepaid],[data-fefiles],[data-frestore],[data-fpurge],[data-fimg]');
  if(!b||!b.closest('#app'))return;const d=b.dataset;
  if(d.fact!=null){e.stopPropagation();const[id,a]=d.fact.split(':'),f=follows.find(x=>x.id===id);if(!f)return;b.disabled=true;

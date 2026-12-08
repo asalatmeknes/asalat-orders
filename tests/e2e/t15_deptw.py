@@ -1,0 +1,16 @@
+from base import *
+build(); srv = serve(); fs = FakeSupa()
+with sync_playwright() as p:
+    b = launch(p); ca, A = device(b, fs); register(A, 'المدير', '0501111111', 'secret1'); home(A)
+    E(A, "(()=>{staff={depts:[{id:'d1',name:'النجارة'},{id:'d2',name:'الخياطة'}],workers:[{id:'w1',name:'عمر',dept:'d1'},{id:'w2',name:'عبد الله',dept:'d2'},{id:'w3',name:'جمال',dept:''}]};saveStaff();return 1})()")
+    oid = E(A, "(()=>{const o={...blank(),client:{nick:'x',name:'',phone:'',emirate:''},items:[]};o.status='saved';persist(o,true);return o.id})()")
+    E(A, f"(()=>{{fNew('{oid}',null);FE.f.type='repair';render();return 1}})()"); A.wait_for_timeout(300)
+    opts = lambda: A.eval_on_selector_all('#fe_worker option', 'e=>e.map(x=>x.textContent)')
+    ok('no department: all workers', len(opts()) == 4)
+    A.select_option('#fe_worker', 'w2'); A.select_option('#fe_dept', 'd1'); A.wait_for_timeout(300)
+    ok('department chosen: only its workers', [o for o in opts() if o != '—'] == ['عمر · النجارة'], opts())
+    ok('worker of another department cleared', A.input_value('#fe_worker') == '')
+    A.select_option('#fe_worker', 'w1'); A.select_option('#fe_dept', 'd1'); A.wait_for_timeout(200)
+    ok('worker of the same department kept', A.input_value('#fe_worker') == 'w1')
+    ok('no page errors', not A.errs, A.errs[:2]); b.close()
+summary()
