@@ -13,7 +13,7 @@
     'nc ncnew ncsave neworder om omenu ost pedit pick pimg pimgdel pnew psadd psave psdel purge rec restore resume saveclient savedraft ' +
     'set shape shnew shrev stadd stdel stf stsave stto stx tpok tpreset tpdemo trq unlink unlock untrash adminlock adminpin ' +
     'ximp xapply xupd ccli notif opt over wood acwork').split(/\s+/);
-  const VIEWS = new Set(['new', 'trash', 'backup', 'settings', 'xport', 'product']);
+  const VIEWS = new Set(['new', 'trash', 'backup', 'settings', 'xport', 'product', 'products', 'stats', 'more']);
   /* fields a worker may still type in: searches, filters, sign-in and his own account */
   const FREE = '[data-oq],[data-hsearch],#hq,[data-csearch],[data-clsearch],[data-pq],[data-ofrom],[data-ofto],[data-offrom],[data-ofto],[data-sfrom],[data-sto],[data-xfrom],[data-xto],#aid,#apw,#rn,#rp,#re,#rw,[data-acf],input[type=search]';
   const say = () => { const t = document.getElementById('toast'); if (t) { t.textContent = 'حسابك للقراءة فقط'; t.classList.add('show'); clearTimeout(say.t); say.t = setTimeout(() => t.classList.remove('show'), 1800); } };

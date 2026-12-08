@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261208103631 from src/js/app (23 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261208103909 from src/js/app (23 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -657,7 +657,7 @@ function tabOf(v){return v==='client'?'clients':v==='order'?backView==='home'?'h
 /* More */
 const MORE=[['products','package','المنتجات','MO01'],['trash','trash-2','سلة المحذوفات','MO04'],['backup','archive-restore','النسخ الاحتياطي','MO05'],['settings','settings','الإعدادات','MO06'],['xport','arrow-down-up','التصدير والاستيراد','MO07'],['stats','chart-column','الإحصائيات','MO08']];
 function vMore(){const bk=bkIndex(),fail=bk.lastErr&&(!bk.lastOk||bk.lastErr.at>bk.lastOk);
- return `<h2>المزيد</h2><div class="mgrid">${MORE.filter(([v])=>CANW()||!['trash','backup','settings','xport'].includes(v)).map(([v,ic,n])=>`<button class="mtile" data-view="${v}"><i data-lucide="${ic}"></i><span>${n}</span>${v==='backup'&&fail?'<em class="mbad">فشل آخر نسخ</em>':''}${v==='trash'&&trash.o.length?`<em>${trash.o.length}</em>`:''}</button>`).join('')}</div>`}
+ return `<h2>المزيد</h2><div class="mgrid">${MORE.filter(([v])=>CANW()).map(([v,ic,n])=>`<button class="mtile" data-view="${v}"><i data-lucide="${ic}"></i><span>${n}</span>${v==='backup'&&fail?'<em class="mbad">فشل آخر نسخ</em>':''}${v==='trash'&&trash.o.length?`<em>${trash.o.length}</em>`:''}</button>`).join('')}</div>`}
 /* trash: no automatic deletion (TR06 rejected), search, deletion date, single restore / admin-only hard delete */
 let trQuery='';
 function vTrash(){const q=trQuery.trim(),m=(k,x)=>!q||(k==='o'?hMatch(x,q):cMatch(x,q));
@@ -1946,15 +1946,24 @@ function drawSheet(){const o=SH.o,r=shRecs(),sel=shSelected(),uns=r.filter(({m})
   ${uns?`<div class="warn" role="alert">${uns} من تسجيلات هذه الجهة لم تكتمل مزامنتها: لن يُنشأ لها رابط في PDF.</div>`:''}
   ${!DB||!navigator.onLine?'<div class="warn">غير متصل: سيُنشأ PDF بدون روابط التسجيلات.</div>':''}
   <div class="row"><button class="btn main" data-shgo><i data-lucide="file-down"></i>إنشاء PDF والمتابعة</button></div>`}
- else{h+=`<p class="note">احفظ الملفات على الهاتف واحداً بعد الآخر، ثم أرسلها من واتساب.</p>${SH.files.map((f,n)=>`<div class="item" style="margin-top:8px"><span class="grow"><b>${esc(f.name)}</b><small>${mb(f.size)}${f.err?' · '+esc(f.err):''}</small></span>${f.done?'<span class="tag">تم الحفظ ✓</span>':`<button class="btn" data-shsave="${n}" ${n!==SH.files.findIndex(x=>!x.done)?'disabled':''}>حفظ</button>`}</div>`).join('')}
+ else{const canSh=shCanShare();h+=`${canSh?`<button class="btn wa" style="width:100%;margin-top:4px" data-shshare><i data-lucide="share-2"></i>مشاركة الورقة (واتساب…)</button>
+  <p class="note" style="margin-top:8px">تفتح قائمة المشاركة في الهاتف: اختر واتساب، ثم العامل، ثم أرسل. نص الرسالة (رابط التسجيلات ورمز الدخول) يُرسل معها ويُنسخ أيضاً، فإن لم يظهر الصقه في المحادثة.</p>
+  <details style="margin-top:10px"><summary class="note">أو احفظ الملفات يدوياً</summary>`:''}<p class="note">احفظ الملفات على الهاتف واحداً بعد الآخر، ثم أرسلها من واتساب.</p>${SH.files.map((f,n)=>`<div class="item" style="margin-top:8px"><span class="grow"><b>${esc(f.name)}</b><small>${mb(f.size)}${f.err?' · '+esc(f.err):''}</small></span>${f.done?'<span class="tag">تم الحفظ ✓</span>':`<button class="btn" data-shsave="${n}" ${n!==SH.files.findIndex(x=>!x.done)?'disabled':''}>حفظ</button>`}</div>`).join('')}
   ${SH.files.every(f=>f.done)?`<a class="btn wa" style="width:100%;margin-top:12px" href="https://wa.me/?text=${encodeURIComponent(SH.msg)}" target="_blank" rel="noopener"><i data-lucide="send"></i>فتح واتساب وإرفاق الملفات المحفوظة</a>`:''}
-  <p class="note" style="margin-top:10px">في واتساب: اختر العامل، ثم 📎 ← المستند أو الصور، وأرفق الملفات المحفوظة.</p>`}
+  <p class="note" style="margin-top:10px">في واتساب: اختر العامل، ثم 📎 ← المستند أو الصور، وأرفق الملفات المحفوظة.</p>${canSh?'</details>':''}`}
  h+=`</div><button class="btn cancel" data-shclose>إغلاق</button>`;$('#shbox').innerHTML=h;icons()}
 async function shGo(btn){const o=SH.o,sel=shSelected();btn.disabled=true;btn.textContent='جارٍ إنشاء PDF…';
  try{const r=await makeSheet(o,SH.only,SH.aud);const files=[{name:r.filename,size:r.bytes.length,data:r.bytes,kind:'pdf'}];
   for(const {m} of sel){let b=mediaMem[m.id]||await IDB.get(m.id);if(!b&&mDone(m)){try{b=await fetchMedia(m)}catch(e){}}const ext=(m.name&&m.name.includes('.'))?m.name.split('.').pop():(m.type.split('/')[1]||'bin').replace('quicktime','mov').replace('x-m4a','m4a');files.push({name:`${(m.title||(m.kind==='audio'?'ملاحظة صوتية':'فيديو')).replace(/[^\p{L}\p{N} _-]/gu,'').trim()||m.kind} - ${dn(o.client).replace(/[^\p{L}\p{N} _-]/gu,'')}.${ext}`,size:m.size||0,blob:b,err:b?'':'الملف غير متوفر بعد على هذا الهاتف'})}
   const sh=Object.values(r.shares).find(Boolean);SH.msg=`أصالة مكناس · ${oNo(o).replace(/[\u2066\u2069]/g,'')||''} · ${dn(o.client)}\nورقة تصنيع: ${SH.only==null?'كل المنتجات':itemName(o.items[SH.only],SH.only)} · ${audName(SH.aud)}${sh?`\nتسجيلات المنتج: ${APPURL()}#w-${sh.sid}\nرمز الدخول: ${sh.code}`:''}`;
   SH.files=files;SH.step=2;drawSheet()}catch(e){toast(e&&e.code==='empty'?'أدخل المقاسات أولاً':e&&e.code==='nosec'?'لا يوجد في هذا المنتج محتوى خاص بهذا القسم':'تعذّر إنشاء PDF، حاول مرة أخرى');console.error(e);btn.disabled=false;btn.textContent='إنشاء PDF والمتابعة'}}
+/* direct share (decision of 08/12): PDF (+ chosen recordings) and the message in one step through the phone's share sheet */
+const shFileName=(name,i)=>{const ext=(String(name).match(/\.([A-Za-z0-9]+)$/)||[,''])[1],base=String(name).replace(/\.[^.]+$/,'').normalize('NFKD').replace(/[^A-Za-z0-9#_-]+/g,'-').replace(/-+/g,'-').replace(/^-|-$/g,'');return 'Asalat-'+(i?'rec'+i+'-':'')+(base||'sheet')+(ext?'.'+ext:'')};
+function shFiles(){return (SH.files||[]).filter(f=>f.data||f.blob).map((f,i)=>{const type=f.kind==='pdf'?'application/pdf':((f.blob&&f.blob.type)||'application/octet-stream');try{return new File([f.data||f.blob],shFileName(f.name,i),{type})}catch(e){return null}}).filter(Boolean)}
+function shCanShare(){try{const fs=shFiles();return !!(fs.length&&navigator.canShare&&navigator.canShare({files:fs}))}catch(e){return false}}
+async function shShare(btn){const fs=shFiles();if(!fs.length)return;try{if(navigator.clipboard&&SH.msg)navigator.clipboard.writeText(SH.msg).catch(()=>{})}catch(e){}
+ try{await navigator.share({files:fs,text:SH.msg});SH.files.forEach(f=>f.done=true);toast('تمت المشاركة');drawSheet()}
+ catch(e){if(e&&e.name==='AbortError')return;try{await navigator.share({files:fs});SH.files.forEach(f=>f.done=true);toast('أُرسلت الورقة. الصق نص الرسالة في المحادثة');drawSheet()}catch(e2){if(!(e2&&e2.name==='AbortError'))toast('تعذّرت المشاركة، استعمل الحفظ اليدوي')}}}
 async function shSave(n){const f=SH.files[n];if(!DL){toast('الحفظ غير متاح هنا');return}if(!f.data&&!f.blob){f.done=true;drawSheet();return}
  try{const data=f.data||new Uint8Array(await f.blob.arrayBuffer());await DL.save({filename:f.name,data});f.done=true;f.err=''}catch(e){f.err=e&&e.code==='declined'?'تم الإلغاء، اضغط حفظ مرة أخرى':'تعذّر الحفظ'}drawSheet()}
 /* ---------- worker page (M06) ---------- */
@@ -2079,7 +2088,7 @@ document.addEventListener('click',e=>{const t=e.target;
  if(t.id==='osheet'){closeMenu();return}
  const km=t.closest('[data-omenu]');if(km){e.stopPropagation();openMenu(km.dataset.omenu);return}
  const card=t.closest('.ocard[data-open]');if(card&&!t.closest('button:not(.ocard)')){const a=document.activeElement;if(a&&a.blur)a.blur();goOrder(card.dataset.open);return}
- const sp=t.closest('[data-tpl],[data-tpok],[data-tpx],[data-tpreset],[data-tpdemo],[data-mto],[data-asok],[data-asx],[data-shgo],[data-shsave],[data-shclose],[data-sheet],[data-shrev],[data-shnew],[data-stadd],[data-stdel],[data-stsave]');
+ const sp=t.closest('[data-tpl],[data-tpok],[data-tpx],[data-tpreset],[data-tpdemo],[data-mto],[data-asok],[data-asx],[data-shgo],[data-shsave],[data-shshare],[data-shclose],[data-sheet],[data-shrev],[data-shnew],[data-stadd],[data-stdel],[data-stsave]');
  if(sp){const d=sp.dataset;
   if(d.tpl!=null){openTpl(+d.tpl)}
   else if(d.tpok!=null){const dp=staff.depts[TP.i];const order0=SECS.map(x=>x[1]);dp.sec=order0.filter(k=>TP.sec.includes(k));store('asalat-staff',staff);$('#tpsheet').hidden=true;TP=null;saveStaff();render(true)}
@@ -2091,6 +2100,7 @@ document.addEventListener('click',e=>{const t=e.target;
   else if(d.asx!=null){$('#asheet').hidden=true}
   else if(d.shgo!=null)shGo(sp);
   else if(d.shsave)shSave(+d.shsave);
+  else if(d.shshare!=null)shShare(sp);
   else if(d.shclose!=null){$('#shsheet').hidden=true;SH=null}
   else if(d.sheet){const[oid,ix]=d.sheet.split(':');const o=orders.find(x=>x.id===oid);if(o)openSheet(JSON.parse(JSON.stringify(o)),ix===''?null:+ix)}
   else if(d.shrev||d.shnew){const[oid,sid]=(d.shrev||d.shnew).split(':');const o=JSON.parse(JSON.stringify(orders.find(x=>x.id===oid)||{}));if(!o.id)return;(async()=>{const old=(o.shares||[]).find(x=>x.sid===sid);if(!await revokeShare(o,sid))return;if(d.shnew&&old){const i=o.items.findIndex(it=>it.uid===old.item);if(i>=0)await ensureShare(o,i,old.aud)}saveOrderObj(o);render(true);toast(d.shnew?'تم إصدار رابط ورمز جديدين':'تم إيقاف الرابط')})()}

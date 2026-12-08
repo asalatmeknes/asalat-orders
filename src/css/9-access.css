@@ -11,3 +11,6 @@ body::before{content:"";position:fixed;top:0;inset-inline:0;height:env(safe-area
 .item.icard{flex-wrap:wrap}
 .item.icard .grow{flex:1 1 0;min-width:60%}
 .item.icard .iact{flex:1 0 100%;justify-content:flex-end;margin:0;padding-top:4px}
+/* workers (decision of 08/12): no "More" page (products, statistics and management are for the manager) */
+body.ro .tabbar [data-view="more"]{display:none!important}
+body.ro .tabbar{grid-template-columns:repeat(3,minmax(0,1fr))}
