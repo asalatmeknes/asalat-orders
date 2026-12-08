@@ -6,5 +6,6 @@ window.ASALAT_CFG = {
   url: 'https://khtqjswogblzecgtkbtq.supabase.co',
   key: 'sb_publishable_1uTUG_DB1tzvb3cxFbQbFg_btweN79z',   // publishable key (public by design)
   phoneDomain: 'phone.asalat-orders.app',   // internal login names (phone accounts); not a real mailbox
-  bucket: 'media'
+  bucket: 'media',
+  appUrl: 'https://asalatmeknes.github.io/asalat-orders/'   // address written in sheets and WhatsApp messages
 };

@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261208101746 from src/js/app (23 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261208102620 from src/js/app (23 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -1569,7 +1569,8 @@ document.addEventListener('change',e=>{const c=e.target;
  if(c.dataset&&c.dataset.stf){const[k,i,f]=c.dataset.stf.split(':');staff[k][+i][f]=c.value;store('asalat-staff',staff);return}
  if(!c.closest||!c.closest('#asbody'))return;const all=[...document.querySelectorAll('#asbody input')];if(c.value==='all'&&c.checked)all.forEach(x=>{if(x!==c)x.checked=false});else if(c.checked)all.forEach(x=>{if(x.value==='all')x.checked=false});if(!all.some(x=>x.checked))all.find(x=>x.value==='all').checked=true});
 /* ---------- encrypted worker shares (M01 / M06) ---------- */
-const APPURL=()=>settings.appUrl||'https://claude.ai/artifact/EsDQ6FdeVRFmVRHn8v37t9';
+/* links in sheets and WhatsApp messages point to this app itself (the address it is served from) */
+const APPURL=()=>(window.ASALAT_CFG&&ASALAT_CFG.appUrl)||(location.origin+location.pathname.replace(/index\.html$/,''));
 const b64e=u=>{let s='';const a=new Uint8Array(u);for(let i=0;i<a.length;i++)s+=String.fromCharCode(a[i]);return btoa(s)},b64d=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 async function keyFrom(code,salt){const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(code.replace(/[^A-Z0-9]/gi,'').toUpperCase()),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:150000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
 async function sealShare(sh,payload){const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),k=await keyFrom(sh.code,salt);const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},k,new TextEncoder().encode(JSON.stringify(payload)));
