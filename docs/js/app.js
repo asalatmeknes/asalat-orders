@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261208195737 from src/js/app (26 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261208235930 from src/js/app (27 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -2363,10 +2363,16 @@ function prodBlocks(o,i,aud,sh,secs){const it=o.items[i],on=k=>secs.includes(k),
     if(cn.type!=='tri'&&cn.type!=='cushion')return{cap,text:cn.type==='pass'?'يمر '+(cn.over||''):cn.type==='poly'?String(f1(num(cn.a))):cm(num(cn.a))+' × '+cm(num(cn.b))};
     const g=triGeom(num(cn.a),num(it.depth)||75);if(!g.ok)return null;return{cap,w:300,h:270,mk:()=>strSvgEl(triSVG(g.S,g.d,300,270,cn.type==='cushion'))}}).filter(Boolean);
    if(cells.length){B.push(bHead('الزوايا'));const per=Math.min(3,Math.max(2,cells.length));for(let k=0;k<cells.length;k+=per){const row=cells.slice(k,k+per);B.push(bDiag(row,per),bGap(6))}B.push(bGap(4))}}
+  /* icons: one drawing per armrest / box with its width, then the table */
+  const icons=(title,cells,per=2)=>{if(!cells.length)return;B.push(bHead(title));for(let k=0;k<cells.length;k+=per)B.push(bDiag(cells.slice(k,k+per),per),bGap(6))};
+  if(on('arms')){const cells=[];(endsOf(it)||[]).forEach(([k,p])=>{const e=k+p,t=(it.etype||{})[e]||'arm';if(t==='none')return;const w=it.ends[e],cap=(p==='s'?'بداية ':'نهاية ')+k+' · '+armName(it,e);
+    cells.push({cap,w:200,h:200,mk:()=>strSvgEl(t==='box'?boxIconSVG(w):armIconSVG((it.eshape||{})[e],w))})});
+   sidesOf(it).forEach(k=>(c[k].boxes||[]).forEach(([x,y])=>cells.push({cap:'وسط '+k+' · بوكس',w:200,h:200,mk:()=>strSvgEl(boxIconSVG(y-x))})));icons('المساند والبوكس — الرسم',cells)}
   if(on('arms')){const rows=(endsOf(it)||[]).map(([k,p])=>{const t=(it.etype||{})[k+p]||'arm';return[(p==='s'?'بداية':'نهاية')+' '+k,armName(it,k+p),t!=='none'&&num(it.ends[k+p])?cm(num(it.ends[k+p])):'—']});
    sidesOf(it).forEach(k=>(c[k].boxes||[]).forEach(([x,y])=>rows.push(['وسط '+k,'بوكس',cm(y-x)+' (من '+f1(x)+')'])));T('المساند والبوكس',[.36,.28,.36],['المكان','النوع','العرض'],rows)}
   if(on('mtbl')&&!on('mplan'))T('الإسفنج والوسائد',[.3,.32,.38],['الضلع','الإسفنج','الوسائد'],sidesOf(it).flatMap(k=>c[k].wood?c[k].segs.map(g=>[g.name,cm(g.len),g.cn?g.cn+' × '+cm(g.cs):'لم تُحدَّد']):[[k,'—','—']]))
   /* decision of 08/12: tables belong to the salon (departments set up earlier get them with «المساند والبوكس») */
+  if((on('tables')||on('arms'))&&tbList(it).length)icons('طاولات الصالون — الرسم',tbList(it).map(t=>({cap:(TBT[t.type]||'طاولة')+(TBS[t.shape]?' · '+TBS[t.shape]:'')+(tbModelName(t)?' · '+tbModelName(t):''),w:260,h:220,mk:()=>strSvgEl(tableIconSVG(t))})));
   if((on('tables')||on('arms'))&&tbList(it).length)T('طاولات الصالون',[.2,.18,.09,.15,.18,.2],['النوع','الموديل','العدد','الشكل','المقاسات','ملاحظة'],tbList(it).map(t=>[TBT[t.type]||'طاولة',tbModelName(t)||'—',String(+t.qty||1),TBS[t.shape]||'—',tbDimsTxt(t)||'—',(t.note||'')+(t.img?(t.note?' · ':'')+'صورة في التطبيق':'')||'—']))}
  else if(it.type==='curtain'){ensureC(it);if(!cTotal(it)&&!num(it.height))return null;const n=Math.min(3,+it.layers||1);
   if(on('cfront'))B.push(bDiag([{cap:'رسم الستارة',w:700,h:400,mk:()=>strSvgEl(curtainSVG(it,700,400))}],1),bGap(8));
@@ -2388,6 +2394,45 @@ function recBlocks(o,i,aud,sh){const it=o.items[i],{mine,gen}=shareRecs(o,it,aud
  const rows=all.map((m,n)=>{const ok=sh&&mDone(m);return[m.kind==='audio'?'صوت':'فيديو',{t:m.title||(m.kind==='audio'?'ملاحظة صوتية':'فيديو'),b:true,sub:(gen.includes(m)?'ملاحظة عامة للطلبية · ':'')+toLabel(m)},{t:fmtDur(m.dur),size:PFS.body},ok?{t:m.kind==='audio'?'اضغط للاستماع':'اضغط للمشاهدة',link:base+'-r'+n,c:PC.g,b:true}:{t:sh?'لم تكتمل المزامنة':'بدون رابط (غير متصل)',c:'#a85a0c',size:PFS.sm}]});
  const items=[bGap(6),bHead('الملاحظات الصوتية والفيديو'),...bPara(`ملاحظات صوتية: ${au.length} · مقاطع فيديو: ${vi.length} · المدة الإجمالية: ${fmtDur(tot)}`,{size:PFS.sm,c:PC.m}),...tblBlocks('',[.13,.47,.13,.27],['النوع','العنوان','المدة','الرابط'],rows).map(b=>(b.tbl&&(b.tbl.title='الملاحظات الصوتية والفيديو'),b))];
  items[1].keep=true;if(sh)items.push(bGap(8),bLinkBox(base,sh.code));return{group:true,float:items.reduce((t,x)=>t+(x.gap!=null?x.gap:x.h),0)<300,items}}
+/* ---- technical sheet icons: one small drawing per table, armrest and box, with its measurements ----
+   Pure drawing helpers (data in → SVG text out), used by the department sheets. Print colours only. */
+const SIC={line:'#16203a',wood:'#c9a27a',woodD:'#8a6a4a',dim:'#d9603b',mute:'#6b7280',bg:'#ffffff'};
+const sicTxt=(x,y,t,o={})=>`<text x="${x}" y="${y}" text-anchor="${o.a||'middle'}" dominant-baseline="middle" font-size="${o.s||14}" font-weight="${o.w||700}" fill="${o.c||SIC.dim}" ${o.ns?'':`paint-order="stroke" stroke="${SIC.bg}" stroke-width="4"`}>${esc(String(t))}</text>`;
+const sicSvg=(W,H,body)=>`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Tajawal, Arial, sans-serif">${body}</svg>`;
+/* a measurement line with ticks and its value */
+function sicDim(x1,y1,x2,y2,t,off=0){const v=x1===x2,tk=6;
+ return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${SIC.dim}" stroke-width="1.2"/>`
+  +(v?`<line x1="${x1-tk}" y1="${y1}" x2="${x1+tk}" y2="${y1}" stroke="${SIC.dim}"/><line x1="${x2-tk}" y1="${y2}" x2="${x2+tk}" y2="${y2}" stroke="${SIC.dim}"/>`
+     :`<line x1="${x1}" y1="${y1-tk}" x2="${x1}" y2="${y1+tk}" stroke="${SIC.dim}"/><line x1="${x2}" y1="${y2-tk}" x2="${x2}" y2="${y2+tk}" stroke="${SIC.dim}"/>`)
+  +(t?sicTxt((x1+x2)/2+(v?off:0),(y1+y2)/2+(v?0:off),t):'')}
+const sicCm=v=>num(v)?'\u2066'+f1(num(v))+' cm\u2069':'—';
+
+/* table seen from above, with length / width (or diameter) and height */
+function tableIconSVG(t,W=260,H=220){const d=t.dims||{},L=num(d.l),Wd=num(d.w),Hh=num(d.h),sh=t.shape||'rect';
+ const cx=W/2,cy=H/2-14,maxW=W-90,maxH=H-110;let r=[maxW,maxH];
+ if(sh==='round'||sh==='square')r=[Math.min(maxW,maxH),Math.min(maxW,maxH)];
+ else if(L&&Wd){const k=Math.min(maxW/L,maxH/Wd);r=[L*k,Wd*k]}else r=[maxW,maxH*.62];
+ const [w,h]=r,x0=cx-w/2,y0=cy-h/2,st=`fill="${SIC.wood}" stroke="${SIC.line}" stroke-width="1.6"`;
+ let g='',dims='';
+ if(sh==='round'){g=`<circle cx="${cx}" cy="${cy}" r="${w/2}" ${st}/>`;dims=sicDim(x0,cy,x0+w,cy,'القطر '+sicCm(L||Wd),-12)}
+ else if(sh==='oval'){g=`<ellipse cx="${cx}" cy="${cy}" rx="${w/2}" ry="${h/2}" ${st}/>`;dims=sicDim(x0,y0-12,x0+w,y0-12,sicCm(L),-10)+sicDim(x0+w+14,y0,x0+w+14,y0+h,sicCm(Wd),28)}
+ else{g=`<rect x="${x0}" y="${y0}" width="${w}" height="${h}" rx="${sh?3:0}" ${st}${sh?'':' stroke-dasharray="6 4"'}/>`;
+  dims=sicDim(x0,y0-12,x0+w,y0-12,sicCm(L),-10)+(sh==='square'?'':sicDim(x0+w+14,y0,x0+w+14,y0+h,sicCm(Wd),28))}
+ const hl=Hh?sicTxt(cx,H-34,'الارتفاع: '+sicCm(Hh),{c:SIC.line,s:13}):'';
+ const q=+t.qty>1?sicTxt(cx,H-14,'العدد: '+(+t.qty),{c:SIC.mute,s:12,w:400}):'';
+ return sicSvg(W,H,g+dims+hl+q)}
+
+/* armrest seen from the side, by its shape (straight / slant / curve), with its width */
+function armIconSVG(shape,width,W=200,H=200){const x0=W/2-48,x1=W/2+48,yb=H-46,yt=22,st=`fill="${SIC.wood}" stroke="${SIC.line}" stroke-width="1.6"`;
+ const p=shape==='slant'?`<path d="M${x0} ${yb} L${x0} ${yt+16} L${x1} ${yt} L${x1} ${yb} Z" ${st}/>`
+  :shape==='curve'?`<path d="M${x0} ${yb} L${x0} ${yt+26} Q${x0} ${yt-6} ${W/2} ${yt} Q${x1} ${yt-6} ${x1} ${yt+26} L${x1} ${yb} Z" ${st}/>`
+  :`<rect x="${x0}" y="${yt}" width="${x1-x0}" height="${yb-yt}" ${st}/>`;
+ return sicSvg(W,H,`<line x1="18" y1="${yb}" x2="${W-18}" y2="${yb}" stroke="${SIC.mute}" stroke-dasharray="4 4"/>`+p+sicDim(x0,yb+16,x1,yb+16,sicCm(width),14))}
+
+/* box (wooden storage block), seen from above, with its width */
+function boxIconSVG(width,W=200,H=200){const x0=W/2-56,x1=W/2+56,y0=26,y1=H-50,st=`fill="${SIC.woodD}" stroke="${SIC.line}" stroke-width="1.6"`;
+ return sicSvg(W,H,`<rect x="${x0}" y="${y0}" width="${x1-x0}" height="${y1-y0}" rx="3" ${st}/><line x1="${x0+8}" y1="${y0+10}" x2="${x1-8}" y2="${y0+10}" stroke="${SIC.bg}" stroke-width="1.4"/>`
+  +sicTxt(W/2,(y0+y1)/2+4,'بوكس',{c:SIC.bg,s:13,w:700,ns:1})+sicDim(x0,y1+16,x1,y1+16,sicCm(width),14))}
 /* ---- pagination: A4, no forced shrinking, header + page numbers on every page (PDF02/03/05/06) ---- */
 function paginate(P,prods){const avail=PTOP-PBOT;let pg=null,y=0;
  const np=hd=>{pg={ops:[],links:[],hd};P.pages.push(pg);y=PTOP};
