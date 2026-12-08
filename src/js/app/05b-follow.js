@@ -223,6 +223,16 @@ function vFEdit(){if(!FE)return `<div class="empty">لا يوجد ما يُعد�
  const chk=(k,l)=>`<label class="aopt"><input type="checkbox" data-fe="${k}" data-ffree ${f[k]?'checked':''}><span><b>${l}</b></span></label>`;
  /* the responsible worker is chosen among the workers of the chosen department */
  const wsel=(k,l,dept)=>`<label class="lbl" for="fe_${k}">${l}</label><select id="fe_${k}" data-fe="${k}" data-ffree><option value="">—</option>${staff.workers.filter(w=>!dept||w.dept===dept).map(w=>`<option value="${w.id}"${f[k]===w.id?' selected':''}>${esc(w.name)}${w.dept?' · '+esc(dName(w.dept)):''}</option>`).join('')}</select>`;
+ /* amount to collect: only what is needed — the amount and who collects it (an optional note) */
+ if(C&&M){const cw=staff.workers.filter(w=>w.collect||w.id===f.worker);
+  return `<div class="srow"><button class="nav prev" data-fecancel><i data-lucide="chevron-right"></i>رجوع</button></div>
+ <h2 style="margin-top:10px">${FE.isNew?'مبلغ للتحصيل':'تعديل مبلغ التحصيل '+fNo(f)}</h2>
+ <p class="note">${o?`الطلبية ${esc(oNo(o)||'')} · ${esc(dn(o.client))}`:''}</p>
+ <label class="lbl" for="fe_amt">المبلغ (درهم)</label><input id="fe_amt" data-feamt data-ffree inputmode="decimal" dir="ltr" value="${esc(FE.fin.amount==null?'':FE.fin.amount)}">
+ <label class="lbl" for="fe_worker">المسؤول عن التحصيل</label><select id="fe_worker" data-fe="worker" data-ffree><option value="">—</option>${cw.map(w=>`<option value="${w.id}"${f.worker===w.id?' selected':''}>${esc(w.name)}</option>`).join('')}</select>
+ ${cw.length?'':'<p class="note">لا يوجد عمال مخوّلون بالتحصيل. فعّل الصلاحية من الإعدادات ← الأقسام والعمال (زر النقود) ثم احفظ.</p>'}
+ <label class="lbl" for="fe_desc">ملاحظة (اختياري)</label><textarea id="fe_desc" data-fe="desc" data-ffree rows="2">${esc(f.desc||'')}</textarea>
+ <div class="row"><button class="btn main" data-fesave><i data-lucide="check"></i>حفظ</button><button class="btn" data-fecancel>إلغاء</button></div>`}
  return `<div class="srow"><button class="nav prev" data-fecancel><i data-lucide="chevron-right"></i>رجوع</button></div>
  <h2 style="margin-top:10px">${FE.isNew?(M?'متابعة جديدة':'تسجيل متابعة'):'تعديل المتابعة '+fNo(f)}</h2>
  <p class="note">${o?`الطلبية ${esc(oNo(o)||'')} · ${esc(dn(o.client))}`:''}${M?'':' · يراجعها المدير بعد الحفظ.'}</p>
