@@ -20,7 +20,7 @@ async function wOpen(code,auto){const p=wParse(),msg=t=>{const el=$('#wmsg');if(
 addEventListener('hashchange',()=>{if(/^#w-/i.test(location.hash))workerPage()});
 
 /* ---------- render ---------- */
-function render(keep){if(WM)return;if(acGateOn()){document.body.classList.add('gate');$('#app').innerHTML=vLogin();icons();return}document.body.classList.remove('gate');if(view==='login')view='home';if(view==='new'){order.resume={step,sstep,edit,tab,sv:2};store('asalat-draft',order)}
+function render(keep){if(WM)return;document.body.classList.toggle('nocli',!cCan('file'));if(['clients','client'].includes(view)&&!cCan('file'))view='home';if(acGateOn()){document.body.classList.add('gate');$('#app').innerHTML=vLogin();icons();return}document.body.classList.remove('gate');if(view==='login')view='home';if(view==='new'){order.resume={step,sstep,edit,tab,sv:2};store('asalat-draft',order)}
  document.querySelectorAll('.tabbar button').forEach(b=>{if(b.dataset.view===tabOf(view))b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
  const app=$('#app');
  if(view!=='new')app.innerHTML=(['home','orders','order','clients'].includes(view)?'':'')+({home:vHome,orders:vOrders,clients:vClients,client:vClientProfile,order:vOrderView,account:vAccount,trash:vTrash,more:vMore,products:vProducts,product:vProduct,backup:vBackup,settings:vSettings,xport:vXport,stats:vStats,follows:vFollows,follow:vFollow,fedit:vFEdit,notes:vNotes})[view]();
@@ -55,6 +55,8 @@ $('#app').addEventListener('input',e=>{const t=e.target,d=t.dataset;
  if(d.on){order[d.on]=t.value;save();return}
  if(d.mtitle){const m=allMedia(order).find(x=>x.id===d.mtitle);if(m){m.title=t.value;save();persist(order)}return}
  if(d.stf){const[k,i,f]=d.stf.split(':');staff[k][+i][f]=t.value;store('asalat-staff',staff);return}
+ if(d.stcik){const[i,k]=d.stcik.split(':'),x=staff.depts[+i];if(x){x.cinfo=Object.assign({},x.cinfo||{},{[k]:t.checked});store('asalat-staff',staff)}return}
+ if(d.stntk){const[i,k]=d.stntk.split(':'),w=staff.workers[+i];if(w){const off=new Set(Array.isArray(w.pushOff)?w.pushOff:[]);t.checked?off.delete(k):off.add(k);w.pushOff=[...off];store('asalat-staff',staff)}return}
  if(d.hsearch!=null){homeSearch(t.value);return}
  if(edit==null)return;const it=order.items[edit];
  if(d.wood)it.wood[d.wood]=t.value;
@@ -121,7 +123,7 @@ document.addEventListener('click',e=>{const t=e.target;
  if(t.id==='osheet'){closeMenu();return}
  const km=t.closest('[data-omenu]');if(km){e.stopPropagation();openMenu(km.dataset.omenu);return}
  const card=t.closest('.ocard[data-open]');if(card&&!t.closest('button:not(.ocard)')){const a=document.activeElement;if(a&&a.blur)a.blur();goOrder(card.dataset.open);return}
- const sp=t.closest('[data-tpl],[data-tpok],[data-tpx],[data-tpreset],[data-tpdemo],[data-mto],[data-asok],[data-asx],[data-shgo],[data-shsave],[data-shshare],[data-shclose],[data-sheet],[data-shrev],[data-shnew],[data-stadd],[data-stdel],[data-stsave],[data-stcol]');
+ const sp=t.closest('[data-tpl],[data-tpok],[data-tpx],[data-tpreset],[data-tpdemo],[data-mto],[data-asok],[data-asx],[data-shgo],[data-shsave],[data-shshare],[data-shclose],[data-sheet],[data-shrev],[data-shnew],[data-stadd],[data-stdel],[data-stsave],[data-stcol],[data-stnt],[data-stci]');
  if(sp){const d=sp.dataset;
   if(d.tpl!=null){openTpl(+d.tpl)}
   else if(d.tpok!=null){const dp=staff.depts[TP.i];const order0=SECS.map(x=>x[1]);dp.sec=order0.filter(k=>TP.sec.includes(k));store('asalat-staff',staff);$('#tpsheet').hidden=true;TP=null;saveStaff();render(true)}
@@ -137,6 +139,8 @@ document.addEventListener('click',e=>{const t=e.target;
   else if(d.shclose!=null){$('#shsheet').hidden=true;SH=null}
   else if(d.sheet){const[oid,ix]=d.sheet.split(':');const o=orders.find(x=>x.id===oid);if(o)openSheet(JSON.parse(JSON.stringify(o)),ix===''?null:+ix)}
   else if(d.shrev||d.shnew){const[oid,sid]=(d.shrev||d.shnew).split(':');const o=JSON.parse(JSON.stringify(orders.find(x=>x.id===oid)||{}));if(!o.id)return;(async()=>{const old=(o.shares||[]).find(x=>x.sid===sid);if(!await revokeShare(o,sid))return;if(d.shnew&&old){const i=o.items.findIndex(it=>it.uid===old.item);if(i>=0)await ensureShare(o,i,old.aud)}saveOrderObj(o);render(true);toast(d.shnew?'تم إصدار رابط ورمز جديدين':'تم إيقاف الرابط')})()}
+  else if(d.stci!=null){STCI=STCI===+d.stci?null:+d.stci;render(true)}
+  else if(d.stnt!=null){STNT=STNT===+d.stnt?null:+d.stnt;render(true)}
   else if(d.stcol!=null){const w=staff.workers[+d.stcol];if(w){w.collect=!w.collect;store('asalat-staff',staff);render(true)}}
   else if(d.stadd){staff[d.stadd].push(d.stadd==='depts'?{id:rid(8),name:''}:{id:rid(8),name:'',dept:''});store('asalat-staff',staff);render(true)}
   else if(d.stdel){const[k,i]=d.stdel.split(':');staff[k].splice(+i,1);store('asalat-staff',staff);render(true)}

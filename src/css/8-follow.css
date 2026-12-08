@@ -34,3 +34,11 @@
 .lgcard{align-items:center}
 .warn.fee b{display:block}.fee-ok{margin-top:8px}
 .kebab.stcol{opacity:.55}.kebab.stcol[aria-pressed=true]{opacity:1;color:var(--good);background:var(--okbg)}
+.pdfv{position:fixed;inset:0;z-index:30;background:var(--bg);display:flex;flex-direction:column}.pdfv[hidden]{display:none!important}
+.pdfv-bar{display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 10px 8px;background:var(--green);color:#fff}.pdfv-bar .grow{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pdfv-bar .btn{min-height:40px;padding:6px 10px;background:rgba(255,255,255,.12);color:#fff;border-color:transparent}
+.pdfv-pages{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:10px;display:flex;flex-direction:column;align-items:center;gap:10px;background:var(--line)}
+.pdfv-page{position:relative;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.15)}.pdfv-page canvas{width:100%;height:100%;display:block}.pdfv-link{position:absolute;display:block}
+.pdfv-wait,.pdfv-fb{margin:auto;text-align:center}.pdfv-fb .btn{margin-top:10px}body.pvopen{overflow:hidden}
+.stnt{margin:6px 0 10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px}
+.nocli .tabbar [data-view=clients]{display:none!important}

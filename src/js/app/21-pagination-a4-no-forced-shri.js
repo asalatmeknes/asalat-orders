@@ -31,7 +31,7 @@ async function sheetPDF(o,idxs,aud,shares,secs){const P=pdfNew(),prods=[];secs=s
  paginate(P,prods);pHeaderFooter(P);const bytes=await pdfBytes(P,{title:'ورقة تصنيع · '+dn(o.client)});return{bytes,pages:P.pages.length,dbg:P.dbg||[]}}
 
 async function makeSheet(o,only,aud,opt={}){const idxs=o.items.map((_,i)=>i).filter(i=>only==null||i===only);const shares={},secs=opt.secs||secsFor(aud);
- if(secs.includes('recs'))for(const i of idxs){const it=o.items[i],{mine,gen}=shareRecs(o,it,aud);if([...mine,...gen].some(mDone)){try{shares[i]=await ensureShare(o,i,aud)}catch(e){shares[i]=null}}}
+ if(!opt.noShare&&secs.includes('recs'))for(const i of idxs){const it=o.items[i],{mine,gen}=shareRecs(o,it,aud);if([...mine,...gen].some(mDone)){try{shares[i]=await ensureShare(o,i,aud)}catch(e){shares[i]=null}}}
  if(Object.values(shares).some(Boolean))saveOrderObj(o);
  const r=await sheetPDF(o,idxs,aud,shares,secs);if(!r)throw Object.assign(new Error('empty'),{code:idxs.some(i=>prodBlocks(o,i,aud,null,TPLS.all))?'nosec':'empty'});
  const nm=dn(o.client).replace(/[^\p{L}\p{N} _-]/gu,'').trim()||'بدون اسم',dd=new Date(),kind=only==null?'طلبية':o.items[only].type==='curtain'?'ستارة':'صالون',who=aud&&aud!=='all'?' - '+audName(aud):'';
@@ -48,8 +48,15 @@ async function tplDemo(btn){const d=staff.depts[TP.i],o=orders.find(x=>x.items&&
  btn.disabled=true;try{const c=JSON.parse(JSON.stringify(o)),r=await makeSheet(c,null,'d:'+d.id,{secs:TP.sec});await DL.save({filename:'نموذج ورقة '+(d.name||'قسم').replace(/[^\p{L}\p{N} _-]/gu,'')+'.pdf',data:r.bytes})}catch(e){toast(e&&e.code==='nosec'?'لا يوجد محتوى لهذا الاختيار في الطلبية':e&&e.code==='declined'?'تم الإلغاء':'تعذّر إنشاء PDF')}btn.disabled=false}
 /* ---------- manufacturing sheet + WhatsApp flow (M03) ---------- */
 let SH=null;
-async function openSheet(o,only){const miss=(o.items||[]).map((it,i)=>[i,issues(it)]).filter(([i,x])=>x.length&&(only==null||i===only));if(miss.length&&!(await askDlg({title:'معلومات ناقصة',msg:`ورقة التصنيع ستتضمن ${miss.reduce((t,[,x])=>t+x.length,0)} معلومات ناقصة (${miss.map(([i])=>itemTitle(o.items[i])).join('، ')}). المتابعة؟`,ok:'متابعة رغم النقص'})))return;openSheet0(o,only)}
-function openSheet0(o,only){SH={o,only,aud:'all',mode:'pdf',pick:{},step:1,files:null,saved:0};drawSheet();$('#shsheet').hidden=false}
+async function openSheet(o,only){if(!CANW())return openSheet0(o,only);const miss=(o.items||[]).map((it,i)=>[i,issues(it)]).filter(([i,x])=>x.length&&(only==null||i===only));if(miss.length&&!(await askDlg({title:'معلومات ناقصة',msg:`ورقة التصنيع ستتضمن ${miss.reduce((t,[,x])=>t+x.length,0)} معلومات ناقصة (${miss.map(([i])=>itemTitle(o.items[i])).join('، ')}). المتابعة؟`,ok:'متابعة رغم النقص'})))return;openSheet0(o,only)}
+/* decision of 09/12: one complete sheet (all the recordings links inside), opened in the app.
+   The worker gets his department's sheet at once; the manager still chooses the department (it assigns the order and notifies it). */
+const shTitle=o=>`ورقة التصنيع ${oNo(o)||''}`.trim();
+async function openSheet0(o,only){
+ if(!CANW()){const me=fMe(),aud=me?'w:'+me:'all';SH={o,only,aud};pvOpen({title:shTitle(o)});
+  try{const r=await makeSheet(JSON.parse(JSON.stringify(o)),only,aud,{noShare:true});pvSet(r.bytes,r.filename,shFileName(r.filename,0))}
+  catch(e){pvClose();toast(e&&e.code==='nosec'?'لا يوجد في هذا المنتج محتوى خاص بقسمك':e&&e.code==='empty'?'لا توجد مقاسات بعد':'تعذّر إنشاء الورقة')}finally{SH=null}return}
+ SH={o,only,aud:'all',mode:'pdf',pick:{},step:1,files:null,saved:0};drawSheet();$('#shsheet').hidden=false}
 function shRecs(){const o=SH.o,idxs=o.items.map((_,i)=>i).filter(i=>SH.only==null||i===SH.only),seen=new Set(),r=[];idxs.forEach(i=>{const {mine,gen}=shareRecs(o,o.items[i],SH.aud);[...mine,...gen].forEach(m=>{if(!seen.has(m.id)){seen.add(m.id);r.push({m,i})}})});return r}
 function shSelected(){const r=shRecs();return r.filter(({m})=>SH.mode==='pdf'?false:SH.mode==='audio'?m.kind==='audio':SH.mode==='video'?m.kind!=='audio':SH.mode==='all'?true:!!SH.pick[m.id])}
 function drawSheet(){const o=SH.o,r=shRecs(),sel=shSelected(),uns=r.filter(({m})=>!mDone(m)).length,size=sel.reduce((t,{m})=>t+(m.size||0),0);
@@ -57,23 +64,20 @@ function drawSheet(){const o=SH.o,r=shRecs(),sel=shSelected(),uns=r.filter(({m})
  const prod=SH.only==null?'كل منتجات الطلبية':itemName(o.items[SH.only],SH.only);
  let h=`<h3 id="shtt">ورقة التصنيع والإرسال</h3><div class="shb">`;
  if(SH.step===1){h+=`<label class="lbl" for="shaud">لمن هذه الورقة؟</label><select id="shaud" data-shaud>${auds.map(([v,t])=>`<option value="${esc(v)}" ${SH.aud===v?'selected':''}>${esc(t)}</option>`).join('')}</select>
-  <span class="lbl">ماذا تريد أن ترسل؟</span>${[['pdf','PDF فقط'],['audio','PDF مع الملاحظات الصوتية'],['video','PDF مع مقاطع الفيديو'],['all','PDF مع جميع التسجيلات'],['pick','اختيار التسجيلات يدوياً']].map(([v,t])=>`<label class="aopt"><input type="radio" name="shmode" value="${v}" ${SH.mode===v?'checked':''}><span><b>${t}</b></span></label>`).join('')}
-  ${SH.mode==='pick'?`<div class="agrp">التسجيلات الخاصة بهذه الجهة</div>${r.map(({m,i})=>`<label class="aopt"><input type="checkbox" data-shpick="${m.id}" ${SH.pick[m.id]?'checked':''}><span><b>${esc(m.title||(m.kind==='audio'?'ملاحظة صوتية':'فيديو'))}</b><small>${m.kind==='audio'?'صوت':'فيديو'} · ${fmtDur(m.dur)} · ${mb(m.size||0)}</small></span></label>`).join('')||'<p class="note">لا توجد تسجيلات لهذه الجهة.</p>'}`:''}
-  <div class="shprev"><div><b>المعاينة</b></div><div>الجهة: ${esc(audName(SH.aud))}</div><div>الزبون: ${esc(dn(o.client))}</div><div>رقم الطلبية: ${oNo(o)||'رقم مؤقت'}</div><div>المنتج: ${esc(prod)}</div><div>محتوى الورقة: ${esc(secsFor(SH.aud).filter(k=>k!=='recs').map(k=>(SECS.find(x=>x[1]===k)||[,,k])[2]).join('، '))}</div><div>الملفات: PDF${sel.length?` + ${sel.length} ${sel.length===1?'تسجيل':'تسجيلات'}`:''} · الحجم التقريبي للتسجيلات: ${mb(size)}</div>${sel.length?`<ul>${sel.map(({m})=>`<li>${m.kind==='audio'?'صوت':'فيديو'}: ${esc(m.title||'بدون عنوان')} (${fmtDur(m.dur)}, ${mb(m.size||0)})</li>`).join('')}</ul>`:''}</div>
+  <div class="shprev"><div><b>المعاينة</b></div><div>الجهة: ${esc(audName(SH.aud))}</div><div>الزبون: ${esc(dn(o.client))}</div><div>رقم الطلبية: ${oNo(o)||'رقم مؤقت'}</div><div>المنتج: ${esc(prod)}</div><div>محتوى الورقة: ${esc(secsFor(SH.aud).filter(k=>k!=='recs').map(k=>(SECS.find(x=>x[1]===k)||[,,k])[2]).join('، '))}</div><div>التسجيلات: ${r.length?`${r.length} · روابطها داخل الورقة`:'لا توجد'}</div></div>
   ${uns?`<div class="warn" role="alert">${uns} من تسجيلات هذه الجهة لم تكتمل مزامنتها: لن يُنشأ لها رابط في PDF.</div>`:''}
   ${!DB||!navigator.onLine?'<div class="warn">غير متصل: سيُنشأ PDF بدون روابط التسجيلات.</div>':''}
-  <div class="row"><button class="btn main" data-shgo><i data-lucide="file-down"></i>إنشاء PDF والمتابعة</button></div>`}
+  <div class="row"><button class="btn main" data-shgo><i data-lucide="file-text"></i>فتح الورقة</button></div>`}
  else{const canSh=shCanShare();h+=`${canSh?`<button class="btn wa" style="width:100%;margin-top:4px" data-shshare><i data-lucide="share-2"></i>مشاركة الورقة (واتساب…)</button>
   <p class="note" style="margin-top:8px">تفتح قائمة المشاركة في الهاتف: اختر واتساب، ثم العامل، ثم أرسل. تُرسل ورقة PDF وحدها، وروابط التسجيلات موجودة داخلها.</p>
   <details style="margin-top:10px"><summary class="note">أو احفظ الملفات يدوياً</summary>`:''}<p class="note">احفظ الملفات على الهاتف واحداً بعد الآخر، ثم أرسلها من واتساب.</p>${SH.files.map((f,n)=>`<div class="item" style="margin-top:8px"><span class="grow"><b>${esc(f.name)}</b><small>${mb(f.size)}${f.err?' · '+esc(f.err):''}</small></span>${f.done?'<span class="tag">تم الحفظ ✓</span>':`<button class="btn" data-shsave="${n}" ${n!==SH.files.findIndex(x=>!x.done)?'disabled':''}>حفظ</button>`}</div>`).join('')}
   ${SH.files.every(f=>f.done)?`<a class="btn wa" style="width:100%;margin-top:12px" href="https://wa.me/?text=${encodeURIComponent(SH.msg)}" target="_blank" rel="noopener"><i data-lucide="send"></i>فتح واتساب وإرفاق الملفات المحفوظة</a>`:''}
   <p class="note" style="margin-top:10px">في واتساب: اختر العامل، ثم 📎 ← المستند أو الصور، وأرفق الملفات المحفوظة.</p>${canSh?'</details>':''}`}
  h+=`</div><button class="btn cancel" data-shclose>إغلاق</button>`;$('#shbox').innerHTML=h;icons()}
-async function shGo(btn){const o=SH.o,sel=shSelected();btn.disabled=true;btn.textContent='جارٍ إنشاء PDF…';
- try{const r=await makeSheet(o,SH.only,SH.aud);ntOrder('sheet',o.id,[SH.aud||'all'],SH.only!=null&&o.items[SH.only]?[itemUid(o.items[SH.only])]:[]);const files=[{name:r.filename,size:r.bytes.length,data:r.bytes,kind:'pdf'}];
-  for(const {m} of sel){let b=mediaMem[m.id]||await IDB.get(m.id);if(!b&&mDone(m)){try{b=await fetchMedia(m)}catch(e){}}const ext=(m.name&&m.name.includes('.'))?m.name.split('.').pop():(m.type.split('/')[1]||'bin').replace('quicktime','mov').replace('x-m4a','m4a');files.push({name:`${(m.title||(m.kind==='audio'?'ملاحظة صوتية':'فيديو')).replace(/[^\p{L}\p{N} _-]/gu,'').trim()||m.kind} - ${dn(o.client).replace(/[^\p{L}\p{N} _-]/gu,'')}.${ext}`,size:m.size||0,blob:b,err:b?'':'الملف غير متوفر بعد على هذا الهاتف'})}
-  const sh=Object.values(r.shares).find(Boolean);SH.msg=`أصالة مكناس · ${oNo(o).replace(/[\u2066\u2069]/g,'')||''} · ${dn(o.client)}\nورقة تصنيع: ${SH.only==null?'كل المنتجات':itemName(o.items[SH.only],SH.only)} · ${audName(SH.aud)}${sh?`\nتسجيلات المنتج: ${wLink(sh)}`:''}`;
-  SH.files=files;SH.step=2;drawSheet()}catch(e){toast(e&&e.code==='empty'?'أدخل المقاسات أولاً':e&&e.code==='nosec'?'لا يوجد في هذا المنتج محتوى خاص بهذا القسم':'تعذّر إنشاء PDF، حاول مرة أخرى');console.error(e);btn.disabled=false;btn.textContent='إنشاء PDF والمتابعة'}}
+async function shGo(btn){const o=SH.o;btn.disabled=true;btn.textContent='جارٍ إنشاء الورقة…';
+ try{const r=await makeSheet(o,SH.only,SH.aud);ntOrder('sheet',o.id,[SH.aud||'all'],SH.only!=null&&o.items[SH.only]?[itemUid(o.items[SH.only])]:[]);
+  const share=shFileName(r.filename,0);$('#shsheet').hidden=true;SH=null;pvOpen({title:shTitle(o),bytes:r.bytes,filename:r.filename,share})}
+ catch(e){toast(e&&e.code==='empty'?'أدخل المقاسات أولاً':e&&e.code==='nosec'?'لا يوجد في هذا المنتج محتوى خاص بهذا القسم':'تعذّر إنشاء PDF، حاول مرة أخرى');console.error(e);btn.disabled=false;btn.textContent='فتح الورقة'}}
 /* direct share (decision of 08/12): PDF (+ chosen recordings) and the message in one step through the phone's share sheet */
 /* decision of 08/12: shared file name = company - order number - client nickname.
    WhatsApp (iPhone) refuses files whose name has Arabic letters, so the name is written in Latin letters. */

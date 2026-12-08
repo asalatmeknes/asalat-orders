@@ -38,3 +38,4 @@ body.ro .tabbar{grid-template-columns:repeat(4,minmax(0,1fr))}
 .dsum>i{margin-inline-start:12px}
 .dsum .dsr>b{white-space:nowrap}
 .lgcard{flex-wrap:wrap}.lgmini{flex-wrap:wrap}
+body.ro.nocli .tabbar{grid-template-columns:repeat(3,minmax(0,1fr))}

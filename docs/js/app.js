@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261209014632 from src/js/app (28 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261209020943 from src/js/app (30 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -174,11 +174,11 @@ function syncOrdersFromClient(c){orders.forEach(o=>{if(o.clientId===c.id&&isDraf
 function migrate(){if(migrated)return;migrated=true;setTimeout(fixCnos,800);orders.forEach(o=>{if(o.clientId||(!o.client.name&&!o.client.nick&&!o.client.phone))return;let c=findClient(o.client);if(!c){c=newClient(o.client);persistClient(c)}o.clientId=c.id;upsertLocal(o);writeDoc('orders',o)})}
 const save=()=>{lastEdit={id:order.id,t:Date.now()};refreshMissing(order);order.updated=new Date().toLocaleString('ar-MA');order.ts=Date.now();store('asalat-draft',order);persist(order)};
 try{if(window.claude&&claude.use)claude.use('db').then(d=>{DB=d;if(!DB)return;if(WM)return;subStaff();subSettings();subProducts();subBackups();subUsers();subFollows();if(session){const u=me();if(u)acTouch(u)}flushProds();let tm=setTimeout(()=>{if(!dbReady&&view!=='new')toast('تعذّر الوصول إلى الطلبيات المحفوظة الآن')},10000);
- DB.collection('orders').onSnapshot(snap=>{const remote=snap.docs.map(x=>x.data()).filter(o=>o&&o.id&&o.client&&Array.isArray(o.items));const push=mergeCol('orders',remote);
+ DB.collection('orders').onSnapshot(snap=>{const remote=cMaskOrders(snap.docs.map(x=>x.data()).filter(o=>o&&o.id&&o.client&&Array.isArray(o.items)),!CANW());const push=mergeCol('orders',remote);
   if(!snap.metadata.fromCache&&!dbReady){dbReady=true;clearTimeout(tm);setTimeout(bkAuto,6000);push.forEach(o=>writeDoc('orders',o,true));flushWrites();setTimeout(assignNos,500);retryMedia();cleanOrphans()}
   if(dbReady&&cliReady)migrate();
   if((['home','orders','clients','trash','stats','more'].includes(view)||(view==='order'&&DT.sig!==dtSig(orders.find(x=>x.id===curOrder))&&![...document.querySelectorAll('audio,video')].some(m=>!m.paused)&&!rec))&&!document.querySelector('#v6dlg:not([hidden])'))render(true);updSync()},()=>{clearTimeout(tm);updSync()});
- DB.collection('clients').onSnapshot(snap=>{const remote=snap.docs.map(x=>x.data()).filter(c=>c&&c.id&&!c.items);const push=mergeCol('clients',remote);
+ DB.collection('clients').onSnapshot(snap=>{const remote=cMaskClients(snap.docs.map(x=>x.data()).filter(c=>c&&c.id&&!c.items),!CANW());const push=mergeCol('clients',remote);
   if(!snap.metadata.fromCache&&!cliReady){cliReady=true;push.forEach(c=>writeDoc('clients',c,true))}
   if(dbReady&&cliReady)migrate();
   if(['home','orders','clients','trash'].includes(view))render(true);updSync()},()=>{updSync()})}).catch(()=>{})}catch(e){}
@@ -499,8 +499,8 @@ const CF=[['nick','اللقب (يظهر افتراضياً)','text'],['name','ا
 const ordersOf=id=>orders.filter(o=>o.clientId===id);
 function staffEditor(){const dsel=v=>`<option value="">بدون قسم</option>${staff.depts.map(d=>`<option value="${esc(d.id)}" ${v===d.id?'selected':''}>${esc(d.name||'قسم بدون اسم')}</option>`).join('')}`;
  return `<h3 style="margin-top:18px">الأقسام والعمال</h3><p class="note">تُستعمل لتخصيص التسجيلات وأوراق التصنيع، وتُحفظ في قاعدة البيانات. زر <i data-lucide="file-text" style="width:16px;height:16px;vertical-align:-3px"></i> يحدد محتوى ورقة التصنيع لكل قسم.</p>
- <b style="display:block;margin-top:8px">الأقسام</b>${staff.depts.map((d,i)=>`<div class="srow" style="margin-top:6px;flex-wrap:nowrap"><input data-stf="depts:${i}:name" value="${esc(d.name)}" placeholder="اسم القسم"><button class="kebab" data-tpl="${i}" aria-label="محتوى ورقة التصنيع لقسم ${esc(d.name)}" title="محتوى ورقة التصنيع"><i data-lucide="file-text"></i></button><button class="kebab" data-stdel="depts:${i}" aria-label="حذف القسم"><i data-lucide="trash-2"></i></button></div>`).join('')}<button class="btn" data-stadd="depts" style="margin-top:6px"><i data-lucide="plus"></i>قسم</button>
- <b style="display:block;margin-top:12px">العمال</b>${staff.workers.map((w,i)=>`<div class="srow" style="margin-top:6px;flex-wrap:nowrap"><input data-stf="workers:${i}:name" value="${esc(w.name)}" placeholder="اسم العامل"><select data-stf="workers:${i}:dept" aria-label="قسم العامل" style="max-width:42%">${dsel(w.dept)}</select><button class="kebab stcol" data-stcol="${i}" aria-pressed="${!!w.collect}" aria-label="صلاحية تحصيل المبالغ" title="صلاحية تحصيل المبالغ"><i data-lucide="banknote"></i></button><button class="kebab" data-stdel="workers:${i}" aria-label="حذف العامل"><i data-lucide="trash-2"></i></button></div>`).join('')}<button class="btn" data-stadd="workers" style="margin-top:6px"><i data-lucide="plus"></i>عامل</button><p class="note"><i data-lucide="banknote"></i> صلاحية تحصيل المبالغ: من يُفعّلها يمكن اختياره مسؤولاً عن التحصيل.</p>
+ <b style="display:block;margin-top:8px">الأقسام</b>${staff.depts.map((d,i)=>`<div class="srow" style="margin-top:6px;flex-wrap:nowrap"><input data-stf="depts:${i}:name" value="${esc(d.name)}" placeholder="اسم القسم"><button class="kebab" data-tpl="${i}" aria-label="محتوى ورقة التصنيع لقسم ${esc(d.name)}" title="محتوى ورقة التصنيع"><i data-lucide="file-text"></i></button><button class="kebab" data-stci="${i}" aria-expanded="${STCI===i}" aria-label="معلومات الزبون لقسم ${esc(d.name)}" title="معلومات الزبون"><i data-lucide="contact"></i></button><button class="kebab" data-stdel="depts:${i}" aria-label="حذف القسم"><i data-lucide="trash-2"></i></button></div>${STCI===i?stCiHtml(d,i):''}`).join('')}<button class="btn" data-stadd="depts" style="margin-top:6px"><i data-lucide="plus"></i>قسم</button>
+ <b style="display:block;margin-top:12px">العمال</b>${staff.workers.map((w,i)=>`<div class="srow" style="margin-top:6px;flex-wrap:nowrap"><input data-stf="workers:${i}:name" value="${esc(w.name)}" placeholder="اسم العامل"><select data-stf="workers:${i}:dept" aria-label="قسم العامل" style="max-width:42%">${dsel(w.dept)}</select><button class="kebab stcol" data-stcol="${i}" aria-pressed="${!!w.collect}" aria-label="صلاحية تحصيل المبالغ" title="صلاحية تحصيل المبالغ"><i data-lucide="banknote"></i></button><button class="kebab" data-stnt="${i}" aria-expanded="${STNT===i}" aria-label="إشعارات العامل" title="إشعارات العامل"><i data-lucide="bell"></i></button><button class="kebab" data-stdel="workers:${i}" aria-label="حذف العامل"><i data-lucide="trash-2"></i></button></div>${STNT===i?stNtHtml(w,i):''}`).join('')}<button class="btn" data-stadd="workers" style="margin-top:6px"><i data-lucide="plus"></i>عامل</button><p class="note"><i data-lucide="banknote"></i> صلاحية تحصيل المبالغ: من يُفعّلها يمكن اختياره مسؤولاً عن التحصيل.</p>
  <div class="row"><button class="btn main" data-stsave>حفظ الأقسام والعمال</button></div>`}
 
 /* ---------- workshop PDF ---------- */
@@ -563,6 +563,10 @@ const I18N=(()=>{const T=[
 const I18NRX=[[/^(\d+) (طلبية|منتج|منتجات|زبون|مسودة|مسودات|يوم)$/,(L,m)=>m[1]+' '+({fr:{'طلبية':'commande(s)','منتج':'produit','منتجات':'produits','زبون':'client(s)','مسودة':'brouillon','مسودات':'brouillons','يوم':'jour(s)'},en:{'طلبية':'order(s)','منتج':'product','منتجات':'products','زبون':'client(s)','مسودة':'draft','مسودات':'drafts','يوم':'day(s)'}})[L][m[2]]],
  [/^تقرير: ?$/,L=>({fr:'Rapport : ',en:'Report: '})[L]],[/^التفاصيل \((\d+)\)$/,(L,m)=>({fr:'Détails (',en:'Details ('})[L]+m[1]+')'],[/^رقم (.+)$/,(L,m)=>({fr:'N° ',en:'No. '})[L]+m[1]]];
 
+
+/* decision of 09/12: the manager chooses, for each worker, which notifications reach his devices; the worker only turns them on or off */
+let STNT=null;
+function stNtHtml(w,i){const off=Array.isArray(w.pushOff)?w.pushOff:[];return `<div class="stnt"><b>إشعارات ${esc(w.name||'العامل')}</b>${NT_WRK.map(k=>`<label class="aopt"><input type="checkbox" data-stntk="${i}:${k}" ${off.includes(k)?'':'checked'}><span><b>${esc(NK[k])}</b></span></label>`).join('')}<p class="note">تبقى كل الإشعارات ظاهرة له في الجرس داخل التطبيق. اضغط «حفظ» لاعتماد التغيير.</p></div>`}
 /* ---- languages (LANG01–LANG19): one registry for every interface language ----
    rtl: writing direction · fb: language used where a text has no translation (LANG19: English for the extra languages;
    the Arabic dialects fall back to the Arabic source) · pdf: language of documents and sheets (LANG06: Arabic for the
@@ -647,6 +651,22 @@ const pdfLang=()=>{const L=langOf(prefs.lang);return LANGS[L].pdf||L};
 ];const am={},ma={},eg={};T.forEach(([a,x,m,e])=>{if(x)am[a]=x;if(m)ma[a]=m;if(e)eg[a]=e});I18N.am=am;I18N['ar-MA']=ma;I18N['ar-EG']=eg})();
 /* the dictionary a language reads: its own texts, then its fallback language (LANG19) */
 function trDict(L){const fb=(LANGS[L]||{}).fb;if(!fb)return I18N[L]||{};trDict.c=trDict.c||{};if(!trDict.c[L])trDict.c[L]=Object.assign({},I18N[fb]||{},I18N[L]||{});return trDict.c[L]}
+/* ---- what a worker sees about the client (decision of 09/12), chosen by the manager for each department ----
+   Screen-only protection (the manager's choice): the hidden details are removed from the worker's copy of orders
+   and clients as they arrive, so every page, search and sheet on his phone works without them. */
+const CINFO=[['name','الاسم واللقب'],['phone','الهاتف وواتساب'],['loc','الموقع والإمارة'],['file','البريد وملف الزبون ومرفقاته']];
+function myCinfo(){if(typeof CANW==='function'&&CANW())return null;const me=(window.AUTH&&AUTH.profile&&AUTH.profile.worker_id)||'',w=staff.workers.find(x=>x.id===me),d=w&&staff.depts.find(x=>x.id===w.dept),c=(d&&d.cinfo)||{};
+ return {name:c.name!==false,phone:c.phone!==false,loc:c.loc!==false,file:c.file!==false}}
+const cCan=k=>{const c=myCinfo();return !c||!!c[k]};
+function cMaskClient(c){if(!c||typeof c!=='object')return c;const k=myCinfo();if(!k)return c;c=Object.assign({},c);
+ if(!k.name){c.nick='زبون';c.name=''}if(!k.phone){c.phone='';c.phone2=''}if(!k.loc){c.emirate='';c.address='';c.map=''}if(!k.file){c.email='';c.notes='';c.media=[];c.files=[]}return c}
+function cMaskOrders(list,raw){if(raw)CRAW.o=list;if(!myCinfo())return list;return list.map(o=>o&&o.client?Object.assign({},o,{client:cMaskClient(o.client)}):o)}
+function cMaskClients(list,raw){if(raw)CRAW.c=list;const k=myCinfo();if(!k)return list;return k.file?list.map(cMaskClient):[]}
+/* the last copies received, so a wider permission shows the details again without waiting for a change */
+const CRAW={o:null,c:null};
+function cMaskAll(){if(!myCinfo())return;orders=cMaskOrders(CRAW.o||orders);clients=cMaskClients(CRAW.c||clients);store('asalat-orders',orders);store('asalat-clients',clients)}
+function stCiHtml(d,i){const c=d.cinfo||{};return `<div class="stnt"><b>ما يراه عمال ${esc(d.name||'القسم')} عن الزبون</b>${CINFO.map(([k,n])=>`<label class="aopt"><input type="checkbox" data-stcik="${i}:${k}" ${c[k]===false?'':'checked'}><span><b>${n}</b></span></label>`).join('')}<p class="note">اضغط «حفظ» لاعتماد التغيير.</p></div>`}
+let STCI=null;
 /* ======================================================================
    V6 — core: personal prefs, company settings (synced), admin PIN, dialogs,
    language layer (AR RTL / FR, EN LTR)
@@ -1970,7 +1990,7 @@ function vAccount(){const u=me();if(!u)return '<h2>الحساب</h2>';
  <div class="dd"><button class="kebab" data-acmenu aria-label="خيارات الحساب" aria-haspopup="true" aria-expanded="${!!acUI.menu}"><i data-lucide="ellipsis-vertical"></i></button>${acUI.menu?`<div class="ddm" style="inset-inline-start:auto;inset-inline-end:0"><button data-acedit><i data-lucide="pencil"></i> تعديل البيانات الشخصية</button><button data-acphoto><i data-lucide="camera"></i> الصورة الشخصية</button></div>`:''}</div></div>
  ${acUI.edit?`<div class="side"><h3>البيانات الشخصية</h3><label class="lbl" for="acn">الاسم</label><input id="acn" data-acf="name" value="${esc(u.name)}"><label class="lbl" for="acp">رقم الهاتف (للدخول)</label><input id="acp" data-acf="phone" value="${esc(u.phone)}" inputmode="tel" dir="ltr" lang="en"><label class="lbl" for="ace">البريد الإلكتروني</label><input id="ace" data-acf="email" value="${esc(u.email)}" type="email" dir="ltr" lang="en">
  <div class="row"><button class="btn main" data-acsave><i data-lucide="save"></i>حفظ</button><button class="btn" data-aceditx>إلغاء</button></div><p class="note">بعد تغيير الهاتف يكون الدخول بالرقم الجديد.</p></div>`:''}
- ${langCard()}${mgr?"":acPrefs()}${ntDeviceHtml()}${mgr?'':ntPrefsHtml()}
+ ${langCard()}${mgr?"":acPrefs()}${ntDeviceHtml()}
  <div class="side"><h3>الأمان</h3><div class="row"><button class="btn" data-acpw><i data-lucide="key-round"></i>تغيير كلمة المرور</button></div><p class="note">الدخول بالبصمة والتحقق بخطوتين مؤجلان.</p></div>
  <div class="side"><h3>الأجهزة المتصلة (${devs.length})</h3>${devs.map(([id,d])=>`<div class="item"><span class="ic"><i data-lucide="smartphone"></i></span><span class="grow"><b>${esc(d.name||'جهاز')}${id===DEV?' · هذا الجهاز':''}</b><small>آخر استعمال: ${dtDay(d.last)}</small></span>${id===DEV?'':`<button class="btn" data-acdevx="${id}">إزالة</button>`}</div>`).join('')}<p class="note">يمكن الدخول من عدة أجهزة. الجهاز المُزال يخرج من الحساب عند اتصاله.</p></div>
  ${mgr?acWorkers():''}
@@ -2131,7 +2151,7 @@ function recSection(o,i,aud,sh){const it=o.items[i],{mine,gen}=shareRecs(o,it,au
  ${sh?`<div style="margin-top:10px;padding:10px;border:2px solid #D1AF82;border-radius:10px"><a data-href="${esc(base)}" style="color:#0A4040;font-weight:700;font-size:18px;text-decoration:underline">عرض جميع تسجيلات المنتج</a><div style="font-size:13px;color:#566866;margin-top:4px">الرابط يفتح صفحة التسجيلات في المتصفح، ثم يُطلب هذا الرمز.</div></div>`:''}</div>`}
 /* ---------- staff, assignment, durations (M04 / M05) ---------- */
 let staff=load('asalat-staff',{depts:[],workers:[]});
-function subStaff(){if(!DB||subStaff.on)return;subStaff.on=1;try{DB.doc('meta/staff').onSnapshot(s=>{if(s.exists){const d=s.data()||{};staff={depts:Array.isArray(d.depts)?d.depts:[],workers:Array.isArray(d.workers)?d.workers:[]};store('asalat-staff',staff);if(['account','new','order'].includes(view)&&!document.querySelector('.sheet-bg:not([hidden])'))render(true)}},()=>{})}catch(e){}}
+function subStaff(){if(!DB||subStaff.on)return;subStaff.on=1;try{DB.doc('meta/staff').onSnapshot(s=>{if(s.exists){const d=s.data()||{};staff={depts:Array.isArray(d.depts)?d.depts:[],workers:Array.isArray(d.workers)?d.workers:[]};store('asalat-staff',staff);cMaskAll();if(['account','new','order'].includes(view)&&!document.querySelector('.sheet-bg:not([hidden])'))render(true)}},()=>{})}catch(e){}}
 async function saveStaff(){if(!CANW()){toast('ليست لديك صلاحية لهذا الإجراء');return}store('asalat-staff',staff);if(!DB){toast('غير متصل بقاعدة البيانات');return}try{await DB.doc('meta/staff').set(JSON.parse(JSON.stringify(staff)));toast('تم الحفظ')}catch(e){toast('تعذّر الحفظ الآن، حاول لاحقاً')}}
 const rid=(n,a='abcdefghijkmnpqrstuvwxyz23456789')=>{const r=crypto.getRandomValues(new Uint8Array(n));return[...r].map(x=>a[x%a.length]).join('')};
 const audName=a=>a==='all'?'جميع الأقسام':a.startsWith('d:')?(staff.depts.find(d=>'d:'+d.id===a)||{name:'قسم محذوف'}).name:a.startsWith('w:')?(staff.workers.find(w=>'w:'+w.id===a)||{name:'عامل محذوف'}).name:a;
@@ -2551,7 +2571,7 @@ async function sheetPDF(o,idxs,aud,shares,secs){const P=pdfNew(),prods=[];secs=s
  paginate(P,prods);pHeaderFooter(P);const bytes=await pdfBytes(P,{title:'ورقة تصنيع · '+dn(o.client)});return{bytes,pages:P.pages.length,dbg:P.dbg||[]}}
 
 async function makeSheet(o,only,aud,opt={}){const idxs=o.items.map((_,i)=>i).filter(i=>only==null||i===only);const shares={},secs=opt.secs||secsFor(aud);
- if(secs.includes('recs'))for(const i of idxs){const it=o.items[i],{mine,gen}=shareRecs(o,it,aud);if([...mine,...gen].some(mDone)){try{shares[i]=await ensureShare(o,i,aud)}catch(e){shares[i]=null}}}
+ if(!opt.noShare&&secs.includes('recs'))for(const i of idxs){const it=o.items[i],{mine,gen}=shareRecs(o,it,aud);if([...mine,...gen].some(mDone)){try{shares[i]=await ensureShare(o,i,aud)}catch(e){shares[i]=null}}}
  if(Object.values(shares).some(Boolean))saveOrderObj(o);
  const r=await sheetPDF(o,idxs,aud,shares,secs);if(!r)throw Object.assign(new Error('empty'),{code:idxs.some(i=>prodBlocks(o,i,aud,null,TPLS.all))?'nosec':'empty'});
  const nm=dn(o.client).replace(/[^\p{L}\p{N} _-]/gu,'').trim()||'بدون اسم',dd=new Date(),kind=only==null?'طلبية':o.items[only].type==='curtain'?'ستارة':'صالون',who=aud&&aud!=='all'?' - '+audName(aud):'';
@@ -2568,8 +2588,15 @@ async function tplDemo(btn){const d=staff.depts[TP.i],o=orders.find(x=>x.items&&
  btn.disabled=true;try{const c=JSON.parse(JSON.stringify(o)),r=await makeSheet(c,null,'d:'+d.id,{secs:TP.sec});await DL.save({filename:'نموذج ورقة '+(d.name||'قسم').replace(/[^\p{L}\p{N} _-]/gu,'')+'.pdf',data:r.bytes})}catch(e){toast(e&&e.code==='nosec'?'لا يوجد محتوى لهذا الاختيار في الطلبية':e&&e.code==='declined'?'تم الإلغاء':'تعذّر إنشاء PDF')}btn.disabled=false}
 /* ---------- manufacturing sheet + WhatsApp flow (M03) ---------- */
 let SH=null;
-async function openSheet(o,only){const miss=(o.items||[]).map((it,i)=>[i,issues(it)]).filter(([i,x])=>x.length&&(only==null||i===only));if(miss.length&&!(await askDlg({title:'معلومات ناقصة',msg:`ورقة التصنيع ستتضمن ${miss.reduce((t,[,x])=>t+x.length,0)} معلومات ناقصة (${miss.map(([i])=>itemTitle(o.items[i])).join('، ')}). المتابعة؟`,ok:'متابعة رغم النقص'})))return;openSheet0(o,only)}
-function openSheet0(o,only){SH={o,only,aud:'all',mode:'pdf',pick:{},step:1,files:null,saved:0};drawSheet();$('#shsheet').hidden=false}
+async function openSheet(o,only){if(!CANW())return openSheet0(o,only);const miss=(o.items||[]).map((it,i)=>[i,issues(it)]).filter(([i,x])=>x.length&&(only==null||i===only));if(miss.length&&!(await askDlg({title:'معلومات ناقصة',msg:`ورقة التصنيع ستتضمن ${miss.reduce((t,[,x])=>t+x.length,0)} معلومات ناقصة (${miss.map(([i])=>itemTitle(o.items[i])).join('، ')}). المتابعة؟`,ok:'متابعة رغم النقص'})))return;openSheet0(o,only)}
+/* decision of 09/12: one complete sheet (all the recordings links inside), opened in the app.
+   The worker gets his department's sheet at once; the manager still chooses the department (it assigns the order and notifies it). */
+const shTitle=o=>`ورقة التصنيع ${oNo(o)||''}`.trim();
+async function openSheet0(o,only){
+ if(!CANW()){const me=fMe(),aud=me?'w:'+me:'all';SH={o,only,aud};pvOpen({title:shTitle(o)});
+  try{const r=await makeSheet(JSON.parse(JSON.stringify(o)),only,aud,{noShare:true});pvSet(r.bytes,r.filename,shFileName(r.filename,0))}
+  catch(e){pvClose();toast(e&&e.code==='nosec'?'لا يوجد في هذا المنتج محتوى خاص بقسمك':e&&e.code==='empty'?'لا توجد مقاسات بعد':'تعذّر إنشاء الورقة')}finally{SH=null}return}
+ SH={o,only,aud:'all',mode:'pdf',pick:{},step:1,files:null,saved:0};drawSheet();$('#shsheet').hidden=false}
 function shRecs(){const o=SH.o,idxs=o.items.map((_,i)=>i).filter(i=>SH.only==null||i===SH.only),seen=new Set(),r=[];idxs.forEach(i=>{const {mine,gen}=shareRecs(o,o.items[i],SH.aud);[...mine,...gen].forEach(m=>{if(!seen.has(m.id)){seen.add(m.id);r.push({m,i})}})});return r}
 function shSelected(){const r=shRecs();return r.filter(({m})=>SH.mode==='pdf'?false:SH.mode==='audio'?m.kind==='audio':SH.mode==='video'?m.kind!=='audio':SH.mode==='all'?true:!!SH.pick[m.id])}
 function drawSheet(){const o=SH.o,r=shRecs(),sel=shSelected(),uns=r.filter(({m})=>!mDone(m)).length,size=sel.reduce((t,{m})=>t+(m.size||0),0);
@@ -2577,23 +2604,20 @@ function drawSheet(){const o=SH.o,r=shRecs(),sel=shSelected(),uns=r.filter(({m})
  const prod=SH.only==null?'كل منتجات الطلبية':itemName(o.items[SH.only],SH.only);
  let h=`<h3 id="shtt">ورقة التصنيع والإرسال</h3><div class="shb">`;
  if(SH.step===1){h+=`<label class="lbl" for="shaud">لمن هذه الورقة؟</label><select id="shaud" data-shaud>${auds.map(([v,t])=>`<option value="${esc(v)}" ${SH.aud===v?'selected':''}>${esc(t)}</option>`).join('')}</select>
-  <span class="lbl">ماذا تريد أن ترسل؟</span>${[['pdf','PDF فقط'],['audio','PDF مع الملاحظات الصوتية'],['video','PDF مع مقاطع الفيديو'],['all','PDF مع جميع التسجيلات'],['pick','اختيار التسجيلات يدوياً']].map(([v,t])=>`<label class="aopt"><input type="radio" name="shmode" value="${v}" ${SH.mode===v?'checked':''}><span><b>${t}</b></span></label>`).join('')}
-  ${SH.mode==='pick'?`<div class="agrp">التسجيلات الخاصة بهذه الجهة</div>${r.map(({m,i})=>`<label class="aopt"><input type="checkbox" data-shpick="${m.id}" ${SH.pick[m.id]?'checked':''}><span><b>${esc(m.title||(m.kind==='audio'?'ملاحظة صوتية':'فيديو'))}</b><small>${m.kind==='audio'?'صوت':'فيديو'} · ${fmtDur(m.dur)} · ${mb(m.size||0)}</small></span></label>`).join('')||'<p class="note">لا توجد تسجيلات لهذه الجهة.</p>'}`:''}
-  <div class="shprev"><div><b>المعاينة</b></div><div>الجهة: ${esc(audName(SH.aud))}</div><div>الزبون: ${esc(dn(o.client))}</div><div>رقم الطلبية: ${oNo(o)||'رقم مؤقت'}</div><div>المنتج: ${esc(prod)}</div><div>محتوى الورقة: ${esc(secsFor(SH.aud).filter(k=>k!=='recs').map(k=>(SECS.find(x=>x[1]===k)||[,,k])[2]).join('، '))}</div><div>الملفات: PDF${sel.length?` + ${sel.length} ${sel.length===1?'تسجيل':'تسجيلات'}`:''} · الحجم التقريبي للتسجيلات: ${mb(size)}</div>${sel.length?`<ul>${sel.map(({m})=>`<li>${m.kind==='audio'?'صوت':'فيديو'}: ${esc(m.title||'بدون عنوان')} (${fmtDur(m.dur)}, ${mb(m.size||0)})</li>`).join('')}</ul>`:''}</div>
+  <div class="shprev"><div><b>المعاينة</b></div><div>الجهة: ${esc(audName(SH.aud))}</div><div>الزبون: ${esc(dn(o.client))}</div><div>رقم الطلبية: ${oNo(o)||'رقم مؤقت'}</div><div>المنتج: ${esc(prod)}</div><div>محتوى الورقة: ${esc(secsFor(SH.aud).filter(k=>k!=='recs').map(k=>(SECS.find(x=>x[1]===k)||[,,k])[2]).join('، '))}</div><div>التسجيلات: ${r.length?`${r.length} · روابطها داخل الورقة`:'لا توجد'}</div></div>
   ${uns?`<div class="warn" role="alert">${uns} من تسجيلات هذه الجهة لم تكتمل مزامنتها: لن يُنشأ لها رابط في PDF.</div>`:''}
   ${!DB||!navigator.onLine?'<div class="warn">غير متصل: سيُنشأ PDF بدون روابط التسجيلات.</div>':''}
-  <div class="row"><button class="btn main" data-shgo><i data-lucide="file-down"></i>إنشاء PDF والمتابعة</button></div>`}
+  <div class="row"><button class="btn main" data-shgo><i data-lucide="file-text"></i>فتح الورقة</button></div>`}
  else{const canSh=shCanShare();h+=`${canSh?`<button class="btn wa" style="width:100%;margin-top:4px" data-shshare><i data-lucide="share-2"></i>مشاركة الورقة (واتساب…)</button>
   <p class="note" style="margin-top:8px">تفتح قائمة المشاركة في الهاتف: اختر واتساب، ثم العامل، ثم أرسل. تُرسل ورقة PDF وحدها، وروابط التسجيلات موجودة داخلها.</p>
   <details style="margin-top:10px"><summary class="note">أو احفظ الملفات يدوياً</summary>`:''}<p class="note">احفظ الملفات على الهاتف واحداً بعد الآخر، ثم أرسلها من واتساب.</p>${SH.files.map((f,n)=>`<div class="item" style="margin-top:8px"><span class="grow"><b>${esc(f.name)}</b><small>${mb(f.size)}${f.err?' · '+esc(f.err):''}</small></span>${f.done?'<span class="tag">تم الحفظ ✓</span>':`<button class="btn" data-shsave="${n}" ${n!==SH.files.findIndex(x=>!x.done)?'disabled':''}>حفظ</button>`}</div>`).join('')}
   ${SH.files.every(f=>f.done)?`<a class="btn wa" style="width:100%;margin-top:12px" href="https://wa.me/?text=${encodeURIComponent(SH.msg)}" target="_blank" rel="noopener"><i data-lucide="send"></i>فتح واتساب وإرفاق الملفات المحفوظة</a>`:''}
   <p class="note" style="margin-top:10px">في واتساب: اختر العامل، ثم 📎 ← المستند أو الصور، وأرفق الملفات المحفوظة.</p>${canSh?'</details>':''}`}
  h+=`</div><button class="btn cancel" data-shclose>إغلاق</button>`;$('#shbox').innerHTML=h;icons()}
-async function shGo(btn){const o=SH.o,sel=shSelected();btn.disabled=true;btn.textContent='جارٍ إنشاء PDF…';
- try{const r=await makeSheet(o,SH.only,SH.aud);ntOrder('sheet',o.id,[SH.aud||'all'],SH.only!=null&&o.items[SH.only]?[itemUid(o.items[SH.only])]:[]);const files=[{name:r.filename,size:r.bytes.length,data:r.bytes,kind:'pdf'}];
-  for(const {m} of sel){let b=mediaMem[m.id]||await IDB.get(m.id);if(!b&&mDone(m)){try{b=await fetchMedia(m)}catch(e){}}const ext=(m.name&&m.name.includes('.'))?m.name.split('.').pop():(m.type.split('/')[1]||'bin').replace('quicktime','mov').replace('x-m4a','m4a');files.push({name:`${(m.title||(m.kind==='audio'?'ملاحظة صوتية':'فيديو')).replace(/[^\p{L}\p{N} _-]/gu,'').trim()||m.kind} - ${dn(o.client).replace(/[^\p{L}\p{N} _-]/gu,'')}.${ext}`,size:m.size||0,blob:b,err:b?'':'الملف غير متوفر بعد على هذا الهاتف'})}
-  const sh=Object.values(r.shares).find(Boolean);SH.msg=`أصالة مكناس · ${oNo(o).replace(/[\u2066\u2069]/g,'')||''} · ${dn(o.client)}\nورقة تصنيع: ${SH.only==null?'كل المنتجات':itemName(o.items[SH.only],SH.only)} · ${audName(SH.aud)}${sh?`\nتسجيلات المنتج: ${wLink(sh)}`:''}`;
-  SH.files=files;SH.step=2;drawSheet()}catch(e){toast(e&&e.code==='empty'?'أدخل المقاسات أولاً':e&&e.code==='nosec'?'لا يوجد في هذا المنتج محتوى خاص بهذا القسم':'تعذّر إنشاء PDF، حاول مرة أخرى');console.error(e);btn.disabled=false;btn.textContent='إنشاء PDF والمتابعة'}}
+async function shGo(btn){const o=SH.o;btn.disabled=true;btn.textContent='جارٍ إنشاء الورقة…';
+ try{const r=await makeSheet(o,SH.only,SH.aud);ntOrder('sheet',o.id,[SH.aud||'all'],SH.only!=null&&o.items[SH.only]?[itemUid(o.items[SH.only])]:[]);
+  const share=shFileName(r.filename,0);$('#shsheet').hidden=true;SH=null;pvOpen({title:shTitle(o),bytes:r.bytes,filename:r.filename,share})}
+ catch(e){toast(e&&e.code==='empty'?'أدخل المقاسات أولاً':e&&e.code==='nosec'?'لا يوجد في هذا المنتج محتوى خاص بهذا القسم':'تعذّر إنشاء PDF، حاول مرة أخرى');console.error(e);btn.disabled=false;btn.textContent='فتح الورقة'}}
 /* direct share (decision of 08/12): PDF (+ chosen recordings) and the message in one step through the phone's share sheet */
 /* decision of 08/12: shared file name = company - order number - client nickname.
    WhatsApp (iPhone) refuses files whose name has Arabic letters, so the name is written in Latin letters. */
@@ -2670,6 +2694,38 @@ window.addEventListener('click',async e=>{const b=e.target.closest('[data-tmadd]
  else{const[i,v]=d.tmtype.split(':');if(settings.tmodels[+i])settings.tmodels[+i].type=v}
  saveCompany();render(true)});
 document.addEventListener('input',e=>{const t=e.target,d=t.dataset||{};if(d.tm==null||!CANW())return;const[i,k]=d.tm.split(':'),m=(settings.tmodels||[])[+i];if(!m)return;m[k]=t.value;clearTimeout(tmEditor.t);tmEditor.t=setTimeout(saveCompany,600)});
+/* ---- sheet viewer (decision of 09/12): the sheet opens inside the app; sharing or downloading only when wanted ----
+   Pages are drawn with pdf.js (pinned, from the same CDN as the icons, kept by the service worker for offline use).
+   If pdf.js cannot load, the sheet opens in the phone's own PDF viewer instead. */
+const PDFJS_V='4.10.38',PDFJS_B=`https://cdn.jsdelivr.net/npm/pdfjs-dist@${PDFJS_V}/build/`;
+let PV=null,PDFJS=null;
+async function pdfjs(){if(PDFJS)return PDFJS;const m=await import(PDFJS_B+'pdf.min.mjs');m.GlobalWorkerOptions.workerSrc=PDFJS_B+'pdf.worker.min.mjs';return PDFJS=m}
+/* opts: {title, bytes, filename, share: Latin file name for WhatsApp, onShare} */
+function pvOpen(o){PV=Object.assign({},o);const el=$('#pdfv');el.innerHTML=`<div class="pdfv-bar"><button class="btn" data-pvx aria-label="إغلاق"><i data-lucide="x"></i></button><b class="grow">${esc(PV.title||'ورقة التصنيع')}</b>
+ <button class="btn" data-pvshare ${PV.bytes?'':'disabled'}><i data-lucide="share-2"></i>مشاركة</button><button class="btn" data-pvsave ${PV.bytes?'':'disabled'}><i data-lucide="download"></i>تحميل</button></div>
+ <div class="pdfv-pages" id="pdfvp"><p class="note pdfv-wait">${PV.bytes?'جارٍ عرض الورقة…':'جارٍ إنشاء الورقة…'}</p></div>`;el.hidden=false;document.body.classList.add('pvopen');icons();if(PV.bytes)pvRender()}
+function pvSet(bytes,filename,share){if(!PV)return;PV.bytes=bytes;PV.filename=filename;PV.share=share;$('#pdfv').querySelectorAll('[data-pvshare],[data-pvsave]').forEach(b=>b.disabled=false);pvRender()}
+function pvClose(){const el=$('#pdfv');el.hidden=true;el.innerHTML='';document.body.classList.remove('pvopen');if(PV&&PV.url)URL.revokeObjectURL(PV.url);PV=null}
+async function pvRender(){const box=$('#pdfvp');if(!box||!PV||!PV.bytes)return;const me=PV;
+ try{const lib=await pdfjs(),doc=await lib.getDocument({data:me.bytes.slice()}).promise;if(PV!==me)return;box.innerHTML='';
+  const W=Math.min(box.clientWidth||360,900),dpr=Math.min(2,window.devicePixelRatio||1);
+  for(let n=1;n<=doc.numPages;n++){const pg=await doc.getPage(n),v1=pg.getViewport({scale:1}),sc=W/v1.width,vp=pg.getViewport({scale:sc}),vh=pg.getViewport({scale:sc*dpr});
+   const wrap=document.createElement('div');wrap.className='pdfv-page';wrap.style.width=W+'px';wrap.style.height=vp.height+'px';
+   const c=document.createElement('canvas');c.width=vh.width;c.height=vh.height;wrap.appendChild(c);box.appendChild(wrap);
+   await pg.render({canvasContext:c.getContext('2d'),viewport:vh}).promise;
+   /* the recordings links inside the sheet stay tappable */
+   (await pg.getAnnotations()).filter(a=>a.subtype==='Link'&&a.url).forEach(a=>{const[x1,y1,x2,y2]=vp.convertToViewportRectangle(a.rect),l=document.createElement('a');
+    l.href=a.url;l.target='_blank';l.rel='noopener';l.className='pdfv-link';Object.assign(l.style,{left:Math.min(x1,x2)+'px',top:Math.min(y1,y2)+'px',width:Math.abs(x2-x1)+'px',height:Math.abs(y2-y1)+'px'});wrap.appendChild(l)});
+   if(PV!==me)return}}
+ catch(e){console.warn('pdf viewer',e);if(PV!==me)return;me.url=me.url||URL.createObjectURL(new Blob([me.bytes],{type:'application/pdf'}));
+  box.innerHTML=`<div class="pdfv-fb"><p class="note">تعذّر عرض الورقة هنا.</p><a class="btn main" href="${me.url}" target="_blank" rel="noopener"><i data-lucide="file-text"></i>فتح الورقة</a></div>`;icons()}}
+async function pvShare(){if(!PV||!PV.bytes)return;let f;try{f=new File([PV.bytes],PV.share||PV.filename||'sheet.pdf',{type:'application/pdf'})}catch(e){}
+ if(f&&navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]});toast('تمت المشاركة');if(PV.onShare)PV.onShare()}catch(e){if(!(e&&e.name==='AbortError'))toast('تعذّرت المشاركة')}return}
+ pvSave()}
+async function pvSave(){if(!PV||!PV.bytes)return;if(!DL){toast('التحميل غير متاح هنا');return}try{await DL.save({filename:PV.filename||'sheet.pdf',data:PV.bytes});if(PV.onShare)PV.onShare()}catch(e){toast(e&&e.code==='declined'?'تم الإلغاء':'تعذّر التحميل')}}
+window.addEventListener('click',e=>{const b=e.target.closest('[data-pvx],[data-pvshare],[data-pvsave]');if(!b||!b.closest('#pdfv'))return;e.preventDefault();
+ if(b.dataset.pvx!=null)pvClose();else if(b.dataset.pvshare!=null)pvShare();else pvSave()});
+window.addEventListener('keydown',e=>{if(e.key==='Escape'&&PV)pvClose()});
 /* ---------- worker page (M06) ---------- */
 const WM=/^#w-[a-z0-9]+/i.test(location.hash);
 if(WM&&window.claudeAnonDB)DB=window.claudeAnonDB();
@@ -2692,7 +2748,7 @@ async function wOpen(code,auto){const p=wParse(),msg=t=>{const el=$('#wmsg');if(
 addEventListener('hashchange',()=>{if(/^#w-/i.test(location.hash))workerPage()});
 
 /* ---------- render ---------- */
-function render(keep){if(WM)return;if(acGateOn()){document.body.classList.add('gate');$('#app').innerHTML=vLogin();icons();return}document.body.classList.remove('gate');if(view==='login')view='home';if(view==='new'){order.resume={step,sstep,edit,tab,sv:2};store('asalat-draft',order)}
+function render(keep){if(WM)return;document.body.classList.toggle('nocli',!cCan('file'));if(['clients','client'].includes(view)&&!cCan('file'))view='home';if(acGateOn()){document.body.classList.add('gate');$('#app').innerHTML=vLogin();icons();return}document.body.classList.remove('gate');if(view==='login')view='home';if(view==='new'){order.resume={step,sstep,edit,tab,sv:2};store('asalat-draft',order)}
  document.querySelectorAll('.tabbar button').forEach(b=>{if(b.dataset.view===tabOf(view))b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
  const app=$('#app');
  if(view!=='new')app.innerHTML=(['home','orders','order','clients'].includes(view)?'':'')+({home:vHome,orders:vOrders,clients:vClients,client:vClientProfile,order:vOrderView,account:vAccount,trash:vTrash,more:vMore,products:vProducts,product:vProduct,backup:vBackup,settings:vSettings,xport:vXport,stats:vStats,follows:vFollows,follow:vFollow,fedit:vFEdit,notes:vNotes})[view]();
@@ -2727,6 +2783,8 @@ $('#app').addEventListener('input',e=>{const t=e.target,d=t.dataset;
  if(d.on){order[d.on]=t.value;save();return}
  if(d.mtitle){const m=allMedia(order).find(x=>x.id===d.mtitle);if(m){m.title=t.value;save();persist(order)}return}
  if(d.stf){const[k,i,f]=d.stf.split(':');staff[k][+i][f]=t.value;store('asalat-staff',staff);return}
+ if(d.stcik){const[i,k]=d.stcik.split(':'),x=staff.depts[+i];if(x){x.cinfo=Object.assign({},x.cinfo||{},{[k]:t.checked});store('asalat-staff',staff)}return}
+ if(d.stntk){const[i,k]=d.stntk.split(':'),w=staff.workers[+i];if(w){const off=new Set(Array.isArray(w.pushOff)?w.pushOff:[]);t.checked?off.delete(k):off.add(k);w.pushOff=[...off];store('asalat-staff',staff)}return}
  if(d.hsearch!=null){homeSearch(t.value);return}
  if(edit==null)return;const it=order.items[edit];
  if(d.wood)it.wood[d.wood]=t.value;
@@ -2793,7 +2851,7 @@ document.addEventListener('click',e=>{const t=e.target;
  if(t.id==='osheet'){closeMenu();return}
  const km=t.closest('[data-omenu]');if(km){e.stopPropagation();openMenu(km.dataset.omenu);return}
  const card=t.closest('.ocard[data-open]');if(card&&!t.closest('button:not(.ocard)')){const a=document.activeElement;if(a&&a.blur)a.blur();goOrder(card.dataset.open);return}
- const sp=t.closest('[data-tpl],[data-tpok],[data-tpx],[data-tpreset],[data-tpdemo],[data-mto],[data-asok],[data-asx],[data-shgo],[data-shsave],[data-shshare],[data-shclose],[data-sheet],[data-shrev],[data-shnew],[data-stadd],[data-stdel],[data-stsave],[data-stcol]');
+ const sp=t.closest('[data-tpl],[data-tpok],[data-tpx],[data-tpreset],[data-tpdemo],[data-mto],[data-asok],[data-asx],[data-shgo],[data-shsave],[data-shshare],[data-shclose],[data-sheet],[data-shrev],[data-shnew],[data-stadd],[data-stdel],[data-stsave],[data-stcol],[data-stnt],[data-stci]');
  if(sp){const d=sp.dataset;
   if(d.tpl!=null){openTpl(+d.tpl)}
   else if(d.tpok!=null){const dp=staff.depts[TP.i];const order0=SECS.map(x=>x[1]);dp.sec=order0.filter(k=>TP.sec.includes(k));store('asalat-staff',staff);$('#tpsheet').hidden=true;TP=null;saveStaff();render(true)}
@@ -2809,6 +2867,8 @@ document.addEventListener('click',e=>{const t=e.target;
   else if(d.shclose!=null){$('#shsheet').hidden=true;SH=null}
   else if(d.sheet){const[oid,ix]=d.sheet.split(':');const o=orders.find(x=>x.id===oid);if(o)openSheet(JSON.parse(JSON.stringify(o)),ix===''?null:+ix)}
   else if(d.shrev||d.shnew){const[oid,sid]=(d.shrev||d.shnew).split(':');const o=JSON.parse(JSON.stringify(orders.find(x=>x.id===oid)||{}));if(!o.id)return;(async()=>{const old=(o.shares||[]).find(x=>x.sid===sid);if(!await revokeShare(o,sid))return;if(d.shnew&&old){const i=o.items.findIndex(it=>it.uid===old.item);if(i>=0)await ensureShare(o,i,old.aud)}saveOrderObj(o);render(true);toast(d.shnew?'تم إصدار رابط ورمز جديدين':'تم إيقاف الرابط')})()}
+  else if(d.stci!=null){STCI=STCI===+d.stci?null:+d.stci;render(true)}
+  else if(d.stnt!=null){STNT=STNT===+d.stnt?null:+d.stnt;render(true)}
   else if(d.stcol!=null){const w=staff.workers[+d.stcol];if(w){w.collect=!w.collect;store('asalat-staff',staff);render(true)}}
   else if(d.stadd){staff[d.stadd].push(d.stadd==='depts'?{id:rid(8),name:''}:{id:rid(8),name:'',dept:''});store('asalat-staff',staff);render(true)}
   else if(d.stdel){const[k,i]=d.stdel.split(':');staff[k].splice(+i,1);store('asalat-staff',staff);render(true)}
