@@ -12,5 +12,12 @@ with sync_playwright() as p:
     ok('worker of another department cleared', A.input_value('#fe_worker') == '')
     A.select_option('#fe_worker', 'w1'); A.select_option('#fe_dept', 'd1'); A.wait_for_timeout(200)
     ok('worker of the same department kept', A.input_value('#fe_worker') == 'w1')
+    A.select_option('#fe_dept', 'd1'); A.click('[data-fepaid="1"]'); A.wait_for_timeout(200); A.fill('[data-feamt]', '150')
+    ok('fee: payment status choice shown', A.query_selector('[data-fepstat=paid]') is not None and 'مقابل رسوم' in A.inner_text('#app'))
+    A.click('[data-fepstat=paid]'); A.wait_for_timeout(200); A.click('[data-fesave]'); wait(A, "window.__ev('!fq.length')", 8000)
+    fin = fs.j("select data from docs where col='follow_fin'")[0][0]['data']
+    ok('stored: fee, amount and status (manager only)', fin.get('paid') is True and str(fin.get('amount')) in ('150', '150.0') and fin.get('pstat') == 'paid', fin)
+    wait(A, "window.__ev('Object.keys(ffin).length===1')", 8000); E(A, "(()=>{render();return 1})()"); A.wait_for_timeout(300)
+    ok('follow-up page shows amount and status', '150 درهم' in A.inner_text('#app') and 'تم الدفع' in A.inner_text('#app'), A.inner_text('#app')[:500])
     ok('no page errors', not A.errs, A.errs[:2]); b.close()
 summary()

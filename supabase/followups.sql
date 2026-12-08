@@ -152,6 +152,7 @@ begin
     perform public.fput('follow_fin/' || p_id, jsonb_build_object('id', p_id,
       'paid', coalesce((p_fin->>'paid')::boolean, false),
       'amount', case when coalesce((p_fin->>'paid')::boolean,false) then nullif(p_fin->>'amount','')::numeric else null end,
+      'pstat', case when coalesce((p_fin->>'paid')::boolean,false) then case when p_fin->>'pstat' = 'paid' then 'paid' else 'unpaid' end else null end,
       'updated', public.fnow()));
   end if;
   return jsonb_build_object('ok', true, 'data', d);
