@@ -15,7 +15,7 @@ app = '/* Asalat Orders — built ' + build + ' from src/js/app (' + str(len(mod
 open(OUT + '/js/app.js', 'w', encoding='utf-8').write(app)
 css = sorted(glob.glob(SRC + '/css/*.css'))
 open(OUT + '/css/app.css', 'w', encoding='utf-8').write('\n'.join(open(c, encoding='utf-8').read() for c in css))
-for f in ['config.js', 'backend.js', 'access.js']: shutil.copy(SRC + '/js/' + f, OUT + '/js/' + f)
+for f in ['config.js', 'backend.js', 'access.js', 'update.js']: shutil.copy(SRC + '/js/' + f, OUT + '/js/' + f)
 shutil.copytree(SRC + '/icons', OUT + '/icons')
 shutil.copy(SRC + '/manifest.webmanifest', OUT)
 open(OUT + '/sw.js', 'w').write(open(SRC + '/sw.js').read().replace('__BUILD__', build))
@@ -30,7 +30,9 @@ h = h.replace('<title>تسجيل طلبية</title>', '<title>أصالة مكن�
 h = h.replace('initial-scale=1">', 'initial-scale=1, viewport-fit=cover">')
 h = h.replace('<!--APPJS-->', f'<script src="{SUPA}"></script>\n<script src="js/config.js?v={build}"></script>\n<script src="js/backend.js?v={build}"></script>\n'
               f'<script src="js/access.js?v={build}"></script>\n<script src="js/app.js?v={build}"></script>\n'
+              f'<script>window.ASALAT_BUILD="{build}"</script>\n<script src="js/update.js?v={build}"></script>\n'
               "<script>if('serviceWorker' in navigator&&isSecureContext)addEventListener('load',()=>navigator.serviceWorker.register('sw.js'))</script>")
 open(OUT + '/index.html', 'w', encoding='utf-8').write(h)
 open(OUT + '/.nojekyll', 'w').write('')
+open(OUT + '/version.json', 'w').write(json.dumps({'build': build}))
 print('built', OUT, build, len(mods), 'modules')
