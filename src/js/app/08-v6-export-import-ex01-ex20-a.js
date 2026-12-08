@@ -7,7 +7,7 @@ function companySettings(withSecrets){const o={};CKEYS.forEach(k=>{if(settings[k
 function appSnapshot(full,sel){const S=sel||{orders:1,clients:1,products:1,meta:1};const d={app:'asalat-meknes',kind:full?'backup':'export',v:1,version:APPV,at:Date.now(),unitNote:'all lengths in cm'};
  if(S.orders){d.orders=JSON.parse(JSON.stringify(sel&&sel.list?sel.list:orders));d.trashOrders=sel&&sel.list?[]:JSON.parse(JSON.stringify(trash.o))}
  if(S.clients){d.clients=JSON.parse(JSON.stringify(clients));d.trashClients=JSON.parse(JSON.stringify(trash.c))}
- if(S.products)d.products=JSON.parse(JSON.stringify(products));if(S.meta){d.staff=JSON.parse(JSON.stringify(staff));d.settings=companySettings(full)}
+ if(S.products)d.products=JSON.parse(JSON.stringify(products));if(full||S.follows)Object.assign(d,fSnapshot());if(S.meta){d.staff=JSON.parse(JSON.stringify(staff));d.settings=companySettings(full)}
  [...(d.orders||[]),...(d.trashOrders||[])].forEach(o=>{delete o.resume;allMedia(o).forEach(m=>{delete m.busy})});return d}
 const stName=o=>o.deleted?'محذوفة':ostName(ostOf(o));
 const LU=v=>v?uConv(v):'';
@@ -21,15 +21,16 @@ function tables(d){const U=uName(),ol=[...(d.orders||[]),...(d.trashOrders||[]).
   return[no,i+1,it.type||'',it.name||'','','','','','','','',it.note||'']}))];
  if(d.clients)T.clients=[['اللقب','الاسم','الهاتف','الهاتف 2','الإمارة','العنوان','الموقع','ملاحظات','عدد الطلبيات'],...[...d.clients,...(d.trashClients||[])].map(c=>[c.nick||'',c.name||'',c.phone||'',c.phone2||'',c.emirate||'',c.address||'',c.map||'',c.note||'',ordersOf(c.id).length])];
  if(d.products)T.products=[['المنتج','الوصف','المواصفات','عدد الصور'],...d.products.map(p=>[p.name||'',p.desc||'',(p.specs||[]).map(s=>`${s.name}=${(s.options||[]).join('|')}${s.def?' ['+s.def+']':''}`).join('; '),(p.images||[]).length])];
+ if(d.follows)T.follows=fTable(d.follows,d.followFin||{});
  return T}
-const TBN={orders:'الطلبيات',items:'المنتجات في الطلبيات',clients:'الزبائن',products:'كتالوج المنتجات'};
+const TBN={orders:'الطلبيات',items:'المنتجات في الطلبيات',clients:'الزبائن',products:'كتالوج المنتجات',follows:'المتابعات'};
 const extOf=m=>{const n=m.name||'';if(/\.[a-z0-9]{2,5}$/i.test(n))return n.split('.').pop();const t=(m.type||'').split('/')[1]||'bin';return t.replace('quicktime','mov').replace('x-m4a','m4a').replace('mpeg','mp3').replace('jpeg','jpg')};
 async function mediaBytes(m){let b=mediaMem[m.id]||await IDB.get(m.id);if(!b&&(m.asset||(m.parts&&m.parts.length)))b=await fetchMedia(m);return b?new Uint8Array(await b.arrayBuffer()):null}
 async function mediaFiles(d,miss){const out=[],map={};for(const o of[...(d.orders||[]),...(d.trashOrders||[])]){const dir='media/'+safeName((oNo(o).replace(/[^\d]/g,'')||o.id)+' '+dn(o.client));let n=0;
   for(const m of allMedia(o)){n++;try{const u=await mediaBytes(m);if(!u){miss.push(m.title||m.id);continue}const p=`${dir}/${String(n).padStart(2,'0')} ${safeName(m.title||(m.kind==='audio'?'ملاحظة صوتية':'فيديو'))}.${extOf(m)}`;out.push({name:p,data:u,store:true});map[m.id]=p}catch(e){miss.push(m.title||m.id)}}}
  for(const p of d.products||[]){let n=0;for(const im of p.images||[]){n++;try{const u=await mediaBytes(im);if(!u){miss.push(im.name);continue}const f=`products/${safeName(p.name)}/${n}.jpg`;out.push({name:f,data:u,store:true});map[im.id]=f}catch(e){miss.push(im.name)}}}return{out,map}}
 /* export */
-let XS={sel:{orders:1,clients:1,products:1,meta:1},from:'',to:'',fmt:'xlsx',media:1,pw:'',busy:0,last:null};
+let XS={sel:{orders:1,clients:1,products:1,follows:1,meta:1},from:'',to:'',fmt:'xlsx',media:1,pw:'',busy:0,last:null};
 function periodList(){const f=XS.from?new Date(XS.from+'T00:00:00').getTime():-Infinity,t=XS.to?new Date(XS.to+'T23:59:59').getTime():Infinity;return o=>{const c=oCreated(o);return c>=f&&c<=t}}
 async function buildExport(){const S=XS.sel,inP=periodList(),d=appSnapshot(false,S);if(d.orders){d.orders=d.orders.filter(inP);d.trashOrders=d.trashOrders.filter(inP)}if(XS.from||XS.to)d.period={from:XS.from||null,to:XS.to||null};
  const T=tables(d),stamp=today(),miss=[];let name,data;const sheets=Object.entries(T).map(([k,rows])=>({name:TBN[k],rows}));if(!sheets.length&&!d.staff)throw Object.assign(new Error('x'),{code:'empty'});
@@ -58,7 +59,7 @@ function rowsToClients(rows){const h=rows[0]||[],i={};['name','nick','phone','ph
  return rows.slice(1).map(r=>{const g=k=>i[k]>=0?String(r[i[k]]==null?'':r[i[k]]).trim():'';const c=newClient({nick:g('nick'),name:g('name'),phone:g('phone'),emirate:g('emirate')});c.phone2=g('phone2');c.address=g('address');c.note=g('note');return c}).filter(c=>c.name||c.nick||c.phone)}
 function rowsToProducts(rows){const h=rows[0]||[],ni=hIdx(h,'pname'),di=hIdx(h,'desc'),si=hIdx(h,'specs');if(ni<0)return null;
  return rows.slice(1).map((r,k)=>({id:'p'+Date.now().toString(36)+k+rid(4),name:String(r[ni]||'').trim(),desc:di>=0?String(r[di]||''):'',images:[],ts:Date.now(),specs:si>=0?String(r[si]||'').split(';').map(x=>x.trim()).filter(Boolean).map(x=>{const m=x.match(/^([^=]+)=([^\[]*)(?:\[([^\]]*)\])?/);if(!m)return{name:x,options:[],def:''};const op=m[2].split(/[|،,]/).map(s=>s.trim()).filter(Boolean);return{name:m[1].trim(),options:op,def:(m[3]||'').trim()}}):[]})).filter(p=>p.name)}
-function validApp(d){return d&&d.app==='asalat-meknes'&&(Array.isArray(d.orders)||Array.isArray(d.clients)||Array.isArray(d.products))&&(d.orders||[]).every(o=>o&&o.id&&o.client&&Array.isArray(o.items))&&(d.clients||[]).every(c=>c&&c.id)&&(d.products||[]).every(p=>p&&p.id)}
+function validApp(d){return d&&d.app==='asalat-meknes'&&(Array.isArray(d.orders)||Array.isArray(d.clients)||Array.isArray(d.products)||Array.isArray(d.follows))&&(d.orders||[]).every(o=>o&&o.id&&o.client&&Array.isArray(o.items))&&(d.clients||[]).every(c=>c&&c.id)&&(d.products||[]).every(p=>p&&p.id)}
 async function readImport(file){const u=new Uint8Array(await file.arrayBuffer()),nm=file.name||'',res={name:nm,size:u.length,kind:null,orders:[],clients:[],products:[],staff:null,media:{},warn:[]};
  if(!u.length)throw Object.assign(new Error('e'),{code:'bad'});
  if(/\.(xlsx|zip)$/i.test(nm)&&!isZip(u))throw Object.assign(new Error('e'),{code:'bad'});
@@ -70,7 +71,7 @@ async function readImport(file){const u=new Uint8Array(await file.arrayBuffer())
   const mf=d.mediaFiles||{};for(const[mid,p]of Object.entries(mf)){const e=en.find(x=>x.name===p);if(e)res.media[mid]={entry:e,pw}}return res}
  if(/\.csv$/i.test(nm)||(!/\.json$/i.test(nm)&&u[0]!==0x7b&&u[0]!==0x5b&&!(u[0]===0xEF&&u[3]===0x7b))){return fromSheets(res,[{name:nm,rows:csvParse(dec8(u))}])}
  let d;try{d=JSON.parse(dec8(u).replace(/^﻿/,''))}catch(e){throw Object.assign(new Error('e'),{code:'bad'})}if(!validApp(d))throw Object.assign(new Error('e'),{code:'bad'});fromApp(res,d);return res}
-function fromApp(res,d){res.kind='app';res.orders=[...(d.orders||[]),...(d.trashOrders||[])];res.clients=[...(d.clients||[]),...(d.trashClients||[])];res.products=d.products||[];res.staff=d.staff||null;return res}
+function fromApp(res,d){res.kind='app';res.orders=[...(d.orders||[]),...(d.trashOrders||[])];res.clients=[...(d.clients||[]),...(d.trashClients||[])];res.products=d.products||[];res.staff=d.staff||null;res.follows=d.follows||[];res.followFin=d.followFin||{};return res}
 function fromSheets(res,sheets){for(const s of sheets){const c=rowsToClients(s.rows);if(c&&c.length){res.kind=res.kind||'clients';res.clients.push(...c);continue}const p=rowsToProducts(s.rows);if(p&&p.length){res.kind=res.kind||'products';res.products.push(...p)}}
  if(!res.clients.length&&!res.products.length)throw Object.assign(new Error('e'),{code:'cols'});return res}
 function findDups(r){const oIds=new Set([...orders,...trash.o].map(o=>o.id)),cIds=new Set([...clients,...trash.c].map(c=>c.id)),pIds=new Set(products.map(p=>p.id)),
@@ -91,4 +92,5 @@ async function applyImport(btn){const r=IMP;if(!r)return;if(!(await needAdmin())
  for(const c0 of addC){const c=JSON.parse(JSON.stringify(c0));delete c.rev;if(c.deleted){trash.c=trash.c.filter(x=>x.id!==c.id);trash.c.unshift(c);store('asalat-trash',trash)}else upsertClient(c);writeDoc('clients',c,true)}
  for(const p0 of addP){const p=JSON.parse(JSON.stringify(p0));for(const im of p.images||[]){const f=r.media[im.id];if(f){try{const raw=await zipRead(f.entry,f.pw),b=new Blob([raw],{type:'image/jpeg'});mediaMem[im.id]=b;await IDB.put(im.id,b);im.parts=[]}catch(e){}}}
   const i=products.findIndex(x=>x.id===p.id);if(i>=0)products[i]=p;else products.unshift(p);saveProdLocal();pushProd(p)}
- retryMedia();retryProdImages();setTimeout(assignNos,800);const n=addO.length+addC.length+addP.length;IMP=null;render(true);toast(`تم استيراد ${n} عنصر · أُنشئت نسخة أمان قبل الاستيراد`)}
+ let nf=0;if((r.follows||[]).length){const have=new Set([...follows,...ftrash].map(f=>f.id));try{nf=await fImport(r.follows.filter(f=>r.upd||!have.has(f.id)),r.followFin,false)}catch(e){toast('تعذّر استيراد المتابعات')}}
+ retryMedia();retryProdImages();setTimeout(assignNos,800);const n=addO.length+addC.length+addP.length+nf;IMP=null;render(true);toast(`تم استيراد ${n} عنصر · أُنشئت نسخة أمان قبل الاستيراد`)}

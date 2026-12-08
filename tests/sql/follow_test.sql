@@ -1,0 +1,87 @@
+\set ON_ERROR_STOP 0
+\pset footer off
+-- follow-ups: permissions and steps checked in the database itself
+insert into auth.users(id,email,raw_user_meta_data) values
+ ('11111111-1111-1111-1111-111111111111','p1@x','{"name":"المدير"}'),
+ ('22222222-2222-2222-2222-222222222222','p2@x','{"name":"حميد"}'),
+ ('33333333-3333-3333-3333-333333333333','p3@x','{"name":"سعيد"}');
+create function pg_temp.as_user(u text) returns void language sql as $$ select set_config('request.jwt.claim.sub',u,false) $$;
+set role authenticated; select pg_temp.as_user('11111111-1111-1111-1111-111111111111');
+select public.admin_set_profile('22222222-2222-2222-2222-222222222222','active','worker','حميد','w1');
+select public.admin_set_profile('33333333-3333-3333-3333-333333333333','active','worker','سعيد','w2');
+insert into docs(path,data) values('orders/o1','{"id":"o1","no":3,"client":{"nick":"الشيخ"},"items":[{"type":"salon"}],"status":"saved","stage":"delivered"}'),
+ ('meta/staff','{"depts":[{"id":"d1","name":"الخياطة"},{"id":"d2","name":"التوصيل"}],"workers":[{"id":"w1","name":"حميد","dept":"d1"},{"id":"w2","name":"سعيد","dept":"d2"}]}');
+
+-- F01 manager creates; server numbers, stamps, keeps money apart
+select 'F01 manager creates follow-up' t, (public.follow_save('fa1','{"order":"o1","item":0,"type":"addon","title":"مخدة إضافية","worker":"w1","make":true,"deliverNeed":true,"status":"wait","dev":"A"}','{"paid":true,"amount":"150"}',0)->'data'->>'no') is not null ok;
+select 'F02 money is not inside the follow-up' t, not (data ? 'amount') and not (data ? 'paid') ok from docs where path='follows/fa1';
+select 'F03 money stored apart' t, (data->>'amount')::numeric=150 ok from docs where path='follow_fin/fa1';
+select 'F04 order status unchanged' t, data->>'stage'='delivered' and data->>'status'='saved' ok from docs where path='orders/o1';
+reset role; select 'F05 worker w1 notified' t, count(*)=1 ok from docs where col='fnotes' and data->>'to'='22222222-2222-2222-2222-222222222222' and data->>'k'='assign'; set role authenticated;
+do $$ begin insert into docs(path,data) values('follows/x1','{"id":"x1"}'); raise notice 'F06 FAIL'; exception when others then raise notice 'F06 ok: even the manager cannot write follows directly'; end $$;
+select 'F07 conflict detected (old version)' t, (public.follow_save('fa1','{"order":"o1","title":"قديم","status":"wait","dev":"B"}',null,0)->>'conflict')::bool ok;
+select 'F08 save on the right version' t, (public.follow_save('fa1','{"order":"o1","type":"addon","title":"مخدة إضافية 60×60","worker":"w1","make":true,"deliverNeed":true,"deliver":"w2","status":"wait","dev":"A"}',null,1)->'data'->>'rev')::int=2 ok;
+select 'F09 same save sent twice is not a conflict' t, (public.follow_save('fa1','{"order":"o1","title":"x","status":"wait","dev":"A"}',null,1)->>'ok')::bool ok;
+select public.follow_save('fb1','{"order":"o1","type":"repair","title":"إصلاح مسند","worker":"w2","make":true,"deliverNeed":false,"status":"new","dev":"A"}',null,0);
+
+-- worker w1
+select pg_temp.as_user('22222222-2222-2222-2222-222222222222');
+select 'F10 worker sees only his follow-ups' t, count(*)=1 ok from docs where col='follows';
+select 'F11 worker sees no money' t, count(*)=0 ok from docs where col='follow_fin';
+select 'F12 worker sees his notifications only' t, count(*)>=1 and bool_and(data->>'to'='22222222-2222-2222-2222-222222222222') ok from docs where col='fnotes';
+select 'F13 worker starts' t, public.follow_act('fa1','start',null,'',null,'e1')->'data'->>'status'='doing' ok;
+select 'F14 repeated tap applied once' t, (public.follow_act('fa1','start',null,'',null,'e1')->>'dup')::bool ok;
+do $$ begin perform public.follow_act('fa1','delivered',null,'',null,'e2'); raise notice 'F15 FAIL'; exception when others then raise notice 'F15 ok: cannot jump to delivered (%)',sqlerrm; end $$;
+select 'F16 worker finishes making' t, public.follow_act('fa1','done',null,'',null,'e3')->'data'->>'status'='done' ok;
+select 'F17 making done does not close it (needs delivery)' t, data->>'status'='done' ok from docs where path='follows/fa1';
+select 'F18 worker: ready for delivery' t, public.follow_act('fa1','ready',null,'',null,'e4')->'data'->>'status'='ready' ok;
+do $$ begin perform public.follow_act('fa1','delivered',null,'',null,'e5'); raise notice 'F19 FAIL'; exception when others then raise notice 'F19 ok: delivery belongs to the delivery worker'; end $$;
+select 'F20 worker adds a note with a photo' t, jsonb_array_length(public.follow_act('fa1','note',null,'تم التجهيز','[{"id":"m1","kind":"image","parts":["f/x"]}]','e6')->'data'->'media')=1 ok;
+select 'F21 worker asks to postpone' t, (public.follow_act('fa1','postpone',null,'القماش غير متوفر',null,'e7')->>'ok')::bool ok;
+do $$ begin perform public.follow_act('fb1','start',null,'',null,'e8'); raise notice 'F22 FAIL'; exception when others then raise notice 'F22 ok: cannot touch another worker follow-up'; end $$;
+do $$ begin perform public.follow_act('fa1','close',null,'',null,'e9'); raise notice 'F23 FAIL'; exception when others then raise notice 'F23 ok: worker cannot close'; end $$;
+do $$ begin perform public.follow_save('fa1','{"order":"o1","title":"x","status":"closed"}',null,99); raise notice 'F24 FAIL'; exception when others then raise notice 'F24 ok: worker cannot edit'; end $$;
+do $$ begin perform public.follow_delete('fa1'); raise notice 'F25 FAIL'; exception when others then raise notice 'F25 ok: worker cannot delete'; end $$;
+update docs set data='{"hack":1}' where path='follows/fa1';
+select 'F26 direct update blocked' t, not (data ? 'hack') ok from docs where path='follows/fa1';
+update docs set data='{"hack":1}' where path='orders/o1';
+select 'F27 worker still cannot edit the order' t, not (data ? 'hack') ok from docs where path='orders/o1';
+select 'F28 worker records a follow-up for review' t, (public.follow_propose('fw1','{"order":"o1","type":"broken","title":"زجاج مكسور"}')->'data'->>'proposed')::bool ok;
+select 'F29 proposal sent twice stays one' t, (public.follow_propose('fw1','{"order":"o1","type":"broken","title":"زجاج مكسور"}')->>'ok')::bool and (select count(*)=1 from docs where path='follows/fw1') ok;
+do $$ begin perform public.follow_propose('fw2','{"order":"nope","title":"x"}'); raise notice 'F30 FAIL'; exception when others then raise notice 'F30 ok: unknown order refused'; end $$;
+insert into storage.objects(bucket_id,name) values('media','f/202612/w1');
+select 'F31 worker uploads follow-up media under f/' t, count(*)=1 ok from storage.objects where name='f/202612/w1';
+do $$ begin insert into storage.objects(bucket_id,name) values('media','m/202612/w1'); raise notice 'F32 FAIL'; exception when others then raise notice 'F32 ok: worker cannot upload elsewhere'; end $$;
+
+-- worker w2 (delivery)
+select pg_temp.as_user('33333333-3333-3333-3333-333333333333');
+select 'F33 delivery worker sees the handed-over follow-up' t, count(*)=2 ok from docs where col='follows';
+select 'F34 delivery worker confirms delivery' t, public.follow_act('fa1','delivered',null,'',null,'e10')->'data'->>'status'='delivered' ok;
+select 'F35 w2 cannot see w1 proposal' t, count(*)=0 ok from docs where path='follows/fw1';
+
+-- manager again
+select pg_temp.as_user('11111111-1111-1111-1111-111111111111');
+select 'F36 manager told: done, ready, delivered, postpone, proposal' t, count(distinct data->>'k')>=5 ok from docs where col='fnotes' and data->>'to'='mgr';
+select 'F37 manager closes' t, public.follow_act('fa1','close',null,'',null,'e11')->'data'->>'status'='closed' ok;
+select 'F38 manager reopens' t, public.follow_act('fa1','reopen',null,'',null,'e12')->'data'->>'status'='wait' ok;
+select 'F39 pause keeps the step' t, public.follow_act('fb1','pause',null,'',null,'e13')->'data'->>'pausedFrom'='new' ok;
+select 'F40 resume returns to it' t, public.follow_act('fb1','resume',null,'',null,'e14')->'data'->>'status'='new' ok;
+select 'F41 skip steps (manager)' t, public.follow_act('fb1','set','done','',null,'e15')->'data'->>'status'='done' ok;
+select 'F42 history keeps every change with its date' t, jsonb_array_length(data->'hist')>=6 ok from docs where path='follows/fa1';
+select 'F43 trash' t, (public.follow_delete('fb1')->'data'->>'deleted') is not null ok;
+select pg_temp.as_user('33333333-3333-3333-3333-333333333333');
+select 'F44 deleted follow-up hidden from the worker' t, count(*)=0 ok from docs where path='follows/fb1';
+select pg_temp.as_user('11111111-1111-1111-1111-111111111111');
+select 'F45 restore' t, not ((public.follow_restore('fb1')->'data') ? 'deleted') ok;
+select public.follow_purge('fa1'); select 'F46 purge removes follow-up and money' t, count(*)=0 ok from docs where path in ('follows/fa1','follow_fin/fa1');
+select public.fnotes_seen((select jsonb_agg(split_part(path,'/',2)) from docs where col='fnotes' and data->>'to'='mgr'));
+select 'F47 notifications marked read are removed' t, count(*)=0 ok from docs where col='fnotes' and data->>'to'='mgr';
+reset role;
+set role anon; select pg_temp.as_user('');
+select 'F48 no account sees nothing' t, count(*)=0 ok from docs where col in ('follows','follow_fin','fnotes');
+reset role; set role authenticated; select pg_temp.as_user('11111111-1111-1111-1111-111111111111');
+select public.follow_import('[{"id":"fi1","order":"o1","no":77,"title":"مستوردة","status":"wait","hist":[{"k":"st","to":"wait"}]}]','{"fi1":{"paid":true,"amount":20}}',false);
+select 'F49 import keeps number and history' t, (data->>'no')::int=77 and jsonb_array_length(data->'hist')=1 ok from docs where path='follows/fi1';
+select 'F50 numbering continues after the imported number' t, (public.follow_save('fn1','{"order":"o1","title":"جديدة","status":"new","dev":"A"}',null,0)->'data'->>'no')::int=78 ok;
+select pg_temp.as_user('22222222-2222-2222-2222-222222222222');
+do $$ begin perform public.follow_import('[]','{}',true); raise notice 'F51 FAIL'; exception when others then raise notice 'F51 ok: worker cannot import'; end $$;

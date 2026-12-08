@@ -260,7 +260,7 @@
   const rnd = n => { const a = crypto.getRandomValues(new Uint8Array(n)); return [...a].map(b => (b % 36).toString(36)).join(''); };
   const ASSETS = ON ? Object.freeze({
     async upload(blob, opt) {
-      const d = new Date(), name = `m/${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}/${Date.now().toString(36)}${rnd(14)}`;
+      const d = new Date(), name = `${opt && opt.prefix === 'f' ? 'f' : 'm'}/${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}/${Date.now().toString(36)}${rnd(14)}`;
       const { error } = await sb.storage.from(BUCKET).upload(name, blob, { contentType: (opt && opt.type) || blob.type || 'application/octet-stream', upsert: false, cacheControl: '31536000' });
       if (error) throw err(/exceeded|too large|maximum/i.test(error.message) ? 'quota_exceeded' : /security|denied|Unauthorized/i.test(error.message) ? 'denied' : 'error', error.message, error);
       return { id: name, url: null };
