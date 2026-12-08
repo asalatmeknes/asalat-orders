@@ -23,7 +23,7 @@ h = open(SRC + '/index.template.html', encoding='utf-8').read()
 head = ('<meta name="theme-color" content="#0A4040">\n<link rel="manifest" href="manifest.webmanifest">\n'
         '<link rel="icon" href="icons/favicon-32.png">\n<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">\n'
         '<meta name="apple-mobile-web-app-capable" content="yes">\n<meta name="mobile-web-app-capable" content="yes">\n'
-        '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">\n<meta name="apple-mobile-web-app-title" content="أصالة">\n'
+        '<meta name="apple-mobile-web-app-status-bar-style" content="default">\n<meta name="apple-mobile-web-app-title" content="أصالة">\n'
         f'<link rel="stylesheet" href="css/app.css?v={build}">\n')
 h = re.sub(r'<!--CSS\d-->\n?', '', h)
 h = h.replace('<title>تسجيل طلبية</title>', '<title>أصالة مكناس — الطلبيات</title>\n' + head)
