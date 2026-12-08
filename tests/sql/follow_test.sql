@@ -13,7 +13,7 @@ insert into docs(path,data) values('orders/o1','{"id":"o1","no":3,"client":{"nic
  ('meta/staff','{"depts":[{"id":"d1","name":"الخياطة"},{"id":"d2","name":"التوصيل"}],"workers":[{"id":"w1","name":"حميد","dept":"d1"},{"id":"w2","name":"سعيد","dept":"d2"}]}');
 
 -- F01 manager creates; server numbers, stamps, keeps money apart
-select 'F01 manager creates follow-up' t, (public.follow_save('fa1','{"order":"o1","item":0,"type":"addon","title":"مخدة إضافية","worker":"w1","make":true,"deliverNeed":true,"status":"wait","dev":"A"}','{"paid":true,"amount":"150"}',0)->'data'->>'no') is not null ok;
+select 'F01 manager creates follow-up' t, (public.follow_save('fa1','{"order":"o1","item":0,"type":"addon","title":"مخدة إضافية","worker":"w1","make":true,"deliverNeed":true,"status":"wait","dev":"A"}','{"paid":true,"amount":"150","pstat":"paid"}',0)->'data'->>'no') is not null ok;
 select 'F02 money is not inside the follow-up' t, not (data ? 'amount') and not (data ? 'paid') ok from docs where path='follows/fa1';
 select 'F03 money stored apart' t, (data->>'amount')::numeric=150 ok from docs where path='follow_fin/fa1';
 select 'F04 order status unchanged' t, data->>'stage'='delivered' and data->>'status'='saved' ok from docs where path='orders/o1';
@@ -85,3 +85,22 @@ select 'F49 import keeps number and history' t, (data->>'no')::int=77 and jsonb_
 select 'F50 numbering continues after the imported number' t, (public.follow_save('fn1','{"order":"o1","title":"جديدة","status":"new","dev":"A"}',null,0)->'data'->>'no')::int=78 ok;
 select pg_temp.as_user('22222222-2222-2222-2222-222222222222');
 do $$ begin perform public.follow_import('[]','{}',true); raise notice 'F51 FAIL'; exception when others then raise notice 'F51 ok: worker cannot import'; end $$;
+-- fees: collected by the delivery worker, or approved by the manager
+reset role; set role authenticated; select pg_temp.as_user('11111111-1111-1111-1111-111111111111');
+select public.follow_save('fc1','{"order":"o1","type":"addon","title":"مخدة","worker":"w1","deliver":"w2","make":false,"deliverNeed":true,"status":"wait","dev":"A"}','{"paid":true,"amount":"150","pstat":"unpaid"}',0);
+select public.follow_act('fc1','ready',null,'',null,'c1');
+reset role; select 'F52 delivery worker told to collect' t, count(*)=1 ok from docs where col='fnotes' and data->>'k'='collect' and data->>'to'='33333333-3333-3333-3333-333333333333'; set role authenticated;
+select pg_temp.as_user('33333333-3333-3333-3333-333333333333');
+select 'F53 delivery worker sees the amount of his follow-up' t, count(*)=1 ok from docs where path='follow_fin/fc1';
+do $$ begin perform public.follow_act('fc1','delivered',null,'',null,'c2'); raise notice 'F54 FAIL'; exception when others then raise notice 'F54 ok: no delivery before the fee'; end $$;
+select 'F55 worker confirms he collected' t, (public.follow_act('fc1','collected',null,'',null,'c3')->>'ok')::bool ok;
+select 'F56 then he can deliver' t, public.follow_act('fc1','delivered',null,'',null,'c4')->'data'->>'status'='delivered' ok;
+select pg_temp.as_user('22222222-2222-2222-2222-222222222222');
+select 'F57 the maker (not the collector) sees no money' t, count(*)=0 ok from docs where path='follow_fin/fc1';
+do $$ begin perform public.follow_pay('fc1','paid'); raise notice 'F58 FAIL'; exception when others then raise notice 'F58 ok: only the manager sets the payment'; end $$;
+select pg_temp.as_user('11111111-1111-1111-1111-111111111111');
+select public.follow_save('fc2','{"order":"o1","type":"addon","title":"x","worker":"w2","make":false,"deliverNeed":true,"status":"ready","dev":"A"}','{"paid":true,"amount":"80","pstat":"unpaid"}',0);
+select 'F59 manager approves the delivery without payment' t, (public.follow_pay('fc2','approved')->>'ok')::bool ok;
+select pg_temp.as_user('33333333-3333-3333-3333-333333333333');
+select 'F60 approved → delivery allowed' t, public.follow_act('fc2','delivered',null,'',null,'c5')->'data'->>'status'='delivered' ok;
+reset role; select 'F61 manager told: collected' t, count(*)=1 ok from docs where col='fnotes' and data->>'k'='collected';

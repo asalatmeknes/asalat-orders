@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261208155107 from src/js/app (26 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261208160229 from src/js/app (26 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -651,10 +651,13 @@ const FT=[['forgot','قطعة منسية','package-search',0,1,0],['missing','ق
 const FTM=Object.fromEntries(FT.map(t=>[t[0],t]));
 const FS=[['new','جديدة'],['wait','انتظار التنفيذ'],['doing','قيد التنفيذ'],['done','تم التنفيذ'],['ready','جاهزة للتوصيل'],['delivered','تم التسليم'],['closed','مكتملة'],['paused','موقوفة'],['canceled','ملغية']];
 const FSN=Object.fromEntries(FS);
-const FSTEP={start:'بدء التنفيذ',done:'تم التنفيذ',ready:'جاهزة للتوصيل',delivered:'تم التسليم',close:'إغلاق المتابعة'};
+const FSTEP={collected:'تم التحصيل',start:'بدء التنفيذ',done:'تم التنفيذ',ready:'جاهزة للتوصيل',delivered:'تم التسليم',close:'إغلاق المتابعة'};
 const FNK={assign:'أُسندت إليك متابعة',edit:'عُدّلت تعليمات متابعة',done:'انتهى تنفيذ متابعة',ready:'متابعة جاهزة للتوصيل',delivered:'تم تسليم متابعة',postpone:'طلب تأجيل متابعة',problem:'إبلاغ عن مشكلة في متابعة',proposed:'متابعة جديدة سجّلها عامل',reopen:'أُعيد فتح متابعة',note:'ملاحظة جديدة على متابعة',late:'متابعة متأخرة عن موعدها'};
 /* payment of a follow-up with a fee (manager only) */
-const FPAY=[['unpaid','لم يُدفع بعد'],['paid','تم الدفع']],fPayName=x=>x&&x.pstat==='paid'?'تم الدفع':'لم يُدفع بعد';
+const FPAY=[['unpaid','لم يُدفع بعد'],['paid','تم الدفع'],['approved','موافقة على التسليم دون دفع']],FPAYN={unpaid:'لم يُدفع بعد',paid:'تم الدفع',approved:'التسليم موافق عليه دون دفع',collected:'حصّله عامل التوصيل'},fPayName=x=>FPAYN[(x&&x.pstat)||'unpaid']||FPAYN.unpaid;
+/* a fee still to be paid blocks the delivery until it is collected, paid, or the manager approves */
+const fFee=f=>{const x=ffin[f.id];return x&&x.paid?x:null},fFeeOpen=f=>{const x=fFee(f);return !!x&&(x.pstat||'unpaid')==='unpaid'};
+const fCollector=f=>{const me=fMe();return !!me&&(f.deliver?f.deliver===me:f.worker===me)};
 const FOPEN=s=>!['closed','canceled'].includes(s);
 let fRemote=load('asalat-follows-r',[]),ffin=load('asalat-ffin',{}),fnotes=load('asalat-fnotes',[]),fq=load('asalat-fq',[]),follows=[],ftrash=[],curFollow=null,fReady=false,FE=null,FD={menu:false,pdf:null};
 let FF={q:'',chip:'open',menu:'',dept:'',worker:'',st:'',type:'',per:'all',sort:'pri',notes:false};
@@ -679,21 +682,25 @@ const fTxt=h=>{const d=document.createElement('div');d.innerHTML=h;return d.text
 /* ---------- the steps: same rules as follow_act() in the database ---------- */
 function fNext(f,act,to){const st=f.status,mk=f.make!==false,dl=!!f.deliverNeed,mgr=fMgr(),me=fMe(),mayDel=mgr||(f.deliver?f.deliver===me:(!!me&&f.worker===me));
  switch(act){case'start':return['new','wait'].includes(st)?'doing':null;case'done':return['new','wait','doing'].includes(st)?'done':null;
-  case'ready':return dl&&(st==='done'||(!mk&&['new','wait','doing'].includes(st)))?'ready':null;case'delivered':return dl&&st==='ready'&&mayDel?'delivered':null;
+  case'ready':return dl&&(st==='done'||(!mk&&['new','wait','doing'].includes(st)))?'ready':null;case'delivered':return dl&&st==='ready'&&mayDel&&!fFeeOpen(f)?'delivered':null;
+  case'collected':return fFeeOpen(f)&&(mgr||fCollector(f))?st:null;
   case'set':return mgr&&FSN[to]?to:null;case'pause':return mgr&&!['paused','closed','canceled'].includes(st)?'paused':null;case'resume':return mgr&&st==='paused'?(f.pausedFrom||'wait'):null;
   case'cancel':return mgr&&st!=='canceled'?'canceled':null;case'close':return mgr&&st!=='closed'?'closed':null;case'reopen':return mgr&&['closed','canceled','delivered','done'].includes(st)?'wait':null}return null}
 /* the next useful step(s) offered as buttons */
 function fSteps(f){if(f.deleted||!(fMgr()||fMine(f)||f.by===(AUTH.user&&AUTH.user.id)))return[];const mk=f.make!==false,out=[];
  if(mk){if(fNext(f,'start'))out.push('start');if(fNext(f,'done'))out.push('done')}
  if(fNext(f,'ready')&&(fMgr()||f.status!=='new'||!mk))out.push('ready');if(fNext(f,'delivered'))out.push('delivered');
+ if(!fMgr()&&f.status==='ready'&&fFeeOpen(f)&&fCollector(f))out.push('collected');
  if(fMgr()&&(f.status==='delivered'||(f.status==='done'&&!f.deliverNeed)))out.push('close');return out.slice(0,2)}
 
 /* ---------- local copy + queue ---------- */
 function fApply(L,e){const i=L.findIndex(x=>x.id===e.fid);
  if(e.fn==='follow_save'||e.fn==='follow_propose'){const b=i>=0?L[i]:{hist:[],media:[],created:e.at,status:'new'};const d={...b,...e.local,_pend:1};if(i>=0)L[i]=d;else L.unshift(d);return}
  if(i<0)return;const f={...L[i],_pend:1},a=e.args||{};
- if(e.fn==='follow_act'){const nx=['note','problem','postpone'].includes(a.p_act)?null:fNext(f,a.p_act,a.p_to);if(nx){if(a.p_act==='pause')f.pausedFrom=f.status;f.status=nx}
+ if(e.fn==='follow_act'){const nx=['note','problem','postpone','collected'].includes(a.p_act)?null:fNext(f,a.p_act,a.p_to);if(nx){if(a.p_act==='pause')f.pausedFrom=f.status;f.status=nx}
   f.hist=[...(f.hist||[]),{k:nx?'st':a.p_act,from:L[i].status,to:nx,note:a.p_note||'',at:e.at,name:(AUTH.profile&&AUTH.profile.name)||'',pend:1}]}
+ if(a.p_act==='collected'&&ffin[f.id])ffin[f.id]={...ffin[f.id],pstat:'collected'};
+ if(e.fn==='follow_pay'&&ffin[f.id])ffin[f.id]={...ffin[f.id],pstat:a.p_pstat};
  if(e.fn==='_media')f.media=[...(f.media||[]),...e.media.filter(m=>!(f.media||[]).some(x=>x.id===m.id))];
  if(e.fn==='follow_delete')f.deleted=e.at;if(e.fn==='follow_restore')delete f.deleted;if(e.fn==='follow_purge'){L.splice(i,1);return}L[i]=f}
 function fRebuild(){const L=JSON.parse(JSON.stringify(fRemote));fq.forEach(e=>{try{fApply(L,e)}catch(x){}});follows=L.filter(f=>!f.deleted);ftrash=L.filter(f=>f.deleted)}
@@ -725,7 +732,8 @@ fRebuild();
 /* ---------- live data ---------- */
 function subFollows(){if(!DB||subFollows.on||!window.AUTH||!AUTH.active())return;subFollows.on=1;
  try{DB.collection('follows').onSnapshot(s=>{fRemote=s.docs.map(d=>d.data()).filter(f=>f&&f.id);fReady=true;fSave();fRebuild();fRender()},()=>{})}catch(e){}
- if(fMgr())try{DB.collection('follow_fin').onSnapshot(s=>{ffin={};s.docs.forEach(d=>{const x=d.data();if(x&&x.id)ffin[x.id]=x});fSave();if(['follow','stats'].includes(view))fRender()},()=>{})}catch(e){}
+ /* money: the manager sees all; a delivery person sees the fee he must collect (database rule) */
+ try{DB.collection('follow_fin').onSnapshot(s=>{ffin={};s.docs.forEach(d=>{const x=d.data();if(x&&x.id)ffin[x.id]=x});fSave();if(['follow','stats'].includes(view))fRender()},()=>{})}catch(e){}
  try{DB.collection('fnotes').onSnapshot(s=>{const prev=new Set(fnotes.map(n=>n.id)),first=!subFollows.notesLoaded;subFollows.notesLoaded=1;
   fnotes=s.docs.map(d=>({...d.data(),id:d.id})).filter(n=>n&&n.k).sort((a,b)=>b.at-a.at);store('asalat-fnotes',fnotes);
   const fresh=fnotes.filter(n=>!prev.has(n.id)&&!n.read);if(!first&&fresh.length&&(settings.notif||{}).follow!==false)toast((NK[fresh[0].k]||'إشعار جديد')+(ntWhat(fresh[0])?' · '+ntWhat(fresh[0]):''));ntBadge();if(['notes','follows','home'].includes(view))fRender()},()=>{})}catch(e){}
@@ -743,7 +751,7 @@ function fCard(f,opt={}){const late=fLate(f),mc=(f.media||[]).length,steps=fStep
  <span class="ono">${fNo(f)}${opt.noOrder?'':` · ${esc(fONo(f))} ${esc(fClient(f))}`}</span><b>${esc(f.title||(FTM[f.type]||FTM.other)[1])}</b>
  <span class="meta">${(FTM[f.type]||FTM.other)[1]}${fItemName(f)?' · '+esc(fItemName(f)):''}${f.qty>1?' · × '+esc(f.qty):''}</span>
  ${f.dept||f.worker||f.deliver?`<span class="meta">${[dName(f.dept),wName(f.worker)].filter(Boolean).map(esc).join(' · ')}${f.deliver?' · التوصيل: '+esc(wName(f.deliver)):''}</span>`:''}
- <span class="ftags">${fStChip(f)}${f.urgent?'<span class="stc hot">مستعجلة</span>':''}${late?'<span class="stc late">متأخرة</span>':''}${f.due?`<span class="stc cx"><i data-lucide="calendar"></i>${fmtDay(fDue(f))}</span>`:''}${mc?`<span class="stc cx"><i data-lucide="paperclip"></i>${mc}</span>`:''}${f.proposed?'<span class="stc dr">بانتظار مراجعة المدير</span>':''}${f._pend?'<span class="stc cx"><i data-lucide="cloud-upload"></i></span>':''}</span>
+ <span class="ftags">${fStChip(f)}${f.urgent?'<span class="stc hot">مستعجلة</span>':''}${late?'<span class="stc late">متأخرة</span>':''}${f.due?`<span class="stc cx"><i data-lucide="calendar"></i>${fmtDay(fDue(f))}</span>`:''}${mc?`<span class="stc cx"><i data-lucide="paperclip"></i>${mc}</span>`:''}${fFeeOpen(f)&&(fMgr()||fCollector(f))?'<span class="stc hot">مبلغ للتحصيل</span>':''}${f.proposed?'<span class="stc dr">بانتظار مراجعة المدير</span>':''}${f._pend?'<span class="stc cx"><i data-lucide="cloud-upload"></i></span>':''}</span>
  ${steps.length&&!opt.noSteps?`<span class="fsteps">${steps.map(a=>`<button class="btn${a==='close'?'':' main'}" data-fact="${f.id}:${a}">${FSTEP[a]}</button>`).join('')}</span>`:''}</div></div>`}
 
 /* home: a short line, only when something is open (MG18) */
@@ -791,8 +799,9 @@ function vFollow(){const f=follows.find(x=>x.id===curFollow)||ftrash.find(x=>x.i
  return `<div class="srow" style="justify-content:space-between"><button class="nav prev" data-fback><i data-lucide="chevron-right"></i>${FD.from==='order'?'الطلبية':'المتابعات'}</button>
  ${menu.length?`<span class="dd"><button class="kebab" data-fmenu aria-label="خيارات المتابعة" aria-expanded="${FD.menu}"><i data-lucide="more-vertical"></i></button>${FD.menu?`<div class="ddm">${menu.map(([k,ic,n])=>`<button data-fm="${k}"><i data-lucide="${ic}"></i>${n}</button>`).join('')}</div>`:''}</span>`:''}</div>
  <div class="dthead"><h2><span class="dtno">${fNo(f)}</span> ${esc(f.title||t[1])}</h2><small>${t[1]}</small>
- <div class="dtst">${fStChip(f)}${f.urgent?'<span class="stc hot">مستعجلة</span>':''}${late?'<span class="stc late">متأخرة</span>':''}${f.proposed?'<span class="stc dr">بانتظار مراجعة المدير</span>':''}${f._pend?'<span class="dtsync wait"><i data-lucide="cloud-upload"></i>بانتظار المزامنة</span>':''}${f.deleted?'<span class="stc cx">في سلة المحذوفات</span>':''}</div></div>
+ <div class="dtst">${fStChip(f)}${f.urgent?'<span class="stc hot">مستعجلة</span>':''}${late?'<span class="stc late">متأخرة</span>':''}${fFeeOpen(f)&&(fMgr()||fCollector(f))?'<span class="stc hot">مبلغ للتحصيل</span>':''}${f.proposed?'<span class="stc dr">بانتظار مراجعة المدير</span>':''}${f._pend?'<span class="dtsync wait"><i data-lucide="cloud-upload"></i>بانتظار المزامنة</span>':''}${f.deleted?'<span class="stc cx">في سلة المحذوفات</span>':''}</div></div>
  ${steps.length&&!f.deleted?`<div class="row">${steps.map(a=>`<button class="btn main" data-fact="${f.id}:${a}">${FSTEP[a]}</button>`).join('')}</div>`:''}
+ ${fFeeBox(f)}
  ${M&&f.proposed?`<div class="warn">سجّل هذه المتابعة عامل. راجعها وأسندها ثم احفظ.<div class="row"><button class="btn main" data-fm="edit">مراجعة واعتماد</button></div></div>`:''}
  <div class="side">${fRow('الطلبية',o?`<button class="lnk" data-fgo="${o.id}">${esc(fONo(f))} · ${esc(fClient(f))}</button>`:esc(fONo(f)+' '+fClient(f)))}${fRow('المنتج',esc(fItemName(f)||'الطلبية بشكل عام'))}${fRow('الكمية',f.qty?esc(f.qty):'')}
  ${fRow('القسم',esc(dName(f.dept)))}${fRow('العامل المسؤول',esc(wName(f.worker)))}${fRow('مسؤول التوصيل',esc(wName(f.deliver)))}${fRow('موعد الإنجاز',f.due?fmtDay(fDue(f)):'')}
@@ -808,8 +817,13 @@ function vFollow(){const f=follows.find(x=>x.id===curFollow)||ftrash.find(x=>x.i
   <div class="grid2" style="margin-top:8px"><button class="btn" data-frec="audio"><i data-lucide="${on?'square':'mic'}"></i>${on?'إيقاف التسجيل':'تسجيل صوت'}</button><button class="btn" data-frec="video"><i data-lucide="camera"></i>صورة أو فيديو</button></div>
   <button class="btn" data-frec="attach" style="width:100%;margin-top:8px"><i data-lucide="paperclip"></i>إرفاق من الهاتف</button>${on?`<div class="recbar" role="status"><span class="dot"></span>جارٍ التسجيل <span id="rect">0:00</span></div>`:''}</div>`:''}
  ${FD.pdf&&FD.pdf.id===f.id?`<div class="side" style="margin-top:14px"><h3>ورقة المتابعة</h3><p class="note">${esc(FD.pdf.name)} · ${FD.pdf.pages} ${FD.pdf.pages>1?'صفحات':'صفحة'}</p><div class="row"><button class="btn main" data-fpdfshare><i data-lucide="share-2"></i>مشاركة (واتساب)</button><button class="btn" data-fpdfx>إغلاق</button></div></div>`:''}
- <h3 style="margin-top:14px">السجل</h3><div class="fhist">${(f.hist||[]).slice().reverse().map(h=>`<div class="fh"><b>${h.k==='st'?(h.from?`${FSN[h.from]||h.from} ← `:'')+(FSN[h.to]||h.to):h.k==='problem'?'مشكلة':h.k==='postpone'?'طلب تأجيل':h.k==='worker'?'تغيير العامل: '+esc(wName(h.to)||'—'):'ملاحظة'}</b>${h.note?`<span>${esc(h.note)}</span>`:''}${(h.media||[]).length?`<span><i data-lucide="paperclip"></i> ${h.media.length}</span>`:''}<small>${esc(h.name||'')} · ${fmtDay(h.at)} ${h.at?new Date(h.at).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):''}${h.pend?' · بانتظار المزامنة':''}</small></div>`).join('')||'<p class="note">لا يوجد سجل بعد.</p>'}</div>`}
+ <h3 style="margin-top:14px">السجل</h3><div class="fhist">${(f.hist||[]).slice().reverse().map(h=>`<div class="fh"><b>${h.k==='st'?(h.from?`${FSN[h.from]||h.from} ← `:'')+(FSN[h.to]||h.to):h.k==='collected'?'تم تحصيل المبلغ':h.k==='pay'?'الدفع: '+(FPAYN[h.to]||''):h.k==='problem'?'مشكلة':h.k==='postpone'?'طلب تأجيل':h.k==='worker'?'تغيير العامل: '+esc(wName(h.to)||'—'):'ملاحظة'}</b>${h.note?`<span>${esc(h.note)}</span>`:''}${(h.media||[]).length?`<span><i data-lucide="paperclip"></i> ${h.media.length}</span>`:''}<small>${esc(h.name||'')} · ${fmtDay(h.at)} ${h.at?new Date(h.at).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):''}${h.pend?' · بانتظار المزامنة':''}</small></div>`).join('')||'<p class="note">لا يوجد سجل بعد.</p>'}</div>`}
 
+/* fee to collect before delivery: the delivery person sees the amount; the manager sets the payment */
+function fFeeBox(f){const x=fFee(f);if(!x||f.deleted)return'';const amt=x.amount!=null&&x.amount!==''?`${esc(x.amount)} درهم`:'';
+ if(fMgr())return fFeeOpen(f)?`<div class="warn fee"><b>المبلغ لم يُدفع بعد${amt?' · '+amt:''}</b><p class="note">لا يمكن تأكيد التسليم قبل التحصيل أو الدفع أو موافقتك.</p><div class="row"><button class="btn main" data-fpay="paid">تم الدفع</button><button class="btn" data-fpay="approved">موافقة على التسليم دون دفع</button></div></div>`:'';
+ if(!fCollector(f))return'';
+ return fFeeOpen(f)?`<div class="warn fee"><b>حصّل ${amt||'المبلغ'} قبل التسليم</b><p class="note">اضغط «تم التحصيل» بعد استلام المبلغ من الزبون، ثم «تم التسليم».</p></div>`:`<p class="note fee-ok">${esc(fPayName(x))}</p>`}
 /* ---------- the form: quick, for the phone; extra fields follow the type ---------- */
 function fNew(oid,itemUidV){const o=orders.find(x=>x.id===oid);if(!o)return;let iidx=null,iu=null,inm='';
  if(itemUidV){iidx=o.items.findIndex(it=>itemUid(it)===itemUidV);if(iidx>=0){iu=itemUidV;inm=`${iidx+1}. ${itemTitle(o.items[iidx])}`;if(fMgr()&&!o.items[iidx].uid)saveOrderObj(o)}else iidx=null}
@@ -897,7 +911,7 @@ async function fImport(list,fin,replace){if(!fMgr()||!AUTH.sb)return 0;const r=a
 window.addEventListener('input',e=>{const t=e.target;if(t.matches&&t.matches('[data-fq]')){FF.q=t.value;clearTimeout(FF.t);FF.t=setTimeout(()=>{const p=t.selectionStart;render(true);const n=document.querySelector('[data-fq]');if(n){n.focus();try{n.setSelectionRange(p,p)}catch(x){}}},250)}});
 window.addEventListener('change',e=>{const t=e.target;if(!t.matches)return;if(t.matches('[data-ffl]')){FF[t.dataset.ffl]=t.value||(t.dataset.ffl==='per'?'all':t.dataset.ffl==='sort'?'pri':'');render(true)}
  else if(t.matches('[data-fe="deliverNeed"],[data-fe="item"],[data-fe="dept"]')&&FE){feRead();const w=staff.workers.find(x=>x.id===FE.f.worker);if(FE.f.dept&&w&&w.dept!==FE.f.dept)FE.f.worker='';render(true)}});
-window.addEventListener('click',async e=>{const b=e.target.closest('[data-fopen],[data-fact],[data-fadd],[data-fdone],[data-fch],[data-ffm],[data-ffreset],[data-fback],[data-fmenu],[data-fm],[data-fgo],[data-fpost],[data-frec],[data-fpdfshare],[data-fpdfx],[data-fet],[data-fesave],[data-fecancel],[data-feimp],[data-femore],[data-fepaid],[data-fepstat],[data-fefiles],[data-frestore],[data-fpurge],[data-fimg]');
+window.addEventListener('click',async e=>{const b=e.target.closest('[data-fopen],[data-fact],[data-fadd],[data-fdone],[data-fch],[data-ffm],[data-ffreset],[data-fback],[data-fmenu],[data-fm],[data-fgo],[data-fpost],[data-frec],[data-fpay],[data-fpdfshare],[data-fpdfx],[data-fet],[data-fesave],[data-fecancel],[data-feimp],[data-femore],[data-fepaid],[data-fepstat],[data-fefiles],[data-frestore],[data-fpurge],[data-fimg]');
  if(!b||!b.closest('#app'))return;const d=b.dataset;
  if(d.fact!=null){e.stopPropagation();const[id,a]=d.fact.split(':'),f=follows.find(x=>x.id===id);if(!f)return;b.disabled=true;
   if(a==='delivered'&&!(await askDlg({title:'تأكيد التسليم؟',msg:`${fNo(f)} · ${f.title||''}`,ok:'تم التسليم'})))return render(true);
@@ -915,10 +929,11 @@ window.addEventListener('click',async e=>{const b=e.target.closest('[data-fopen]
   if(k==='pdf'){if(!DL){toast('الحفظ غير متاح هنا');return}toast('جارٍ إنشاء PDF…');try{const r=await fSheet(f);FD.pdf={id:f.id,...r};render(true)}catch(x){console.warn(x);toast('تعذّر إنشاء PDF')}return}
   if(k==='del'){if(await askDlg({title:'حذف المتابعة؟',msg:'تنتقل إلى سلة المحذوفات ويمكن استرجاعها.',ok:'حذف',danger:1})){fCall('follow_delete',{p_id:f.id},f.id);view=FD.from==='order'&&FD.oid?'order':'follows';if(view==='order'){curOrder=FD.oid;DT.tab='miss'}render()}return}
   if(k==='set'){const v=await askDlg({title:'تغيير الحالة',msg:'يمكن تجاوز المراحل غير الضرورية.',html:`<div class="chips">${FS.map(([s,n])=>`<button class="chip" data-fsetpick="${s}" aria-pressed="${f.status===s}">${n}</button>`).join('')}</div>`,ok:'إغلاق'});void v;return}
-  if(['pause','resume','cancel','close','reopen'].includes(k)){if(['cancel','close'].includes(k)&&!(await askDlg({title:k==='cancel'?'إلغاء المتابعة؟':'إغلاق المتابعة نهائياً؟',msg:`${fNo(f)} · ${f.title||''}`,ok:k==='cancel'?'إلغاء المتابعة':'إغلاق',danger:k==='cancel'})))return;fCall('follow_act',{p_id:f.id,p_act:k,p_to:null,p_note:'',p_media:null},f.id);return}return}
+  if(['pause','resume','cancel','close','reopen'].includes(k)){if(['cancel','close'].includes(k)&&!(await askDlg({title:k==='cancel'?'إلغاء المتابعة؟':'إغلاق المتابعة نهائياً؟',msg:`${fNo(f)} · ${f.title||''}${k==='close'&&fFeeOpen(f)?` — تنبيه: المبلغ (${fFee(f).amount??''} درهم) لم يُدفع بعد`:''}`,ok:k==='cancel'?'إلغاء المتابعة':'إغلاق',danger:k==='cancel'})))return;fCall('follow_act',{p_id:f.id,p_act:k,p_to:null,p_note:'',p_media:null},f.id);return}return}
  if(d.fpost){const f=follows.find(x=>x.id===curFollow),ta=document.querySelector('[data-fnote]'),txt=(ta&&ta.value||'').trim();if(!f)return;if(!txt){toast(d.fpost==='postpone'?'اكتب سبب التأجيل':d.fpost==='problem'?'صف المشكلة':'اكتب الملاحظة');return}
   fCall('follow_act',{p_id:f.id,p_act:d.fpost,p_to:null,p_note:txt,p_media:null},f.id);toast(d.fpost==='postpone'?'أُرسل طلب التأجيل':d.fpost==='problem'?'أُرسل البلاغ':'أُضيفت الملاحظة');return}
  if(d.frec){const id=curFollow;if(d.frec==='audio')startAudio('F:'+id);else fPickFiles(ms=>{if(ms.length)fQueueMedia(id,ms,'');toast('تم حفظ الملفات، تُرفع تلقائياً')},d.frec==='video'?'video':'');return}
+ if(d.fpay){const f=follows.find(x=>x.id===curFollow);if(!f)return;fCall('follow_pay',{p_id:f.id,p_pstat:d.fpay},f.id);toast(d.fpay==='paid'?'تم تسجيل الدفع':'تمت الموافقة على التسليم');return}
  if(d.fpdfshare!=null){const p=FD.pdf;if(!p)return;try{await DL.save({filename:p.name,data:p.bytes})}catch(x){if(!(x&&x.code==='declined'))toast('تعذّرت المشاركة')}return}
  if(d.fpdfx!=null){FD.pdf=null;render(true);return}
  if(d.fimg){const m=fMediaAll().find(x=>x.id===d.fimg);if(m&&murl[m.id])window.open(murl[m.id],'_blank');return}
@@ -944,9 +959,9 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-fsetpick]'
    ===================================================================== */
 const NK={oassign:'طلبية جديدة مسندة إليك',osheet:'تحديث ورقة التصنيع',oedit:'تعديل على طلبية مسندة إليك',orec:'تعليمات أو تسجيل جديد',opause:'إيقاف طلبية',oresume:'استئناف طلبية',ocancel:'إلغاء طلبية',
  assign:'متابعة جديدة مسندة إليك',edit:'تعديل متابعة',reply:'رد المدير على متابعة',note:'رد العامل على متابعة',problem:'إبلاغ عن مشكلة',postpone:'طلب تأجيل متابعة',done:'اكتمال تنفيذ متابعة',
- ready:'متابعة جاهزة للتوصيل',delivered:'تم تسليم متابعة',proposed:'متابعة جديدة سجّلها عامل',reopen:'إعادة فتح متابعة',late:'متابعة متأخرة عن موعدها',backup:'فشل النسخ الاحتياطي',test:'إشعار تجريبي'};
-const NT_MGR=['problem','note','postpone','done','ready','delivered','proposed','late','backup'];
-const NT_WRK=['oassign','oedit','osheet','orec','opause','oresume','ocancel','assign','edit','reply','ready','reopen','late'];
+ ready:'متابعة جاهزة للتوصيل',delivered:'تم تسليم متابعة',proposed:'متابعة جديدة سجّلها عامل',reopen:'إعادة فتح متابعة',late:'متابعة متأخرة عن موعدها',collect:'مبلغ للتحصيل قبل التسليم',collected:'تم تحصيل مبلغ متابعة',payok:'يمكن تسليم المتابعة',backup:'فشل النسخ الاحتياطي',test:'إشعار تجريبي'};
+const NT_MGR=['problem','note','postpone','done','ready','delivered','collected','proposed','late','backup'];
+const NT_WRK=['oassign','oedit','osheet','orec','opause','oresume','ocancel','assign','edit','reply','ready','collect','payok','reopen','late'];
 const NT_ICON=k=>k[0]==='o'?'clipboard-list':k==='backup'?'archive':k==='test'?'bell':k==='late'?'clock':k==='problem'?'triangle-alert':'list-checks';
 const ntUnread=()=>fnotes.filter(n=>!n.read).length;
 const ntWhat=n=>n.fid?`${fNo(n)}${n.title?' · '+n.title:''}`:n.oid?`${n.ono?'طلبية #'+String(n.ono).padStart(3,'0'):'طلبية'}${n.title?' · '+n.title:''}`:(n.title||'');

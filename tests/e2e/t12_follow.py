@@ -110,6 +110,8 @@ with sync_playwright() as p:
     cd, D = device(b, fs); login(D, '0503333333', 'temp123'); ok('delivery worker in', home(D), D.errs)
     ok('delivery worker sees the handed-over follow-up', wait(D, f"window.__ev('follows.some(f=>f.id===\"{fid}\")')", 10000))
     E(D, f"(()=>{{curFollow='{fid}';view='follow';render();return 1}})()"); D.wait_for_timeout(300)
+    ok('fee open: collect first, then deliver', D.query_selector(f'[data-fact="{fid}:delivered"]') is None and 'حصّل 150 درهم' in D.inner_text('#app'))
+    D.click(f'[data-fact="{fid}:collected"]'); flushed(D); D.wait_for_timeout(400)
     D.click(f'[data-fact="{fid}:delivered"]'); D.wait_for_timeout(300); D.click('#v6dlg [data-v6ok]'); flushed(D)
     ok('MS06 delivery confirmed by the delivery worker', fs.j(f"select data->>'status' s from docs where path='follows/{fid}'")[0][0]['s'] == 'delivered')
 
