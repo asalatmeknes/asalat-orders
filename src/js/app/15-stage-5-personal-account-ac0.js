@@ -66,13 +66,11 @@ function vAccount(){const u=me();if(!u)return '<h2>الحساب</h2>';
  <div class="side"><h3>الأمان</h3><div class="row"><button class="btn" data-acpw><i data-lucide="key-round"></i>تغيير كلمة المرور</button></div><p class="note">الدخول بالبصمة والتحقق بخطوتين مؤجلان.</p></div>
  <div class="side"><h3>الأجهزة المتصلة (${devs.length})</h3>${devs.map(([id,d])=>`<div class="item"><span class="ic"><i data-lucide="smartphone"></i></span><span class="grow"><b>${esc(d.name||'جهاز')}${id===DEV?' · هذا الجهاز':''}</b><small>آخر استعمال: ${dtDay(d.last)}</small></span>${id===DEV?'':`<button class="btn" data-acdevx="${id}">إزالة</button>`}</div>`).join('')}<p class="note">يمكن الدخول من عدة أجهزة. الجهاز المُزال يخرج من الحساب عند اتصاله.</p></div>
  ${mgr?acWorkers():''}
- ${mgr?acWork():''}
  <div class="row"><button class="btn" data-aclogout><i data-lucide="log-out"></i>تسجيل الخروج</button></div>`}
 function acPrefs(){return `<div class="side"><h3>تفضيلاتي</h3><span class="lbl">حجم الخط</span><div class="fsz" role="group" aria-label="حجم الخط">${[['n','متوسط',22],['l','كبير',28],['xl','كبير جداً',34]].map(([k,n,z])=>`<button data-fsz="${k}" aria-pressed="${(prefs.font||'n')===k}"><b style="font-size:${z}px">Aa</b><span>${n}</span></button>`).join('')}</div>
  <span class="lbl">اللغة</span><div class="segc">${[['ar','العربية'],['fr','Français'],['en','English']].map(([k,n])=>`<button data-pref="lang:${k}" aria-pressed="${(prefs.lang||'ar')===k}">${n}</button>`).join('')}</div>
  <span class="lbl">المظهر</span><div class="segc">${[['auto','حسب الهاتف'],['light','فاتح'],['dark','داكن']].map(([k,n])=>`<button data-pref="theme:${k}" aria-pressed="${(prefs.theme||'auto')===k}">${n}</button>`).join('')}</div>${me()?'<p class="note">تُحفظ مع حسابك وتعود على أي جهاز تدخل منه.</p>':''}</div>`}
 function acWork(){return `<details class="side" data-acwork ${acUI.work?'open':''}><summary><b>الأقسام والعمال والقيم الافتراضية</b></summary>${staffEditor()}
- <label class="lbl" for="sco">اسم الشركة</label><input id="sco" data-set="company" value="${esc(settings.company)}">
  <h3 style="margin-top:18px">القيم الافتراضية للصالون الجديد</h3>
  <div class="grid2">${[['sd','depth','عمق الجلسة'],['sh','height','ارتفاع القاعدة'],['sc','corner','مقاس الزاوية'],['sb','box','عرض البوكس'],['sa','arm','عرض المسند']].map(([id,k,l])=>`<div><label class="lbl" for="${id}">${l}</label><div class="unit"><input id="${id}" data-set="${k}" inputmode="decimal" lang="en" dir="ltr" value="${esc(settings[k])}"><span>cm</span></div></div>`).join('')}</div></details>`}
 /* AC20–AC23: accounts (manager). Permissions: manager = everything; worker = read only (decision of 08/12) */

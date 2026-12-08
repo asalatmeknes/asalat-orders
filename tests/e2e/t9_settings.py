@@ -1,0 +1,16 @@
+from base import *
+build(); srv = serve(); fs = FakeSupa()
+with sync_playwright() as p:
+    b = launch(p)
+    ca, A = device(b, fs, w=390, h=844)
+    register(A, 'المدير', '0501111111', 'secret1'); ok('in', home(A))
+    E(A, "(()=>{view='settings';render();return 1})()"); A.wait_for_timeout(400)
+    ok('departments/workers/defaults in settings', A.query_selector('[data-acwork]') is not None)
+    r = E(A, "(()=>{const s=document.querySelector('.item>.lprev').getBoundingClientRect(),i=document.querySelector('.item>.lprev img').getBoundingClientRect();return [s.left<=i.left+0.5,s.right>=i.right-0.5,s.top<=i.top+0.5,s.bottom>=i.bottom-0.5]})()")
+    ok('logo stays inside its box', all(r), r)
+    A.query_selector('[data-coedit]').scroll_into_view_if_needed(); A.screenshot(path='/tmp/set.png')
+    E(A, "(()=>{view='account';render();return 1})()"); A.wait_for_timeout(300)
+    ok('not on account page anymore', A.query_selector('[data-acwork]') is None)
+    ok('no page errors', not A.errs, A.errs[:3])
+    b.close()
+summary()

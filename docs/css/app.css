@@ -239,3 +239,8 @@ body.ro .tabbar{grid-template-columns:repeat(3,minmax(0,1fr))}
 .tbrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .tbb{min-height:40px;min-width:44px;padding:6px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:calc(15px*var(--fs,1));display:inline-flex;align-items:center;justify-content:center;gap:4px}
 .tbb[aria-pressed="true"]{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 22%,var(--bg));font-weight:700}
+/* logo preview: keep wide logos inside the green box */
+.lprev{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;overflow:hidden}
+.lprev img{max-width:100%;max-height:100%;object-fit:contain}
+.item>.lprev{width:96px!important;height:64px!important;padding:6px 8px}
+.item>.lprev img{height:auto;width:auto}

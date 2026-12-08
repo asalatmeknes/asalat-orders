@@ -44,7 +44,7 @@ function vSettings(){const A=isAdmin(),dis=A?'':'disabled',n=settings.notif||{};
  <span class="lbl">صلاحية تغيير الحالات</span><div class="segc">${[[0,'لكل المستخدمين'],[1,'المدير فقط']].map(([v,t])=>`<button data-cstat="${v}" aria-pressed="${!!settings.statusAdmin===!!v}" ${dis}>${t}</button>`).join('')}</div><p class="note">مؤقت إلى أن تُعتمد مصفوفة الصلاحيات.</p>
  <span class="lbl">صلاحية إدارة الزبائن (حذف، دمج، أرشفة)</span><div class="segc">${[[0,'لكل المستخدمين'],[1,'المدير فقط']].map(([v,t])=>`<button data-ccli="${v}" aria-pressed="${!!settings.clientAdmin===!!v}" ${dis}>${t}</button>`).join('')}</div><p class="note">مؤقت إلى أن تُعتمد مصفوفة الصلاحيات.</p>
  <span class="lbl">حفظ المسودات</span><div class="segc">${[['auto','تلقائي عند المغادرة'],['ask','اسألني عند المغادرة']].map(([v,t])=>`<button data-cdraft="${v}" aria-pressed="${settings.draftSave===v}" ${dis}>${t}</button>`).join('')}</div>
- <span class="lbl">أوراق التصنيع</span><button class="btn" data-view="account" style="width:100%"><i data-lucide="file-text"></i>الأقسام والعمال ومحتوى ورقة كل قسم</button>
+ ${A?acWork():''}
  <span class="lbl">الإشعارات داخل التطبيق</span>${[['backup','فشل النسخ الاحتياطي'],['sync','فشل مزامنة الإعدادات'],['unsynced','تنبيه البيانات غير المتزامنة']].map(([k,t])=>`<label class="aopt"><input type="checkbox" data-notif="${k}" ${n[k]!==false?'checked':''} ${dis}><span><b>${t}</b></span></label>`).join('')}
  <h3 class="sth">الاتصال والمزامنة</h3><p class="note">يعمل التطبيق دون إنترنت: كل تعديل يُحفظ على الهاتف أولاً، ثم يُرسل تلقائياً عند عودة الاتصال.</p>
  <div class="item"><span class="grow"><b>آخر مزامنة ناجحة</b><small>${dtm(prefs.lastSync)}</small></span><button class="btn" data-syncnow><i data-lucide="refresh-cw"></i>مزامنة الآن</button></div>
