@@ -25,3 +25,5 @@
 .ftypes button svg{width:22px;height:22px;color:var(--pri)}.ftypes button[aria-pressed=true]{border-color:var(--pri);background:var(--soft);font-weight:700}
 .tabbar [data-view="more"]{position:relative}.fbadge{position:absolute;top:4px;inset-inline-start:calc(50% + 6px);font-style:normal;font-size:11px;line-height:17px;min-width:17px;padding:0 4px;border-radius:999px;background:var(--bad);color:#fff;text-align:center}
 .filt .pill{flex:none}
+/* salon stages (08/12): one scrolling line of stage pills */
+.stage>.srow:first-child{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.stage>.srow:first-child::-webkit-scrollbar{display:none}.stage>.srow:first-child>*{flex:none}

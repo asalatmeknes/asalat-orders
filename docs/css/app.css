@@ -238,6 +238,9 @@ body.gate .tabbar,body.gate #ualert{display:none!important}.login{max-width:440p
 .ftypes button{display:flex;flex-direction:column;align-items:center;gap:4px;min-height:74px;padding:8px 4px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:inherit;font-size:calc(13px*var(--fs,1));text-align:center;cursor:pointer}
 .ftypes button svg{width:22px;height:22px;color:var(--pri)}.ftypes button[aria-pressed=true]{border-color:var(--pri);background:var(--soft);font-weight:700}
 .tabbar [data-view="more"]{position:relative}.fbadge{position:absolute;top:4px;inset-inline-start:calc(50% + 6px);font-style:normal;font-size:11px;line-height:17px;min-width:17px;padding:0 4px;border-radius:999px;background:var(--bad);color:#fff;text-align:center}
+.filt .pill{flex:none}
+/* salon stages (08/12): one scrolling line of stage pills */
+.stage>.srow:first-child{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.stage>.srow:first-child::-webkit-scrollbar{display:none}.stage>.srow:first-child>*{flex:none}
 
 /* read-only accounts (workers): editing controls are hidden */
 body.ro .tabbar [data-view="new"], body.ro :is([data-add],[data-addclient],[data-addmid],[data-approve],[data-askdel],[data-askdelc],[data-bknow],[data-bkrestore],[data-cdraft],[data-cfadd],[data-cfdel],[data-clarch],[data-clarchive],[data-clmerge],[data-delclient],[data-delitem],[data-delmid],[data-delorder],[data-dtadd],[data-dtdel],[data-dtedit],[data-dtfix],[data-dtidel],[data-dtmenu],[data-edit],[data-editclient],[data-editorder],[data-idel],[data-mdel],[data-mto],[data-neworder],[data-omenu],[data-pedit],[data-pimg],[data-pimgdel],[data-pnew],[data-psadd],[data-psdel],[data-purge],[data-rec],[data-restore],[data-resume],[data-saveclient],[data-savedraft],[data-shnew],[data-shrev],[data-stadd],[data-stdel],[data-untrash]) { display: none !important; }
