@@ -3,8 +3,8 @@
    The "anon / publishable" key is meant to be inside the app: it opens nothing by itself;
    the database permissions (RLS) protect the data. NEVER put the service_role / secret key here. */
 window.ASALAT_CFG = {
-  url: '',            // https://xxxx.supabase.co
-  key: '',            // anon / publishable key
+  url: 'https://khtqjswogblzecgtkbtq.supabase.co',
+  key: 'sb_publishable_1uTUG_DB1tzvb3cxFbQbFg_btweN79z',   // publishable key (public by design)
   phoneDomain: 'phone.asalat-orders.app',   // internal login names (phone accounts); not a real mailbox
   bucket: 'media'
 };

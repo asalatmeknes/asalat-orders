@@ -6,7 +6,7 @@
 import glob, os, re, shutil, time, json, sys
 ROOT = os.path.dirname(os.path.abspath(__file__))
 SRC, OUT = os.path.join(ROOT, 'src'), os.path.join(ROOT, sys.argv[1] if len(sys.argv) > 1 else 'docs')
-SUPA = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js'
+SUPA = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js'
 build = time.strftime('%Y%m%d%H%M%S')
 if os.path.isdir(OUT): shutil.rmtree(OUT)
 os.makedirs(OUT + '/js'); os.makedirs(OUT + '/css')
