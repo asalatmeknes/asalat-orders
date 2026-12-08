@@ -282,9 +282,13 @@
     async save({ filename, data, mime }) {
       const ext = String(filename || '').split('.').pop().toLowerCase(), type = mime || MIME[ext] || 'application/octet-stream';
       const blob = data instanceof Blob ? data : new Blob([data], { type });
-      let file = null; try { file = new File([blob], filename, { type }); } catch (e) {}
+      /* the phone's share sheet (WhatsApp, Files…): some apps refuse a file whose name is not plain Latin
+         letters, so the shared copy gets a simple name; the file itself is unchanged */
+      const ascii = String(filename).replace(/\.[^.]+$/, '').normalize('NFKD').replace(/[^A-Za-z0-9#_-]+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '');
+      const shareName = 'Asalat-' + (ascii || new Date().toISOString().slice(0, 10)) + '-' + Date.now().toString(36).slice(-4) + (ext ? '.' + ext : '');
+      let file = null; try { file = new File([blob], shareName, { type }); } catch (e) {}
       if (file && touch() && navigator.canShare && navigator.canShare({ files: [file] })) {
-        try { await navigator.share({ files: [file], title: filename }); return { ok: true, shared: true }; }
+        try { await navigator.share({ files: [file] }); return { ok: true, shared: true }; }
         catch (e) { if (e && e.name === 'AbortError') throw err('declined'); }
       }
       const u = URL.createObjectURL(blob), a = document.createElement('a');
