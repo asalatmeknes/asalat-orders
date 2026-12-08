@@ -32,10 +32,16 @@ function prodBlocks(o,i,aud,sh,secs){const it=o.items[i],on=k=>secs.includes(k),
     if(cn.type!=='tri'&&cn.type!=='cushion')return{cap,text:cn.type==='pass'?'يمر '+(cn.over||''):cn.type==='poly'?String(f1(num(cn.a))):cm(num(cn.a))+' × '+cm(num(cn.b))};
     const g=triGeom(num(cn.a),num(it.depth)||75);if(!g.ok)return null;return{cap,w:300,h:270,mk:()=>strSvgEl(triSVG(g.S,g.d,300,270,cn.type==='cushion'))}}).filter(Boolean);
    if(cells.length){B.push(bHead('الزوايا'));const per=Math.min(3,Math.max(2,cells.length));for(let k=0;k<cells.length;k+=per){const row=cells.slice(k,k+per);B.push(bDiag(row,per),bGap(6))}B.push(bGap(4))}}
+  /* icons: one drawing per armrest / box with its width, then the table */
+  const icons=(title,cells,per=2)=>{if(!cells.length)return;B.push(bHead(title));for(let k=0;k<cells.length;k+=per)B.push(bDiag(cells.slice(k,k+per),per),bGap(6))};
+  if(on('arms')){const cells=[];(endsOf(it)||[]).forEach(([k,p])=>{const e=k+p,t=(it.etype||{})[e]||'arm';if(t==='none')return;const w=it.ends[e],cap=(p==='s'?'بداية ':'نهاية ')+k+' · '+armName(it,e);
+    cells.push({cap,w:200,h:200,mk:()=>strSvgEl(t==='box'?boxIconSVG(w):armIconSVG((it.eshape||{})[e],w))})});
+   sidesOf(it).forEach(k=>(c[k].boxes||[]).forEach(([x,y])=>cells.push({cap:'وسط '+k+' · بوكس',w:200,h:200,mk:()=>strSvgEl(boxIconSVG(y-x))})));icons('المساند والبوكس — الرسم',cells)}
   if(on('arms')){const rows=(endsOf(it)||[]).map(([k,p])=>{const t=(it.etype||{})[k+p]||'arm';return[(p==='s'?'بداية':'نهاية')+' '+k,armName(it,k+p),t!=='none'&&num(it.ends[k+p])?cm(num(it.ends[k+p])):'—']});
    sidesOf(it).forEach(k=>(c[k].boxes||[]).forEach(([x,y])=>rows.push(['وسط '+k,'بوكس',cm(y-x)+' (من '+f1(x)+')'])));T('المساند والبوكس',[.36,.28,.36],['المكان','النوع','العرض'],rows)}
   if(on('mtbl')&&!on('mplan'))T('الإسفنج والوسائد',[.3,.32,.38],['الضلع','الإسفنج','الوسائد'],sidesOf(it).flatMap(k=>c[k].wood?c[k].segs.map(g=>[g.name,cm(g.len),g.cn?g.cn+' × '+cm(g.cs):'لم تُحدَّد']):[[k,'—','—']]))
   /* decision of 08/12: tables belong to the salon (departments set up earlier get them with «المساند والبوكس») */
+  if((on('tables')||on('arms'))&&tbList(it).length)icons('طاولات الصالون — الرسم',tbList(it).map(t=>({cap:(TBT[t.type]||'طاولة')+(TBS[t.shape]?' · '+TBS[t.shape]:'')+(tbModelName(t)?' · '+tbModelName(t):''),w:260,h:220,mk:()=>strSvgEl(tableIconSVG(t))})));
   if((on('tables')||on('arms'))&&tbList(it).length)T('طاولات الصالون',[.2,.18,.09,.15,.18,.2],['النوع','الموديل','العدد','الشكل','المقاسات','ملاحظة'],tbList(it).map(t=>[TBT[t.type]||'طاولة',tbModelName(t)||'—',String(+t.qty||1),TBS[t.shape]||'—',tbDimsTxt(t)||'—',(t.note||'')+(t.img?(t.note?' · ':'')+'صورة في التطبيق':'')||'—']))}
  else if(it.type==='curtain'){ensureC(it);if(!cTotal(it)&&!num(it.height))return null;const n=Math.min(3,+it.layers||1);
   if(on('cfront'))B.push(bDiag([{cap:'رسم الستارة',w:700,h:400,mk:()=>strSvgEl(curtainSVG(it,700,400))}],1),bGap(8));
