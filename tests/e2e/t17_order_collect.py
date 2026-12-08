@@ -12,6 +12,7 @@ with sync_playwright() as p:
     ok('«إضافة مبلغ للتحصيل» on the order', A.query_selector(f'[data-fcoll="{oid}"]') is not None)
     A.click(f'[data-fcoll="{oid}"]'); A.wait_for_timeout(300)
     ok('short form: amount + person in charge, linked to the whole order', A.query_selector('#fe_amt') is not None and A.query_selector('#fe_item') is None and A.query_selector('[data-fepaid]') is None and A.query_selector('#fe_dept') is None and 'المسؤول عن التحصيل' in A.inner_text('#app'))
+    ok('only amount, person and an optional note', A.query_selector('#fe_title') is None and A.query_selector('#fe_due') is None and A.query_selector('[data-fe=urgent]') is None and A.query_selector('[data-fepstat]') is None and A.query_selector('[data-fefiles]') is None)
     ok('only workers allowed to collect are listed', [o.get_attribute('value') for o in A.query_selector_all('#fe_worker option')] == ['', 'w2'])
     A.click('[data-fesave]'); A.wait_for_timeout(200)
     ok('amount required', E(A, "view") == 'fedit')
