@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261208122434 from src/js/app (24 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261208123415 from src/js/app (24 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -615,12 +615,15 @@ function trNames(){const key=clients.length+':'+orders.length+':'+staff.workers.
 function trText(s){const L=prefs.lang;if(L==='ar'||!s)return s;const D=I18N[L],k=s.trim();if(!k||!/[؀-ۿ]/.test(k))return s;
  if(D[k])return s.replace(k,D[k]);for(const[re,f]of I18NRX)if(re.test(k))return s.replace(k,k.replace(re,(...m)=>f(L,m)));
  const M=TRMEM[L];if(M.has(k))return s.replace(k,M.get(k));const v=trPhr(k,L);if(M.size>4000)M.clear();M.set(k,v);return s.replace(k,v)}
-function trAll(root){if(prefs.lang==='ar'||!root)return;const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentNode&&(/^(SCRIPT|STYLE)$/.test(n.parentNode.nodeName)||(n.parentNode.closest&&n.parentNode.closest('[translate=no]')))?2:1});let n;
- while((n=w.nextNode())){const v=trText(n.nodeValue);if(v!==n.nodeValue)n.nodeValue=v}
- (root.querySelectorAll?root.querySelectorAll('[placeholder],[aria-label],[title]'):[]).forEach(el=>['placeholder','aria-label','title'].forEach(a=>{const v=el.getAttribute(a);if(v){const t2=trText(v);if(t2!==v)el.setAttribute(a,t2)}}))}
+/* keep the original (Arabic) text of each translated node, so switching language again (or back to Arabic) works on parts that are not re-rendered */
+const TRO=new WeakMap(),TRLAST=new WeakMap();
+function trSrc(n,cur){const o=TRO.get(n);if(o!=null&&TRLAST.get(n)===cur)return o;TRO.set(n,cur);return cur}
+function trAll(root){if(!root)return;const ar=prefs.lang==='ar';const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentNode&&(/^(SCRIPT|STYLE)$/.test(n.parentNode.nodeName)||(n.parentNode.closest&&n.parentNode.closest('[translate=no]')))?2:1});let n;
+ while((n=w.nextNode())){const cur=n.nodeValue;if(ar&&!TRO.has(n))continue;const src=trSrc(n,cur),v=ar?src:trText(src);TRLAST.set(n,v);if(v!==cur)n.nodeValue=v}
+ (root.querySelectorAll?root.querySelectorAll('[placeholder],[aria-label],[title]'):[]).forEach(el=>['placeholder','aria-label','title'].forEach(a=>{const cur=el.getAttribute(a);if(!cur)return;const ok='data-tro-'+a,lk='data-trl-'+a;let src=cur;if(el.hasAttribute(ok)&&el.getAttribute(lk)===cur)src=el.getAttribute(ok);else if(ar)return;else el.setAttribute(ok,cur);const v=ar?src:trText(src);el.setAttribute(lk,v);if(v!==cur)el.setAttribute(a,v)}))}
 let trQ=false;
 const trObs=new MutationObserver(ms=>{if(prefs.lang==='ar'||trQ)return;trQ=true;queueMicrotask(()=>{trQ=false;trAll(document.body)})});
-function startTr(){trObs.disconnect();if(prefs.lang!=='ar'){trAll(document.body);trObs.observe(document.body,{subtree:true,childList:true,characterData:true})}}
+function startTr(){trObs.disconnect();trAll(document.body);if(prefs.lang!=='ar'){trObs.observe(document.body,{subtree:true,childList:true,characterData:true})}}
 
 /* ======================================================================
    V6 — home page, tab bar, More, trash
