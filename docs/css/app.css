@@ -298,3 +298,4 @@ body.ro .tabbar{grid-template-columns:repeat(4,minmax(0,1fr))}
 .dsum .dsr>b{white-space:nowrap}
 .lgcard{flex-wrap:wrap}.lgmini{flex-wrap:wrap}
 body.ro.nocli .tabbar{grid-template-columns:repeat(3,minmax(0,1fr))}
+.lgcard .grow{white-space:nowrap;min-width:0}.lgcard .lgmini{flex:1 1 100%;margin-top:8px}
