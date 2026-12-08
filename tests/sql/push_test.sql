@@ -42,9 +42,10 @@ select 'P20 w2 sees none of w1''s notifications' t, count(*)=0 ok from docs wher
 select 'P21 w2 cannot see w1 devices' t, count(*)=0 ok from push_subs;
 reset role;
 select 'P22 targets: w1 devices for a w1 notification' t, jsonb_array_length(public.push_targets('s3cret',(select path from docs where col='fnotes' and data->>'k'='test' limit 1))->'subs')=2 ok;
-update docs set data=data||'{"pushOff":["test"]}' where path='users/22222222-2222-2222-2222-222222222222';
-insert into docs(path,data) values('users/22222222-2222-2222-2222-222222222222','{"pushOff":["test"]}') on conflict do nothing;
-select 'P23 kinds switched off are not pushed' t, jsonb_array_length(public.push_targets('s3cret',(select path from docs where col='fnotes' and data->>'k'='test' limit 1))->'subs')=0 ok;
+insert into docs(path,data) values('users/22222222-2222-2222-2222-222222222222','{"pushOff":["test"]}') on conflict (path) do update set data=docs.data||'{"pushOff":["test"]}';
+select 'P23a a worker''s own old choice no longer decides' t, jsonb_array_length(public.push_targets('s3cret',(select path from docs where col='fnotes' and data->>'k'='test' limit 1))->'subs')=2 ok;
+update docs set data=jsonb_set(data,'{workers,0,pushOff}','["test"]') where path='meta/staff';
+select 'P23 kinds the manager switched off for this worker are not pushed' t, jsonb_array_length(public.push_targets('s3cret',(select path from docs where col='fnotes' and data->>'k'='test' limit 1))->'subs')=0 ok;
 select 'P24 manager notifications go to every manager device' t, public.push_targets('s3cret',(select path from docs where col='fnotes' and data->>'to' like '1111%' limit 1)) ? 'subs' ok;
 do $$ begin perform public.push_targets('wrong',(select path from docs where col='fnotes' limit 1)); raise notice 'P25 FAIL'; exception when others then raise notice 'P25 ok: wrong secret refused'; end $$;
 select public.push_done('s3cret','["https://push.example/w1-pc"]','["https://push.example/w1-phone"]');

@@ -6,7 +6,7 @@ with sync_playwright() as p:
     register(A, 'المدير', '0501111111', 'secret1'); ok('in', home(A))
     tb = lambda: A.inner_text('.tabbar')
     E(A, "(()=>{view='account';render();return 1})()"); A.wait_for_timeout(300)
-    for lg, word in (('fr','Accueil'),('en','Home'),('ar','الرئيسية'),('fr','Accueil'),('ar','الرئيسية')):
+    for lg, word in (('am','መነሻ'),('en','Home'),('ar','الرئيسية'),('am','መነሻ'),('ar','الرئيسية')):
         A.click('[data-lgedit]'); A.wait_for_timeout(200); A.click(f'[data-pref="lang:{lg}"]'); A.wait_for_timeout(500)
         t = tb(); ok(f'tab bar in {lg}', word in t, t)
     ok('page title back in Arabic', 'الحساب' in A.inner_text('h2'))

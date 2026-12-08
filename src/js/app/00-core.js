@@ -172,11 +172,11 @@ function syncOrdersFromClient(c){orders.forEach(o=>{if(o.clientId===c.id&&isDraf
 function migrate(){if(migrated)return;migrated=true;setTimeout(fixCnos,800);orders.forEach(o=>{if(o.clientId||(!o.client.name&&!o.client.nick&&!o.client.phone))return;let c=findClient(o.client);if(!c){c=newClient(o.client);persistClient(c)}o.clientId=c.id;upsertLocal(o);writeDoc('orders',o)})}
 const save=()=>{lastEdit={id:order.id,t:Date.now()};refreshMissing(order);order.updated=new Date().toLocaleString('ar-MA');order.ts=Date.now();store('asalat-draft',order);persist(order)};
 try{if(window.claude&&claude.use)claude.use('db').then(d=>{DB=d;if(!DB)return;if(WM)return;subStaff();subSettings();subProducts();subBackups();subUsers();subFollows();if(session){const u=me();if(u)acTouch(u)}flushProds();let tm=setTimeout(()=>{if(!dbReady&&view!=='new')toast('تعذّر الوصول إلى الطلبيات المحفوظة الآن')},10000);
- DB.collection('orders').onSnapshot(snap=>{const remote=snap.docs.map(x=>x.data()).filter(o=>o&&o.id&&o.client&&Array.isArray(o.items));const push=mergeCol('orders',remote);
+ DB.collection('orders').onSnapshot(snap=>{const remote=cMaskOrders(snap.docs.map(x=>x.data()).filter(o=>o&&o.id&&o.client&&Array.isArray(o.items)),!CANW());const push=mergeCol('orders',remote);
   if(!snap.metadata.fromCache&&!dbReady){dbReady=true;clearTimeout(tm);setTimeout(bkAuto,6000);push.forEach(o=>writeDoc('orders',o,true));flushWrites();setTimeout(assignNos,500);retryMedia();cleanOrphans()}
   if(dbReady&&cliReady)migrate();
   if((['home','orders','clients','trash','stats','more'].includes(view)||(view==='order'&&DT.sig!==dtSig(orders.find(x=>x.id===curOrder))&&![...document.querySelectorAll('audio,video')].some(m=>!m.paused)&&!rec))&&!document.querySelector('#v6dlg:not([hidden])'))render(true);updSync()},()=>{clearTimeout(tm);updSync()});
- DB.collection('clients').onSnapshot(snap=>{const remote=snap.docs.map(x=>x.data()).filter(c=>c&&c.id&&!c.items);const push=mergeCol('clients',remote);
+ DB.collection('clients').onSnapshot(snap=>{const remote=cMaskClients(snap.docs.map(x=>x.data()).filter(c=>c&&c.id&&!c.items),!CANW());const push=mergeCol('clients',remote);
   if(!snap.metadata.fromCache&&!cliReady){cliReady=true;push.forEach(c=>writeDoc('clients',c,true))}
   if(dbReady&&cliReady)migrate();
   if(['home','orders','clients','trash'].includes(view))render(true);updSync()},()=>{updSync()})}).catch(()=>{})}catch(e){}

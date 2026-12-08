@@ -1,0 +1,28 @@
+from base import *
+build(); srv = serve(); fs = FakeSupa()
+MK = """(()=>{const it=newSalon();it.shape='L';it.wood=Object.assign(it.wood,{A:'400',B:'300'});ensure(it);const o={...blank(),client:{nick:'أبو منصور',name:'منصور',phone:'0522565633',emirate:'عجمان'},items:[it]};o.status='saved';persist(o,true);linkClient&&0;return o.id})()"""
+with sync_playwright() as p:
+    b = launch(p); ca, A = device(b, fs); register(A, 'المدير', '0501111111', 'secret1'); home(A)
+    E(A, "(()=>{staff={depts:[{id:'d1',name:'الخياطة',cinfo:{name:false,phone:false,loc:false,file:false}},{id:'d2',name:'التوصيل'}],workers:[{id:'w1',name:'حميد',dept:'d1'},{id:'w2',name:'سعيد',dept:'d2'}]};saveStaff();return 1})()")
+    for nm, ph in (('حميد','0502222222'),('سعيد','0503333333')):
+        E(A, f"(async()=>{{await AUTH.createWorker({{name:'{nm}',phone:'{ph}',pw:'temp123'}});return 1}})()")
+    fs.sql("update profiles set worker_id='w1' where name='حميد'"); fs.sql("update profiles set worker_id='w2' where name='سعيد'")
+    oid = E(A, MK); wait(A, "window.__ev('!Object.keys(dirty).length')", 10000)
+    E(A, "(()=>{view='settings';render();return 1})()"); A.wait_for_timeout(300)
+    A.evaluate("document.querySelector('[data-stci=\"0\"]').click()"); A.wait_for_timeout(200)
+    ok('manager: client details per department', all(A.query_selector(f'[data-stcik="0:{k}"]') is not None for k in ('name','phone','loc','file')))
+    cw, W = device(b, fs); login(W, '0502222222', 'temp123'); home(W); wait(W, f"window.__ev('orders.some(o=>o.id===\"{oid}\")')", 10000)
+    E(W, f"(()=>{{goOrder('{oid}');return 1}})()"); W.wait_for_timeout(400); t = W.inner_text('#app')
+    ok('sewing worker: no name, phone or emirate', 'منصور' not in t and '0522565633' not in t and 'عجمان' not in t, t[:300])
+    ok('sewing worker: no clients tab', W.evaluate("getComputedStyle(document.querySelector('.tabbar [data-view=clients]')).display") == 'none')
+    ok('…and not in his phone copy', 'منصور' not in E(W, "JSON.stringify(orders)+JSON.stringify(clients)"))
+    cd, D = device(b, fs); login(D, '0503333333', 'temp123'); home(D); wait(D, f"window.__ev('orders.some(o=>o.id===\"{oid}\")')", 10000)
+    E(D, f"(()=>{{goOrder('{oid}');return 1}})()"); D.wait_for_timeout(400); t = D.inner_text('#app')
+    ok('delivery worker: name and phone shown', 'أبو منصور' in t and '0522565633' in t)
+    E(A, "(()=>{staff.depts[0].cinfo={name:true,phone:false,loc:true,file:false};saveStaff();return 1})()")
+    ok('wider permission shows the name again', wait(W, "window.__ev('orders.some(o=>o.client.nick===\"أبو منصور\"&&!o.client.phone&&o.client.emirate===\"عجمان\")')", 10000))
+    print('— sheet opens in the app for the worker')
+    E(W, f"(()=>{{openSheet(orders.find(o=>o.id==='{oid}'),null);return 1}})()")
+    ok('worker sheet opens at once (his department)', wait(W, "!!document.querySelector('#pdfv:not([hidden]) [data-pvsave]:not([disabled])')", 20000) and W.query_selector('#shsheet:not([hidden])') is None)
+    ok('no page errors', not A.errs and not W.errs and not D.errs, (A.errs[:2], W.errs[:2], D.errs[:2])); b.close()
+summary()

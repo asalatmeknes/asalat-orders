@@ -248,6 +248,14 @@ body.gate .tabbar,body.gate #ualert{display:none!important}.login{max-width:440p
 .lgcard{align-items:center}
 .warn.fee b{display:block}.fee-ok{margin-top:8px}
 .kebab.stcol{opacity:.55}.kebab.stcol[aria-pressed=true]{opacity:1;color:var(--good);background:var(--okbg)}
+.pdfv{position:fixed;inset:0;z-index:30;background:var(--bg);display:flex;flex-direction:column}.pdfv[hidden]{display:none!important}
+.pdfv-bar{display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 10px 8px;background:var(--green);color:#fff}.pdfv-bar .grow{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pdfv-bar .btn{min-height:40px;padding:6px 10px;background:rgba(255,255,255,.12);color:#fff;border-color:transparent}
+.pdfv-pages{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:10px;display:flex;flex-direction:column;align-items:center;gap:10px;background:var(--line)}
+.pdfv-page{position:relative;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.15)}.pdfv-page canvas{width:100%;height:100%;display:block}.pdfv-link{position:absolute;display:block}
+.pdfv-wait,.pdfv-fb{margin:auto;text-align:center}.pdfv-fb .btn{margin-top:10px}body.pvopen{overflow:hidden}
+.stnt{margin:6px 0 10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px}
+.nocli .tabbar [data-view=clients]{display:none!important}
 
 /* read-only accounts (workers): editing controls are hidden */
 body.ro .tabbar [data-view="new"], body.ro :is([data-add],[data-addclient],[data-addmid],[data-approve],[data-askdel],[data-askdelc],[data-bknow],[data-bkrestore],[data-cdraft],[data-cfadd],[data-cfdel],[data-clarch],[data-clarchive],[data-clmerge],[data-delclient],[data-delitem],[data-delmid],[data-delorder],[data-dtadd],[data-dtdel],[data-dtedit],[data-dtfix],[data-dtidel],[data-dtmenu],[data-edit],[data-editclient],[data-editorder],[data-idel],[data-mdel],[data-mto],[data-neworder],[data-omenu],[data-pedit],[data-pimg],[data-pimgdel],[data-pnew],[data-psadd],[data-psdel],[data-purge],[data-rec],[data-restore],[data-resume],[data-saveclient],[data-savedraft],[data-shnew],[data-shrev],[data-stadd],[data-stdel],[data-untrash]) { display: none !important; }
@@ -288,3 +296,5 @@ body.ro .tabbar{grid-template-columns:repeat(4,minmax(0,1fr))}
 .dsum .dsr>span{opacity:.7}.dsum .dsr>b{display:inline;font-weight:700}
 .dsum>i{margin-inline-start:12px}
 .dsum .dsr>b{white-space:nowrap}
+.lgcard{flex-wrap:wrap}.lgmini{flex-wrap:wrap}
+body.ro.nocli .tabbar{grid-template-columns:repeat(3,minmax(0,1fr))}

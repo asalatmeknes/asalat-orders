@@ -202,9 +202,11 @@ begin
   if n is null then return jsonb_build_object('subs','[]'::jsonb); end if;
   if n->>'to' = 'mgr' then tos := array(select uid from public.profiles where role = 'manager' and status = 'active');
   else tos := array[(n->>'to')::uuid]; end if;
-  -- each account's choice of kinds (Settings), kept in its users/<uid> document
-  tos := array(select t from unnest(tos) t where not exists(select 1 from public.docs u where u.path = 'users/' || t
-             and coalesce(u.data->'pushOff','[]'::jsonb) ? (n->>'k')));
+  -- kinds turned off: the manager's own choice (users/<uid>); for a worker, the manager's choice for him (meta/staff, decision of 09/12)
+  tos := array(select t from unnest(tos) t where not exists(select 1 from public.docs u, public.profiles p where p.uid = t and p.role = 'manager'
+             and u.path = 'users/' || t and coalesce(u.data->'pushOff','[]'::jsonb) ? (n->>'k'))
+           and not exists(select 1 from public.profiles p, public.docs s, jsonb_array_elements(coalesce(s.data->'workers','[]'::jsonb)) w
+             where p.uid = t and p.role <> 'manager' and s.path = 'meta/staff' and w->>'id' = p.worker_id and coalesce(w->'pushOff','[]'::jsonb) ? (n->>'k')));
   return jsonb_build_object('note', n, 'id', split_part(p_path,'/',2),
     'vapid', jsonb_build_object('public', c.vapid_public, 'private', c.vapid_private, 'subject', c.subject),
     'subs', coalesce((select jsonb_agg(jsonb_build_object('endpoint', s.endpoint, 'p256dh', s.p256dh, 'auth', s.auth))

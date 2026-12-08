@@ -29,7 +29,7 @@ window.addEventListener('click',async e=>{if(e.target.closest('[data-pref^="lang
  const nav=e.target.closest('[data-view]');if(!nav||!EDITS.some(x=>x.dirty()))return;e.preventDefault();e.stopImmediatePropagation();
  if(await leaveOk())nav.click()},true);
 /* language: one compact card, on the account page of every user (decision of 08/12) */
-function langCard(){return `<div class="side"><h3>اللغة</h3><div class="item lgcard"><span class="ic"><i data-lucide="languages"></i></span><span class="grow"><b>${{ar:'العربية',fr:'Français',en:'English'}[prefs.lang||'ar']}</b></span>${LG_EDIT?`<div class="lgmini" role="group" aria-label="اللغة">${[['ar','ع'],['fr','FR'],['en','EN']].map(([k,t])=>`<button data-pref="lang:${k}" aria-pressed="${(prefs.lang||'ar')===k}">${t}</button>`).join('')}</div>`:`<button class="btn" data-lgedit><i data-lucide="pencil"></i>تغيير</button>`}</div></div>`}
+function langCard(){return `<div class="side"><h3>اللغة</h3><div class="item lgcard"><span class="ic"><i data-lucide="languages"></i></span><span class="grow"><b translate="no">${LANGS[langOf(prefs.lang)].n}</b></span>${LG_EDIT?`<div class="lgmini" role="group" aria-label="اللغة" translate="no">${Object.entries(LANGS).filter(([k,v])=>!v.hidden||k===prefs.lang).map(([k,v])=>`<button data-pref="lang:${k}" aria-pressed="${langOf(prefs.lang)===k}" title="${v.n}">${v.s}</button>`).join('')}</div>`:`<button class="btn" data-lgedit><i data-lucide="pencil"></i>تغيير</button>`}</div></div>`}
 function vSettings(){const A=isAdmin(),dis=A?'':'disabled',n=settings.notif||{};
  return `${back('more','المزيد')}<h2 style="margin-top:10px">الإعدادات</h2>
  

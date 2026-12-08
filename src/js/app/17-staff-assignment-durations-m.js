@@ -1,6 +1,6 @@
 /* ---------- staff, assignment, durations (M04 / M05) ---------- */
 let staff=load('asalat-staff',{depts:[],workers:[]});
-function subStaff(){if(!DB||subStaff.on)return;subStaff.on=1;try{DB.doc('meta/staff').onSnapshot(s=>{if(s.exists){const d=s.data()||{};staff={depts:Array.isArray(d.depts)?d.depts:[],workers:Array.isArray(d.workers)?d.workers:[]};store('asalat-staff',staff);if(['account','new','order'].includes(view)&&!document.querySelector('.sheet-bg:not([hidden])'))render(true)}},()=>{})}catch(e){}}
+function subStaff(){if(!DB||subStaff.on)return;subStaff.on=1;try{DB.doc('meta/staff').onSnapshot(s=>{if(s.exists){const d=s.data()||{};staff={depts:Array.isArray(d.depts)?d.depts:[],workers:Array.isArray(d.workers)?d.workers:[]};store('asalat-staff',staff);cMaskAll();if(['account','new','order'].includes(view)&&!document.querySelector('.sheet-bg:not([hidden])'))render(true)}},()=>{})}catch(e){}}
 async function saveStaff(){if(!CANW()){toast('ليست لديك صلاحية لهذا الإجراء');return}store('asalat-staff',staff);if(!DB){toast('غير متصل بقاعدة البيانات');return}try{await DB.doc('meta/staff').set(JSON.parse(JSON.stringify(staff)));toast('تم الحفظ')}catch(e){toast('تعذّر الحفظ الآن، حاول لاحقاً')}}
 const rid=(n,a='abcdefghijkmnpqrstuvwxyz23456789')=>{const r=crypto.getRandomValues(new Uint8Array(n));return[...r].map(x=>a[x%a.length]).join('')};
 const audName=a=>a==='all'?'جميع الأقسام':a.startsWith('d:')?(staff.depts.find(d=>'d:'+d.id===a)||{name:'قسم محذوف'}).name:a.startsWith('w:')?(staff.workers.find(w=>'w:'+w.id===a)||{name:'عامل محذوف'}).name:a;
