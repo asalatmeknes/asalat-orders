@@ -58,9 +58,10 @@ function vRegister(){return `<div class="login"><h2>إنشاء حساب</h2><p c
 /* account page: profile, preferences, security, devices, accounts (manager), work settings (manager) */
 function vAccount(){const u=me();if(!u)return '<h2>الحساب</h2>';
  const mgr=ROLE()==='manager',devs=Object.entries(u.devices||{}).filter(([,d])=>!d.removed);
- return `<h2>الحساب</h2><div class="item acard"><span class="ic acph">${u.photo?`<img src="${u.photo}" alt="">`:'<i data-lucide="user-round"></i>'}</span><div class="grow"><h3 style="margin:0">${esc(u.name||'—')}</h3><small>${mgr?'مدير':'عامل · قراءة فقط'}${u.phone?` · <span dir="ltr">${esc(u.phone)}</span>`:''}${u.email?` · <span dir="ltr">${esc(u.email)}</span>`:''}</small><small class="uid">المعرّف الثابت: <span dir="ltr">${esc(u.uid)}</span></small></div></div>
- <div class="side"><h3>البيانات الشخصية</h3><label class="lbl" for="acn">الاسم</label><input id="acn" data-acf="name" value="${esc(u.name)}"><label class="lbl" for="acp">رقم الهاتف (للدخول)</label><input id="acp" data-acf="phone" value="${esc(u.phone)}" inputmode="tel" dir="ltr" lang="en"><label class="lbl" for="ace">البريد الإلكتروني</label><input id="ace" data-acf="email" value="${esc(u.email)}" type="email" dir="ltr" lang="en">
- <div class="row"><button class="btn" data-acphoto><i data-lucide="camera"></i>الصورة الشخصية</button><button class="btn main" data-acsave><i data-lucide="save"></i>حفظ</button></div><p class="note">تغيير الهاتف أو البريد لا يغيّر المعرّف الثابت ولا البيانات. بعد تغيير الهاتف يكون الدخول بالرقم الجديد.</p></div>
+ return `<h2>الحساب</h2><div class="item acard" style="position:relative"><span class="ic acph">${u.photo?`<img src="${u.photo}" alt="">`:'<i data-lucide="user-round"></i>'}</span><div class="grow"><h3 style="margin:0">${esc(u.name||'—')}</h3><small>${mgr?'مدير':'عامل · قراءة فقط'}</small></div>
+ <div class="dd"><button class="kebab" data-acmenu aria-label="خيارات الحساب" aria-haspopup="true" aria-expanded="${!!acUI.menu}"><i data-lucide="ellipsis-vertical"></i></button>${acUI.menu?`<div class="ddm" style="inset-inline-start:auto;inset-inline-end:0"><button data-acedit><i data-lucide="pencil"></i> تعديل البيانات الشخصية</button><button data-acphoto><i data-lucide="camera"></i> الصورة الشخصية</button></div>`:''}</div></div>
+ ${acUI.edit?`<div class="side"><h3>البيانات الشخصية</h3><label class="lbl" for="acn">الاسم</label><input id="acn" data-acf="name" value="${esc(u.name)}"><label class="lbl" for="acp">رقم الهاتف (للدخول)</label><input id="acp" data-acf="phone" value="${esc(u.phone)}" inputmode="tel" dir="ltr" lang="en"><label class="lbl" for="ace">البريد الإلكتروني</label><input id="ace" data-acf="email" value="${esc(u.email)}" type="email" dir="ltr" lang="en">
+ <div class="row"><button class="btn main" data-acsave><i data-lucide="save"></i>حفظ</button><button class="btn" data-aceditx>إلغاء</button></div><p class="note">بعد تغيير الهاتف يكون الدخول بالرقم الجديد.</p></div>`:''}
  ${acPrefs()}
  <div class="side"><h3>الأمان</h3><div class="row"><button class="btn" data-acpw><i data-lucide="key-round"></i>تغيير كلمة المرور</button></div><p class="note">الدخول بالبصمة والتحقق بخطوتين مؤجلان.</p></div>
  <div class="side"><h3>الأجهزة المتصلة (${devs.length})</h3>${devs.map(([id,d])=>`<div class="item"><span class="ic"><i data-lucide="smartphone"></i></span><span class="grow"><b>${esc(d.name||'جهاز')}${id===DEV?' · هذا الجهاز':''}</b><small>آخر استعمال: ${dtDay(d.last)}</small></span>${id===DEV?'':`<button class="btn" data-acdevx="${id}">إزالة</button>`}</div>`).join('')}<p class="note">يمكن الدخول من عدة أجهزة. الجهاز المُزال يخرج من الحساب عند اتصاله.</p></div>
@@ -80,18 +81,21 @@ function acWorkers(){const P=(AUTH.profiles||[]).filter(p=>p.uid!==AUTH.user.id&
   <span class="row" style="margin:6px 0 0;gap:6px;flex-wrap:wrap;width:100%">${p.status==='pending'?`<button class="btn main" data-acok="${p.uid}">تفعيل</button>`:`<button class="btn" data-acsusp="${p.uid}">${p.status==='suspended'?'إعادة التفعيل':'إيقاف'}</button>`}<button class="btn" data-actmp="${p.uid}">كلمة مرور مؤقتة</button><button class="btn dang" data-acdel="${p.uid}">حذف</button></span></div>`}).join('')||'<p class="note">لا توجد حسابات عمال بعد.</p>'}
  <div class="row"><button class="btn" data-acnewworker><i data-lucide="user-plus"></i>حساب عامل جديد</button></div><p class="note">العامل يرى الطلبيات والأوراق دون أي تعديل. إيقاف الحساب أو حذفه لا يحذف أي بيانات. إذا نسي العامل كلمة المرور، أعطه كلمة مرور مؤقتة.</p></div>`}
 window.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||!b.closest('#app'))return;const d=b.dataset,v=id=>{const x=document.getElementById(id);return x?x.value:''};
- const hit=k=>d[k]!=null;if(!['actab','aclogin','acforgot','acreg','acregok','acregx','acsave','acphoto','acpw','acdevx','aclogout','acsusp','acok','actmp','acdel','acnewworker'].some(hit))return;e.stopPropagation();
+ const hit=k=>d[k]!=null;if(!['acmenu','acedit','aceditx','actab','aclogin','acforgot','acreg','acregok','acregx','acsave','acphoto','acpw','acdevx','aclogout','acsusp','acok','actmp','acdel','acnewworker'].some(hit))return;e.stopPropagation();
  const P=uid=>(AUTH.profiles||[]).find(x=>x.uid===uid);
  try{
- if(hit('actab')){acUI.tab=d.actab;acUI.msg='';render(true)}
+ if(hit('acmenu')){acUI.menu=!acUI.menu;render(true)}
+ else if(hit('acedit')){acUI.menu=false;acUI.edit=true;render(true)}
+ else if(hit('aceditx')){acUI.edit=false;render(true)}
+ else if(hit('actab')){acUI.tab=d.actab;acUI.msg='';render(true)}
  else if(hit('aclogin'))await acLogin(acUI.tab,v('aid'),v('apw'));
  else if(hit('acforgot')){acUI.msg='لا تُرسل رسائل استرجاع في هذه النسخة. اطلب من المدير كلمة مرور مؤقتة، ثم غيّرها من صفحة الحساب.';render(true)}
  else if(hit('acreg')){acUI.reg=true;acUI.msg='';render(true)}
  else if(hit('acregx')){acUI.reg=false;acUI.msg='';render(true)}
  else if(hit('acregok'))await acRegister({name:v('rn'),phone:v('rp'),email:v('re'),pw:v('rw')});
  else if(hit('acsave')){const u=me();if(!u)return;const f={};document.querySelectorAll('[data-acf]').forEach(x=>f[x.dataset.acf]=x.value.trim());if(normPhone(f.phone).length<8){toast('أدخل رقم هاتف صحيحاً');return}
-  b.disabled=true;try{await AUTH.setMyContact(f);Object.assign(u,f);await putUser(u);render(true);toast('تم حفظ البيانات · المعرّف لم يتغير')}catch(er){toast(acErr(er))}finally{b.disabled=false}}
- else if(hit('acphoto')){const u=me();if(!u)return;const i=document.createElement('input');i.type='file';i.accept='image/*';i.style.display='none';document.body.appendChild(i);i.onchange=async()=>{const f=i.files[0];i.remove();if(!f)return;try{u.photo='data:image/jpeg;base64,'+await b64(await imgResize(f,256,.8));await putUser(u);render(true)}catch(er){toast('تعذّر قراءة الصورة')}};i.click()}
+  b.disabled=true;try{await AUTH.setMyContact(f);Object.assign(u,f);await putUser(u);acUI.edit=false;render(true);toast('تم حفظ البيانات')}catch(er){toast(acErr(er))}finally{b.disabled=false}}
+ else if(hit('acphoto')){acUI.menu=false;const u=me();if(!u)return;const i=document.createElement('input');i.type='file';i.accept='image/*';i.style.display='none';document.body.appendChild(i);i.onchange=async()=>{const f=i.files[0];i.remove();if(!f)return;try{u.photo='data:image/jpeg;base64,'+await b64(await imgResize(f,256,.8));await putUser(u);render(true)}catch(er){toast('تعذّر قراءة الصورة')}};i.click()}
  else if(hit('acpw')){const old=await askDlg({title:'تغيير كلمة المرور',msg:'أدخل كلمة المرور الحالية.',input:'password',ok:'متابعة'});if(old==null)return;
   const nw=await askDlg({title:'كلمة المرور الجديدة',msg:'6 أحرف على الأقل.',input:'password',ok:'حفظ'});if(nw==null)return;if(nw.length<6){toast('كلمة المرور 6 أحرف على الأقل');return}
   try{await AUTH.changeMyPassword(old,nw);toast('تم تغيير كلمة المرور')}catch(er){toast(er.code==='bad'?'كلمة المرور الحالية غير صحيحة':acErr(er))}}
