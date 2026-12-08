@@ -12,12 +12,12 @@ async function bkMake(kind,reason){if(!DB||!ASSETS||!navigator.onLine)throw Obje
  try{await flushWrites();const snap=appSnapshot(true),json=enc8(JSON.stringify(snap)),sha=await sha256(json),z=await deflateRaw(json),plain=z||json,key=await bkKey(),iv=crypto.getRandomValues(new Uint8Array(12));
   const ct=b64e(new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,plain))),id='bk'+Date.now().toString(36)+rid(4),CH=12*1024*1024,n=Math.max(1,Math.ceil(ct.length/CH)),parts=[];
   for(let i=0;i<n;i++){const r=await ASSETS.upload(new Blob([JSON.stringify({kind:'asalat-backup',v:1,id,part:i,parts:n,iv:b64e(iv),z:!!z,data:ct.slice(i*CH,(i+1)*CH)})],{type:'application/json'}));parts.push(r.id)}
-  const e={id,at:Date.now(),kind,reason:reason||'',size:ct.length,parts,sha,app:APPV,counts:{orders:snap.orders.length,trash:snap.trashOrders.length,clients:snap.clients.length,products:snap.products.length},media:mediaRefs(),by:DEV};
+  const e={id,at:Date.now(),kind,reason:reason||'',size:ct.length,parts,sha,app:APPV,counts:{orders:snap.orders.length,trash:snap.trashOrders.length,clients:snap.clients.length,products:snap.products.length,follows:(snap.follows||[]).length},media:mediaRefs(),by:DEV};
   e.verified=await bkVerify(e).then(()=>Date.now()).catch(()=>0);if(!e.verified)throw Object.assign(new Error('verify'),{code:'verify'});
   let drop=[];await bkSaveIdx(ix=>{const list=[e,...ix.list.filter(x=>x.id!==e.id)],keep=bkKeep(list,ix.pinned);drop=list.filter(x=>!keep.has(x.id));return{...ix,list:list.filter(x=>keep.has(x.id)),lastOk:e.at,lastErr:null}});
   for(const x of drop)for(const p of x.parts||[])try{await ASSETS.delete(p)}catch(er){}cleanOrphans();return e}
  catch(err){const msg=err&&err.code==='offline'?'لا يوجد اتصال':err&&err.code==='verify'?'فشل التحقق من النسخة':'تعذّر رفع النسخة';try{await bkSaveIdx(ix=>({...ix,lastErr:{at:Date.now(),msg,kind}}))}catch(e2){bkIdx.lastErr={at:Date.now(),msg,kind};store('asalat-bkindex',bkIdx)}
-  if((settings.notif||{}).backup!==false)toast('فشل النسخ الاحتياطي: '+msg);throw err}finally{bkBusy=false;updSync();if(['backup','more','home'].includes(view))render(true)}}
+  if((settings.notif||{}).backup!==false)toast('فشل النسخ الاحتياطي: '+msg);if(!(err&&err.code==='offline'))fCall('notify_me',{p_kind:'backup',p_text:msg,p_eid:null},null,null);throw err}finally{bkBusy=false;updSync();if(['backup','more','home'].includes(view))render(true)}}
 async function bkLoad(e){const chunks=[];let iv,z;for(const id of e.parts){const j=await(await assetFetch(id)).json();if(j.kind!=='asalat-backup'||j.id!==e.id)throw new Error('pkg');iv=j.iv;z=j.z;chunks[j.part]=j.data}
  const pl=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64d(iv)},await bkKey(),b64d(chunks.join(''))));const json=z?await inflateRaw(pl):pl;if(await sha256(json)!==e.sha)throw new Error('sha');const d=JSON.parse(dec8(json));if(!validApp(d))throw new Error('app');return d}
 const bkVerify=e=>bkLoad(e);
@@ -27,7 +27,7 @@ async function bkRestore(id){if(!(await needAdmin()))return;const e=bkIdx.list.f
  let d;try{d=await bkLoad(e)}catch(er){toast('النسخة تالفة أو لا يمكن فتحها، لم يُسترجع شيء');return}
  bkBusy=true;try{const put=async(col,list)=>{const keep=new Set(list.map(x=>x.id)),cur=(await DB.collection(col).get()).docs.map(x=>x.data()).filter(x=>x&&x.id);
    for(const x of cur)if(!keep.has(x.id))await DB.collection(col).doc(x.id).delete();for(const x of list){const c=JSON.parse(JSON.stringify(x));c.rev=((cur.find(y=>y.id===x.id)||{}).rev||0)+1;c.dev=DEV;await DB.collection(col).doc(x.id).set(c)}};
-  const O=[...d.orders,...d.trashOrders],C=[...d.clients,...d.trashClients];await put('orders',O);await put('clients',C);await put('products',d.products||[]);if(d.staff)await DB.doc('meta/staff').set(d.staff);if(d.settings)await DB.doc('meta/settings').set({...d.settings,at:Date.now()});
+  const O=[...d.orders,...d.trashOrders],C=[...d.clients,...d.trashClients];await put('orders',O);await put('clients',C);await put('products',d.products||[]);if(d.staff)await DB.doc('meta/staff').set(d.staff);if(d.follows)await fImport(d.follows,d.followFin,true);if(d.settings)await DB.doc('meta/settings').set({...d.settings,at:Date.now()});
   dirty={};store('asalat-dirty',dirty);prodDirty={};orders=d.orders.slice().sort((a,b)=>(b.ts||0)-(a.ts||0));trash={o:d.trashOrders,c:d.trashClients};clients=d.clients;products=d.products||[];if(d.staff)staff=d.staff;if(d.settings){Object.assign(settings,d.settings);applyTheme()}
   store('asalat-orders',orders);store('asalat-trash',trash);store('asalat-clients',clients);saveProdLocal();store('asalat-staff',staff);store('asalat-settings',settings);toast('تم الاسترجاع · نسخة الأمان محفوظة في القائمة')}
  catch(er){toast('توقف الاسترجاع قبل اكتماله. نسخة الأمان محفوظة ويمكن استرجاعها.')}finally{bkBusy=false;render(true)}}
@@ -95,7 +95,7 @@ function vStats(){if(!isAdmin())return lockView('الإحصائيات');const S=
  <h3 style="margin-top:14px">المواصفات والمواد الأكثر طلباً</h3>${bars([...topE(R.fabrics).map(([k,v])=>['قماش: '+k,v]),...topE(R.hw).map(([k,v])=>['حديد: '+k,v]),...topE(R.mount).map(([k,v])=>['تركيب: '+k,v]),...topE(R.corners).map(([k,v])=>['زاوية: '+k,v])].sort((a,b)=>b[1]-a[1]))}
  <h3 style="margin-top:14px">الطلبيات حسب الشهر</h3>${bars(Object.entries(months).sort())}
  <div class="row"><button class="btn" data-spdf><i data-lucide="file-down"></i>PDF</button><button class="btn" data-sxls><i data-lucide="sheet"></i>Excel</button></div>
- ${SS.drill?drillList(S):''}`}
+ ${SS.drill?drillList(S):''}${fStatsHtml()}`}
 function drillSet(S,k){const L0=k.startsWith('ov.')?k==='ov.deleted'?S.dele:k==='ov.drafts'?S.live.filter(isDraft):k==='ov.complete'?S.live.filter(o=>o.status==='saved'):S.live:S.rep;
  if(k==='rep.salons'||k==='rep.salonm'||k==='c.boxes'||k==='c.arms')return L0.filter(o=>o.items.some(it=>it.type==='salon'));if(k==='rep.curtains'||k==='rep.curtm')return L0.filter(o=>o.items.some(it=>it.type==='curtain'));return L0}
 function drillList(S){const L0=drillSet(S,SS.drill);return `<div class="side" id="sdrill" style="margin-top:12px"><h3>التفاصيل (${L0.length})</h3>${L0.map(o=>`<button class="item" data-open="${o.id}" style="width:100%;text-align:start;cursor:pointer"><span class="grow"><b>${oNo(o)?esc(oNo(o))+' · ':''}${esc(dn(o.client))}</b><small>${esc(prodKinds(o))} · ${esc(stName(o))} · ${fmtDay(oCreated(o))}</small></span></button>`).join('')||'<p class="note">لا توجد طلبيات.</p>'}<button class="btn" data-sdrillx style="margin-top:8px">إغلاق</button></div>`}

@@ -18,8 +18,10 @@ async function pdfBytes(P,meta={}){const enc=new TextEncoder(),objs=[null],add=o
   fontRef[k]=add(`<< /Type /Font /Subtype /Type0 /BaseFont ${name} /Encoding /Identity-H /DescendantFonts [${cid} 0 R] /ToUnicode ${tu} 0 R >>`)}
  let imRef=0,im2=0;if(P.img){const I=P.img,sm=add(await stream(`/Type /XObject /Subtype /Image /Width ${I.w} /Height ${I.h} /ColorSpace /DeviceGray /BitsPerComponent 8`,I.a));imRef=add(await stream(`/Type /XObject /Subtype /Image /Width ${I.w} /Height ${I.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /SMask ${sm} 0 R`,I.rgb));
   if(P.gold){const g=new Uint8Array(I.rgb.length);for(let i=0;i<g.length;i+=3){g[i]=0xD1;g[i+1]=0xAF;g[i+2]=0x82}im2=add(await stream(`/Type /XObject /Subtype /Image /Width ${I.w} /Height ${I.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /SMask ${sm} 0 R`,g))}}
+ /* photos of a follow-up sheet (JPEG as is) */
+ const phR=[];for(const ph of P.photos||[])phR.push(add(await stream(`/Type /XObject /Subtype /Image /Width ${ph.w} /Height ${ph.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode`,ph.jpg,true)));
  const gsD=[...P.gs.entries()].map(([k,n])=>{const[ca,CA]=k.split('_');return `/${n} << /Type /ExtGState /ca ${ca} /CA ${CA} >>`}).join(' ');
- const res=`<< /Font << ${Object.entries(fontRef).map(([k,r])=>`/F${k} ${r} 0 R`).join(' ')} >>${imRef?` /XObject << /Im1 ${imRef} 0 R${im2?` /Im2 ${im2} 0 R`:''} >>`:''}${gsD?` /ExtGState << ${gsD} >>`:''} >>`,resRef=add(res);
+ const res=`<< /Font << ${Object.entries(fontRef).map(([k,r])=>`/F${k} ${r} 0 R`).join(' ')} >>${imRef||phR.length?` /XObject << ${imRef?`/Im1 ${imRef} 0 R`:''}${im2?` /Im2 ${im2} 0 R`:''}${phR.map((r,i)=>` /Ph${i} ${r} 0 R`).join('')} >>`:''}${gsD?` /ExtGState << ${gsD} >>`:''} >>`,resRef=add(res);
  const pagesRef=add(null),kids=[];
  for(const pg of P.pages){const ct=add(await stream('',pg.ops.join('')));const an=pg.links.map(l=>add(`<< /Type /Annot /Subtype /Link /Rect [${[l.x1,l.y1,l.x2,l.y2].map(nf).join(' ')}] /Border [0 0 0] /A << /Type /Action /S /URI /URI (${String(l.url).replace(/[\\()]/g,'\\$&').replace(/[^\x20-\x7e]/g,'')}) >> >>`));
   kids.push(add(`<< /Type /Page /Parent ${pagesRef} 0 R /MediaBox [0 0 ${PW} ${PH}] /Resources ${resRef} 0 R /Contents ${ct} 0 R${an.length?` /Annots [${an.map(a=>a+' 0 R').join(' ')}]`:''} >>`))}

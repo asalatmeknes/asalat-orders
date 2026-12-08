@@ -13,3 +13,11 @@ grant all on all tables in schema storage to anon, authenticated;
 alter default privileges in schema public grant all on tables to anon, authenticated;
 alter default privileges in schema public grant execute on functions to anon, authenticated;
 grant execute on all functions in schema auth to anon, authenticated;
+
+-- stand-ins for pg_net and the service role (notifications)
+do $$ begin create role service_role nologin; exception when duplicate_object then null; end $$;
+grant usage on schema public to service_role;
+create schema if not exists net;
+create table if not exists net.calls(id serial primary key, url text, body jsonb, headers jsonb, at timestamptz default now());
+create or replace function net.http_post(url text, body jsonb, headers jsonb) returns bigint language sql as $$ insert into net.calls(url,body,headers) values (url,body,headers) returning id $$;
+grant usage on schema net to anon, authenticated; grant all on all tables in schema net to anon, authenticated; grant all on all sequences in schema net to anon, authenticated;

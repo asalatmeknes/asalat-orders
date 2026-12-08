@@ -12,8 +12,7 @@ body::before{content:"";position:fixed;top:0;inset-inline:0;height:env(safe-area
 .item.icard .grow{flex:1 1 0;min-width:60%}
 .item.icard .iact{flex:1 0 100%;justify-content:flex-end;margin:0;padding-top:4px}
 /* workers (decision of 08/12): no "More" page (products, statistics and management are for the manager) */
-body.ro .tabbar [data-view="more"]{display:none!important}
-body.ro .tabbar{grid-template-columns:repeat(3,minmax(0,1fr))}
+body.ro .tabbar{grid-template-columns:repeat(4,minmax(0,1fr))}
 
 /* dark appearance: on-screen diagrams keep readable lines (the PDF is not affected) */
 #app svg [stroke="#262b3d"], #app svg [stroke="#16203a"], #app svg [stroke="#1e2b2b"]{stroke:light-dark(#262b3d,#e9e4d8)}

@@ -14,23 +14,25 @@ function mediaFailed(){return allMediaOrders().some(o=>allMedia(o).some(x=>!mDon
 function mediaPending(){return allMediaOrders().some(o=>allMedia(o).some(x=>!mDone(x)&&x.fail!=='big'&&x.local!==false))}
 function syncMediaMeta(oid,m){setLocal('orders',oid,o=>{const mm=allMedia(o).find(x=>x.id===m.id);if(mm){mm.parts=(m.parts||[]).slice();if(m.fail)mm.fail=m.fail;else delete mm.fail}});writeDoc('orders',{id:oid},true);const el=document.querySelector(`[data-mst="${m.id}"]`);if(el)el.textContent=mstate(m)}
 const b64=blob=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]||'');r.onerror=()=>rej(r.error);r.readAsDataURL(blob)});
+/* upload one recording or photo as JSON packages; used by orders and by follow-ups (prefix 'f') */
+async function mUpload(m,blob,opt,onPart){const n=mParts(m);m.parts=m.parts||[];for(let i=m.parts.length;i<n;i++){const part=blob.slice(i*PART,Math.min(blob.size,(i+1)*PART));
+  const pkg=new Blob([JSON.stringify({kind:'asalat-media',v:1,mid:m.id,name:m.name||'',type:m.type||blob.type||'',size:m.size,part:i,parts:n,data:await b64(part)})],{type:'application/json'});
+  const r=await ASSETS.upload(pkg,opt);m.parts.push(r.id);if(onPart)onPart()}}
 async function uploadMedia(oid,m){if(!CANW()||!ASSETS||mDone(m)||m.busy||!navigator.onLine)return;if((m.size||0)>MAXMEDIA){m.fail='big';syncMediaMeta(oid,m);return}
  const blob=mediaMem[m.id]||await IDB.get(m.id);if(!blob)return;m.busy=1;mediaBusy++;updSync();m.parts=m.parts||[];
- try{const n=mParts(m);for(let i=m.parts.length;i<n;i++){const part=blob.slice(i*PART,Math.min(blob.size,(i+1)*PART));
-   const pkg=new Blob([JSON.stringify({kind:'asalat-media',v:1,mid:m.id,name:m.name||'',type:m.type||blob.type||'',size:m.size,part:i,parts:n,data:await b64(part)})],{type:'application/json'});
-   const r=await ASSETS.upload(pkg);m.parts.push(r.id);delete m.fail;syncMediaMeta(oid,m)}}
+ try{await mUpload(m,blob,null,()=>{delete m.fail;syncMediaMeta(oid,m)})}
  catch(e){m.fail='err';syncMediaMeta(oid,m)}finally{delete m.busy;mediaBusy--;updSync();const el=document.querySelector(`[data-mst="${m.id}"]`);if(el)el.textContent=mstate(m)}}
 function retryMedia(){if(!CANW()||!ASSETS||!navigator.onLine)return;allMediaOrders().forEach(o=>allMedia(o).forEach(m=>{if(!mDone(m)&&m.fail!=='big')uploadMedia(o.id,m)}))}
 const mb=n=>(n/1048576).toFixed(n<10485760?1:0)+' MB';
 const mstate=m=>mDone(m)?'محفوظ ومتزامن':m.fail==='big'?`أكبر من ${mb(MAXMEDIA)} · على هذا الجهاز فقط`:m.busy?`جارٍ الرفع ${(m.parts||[]).length}/${mParts(m)}…`:m.fail==='err'?'فشل الرفع · ستُعاد المحاولة':!navigator.onLine?'محفوظ محلياً · بانتظار الاتصال':ASSETS?'في انتظار الرفع':'على هذا الجهاز فقط';
-async function addMedia(kind,blob,name,tgt){const T=mTarget(tgt)||order;if(!blob||!blob.size)return;const m={id:'m'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),kind,type:blob.type||'',name:name||blob.name||'',size:blob.size,ts:Date.now(),parts:[],title:'',to:['all'],dur:kind==='image'?0:await probeDur(blob,kind)};mediaMem[m.id]=blob;
+async function addMedia(kind,blob,name,tgt){if(String(tgt).startsWith('F:'))return fAddMedia(kind,blob,name,String(tgt).slice(2));const T=mTarget(tgt)||order;if(!blob||!blob.size)return;const m={id:'m'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),kind,type:blob.type||'',name:name||blob.name||'',size:blob.size,ts:Date.now(),parts:[],title:'',to:['all'],dur:kind==='image'?0:await probeDur(blob,kind)};mediaMem[m.id]=blob;
  try{await IDB.put(m.id,blob)}catch(e){toast('تعذّر حفظ الملف على الهاتف، سيُرفع مباشرة')}
- const H=dtHost(tgt)||order;T.media=T.media||[];T.media.push(m);if(H===order){save();persist(order,true)}else{H.ts=Date.now();upsertLocal(H);writeDoc('orders',H,true)}render(true);toast(kind==='audio'?'تم حفظ التسجيل الصوتي':kind==='image'?'تم حفظ الصورة':'تم حفظ الفيديو');if(m.size>MAXMEDIA){m.fail='big';syncMediaMeta(H.id,m)}else uploadMedia(H.id,m)}
+ const H=dtHost(tgt)||order;T.media=T.media||[];T.media.push(m);if(H===order){save();persist(order,true)}else{H.ts=Date.now();upsertLocal(H);writeDoc('orders',H,true)}if(H.status==='saved')ntOrder('rec',H.id,m.to||['all'],null);render(true);toast(kind==='audio'?'تم حفظ التسجيل الصوتي':kind==='image'?'تم حفظ الصورة':'تم حفظ الفيديو');if(m.size>MAXMEDIA){m.fail='big';syncMediaMeta(H.id,m)}else uploadMedia(H.id,m)}
 async function fetchMedia(m){if(mload[m.id])return mload[m.id];return mload[m.id]=(async()=>{if(m.asset){const r=await assetFetch(m.asset);return await r.blob()}
  const chunks=[];for(const id of m.parts||[]){const j=await (await assetFetch(id)).json();const bin=atob(j.data||''),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);chunks.push(u)}
  const b=new Blob(chunks,{type:m.type||''});try{await IDB.put(m.id,b)}catch(e){}return b})()}
 function hydrateMedia(){document.querySelectorAll('[data-msrc]').forEach(async el=>{const id=el.dataset.msrc;if(el.src||el.dataset.busy)return;el.dataset.busy=1;let u=murl[id];
- if(!u){let b=mediaMem[id]||await IDB.get(id);if(!b){const m=allMediaOrders().flatMap(o=>allMedia(o)).find(x=>x.id===id);if(m&&mDone(m)){const st=document.querySelector(`[data-mst="${id}"]`);if(st)st.textContent='جارٍ التحميل…';try{b=await fetchMedia(m)}catch(e){b=null}if(st)st.textContent=mstate(m)}}
+ if(!u){let b=mediaMem[id]||await IDB.get(id);if(!b){const m=allMediaOrders().flatMap(o=>allMedia(o)).concat(fMediaAll()).find(x=>x.id===id);if(m&&mDone(m)){const st=document.querySelector(`[data-mst="${id}"]`);if(st)st.textContent='جارٍ التحميل…';try{b=await fetchMedia(m)}catch(e){b=null}if(st)st.textContent=mstate(m)}}
   if(b){mediaMem[id]=b;u=murl[id]=URL.createObjectURL(b)}}
  if(u)el.src=u;else el.replaceWith(Object.assign(document.createElement('small'),{textContent:'الملف غير متوفر على هذا الجهاز ولم تكتمل مزامنته بعد'}))})}
 function mediaList(o,editable){const ms=o.media||[];if(!ms.length)return'';const z=n=>String(n).padStart(2,'0');

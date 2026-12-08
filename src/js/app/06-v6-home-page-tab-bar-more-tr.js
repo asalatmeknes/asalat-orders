@@ -18,14 +18,14 @@ function drawMinis(){document.querySelectorAll('svg[data-mini]').forEach(sv=>{co
 function homeCard(o){const fresh=lastEdit.id===o.id&&Date.now()-lastEdit.t<90000,cx=o.status==='canceled';
  return `<div class="sw ${cx?'cx':''}" data-sw="${o.id}"><div class="acts">${cx?`<button class="a-res" data-restore="${o.id}"><i data-lucide="rotate-ccw"></i>استرجاع</button>`:`<button class="a-can" data-cancelo="${o.id}"><i data-lucide="ban"></i>إلغاء</button>`}<button class="a-del" data-askdel="${o.id}"><i data-lucide="trash-2"></i>حذف</button></div>
  <div class="item ocard hcard${fresh?' fresh':''}" data-open="${o.id}" role="button" tabindex="0" aria-label="فتح طلبية ${esc(dn(o.client))}">${miniSvg(o)||`<span class="ic"><i data-lucide="${o.items.some(it=>it.type==='salon')?'sofa':'blinds'}"></i></span>`}
- <div class="grow"><span class="ono">${oNo(o)?esc(oNo(o)):'<small>رقم مؤقت</small>'}</span><b>${esc(dn(o.client))}</b><span class="meta">${esc(prodKinds(o))}</span><span class="meta">${fmtDay(o.ts)}</span>${stChip(o)}${fresh?'<span class="stc fr">تم التعديل الآن</span>':''}</div>
+ <div class="grow"><span class="ono">${oNo(o)?esc(oNo(o)):'<small>رقم مؤقت</small>'}</span><b>${esc(dn(o.client))}</b><span class="meta">${esc(prodKinds(o))}</span><span class="meta">${fmtDay(o.ts)}</span>${stChip(o)}${fOpenOf(o)?`<span class="stc fo"><i data-lucide="list-checks"></i>${fOpenOf(o)} متابعة</span>`:''}${fresh?'<span class="stc fr">تم التعديل الآن</span>':''}</div>
  <button class="kebab" data-omenu="${o.id}" aria-label="خيارات الطلبية"><i data-lucide="ellipsis-vertical"></i></button></div></div>`}
 function vHome(){const dr=orders.filter(isDraft),last=orders.slice().sort((a,b)=>(b.ts||0)-(a.ts||0)).slice(0,5);
- return `<div class="hero"><div class="top"><span class="ib ghost" aria-hidden="true"></span><div class="logo"><img src="${logoHero()}" alt="${esc(settings.company||'أصالة مكناس')}"></div><button class="ib" data-view="account" aria-label="الحساب"><i data-lucide="user-round"></i></button></div>
+ return `<div class="hero"><div class="top">${bellBtn()}<div class="logo"><img src="${logoHero()}" alt="${esc(settings.company||'أصالة مكناس')}"></div><button class="ib" data-view="account" aria-label="الحساب"><i data-lucide="user-round"></i></button></div>
  <label class="hsearch"><span class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">بحث سريع</span><i data-lucide="search"></i><input data-hsearch type="search" placeholder="اسم، هاتف، رقم طلبية" aria-label="بحث بالاسم أو الهاتف أو رقم الطلبية" autocomplete="off" enterkeyhint="search"><button class="hclear" data-hclear aria-label="مسح البحث" hidden><i data-lucide="x"></i></button></label></div>
  <div id="ualert">${unsyncAlert()}</div><div id="hres"></div>
  <div id="hmain">${dr.length?`<button class="dcard" data-drafts><span class="ic"><i data-lucide="file-pen-line"></i></span><span class="grow"><b>المسودات</b><small><span class="cnt">${dr.length}</span> <span>${dr.length===1?'مسودة':'مسودات'}</span></small></span><i data-lucide="chevron-left"></i></button>`:''}
- <div class="sechead"><h3>آخر الطلبيات</h3>${orders.length?'<button class="btn" data-allorders>عرض الكل<i data-lucide="chevron-left"></i></button>':''}</div>
+ ${fHomeLine()}<div class="sechead"><h3>آخر الطلبيات</h3>${orders.length?'<button class="btn" data-allorders>عرض الكل<i data-lucide="chevron-left"></i></button>':''}</div>
  ${last.map(homeCard).join('')||'<div class="empty">لا توجد طلبيات بعد. اضغط «طلبية جديدة» لتسجيل أول طلبية.</div>'}</div>`}
 /* search: instant, one mixed list (no grouping by type), clients without orders included */
 function homeSearch(q){const box=$('#hres'),main=$('#hmain'),cl=document.querySelector('[data-hclear]');if(cl)cl.hidden=!q;if(!box)return;if(!q.trim()){box.innerHTML='';main.hidden=false;return}main.hidden=true;
@@ -35,12 +35,12 @@ function homeSearch(q){const box=$('#hres'),main=$('#hmain'),cl=document.querySe
 function unsyncAlert(){const[k]=syncState(),pend=Object.keys(dirty).length||mediaPending();if(!(settings.notif||{}).unsynced&&settings.notif)return'';
  if(k==='bad'||(k==='wait'&&pend))return `<button class="warn ualert" data-syncnow role="alert"><i data-lucide="cloud-alert"></i><span><b>بيانات غير متزامنة</b><small>${k==='wait'?'محفوظة على هذا الهاتف، وستُرسل عند عودة الإنترنت.':'اضغط لإعادة المزامنة الآن.'}</small></span></button>`;return''}
 /* tab bar: right→left Home · Orders · New · Clients · More (visual order fixed in every language) */
-const MOREVIEWS=['more','products','product','trash','backup','settings','xport','stats'];
+const MOREVIEWS=['more','follows','follow','fedit','products','product','trash','backup','settings','xport','stats'];
 function tabOf(v){return v==='client'?'clients':v==='order'?backView==='home'?'home':'orders':MOREVIEWS.includes(v)||v==='account'?'more':v}
 /* More */
-const MORE=[['products','package','المنتجات','MO01'],['trash','trash-2','سلة المحذوفات','MO04'],['backup','archive-restore','النسخ الاحتياطي','MO05'],['settings','settings','الإعدادات','MO06'],['xport','arrow-down-up','التصدير والاستيراد','MO07'],['stats','chart-column','الإحصائيات','MO08']];
+const MORE=[['follows','list-checks','المتابعات','MO09'],['products','package','المنتجات','MO01'],['trash','trash-2','سلة المحذوفات','MO04'],['backup','archive-restore','النسخ الاحتياطي','MO05'],['settings','settings','الإعدادات','MO06'],['xport','arrow-down-up','التصدير والاستيراد','MO07'],['stats','chart-column','الإحصائيات','MO08']];
 function vMore(){const bk=bkIndex(),fail=bk.lastErr&&(!bk.lastOk||bk.lastErr.at>bk.lastOk);
- return `<h2>المزيد</h2><div class="mgrid">${MORE.filter(([v])=>CANW()).map(([v,ic,n])=>`<button class="mtile" data-view="${v}"><i data-lucide="${ic}"></i><span>${n}</span>${v==='backup'&&fail?'<em class="mbad">فشل آخر نسخ</em>':''}${v==='trash'&&trash.o.length?`<em>${trash.o.length}</em>`:''}</button>`).join('')}</div>`}
+ return `<h2>المزيد</h2><div class="mgrid">${MORE.filter(([v])=>CANW()||v==='follows').map(([v,ic,n])=>`<button class="mtile" data-view="${v}"><i data-lucide="${ic}"></i><span>${n}</span>${v==='backup'&&fail?'<em class="mbad">فشل آخر نسخ</em>':''}${v==='trash'&&trash.o.length?`<em>${trash.o.length}</em>`:''}${v==='follows'&&(fUnseen()||follows.some(fLate))?`<em class="${follows.some(fLate)?'mbad':''}">${fUnseen()||follows.filter(fLate).length}</em>`:''}</button>`).join('')}</div>`}
 /* trash: no automatic deletion (TR06 rejected), search, deletion date, single restore / admin-only hard delete */
 let trQuery='';
 function vTrash(){const q=trQuery.trim(),m=(k,x)=>!q||(k==='o'?hMatch(x,q):cMatch(x,q));
@@ -48,7 +48,7 @@ function vTrash(){const q=trQuery.trim(),m=(k,x)=>!q||(k==='o'?hMatch(x,q):cMatc
  const o=trash.o.filter(x=>m('o',x)),c=trash.c.filter(x=>m('c',x));
  return `<div class="srow"><button class="nav prev" data-view="more"><i data-lucide="chevron-right"></i>المزيد</button></div><h2 style="margin-top:10px">سلة المحذوفات</h2><p class="note">تبقى المحذوفات هنا دون مدة محددة. الحذف النهائي من صلاحيات المدير، ويحذف معها تسجيلاتها.</p>
  <input data-trq type="search" value="${esc(trQuery)}" placeholder="بحث في المحذوفات" aria-label="بحث في سلة المحذوفات" style="margin-top:8px">
- <div id="trlist">${o.length?`<h3 style="margin-top:16px">الطلبيات</h3>${o.map(x=>row('o',x)).join('')}`:''}${c.length?`<h3 style="margin-top:16px">الزبائن</h3>${c.map(x=>row('c',x)).join('')}`:''}${o.length||c.length?'':`<div class="empty">${q?'لا توجد نتائج.':'السلة فارغة.'}</div>`}</div>`}
+ <div id="trlist">${o.length?`<h3 style="margin-top:16px">الطلبيات</h3>${o.map(x=>row('o',x)).join('')}`:''}${c.length?`<h3 style="margin-top:16px">الزبائن</h3>${c.map(x=>row('c',x)).join('')}`:''}${o.length||c.length||(fMgr()&&ftrash.length&&!q)?'':`<div class="empty">${q?'لا توجد نتائج.':'السلة فارغة.'}</div>`}${q?'':fTrashHtml()}</div>`}
 
 /* ======================================================================
    V6 — products catalogue (PR01 PR02 PR03 PR06 PR08 PR10)
