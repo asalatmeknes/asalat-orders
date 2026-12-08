@@ -109,6 +109,9 @@ window.addEventListener('click',async e=>{const b=e.target.closest('button');if(
   const pw=await askDlg({title:'كلمة مرور مؤقتة',msg:'6 أحرف على الأقل. يغيّرها العامل بعد الدخول.',input:'text',ok:'إنشاء'});if(pw==null)return;if(pw.length<6){toast('كلمة المرور 6 أحرف على الأقل');return}
   const wk=staff.workers.find(w=>w.name.trim()===name.trim());toast('جارٍ إنشاء الحساب…');await AUTH.createWorker({name:name.trim(),phone:ph,pw,workerId:wk?wk.id:''});render(true);toast('أُنشئ حساب العامل وهو نشط')}
  }catch(er){console.error(er);toast(acErr(er))}},true);
+/* leaving the account page with unsaved personal data asks to save or not (08/12) */
+const acDirty=()=>{if(!acUI.edit)return false;const u=me();if(!u)return false;return [...document.querySelectorAll('[data-acf]')].some(x=>x.value.trim()!==String(u[x.dataset.acf]||'').trim())};
+EDITS.push({dirty:acDirty,save:async()=>{const b=document.querySelector('[data-acsave]');if(b)b.click();await sleep(800)},discard:()=>{acUI.edit=false}});
 /* account events from the server */
 if(window.AUTH)AUTH.onChange(async why=>{if(WM)return;
  if(why==='signin'){await acEnter();render()}

@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261208113125 from src/js/app (24 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261208114907 from src/js/app (24 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -989,17 +989,41 @@ function lockView(name){return `<div class="srow"><button class="nav prev" data-
 const back=(v,t)=>`<div class="srow"><button class="nav prev" data-view="${v}"><i data-lucide="chevron-right"></i>${t}</button></div>`;
 const dtm=t=>t?`${fmtDay(t)} ${new Date(t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}`:'—';
 function seg(name,cur,opts){return `<div class="segc" role="group">${opts.map(([v,t])=>`<button data-pref="${name}:${v}" aria-pressed="${cur===v}">${t}</button>`).join('')}</div>`}
+/* company details: short summary; «تعديل» opens the fields; leaving with changes asks to save or not (08/12) */
+let CO_EDIT=false,CO_SNAP=null;const CO_KEYS=['company','cPhone','cAddr','cEmail','logo','green','gold'];
+const coSnap=()=>JSON.stringify(CO_KEYS.map(k=>settings[k]||''));
+const coDirty=()=>CO_EDIT&&CO_SNAP!=null&&coSnap()!==CO_SNAP;
+function coRestore(){const v=JSON.parse(CO_SNAP);CO_KEYS.forEach((k,i)=>{settings[k]=v[i]});applyTheme();queueCompany()}
+/* three-way question: save / don't save / back to editing */
+function ask3({title,msg}){return new Promise(res=>{const el=$('#v6dlg');
+ el.innerHTML=`<div class="v6box" role="alertdialog" aria-modal="true"><h3></h3><p></p><div style="display:grid;gap:8px"><button class="btn main" data-c3="save">حفظ</button><button class="btn" data-c3="discard">عدم الحفظ</button><button class="btn" data-c3="stay">رجوع للتعديل</button></div></div>`;
+ el.querySelector('h3').textContent=title;el.querySelector('p').textContent=msg;el.hidden=false;
+ const h=e=>{const b=e.target.closest('[data-c3]');if(!b)return;e.stopPropagation();el.removeEventListener('click',h,true);el.hidden=true;res(b.dataset.c3)};el.addEventListener('click',h,true)})}
+/* every unsaved edit form registers here: {dirty(), save(), discard()} */
+const EDITS=[];
+EDITS.push({dirty:coDirty,save:()=>{CO_EDIT=false;CO_SNAP=null;toast('تم حفظ بيانات الشركة')},discard:()=>{coRestore();CO_EDIT=false;CO_SNAP=null}});
+async function leaveOk(){const e=EDITS.find(x=>x.dirty());if(!e)return true;const r=await ask3({title:'تغييرات غير محفوظة',msg:'عدّلت بيانات ولم تحفظها. هل تريد حفظ التغييرات؟'});
+ if(r==='stay')return false;if(r==='save')await e.save();else await e.discard();return true}
+window.addEventListener('click',async e=>{const b=e.target.closest('[data-coedit],[data-cosave],[data-cocancel]');if(b){e.stopPropagation();const d=b.dataset;
+  if(d.coedit!=null){CO_EDIT=true;CO_SNAP=coSnap()}
+  else if(d.cosave!=null){CO_EDIT=false;CO_SNAP=null;toast('تم حفظ بيانات الشركة')}
+  else if(d.cocancel!=null){if(coDirty())coRestore();CO_EDIT=false;CO_SNAP=null}
+  render(true);return}
+ const nav=e.target.closest('[data-view]');if(!nav||!EDITS.some(x=>x.dirty()))return;e.preventDefault();e.stopImmediatePropagation();
+ if(await leaveOk())nav.click()},true);
 function vSettings(){const A=isAdmin(),dis=A?'':'disabled',n=settings.notif||{};
  return `${back('more','المزيد')}<h2 style="margin-top:10px">الإعدادات</h2>
- ${settings.adminHash?(adminOK?'<p class="okline">صلاحية المدير مفتوحة على هذا الجهاز.</p>':'<div class="warn"><b>إعدادات الشركة مقفلة.</b><p style="margin:4px 0 8px">يمكنك تغيير حجم الخط والوضع الليلي واللغة لنفسك فقط.</p><button class="btn main" data-unlock><i data-lucide="lock-open"></i>دخول المدير</button></div>'):'<div class="warn"><b>لم يُعيَّن رمز المدير بعد.</b><p style="margin:4px 0 8px">كل الإعدادات مفتوحة حالياً لكل من يستعمل التطبيق.</p><button class="btn main" data-adminpin>تعيين رمز المدير</button></div>'}
+ 
  <h3 class="sth">إعداداتي على هذا الجهاز</h3>
  <span class="lbl">حجم الخط</span><div class="fsz" role="group" aria-label="حجم الخط">${[['n','متوسط',22],['l','كبير',28],['xl','كبير جداً',34]].map(([k,t,z])=>`<button data-pref="font:${k}" aria-pressed="${prefs.font===k}"><b style="font-size:${z}px">Aa</b><span>${t}</span></button>`).join('')}</div>
  <span class="lbl">الوضع الليلي</span>${seg('theme',prefs.theme,[['auto','حسب الهاتف'],['light','فاتح'],['dark','داكن']])}
  <span class="lbl">اللغة</span>${seg('lang',prefs.lang,[['ar','العربية'],['fr','Français'],['en','English']])}
- <h3 class="sth">بيانات الشركة ${A?'':'<i data-lucide="lock" class="lk"></i>'}</h3>
+ <h3 class="sth">بيانات الشركة</h3>
+ ${!CO_EDIT?`<div class="item" style="align-items:center;flex-wrap:wrap"><span class="lprev" style="width:72px;height:52px;flex:none"><img src="${logoHero()}" alt=""></span><span class="grow" style="flex:1 1 55%;min-width:0"><b>${esc(settings.company||'—')}</b>${settings.cPhone?`<small style="display:block"><bdi dir="ltr">${esc(settings.cPhone)}</bdi></small>`:''}${settings.cEmail?`<small style="display:block;overflow-wrap:anywhere"><bdi dir="ltr">${esc(settings.cEmail)}</bdi></small>`:''}${settings.cAddr?`<small style="display:block">${esc(settings.cAddr)}</small>`:''}</span>${A?`<button class="btn" style="flex:1 0 100%;margin-top:8px" data-coedit><i data-lucide="pencil"></i>تعديل بيانات الشركة</button>`:''}</div>`:`
  ${[['company','اسم الشركة'],['cPhone','الهاتف'],['cAddr','العنوان'],['cEmail','البريد الإلكتروني']].map(([k,t])=>`<label class="lbl" for="cs_${k}">${t}</label><input id="cs_${k}" data-cset="${k}" value="${esc(settings[k]||'')}" ${dis} ${k==='cPhone'?'inputmode="tel" dir="ltr"':k==='cEmail'?'inputmode="email" dir="ltr"':''}>`).join('')}
  <span class="lbl">اللوغو</span><div class="logoset"><span class="lprev"><img src="${logoHero()}" alt="اللوغو الحالي"></span><button class="btn" data-logo ${dis}><i data-lucide="image-up"></i>تغيير اللوغو</button>${settings.logo?`<button class="btn" data-logox ${dis}>اللوغو الأصلي</button>`:''}</div>
  <span class="lbl">ألوان التطبيق</span><div class="grid2"><label class="clr"><input type="color" data-cset="green" value="${esc(settings.green)}" ${dis}><span>اللون الأساسي</span></label><label class="clr"><input type="color" data-cset="gold" value="${esc(settings.gold)}" ${dis}><span>لون التمييز</span></label></div>${settings.green!==CDEF.green||settings.gold!==CDEF.gold?`<button class="btn" data-colorx ${dis} style="margin-top:6px">الألوان الأصلية</button>`:''}
+ <div class="row"><button class="btn main" data-cosave><i data-lucide="check"></i>حفظ</button><button class="btn" data-cocancel>إلغاء</button></div>`}
  <span class="lbl">وحدة القياس في الإحصائيات والتصدير</span><div class="segc">${[['cm','سنتيمتر'],['m','متر'],['in','إنش']].map(([v,t])=>`<button data-cunit="${v}" aria-pressed="${settings.unit===v}" ${dis}>${t}</button>`).join('')}</div><p class="note">المقاسات تُحفظ دائماً بالسنتيمتر. الوحدة المختارة تُطبَّق على العرض والإدخال وأوراق التصنيع.</p>
  <span class="lbl">ترقيم الطلبيات الجديدة</span><div class="grid2"><div><label class="lbl" for="np">البادئة</label><input id="np" data-cset="numPrefix" value="${esc(settings.numPrefix)}" dir="ltr" ${dis}></div><div><label class="lbl" for="nd">عدد الأرقام</label><input id="nd" data-cset="numPad" inputmode="numeric" dir="ltr" value="${esc(settings.numPad)}" ${dis}></div><div><label class="lbl" for="ns">يبدأ الترقيم من</label><input id="ns" data-cset="numStart" inputmode="numeric" dir="ltr" value="${esc(settings.numStart)}" ${dis}></div><div><span class="lbl">مثال</span><b class="nex" dir="ltr">${esc((settings.numPrefix||'')+String(Math.max(+settings.numStart||1,1)).padStart(+settings.numPad||3,'0'))}</b></div></div><p class="note">يُطبَّق على الطلبيات الجديدة فقط. أرقام الطلبيات السابقة وشكلها لا تتغير.</p>
  <span class="lbl">صلاحية تغيير الحالات</span><div class="segc">${[[0,'لكل المستخدمين'],[1,'المدير فقط']].map(([v,t])=>`<button data-cstat="${v}" aria-pressed="${!!settings.statusAdmin===!!v}" ${dis}>${t}</button>`).join('')}</div><p class="note">مؤقت إلى أن تُعتمد مصفوفة الصلاحيات.</p>
@@ -1446,6 +1470,9 @@ window.addEventListener('click',async e=>{const b=e.target.closest('button');if(
   const pw=await askDlg({title:'كلمة مرور مؤقتة',msg:'6 أحرف على الأقل. يغيّرها العامل بعد الدخول.',input:'text',ok:'إنشاء'});if(pw==null)return;if(pw.length<6){toast('كلمة المرور 6 أحرف على الأقل');return}
   const wk=staff.workers.find(w=>w.name.trim()===name.trim());toast('جارٍ إنشاء الحساب…');await AUTH.createWorker({name:name.trim(),phone:ph,pw,workerId:wk?wk.id:''});render(true);toast('أُنشئ حساب العامل وهو نشط')}
  }catch(er){console.error(er);toast(acErr(er))}},true);
+/* leaving the account page with unsaved personal data asks to save or not (08/12) */
+const acDirty=()=>{if(!acUI.edit)return false;const u=me();if(!u)return false;return [...document.querySelectorAll('[data-acf]')].some(x=>x.value.trim()!==String(u[x.dataset.acf]||'').trim())};
+EDITS.push({dirty:acDirty,save:async()=>{const b=document.querySelector('[data-acsave]');if(b)b.click();await sleep(800)},discard:()=>{acUI.edit=false}});
 /* account events from the server */
 if(window.AUTH)AUTH.onChange(async why=>{if(WM)return;
  if(why==='signin'){await acEnter();render()}
