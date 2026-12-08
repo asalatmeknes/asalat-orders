@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261208112521 from src/js/app (23 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261208113125 from src/js/app (24 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -335,7 +335,7 @@ function stageBar(labels,cur,skip,nextLbl,ready){
 /* ---------- order views ---------- */
 const MAIN=['الزبون','المنتجات','المراجعة'];
 const emSelect=(attr,v)=>`<select ${attr}><option value="">اختر الإمارة</option>${EMIRATES.map(e=>`<option${e===v?' selected':''}>${e}</option>`).join('')}</select>`;
-function line(it){if(isSimple(it))return(it.type==='other'?esc(it.name||'بدون اسم')+' · ':'')+'الكمية '+qtyOf(it)+(it.note?' · '+esc(it.note):'');if(it.type==='salon'){const s=SHAPES[it.shape];return s?`صالون ${s.n} · ${sidesOf(it).map(k=>k+' '+(num(it.wood[k])||'؟')).join(' · ')}`:'صالون · لم يُحدَّد الشكل'}
+function line(it){if(isSimple(it))return(it.type==='other'?esc(it.name||'بدون اسم')+' · ':'')+'الكمية '+qtyOf(it)+(it.note?' · '+esc(it.note):'');if(it.type==='salon'){const s=SHAPES[it.shape];return (s?`صالون ${s.n} · ${sidesOf(it).map(k=>k+' '+(num(it.wood[k])||'؟')).join(' · ')}`:'صالون · لم يُحدَّد الشكل')+(tbList(it).length?' · '+esc(tbLine(it)):'')}
  return `ستارة${it.room?' · '+esc(it.room):''} · ${cshape(it)!=='I'?CSH[cshape(it)]+' ':''}${cTotal(it)||'؟'} × ${num(it.height)||'؟'}‎ cm`}
 function sShape(it){return `<h2>شكل الجلسة</h2><div class="tiles" style="margin-top:12px">${['L','U','O','P','R','I'].map(k=>[k,SHAPES[k]]).map(([k,v])=>`<button class="tile" data-shape="${k}" aria-pressed="${it.shape===k}">${k==='O'?GI(0):ICON[k]}${v.n}<small>${k==='R'?'قطر ومدخل':k==='P'?'3 إلى 12 ضلعاً':k==='O'?'مدخل واحد أو مدخلان':(CORNERS[k]||[]).length+' زوايا · '+v.sides.length+' أضلاع'}</small></button>`).join('')}</div>`}
 function sCorners(it){const cs=cornersOf(it)||[];
@@ -374,6 +374,7 @@ function sReview(it){const is=issues(it);
  ${is.length?`<div class="warn"><b>تنبيهات</b><ul>${is.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:'<p class="okline">كل المقاسات مكتملة ومتوافقة.</p>'}
  ${sheetHTML(it)}
  ${DL?`<div class="row"><button class="btn main" data-pdf="${edit}"><i data-lucide="file-down"></i>PDF لهذا الصالون</button></div>`:''}
+ ${tablesBlock(it)}
  <label class="lbl" for="nt">ملاحظات (لون، قماش، للورشة)</label><textarea id="nt" data-f="note" rows="2">${esc(it.note)}</textarea>
  <span class="lbl">ملاحظات صوتية وفيديو لهذا الصالون</span>${mediaBlock(edit)}
  <span class="lbl">إضافة منتج آخر لنفس الزبون</span><div class="tiles"><button class="tile" style="min-height:96px" data-add="curtain">${ICON.curtain}+ ستائر</button><button class="tile" style="min-height:96px" data-add="salon">${ICON.salon}+ صالون آخر</button></div>
@@ -1840,12 +1841,12 @@ function bPara(t,o={}){const z=o.size||PFS.body;return tWrap(t,o.b,z,PCW-8).map(
 function bLinkBox(url){const h=30;return{h,draw:(P,pg,y)=>{pRect(pg,PMG,y-h,PCW,h-4,{stroke:PC.go,lw:1.5,r:6});
   const r=pText(P,pg,'عرض جميع تسجيلات المنتج',XR-10,y-20,{size:13,bold:true,color:PC.g,align:'r',link:url});pLine(pg,r.x,y-22,r.x+r.w,y-22,PC.g,.6)}}}
 /* ---- department sheets (PDF09) ---- */
-const SECS=[['salon','wplan','مخطط قياسات الخشب'],['salon','mplan','مخطط قياسات الإسفنج'],['salon','iplan','مخطط الخشب الداخلي'],['salon','wtbl','جدول الخشب'],['salon','corners','الزوايا'],['salon','arms','المساند والبوكس'],['salon','mtbl','الإسفنج والوسائد'],
+const SECS=[['salon','wplan','مخطط قياسات الخشب'],['salon','mplan','مخطط قياسات الإسفنج'],['salon','iplan','مخطط الخشب الداخلي'],['salon','wtbl','جدول الخشب'],['salon','corners','الزوايا'],['salon','arms','المساند والبوكس'],['salon','mtbl','الإسفنج والوسائد'],['salon','tables','طاولات الصالون'],
  ['curtain','cfront','رسم الستارة'],['curtain','cplan','منظر الستارة من الأعلى'],['curtain','cdims','المقاسات والتركيب'],['curtain','cfab','قماش كل طبقة'],
  ['common','notes','الملاحظات الكتابية'],['common','recs','الملاحظات الصوتية والفيديو'],['common','contact','بيانات التوصيل (الهاتف، الإمارة، الموقع)'],['common','qc','خانة «مطابق» وتوقيع المراجعة']];
-const TPLS={all:['wplan','mplan','iplan','wtbl','corners','arms','mtbl','cfront','cplan','cdims','cfab','notes','recs'],
- carp:['wplan','iplan','wtbl','corners','arms','notes','recs'],sew:['mplan','corners','mtbl','cfront','cplan','cdims','cfab','notes','recs'],paint:['wplan','wtbl','arms','notes','recs'],
- qc:['wplan','mplan','iplan','wtbl','corners','arms','mtbl','cfront','cplan','cdims','cfab','notes','recs','qc'],deliv:['wplan','mtbl','cfront','cplan','cdims','contact','notes','recs']};
+const TPLS={all:['wplan','mplan','iplan','wtbl','corners','arms','mtbl','tables','cfront','cplan','cdims','cfab','notes','recs'],
+ carp:['wplan','iplan','wtbl','corners','arms','tables','notes','recs'],sew:['mplan','corners','mtbl','cfront','cplan','cdims','cfab','notes','recs'],paint:['wplan','wtbl','arms','tables','notes','recs'],
+ qc:['wplan','mplan','iplan','wtbl','corners','arms','mtbl','tables','cfront','cplan','cdims','cfab','notes','recs','qc'],deliv:['wplan','mtbl','tables','cfront','cplan','cdims','contact','notes','recs']};
 const TPLN={all:'الورقة الكاملة',carp:'النجارة',sew:'الخياطة',paint:'الصبغ',qc:'معاينة الجودة',deliv:'التوصيل والتركيب'};
 const tplGuess=name=>/نجار/.test(name)?'carp':/خياط/.test(name)?'sew':/صبغ|صباغ|دهان|طلاء/.test(name)?'paint':/جود|معاين|مراقب/.test(name)?'qc':/توصيل|تركيب/.test(name)?'deliv':'all';
 function deptOf(aud){if(!aud||aud==='all')return null;if(aud.startsWith('d:'))return staff.depts.find(d=>'d:'+d.id===aud)||null;const w=staff.workers.find(x=>'w:'+x.id===aud);return w&&w.dept?staff.depts.find(d=>d.id===w.dept)||null:null}
@@ -1873,7 +1874,9 @@ function prodBlocks(o,i,aud,sh,secs){const it=o.items[i],on=k=>secs.includes(k),
    if(cells.length){B.push(bHead('الزوايا'));const per=Math.min(3,Math.max(2,cells.length));for(let k=0;k<cells.length;k+=per){const row=cells.slice(k,k+per);B.push(bDiag(row,per),bGap(6))}B.push(bGap(4))}}
   if(on('arms')){const rows=(endsOf(it)||[]).map(([k,p])=>{const t=(it.etype||{})[k+p]||'arm';return[(p==='s'?'بداية':'نهاية')+' '+k,t==='box'?'بوكس':t==='arm'?'مسند':'بدون',t!=='none'&&num(it.ends[k+p])?cm(num(it.ends[k+p])):'—']});
    sidesOf(it).forEach(k=>(c[k].boxes||[]).forEach(([x,y])=>rows.push(['وسط '+k,'بوكس',cm(y-x)+' (من '+f1(x)+')'])));T('المساند والبوكس',[.36,.28,.36],['المكان','النوع','العرض'],rows)}
-  if(on('mtbl')&&!on('mplan'))T('الإسفنج والوسائد',[.3,.32,.38],['الضلع','الإسفنج','الوسائد'],sidesOf(it).flatMap(k=>c[k].wood?c[k].segs.map(g=>[g.name,cm(g.len),g.cn?g.cn+' × '+cm(g.cs):'لم تُحدَّد']):[[k,'—','—']]))}
+  if(on('mtbl')&&!on('mplan'))T('الإسفنج والوسائد',[.3,.32,.38],['الضلع','الإسفنج','الوسائد'],sidesOf(it).flatMap(k=>c[k].wood?c[k].segs.map(g=>[g.name,cm(g.len),g.cn?g.cn+' × '+cm(g.cs):'لم تُحدَّد']):[[k,'—','—']]))
+  /* decision of 08/12: tables belong to the salon (departments set up earlier get them with «المساند والبوكس») */
+  if((on('tables')||on('arms'))&&tbList(it).length)T('طاولات الصالون',[.3,.14,.2,.36],['النوع','العدد','الشكل','ملاحظة'],tbList(it).map(t=>[TBT[t.type]||'طاولة',String(+t.qty||1),TBS[t.shape]||'—',(t.note||'')+(t.img?(t.note?' · ':'')+'صورة في التطبيق':'')||'—']))}
  else if(it.type==='curtain'){ensureC(it);if(!cTotal(it)&&!num(it.height))return null;const n=Math.min(3,+it.layers||1);
   if(on('cfront'))B.push(bDiag([{cap:'رسم الستارة',w:700,h:400,mk:()=>strSvgEl(curtainSVG(it,700,400))}],1),bGap(8));
   if(on('cplan')&&cshape(it)!=='I')B.push(bDiag([{cap:'منظر من الأعلى',w:600,h:300,mk:()=>strSvgEl(cPlanSVG(it,600,300))}],1),bGap(8));
@@ -1985,6 +1988,43 @@ async function shShare(btn){const fs=shFiles();if(!fs.length)return;
  catch(e){if(!(e&&e.name==='AbortError'))toast('تعذّرت المشاركة، استعمل الحفظ اليدوي')}}
 async function shSave(n){const f=SH.files[n];if(!DL){toast('الحفظ غير متاح هنا');return}if(!f.data&&!f.blob){f.done=true;drawSheet();return}
  try{const data=f.data||new Uint8Array(await f.blob.arrayBuffer());await DL.save({filename:f.name,data});f.done=true;f.err=''}catch(e){f.err=e&&e.code==='declined'?'تم الإلغاء، اضغط حفظ مرة أخرى':'تعذّر الحفظ'}drawSheet()}
+
+/* ======================================================================
+   Salon tables (decision of 08/12): big and small tables are part of the salon itself,
+   not separate products. Each table: type, quantity, shape, note and an optional photo.
+   Shown in the salon review step, in the product summary and on the salon's sheet (PDF).
+   Stored in it.tables = [{type:'tbig'|'tsmall', qty, shape, note, img:{id,thumb,parts}}]
+   ====================================================================== */
+const TBT={tbig:'طاولة كبيرة',tsmall:'طاولة صغيرة'};
+const TBS={rect:'مستطيلة',square:'مربعة',round:'دائرية',oval:'بيضوية'};
+const tbList=it=>Array.isArray(it.tables)?it.tables:[];
+const tbLine=it=>tbList(it).map(t=>(TBT[t.type]||'طاولة')+(+t.qty>1?' × '+(+t.qty):'')).join('، ');
+function tablesBlock(it){const L=tbList(it);
+ return `<span class="lbl">طاولات الصالون</span><div class="tblist">${L.map((t,j)=>`<div class="item" style="flex-wrap:wrap;align-items:flex-start">
+  <span class="grow" style="flex:1 1 60%"><b>${TBT[t.type]||'طاولة'}</b><small>${TBS[t.shape]||'بدون شكل'} · العدد ${+t.qty||1}</small></span>
+  <button class="kebab" data-tbdel="${j}" aria-label="حذف الطاولة"><i data-lucide="trash-2"></i></button>
+  <div style="flex:1 0 100%;display:grid;gap:8px;margin-top:6px">
+   <div class="tbrow"><span class="note" style="margin:0">العدد</span>
+    <button class="tbb" data-tbq="${j}:-1" aria-label="أقل">−</button><b style="min-width:28px;text-align:center">${+t.qty||1}</b><button class="tbb" data-tbq="${j}:1" aria-label="أكثر">+</button></div>
+   <div class="tbrow">${Object.entries(TBS).map(([k,n])=>`<button class="tbb tbc" data-tbshape="${j}:${k}" aria-pressed="${t.shape===k}">${n}</button>`).join('')}</div>
+   <input data-tbnote="${j}" value="${esc(t.note||'')}" placeholder="ملاحظة (اللون، النقش…)">
+   <div class="tbrow">${t.img&&t.img.thumb?`<img src="${t.img.thumb}" alt="" style="width:64px;height:64px;object-fit:cover;border-radius:10px">`:''}<button class="tbb" data-tbimg="${j}"><i data-lucide="camera"></i> ${t.img?'تغيير الصورة':'صورة'}</button>${t.img?`<button class="kebab" data-tbimgx="${j}" aria-label="حذف الصورة"><i data-lucide="x"></i></button>`:''}</div>
+  </div></div>`).join('')}</div>
+ <div class="row"><button class="btn" data-tbadd="tbig"><i data-lucide="plus"></i>طاولة كبيرة</button><button class="btn" data-tbadd="tsmall"><i data-lucide="plus"></i>طاولة صغيرة</button></div>`}
+function tbItem(){return edit!=null&&order.items[edit]&&order.items[edit].type==='salon'?order.items[edit]:null}
+function tbSave(rerender){save();if(rerender)render(true)}
+window.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||!b.closest('#app'))return;const d=b.dataset;
+ if(!['tbadd','tbdel','tbq','tbshape','tbimg','tbimgx'].some(k=>d[k]!=null))return;e.stopPropagation();const it=tbItem();if(!it)return;it.tables=tbList(it);
+ if(d.tbadd){it.tables.push({type:d.tbadd,qty:1,shape:'',note:''});tbSave(true)}
+ else if(d.tbdel!=null){const t=it.tables[+d.tbdel];if(!t)return;if(!(await askDlg({title:'حذف الطاولة؟',msg:(TBT[t.type]||'طاولة')+' ستُحذف من هذا الصالون.',ok:'حذف',danger:1})))return;it.tables.splice(+d.tbdel,1);tbSave(true)}
+ else if(d.tbq){const[j,s]=d.tbq.split(':');const t=it.tables[+j];if(!t)return;t.qty=Math.max(1,Math.min(99,(+t.qty||1)+(+s)));tbSave(true)}
+ else if(d.tbshape){const[j,k]=d.tbshape.split(':');const t=it.tables[+j];if(!t)return;t.shape=t.shape===k?'':k;tbSave(true)}
+ else if(d.tbimgx!=null){const t=it.tables[+d.tbimgx];if(t){delete t.img;tbSave(true)}}
+ else if(d.tbimg!=null){const t=it.tables[+d.tbimg];if(!t)return;const i=document.createElement('input');i.type='file';i.accept='image/*';i.style.display='none';document.body.appendChild(i);
+  i.onchange=async()=>{const f=i.files[0];i.remove();if(!f)return;try{const big=await imgResize(f,1600,.85),th=await imgResize(f,240,.7),id='tb'+rid(10);
+   t.img={id,type:'image/jpeg',size:big.size,thumb:'data:image/jpeg;base64,'+await b64(th),parts:[]};mediaMem[id]=big;try{await IDB.put(id,big)}catch(er){}tbSave(true);
+   if(ASSETS&&navigator.onLine){try{t.img.parts=await assetPut(big,id,'table.jpg')}catch(er){t.img.fail=1}tbSave(false)}}catch(er){toast('تعذّر قراءة الصورة')}};i.click()}},true);
+document.addEventListener('input',e=>{const t=e.target,d=t.dataset||{};if(d.tbnote==null)return;const it=tbItem();if(!it)return;const x=tbList(it)[+d.tbnote];if(!x)return;x.note=t.value;clearTimeout(tbSave.t);tbSave.t=setTimeout(()=>save(),500)});
 /* ---------- worker page (M06) ---------- */
 const WM=/^#w-[a-z0-9]+/i.test(location.hash);
 if(WM&&window.claudeAnonDB)DB=window.claudeAnonDB();

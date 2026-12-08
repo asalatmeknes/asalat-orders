@@ -1,10 +1,10 @@
 /* ---- department sheets (PDF09) ---- */
-const SECS=[['salon','wplan','مخطط قياسات الخشب'],['salon','mplan','مخطط قياسات الإسفنج'],['salon','iplan','مخطط الخشب الداخلي'],['salon','wtbl','جدول الخشب'],['salon','corners','الزوايا'],['salon','arms','المساند والبوكس'],['salon','mtbl','الإسفنج والوسائد'],
+const SECS=[['salon','wplan','مخطط قياسات الخشب'],['salon','mplan','مخطط قياسات الإسفنج'],['salon','iplan','مخطط الخشب الداخلي'],['salon','wtbl','جدول الخشب'],['salon','corners','الزوايا'],['salon','arms','المساند والبوكس'],['salon','mtbl','الإسفنج والوسائد'],['salon','tables','طاولات الصالون'],
  ['curtain','cfront','رسم الستارة'],['curtain','cplan','منظر الستارة من الأعلى'],['curtain','cdims','المقاسات والتركيب'],['curtain','cfab','قماش كل طبقة'],
  ['common','notes','الملاحظات الكتابية'],['common','recs','الملاحظات الصوتية والفيديو'],['common','contact','بيانات التوصيل (الهاتف، الإمارة، الموقع)'],['common','qc','خانة «مطابق» وتوقيع المراجعة']];
-const TPLS={all:['wplan','mplan','iplan','wtbl','corners','arms','mtbl','cfront','cplan','cdims','cfab','notes','recs'],
- carp:['wplan','iplan','wtbl','corners','arms','notes','recs'],sew:['mplan','corners','mtbl','cfront','cplan','cdims','cfab','notes','recs'],paint:['wplan','wtbl','arms','notes','recs'],
- qc:['wplan','mplan','iplan','wtbl','corners','arms','mtbl','cfront','cplan','cdims','cfab','notes','recs','qc'],deliv:['wplan','mtbl','cfront','cplan','cdims','contact','notes','recs']};
+const TPLS={all:['wplan','mplan','iplan','wtbl','corners','arms','mtbl','tables','cfront','cplan','cdims','cfab','notes','recs'],
+ carp:['wplan','iplan','wtbl','corners','arms','tables','notes','recs'],sew:['mplan','corners','mtbl','cfront','cplan','cdims','cfab','notes','recs'],paint:['wplan','wtbl','arms','tables','notes','recs'],
+ qc:['wplan','mplan','iplan','wtbl','corners','arms','mtbl','tables','cfront','cplan','cdims','cfab','notes','recs','qc'],deliv:['wplan','mtbl','tables','cfront','cplan','cdims','contact','notes','recs']};
 const TPLN={all:'الورقة الكاملة',carp:'النجارة',sew:'الخياطة',paint:'الصبغ',qc:'معاينة الجودة',deliv:'التوصيل والتركيب'};
 const tplGuess=name=>/نجار/.test(name)?'carp':/خياط/.test(name)?'sew':/صبغ|صباغ|دهان|طلاء/.test(name)?'paint':/جود|معاين|مراقب/.test(name)?'qc':/توصيل|تركيب/.test(name)?'deliv':'all';
 function deptOf(aud){if(!aud||aud==='all')return null;if(aud.startsWith('d:'))return staff.depts.find(d=>'d:'+d.id===aud)||null;const w=staff.workers.find(x=>'w:'+x.id===aud);return w&&w.dept?staff.depts.find(d=>d.id===w.dept)||null:null}
@@ -32,7 +32,9 @@ function prodBlocks(o,i,aud,sh,secs){const it=o.items[i],on=k=>secs.includes(k),
    if(cells.length){B.push(bHead('الزوايا'));const per=Math.min(3,Math.max(2,cells.length));for(let k=0;k<cells.length;k+=per){const row=cells.slice(k,k+per);B.push(bDiag(row,per),bGap(6))}B.push(bGap(4))}}
   if(on('arms')){const rows=(endsOf(it)||[]).map(([k,p])=>{const t=(it.etype||{})[k+p]||'arm';return[(p==='s'?'بداية':'نهاية')+' '+k,t==='box'?'بوكس':t==='arm'?'مسند':'بدون',t!=='none'&&num(it.ends[k+p])?cm(num(it.ends[k+p])):'—']});
    sidesOf(it).forEach(k=>(c[k].boxes||[]).forEach(([x,y])=>rows.push(['وسط '+k,'بوكس',cm(y-x)+' (من '+f1(x)+')'])));T('المساند والبوكس',[.36,.28,.36],['المكان','النوع','العرض'],rows)}
-  if(on('mtbl')&&!on('mplan'))T('الإسفنج والوسائد',[.3,.32,.38],['الضلع','الإسفنج','الوسائد'],sidesOf(it).flatMap(k=>c[k].wood?c[k].segs.map(g=>[g.name,cm(g.len),g.cn?g.cn+' × '+cm(g.cs):'لم تُحدَّد']):[[k,'—','—']]))}
+  if(on('mtbl')&&!on('mplan'))T('الإسفنج والوسائد',[.3,.32,.38],['الضلع','الإسفنج','الوسائد'],sidesOf(it).flatMap(k=>c[k].wood?c[k].segs.map(g=>[g.name,cm(g.len),g.cn?g.cn+' × '+cm(g.cs):'لم تُحدَّد']):[[k,'—','—']]))
+  /* decision of 08/12: tables belong to the salon (departments set up earlier get them with «المساند والبوكس») */
+  if((on('tables')||on('arms'))&&tbList(it).length)T('طاولات الصالون',[.3,.14,.2,.36],['النوع','العدد','الشكل','ملاحظة'],tbList(it).map(t=>[TBT[t.type]||'طاولة',String(+t.qty||1),TBS[t.shape]||'—',(t.note||'')+(t.img?(t.note?' · ':'')+'صورة في التطبيق':'')||'—']))}
  else if(it.type==='curtain'){ensureC(it);if(!cTotal(it)&&!num(it.height))return null;const n=Math.min(3,+it.layers||1);
   if(on('cfront'))B.push(bDiag([{cap:'رسم الستارة',w:700,h:400,mk:()=>strSvgEl(curtainSVG(it,700,400))}],1),bGap(8));
   if(on('cplan')&&cshape(it)!=='I')B.push(bDiag([{cap:'منظر من الأعلى',w:600,h:300,mk:()=>strSvgEl(cPlanSVG(it,600,300))}],1),bGap(8));

@@ -14,7 +14,7 @@ function stageBar(labels,cur,skip,nextLbl,ready){
 /* ---------- order views ---------- */
 const MAIN=['الزبون','المنتجات','المراجعة'];
 const emSelect=(attr,v)=>`<select ${attr}><option value="">اختر الإمارة</option>${EMIRATES.map(e=>`<option${e===v?' selected':''}>${e}</option>`).join('')}</select>`;
-function line(it){if(isSimple(it))return(it.type==='other'?esc(it.name||'بدون اسم')+' · ':'')+'الكمية '+qtyOf(it)+(it.note?' · '+esc(it.note):'');if(it.type==='salon'){const s=SHAPES[it.shape];return s?`صالون ${s.n} · ${sidesOf(it).map(k=>k+' '+(num(it.wood[k])||'؟')).join(' · ')}`:'صالون · لم يُحدَّد الشكل'}
+function line(it){if(isSimple(it))return(it.type==='other'?esc(it.name||'بدون اسم')+' · ':'')+'الكمية '+qtyOf(it)+(it.note?' · '+esc(it.note):'');if(it.type==='salon'){const s=SHAPES[it.shape];return (s?`صالون ${s.n} · ${sidesOf(it).map(k=>k+' '+(num(it.wood[k])||'؟')).join(' · ')}`:'صالون · لم يُحدَّد الشكل')+(tbList(it).length?' · '+esc(tbLine(it)):'')}
  return `ستارة${it.room?' · '+esc(it.room):''} · ${cshape(it)!=='I'?CSH[cshape(it)]+' ':''}${cTotal(it)||'؟'} × ${num(it.height)||'؟'}‎ cm`}
 function sShape(it){return `<h2>شكل الجلسة</h2><div class="tiles" style="margin-top:12px">${['L','U','O','P','R','I'].map(k=>[k,SHAPES[k]]).map(([k,v])=>`<button class="tile" data-shape="${k}" aria-pressed="${it.shape===k}">${k==='O'?GI(0):ICON[k]}${v.n}<small>${k==='R'?'قطر ومدخل':k==='P'?'3 إلى 12 ضلعاً':k==='O'?'مدخل واحد أو مدخلان':(CORNERS[k]||[]).length+' زوايا · '+v.sides.length+' أضلاع'}</small></button>`).join('')}</div>`}
 function sCorners(it){const cs=cornersOf(it)||[];
@@ -53,6 +53,7 @@ function sReview(it){const is=issues(it);
  ${is.length?`<div class="warn"><b>تنبيهات</b><ul>${is.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:'<p class="okline">كل المقاسات مكتملة ومتوافقة.</p>'}
  ${sheetHTML(it)}
  ${DL?`<div class="row"><button class="btn main" data-pdf="${edit}"><i data-lucide="file-down"></i>PDF لهذا الصالون</button></div>`:''}
+ ${tablesBlock(it)}
  <label class="lbl" for="nt">ملاحظات (لون، قماش، للورشة)</label><textarea id="nt" data-f="note" rows="2">${esc(it.note)}</textarea>
  <span class="lbl">ملاحظات صوتية وفيديو لهذا الصالون</span>${mediaBlock(edit)}
  <span class="lbl">إضافة منتج آخر لنفس الزبون</span><div class="tiles"><button class="tile" style="min-height:96px" data-add="curtain">${ICON.curtain}+ ستائر</button><button class="tile" style="min-height:96px" data-add="salon">${ICON.salon}+ صالون آخر</button></div>

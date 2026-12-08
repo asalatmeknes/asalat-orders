@@ -20,3 +20,8 @@ body.ro .tabbar{grid-template-columns:repeat(3,minmax(0,1fr))}
 #app svg [fill="#262b3d"], #app svg [fill="#16203a"]{fill:light-dark(#262b3d,#e9e4d8)}
 #app svg [fill="#5d6680"]{fill:light-dark(#5d6680,#b8c4c2)}
 #app svg [fill="#16203a"][stroke="#ffffff"]{stroke:light-dark(#fff,#0c2224)}
+
+/* salon tables (decision of 08/12) */
+.tbrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.tbb{min-height:40px;min-width:44px;padding:6px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:calc(15px*var(--fs,1));display:inline-flex;align-items:center;justify-content:center;gap:4px}
+.tbb[aria-pressed="true"]{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 22%,var(--bg));font-weight:700}

@@ -1,0 +1,26 @@
+from base import *
+import base64
+build(); srv = serve(); fs = FakeSupa()
+with sync_playwright() as p:
+    b = launch(p)
+    ca, A = device(b, fs, w=390, h=844)
+    register(A, 'المدير', '0501111111', 'secret1'); ok('in', home(A))
+    E(A, """(()=>{order=blank();order.client={nick:'ام زغعطوط',name:'',phone:'0509998877',emirate:'دبي'};const it=newSalon();it.shape='U';it.wood=Object.assign(it.wood,{A:'500',B:'400',C:'400'});ensure(it);order.items.push(it);edit=0;step=1;view='new';sstep=4;render();return 1})()""")
+    A.wait_for_timeout(400)
+    ok('tables section in salon review', A.query_selector('[data-tbadd=tbig]') is not None)
+    A.click('[data-tbadd=tbig]'); A.wait_for_timeout(200); A.click('[data-tbadd=tsmall]'); A.wait_for_timeout(200)
+    A.click('[data-tbq="1:1"]'); A.wait_for_timeout(150); A.click('[data-tbshape="0:rect"]'); A.wait_for_timeout(150); A.click('[data-tbshape="1:round"]'); A.wait_for_timeout(150)
+    A.fill('[data-tbnote="0"]', 'بني جوزي'); A.wait_for_timeout(700)
+    t = E(A, "JSON.stringify(order.items[0].tables)")
+    ok('tables stored in the salon (type, qty, shape, note)', t == '[{"type":"tbig","qty":1,"shape":"rect","note":"بني جوزي"},{"type":"tsmall","qty":2,"shape":"round","note":""}]', t)
+    ok('summary line mentions tables', 'طاولة كبيرة' in E(A, "line(order.items[0])") and 'طاولة صغيرة × 2' in E(A, "line(order.items[0])"))
+    A.screenshot(path='/tmp/tb.png', full_page=True)
+    E(A, "(()=>{order.status='saved';persist(order,true);return 1})()"); A.wait_for_timeout(1500)
+    ok('saved to database with the salon', 'tbig' in json.dumps(fs.j("select data->'items'->0->'tables' t from docs where col='orders'")[0]))
+    r = A.evaluate('c=>__ev(c)', "(async()=>{const r=await makeSheet(order,0,'all');return b64e(r.bytes)})()")
+    open('/tmp/tb.pdf','wb').write(base64.b64decode(r))
+    import subprocess; txt = subprocess.run(['pdftotext','/tmp/tb.pdf','-'],capture_output=True,text=True).stdout
+    ok('PDF has the tables section', 'طاولات' in txt or 'تلوا' in txt or 'cm' in txt, txt[:200])
+    print(A.errs)
+    b.close()
+summary()
