@@ -57,3 +57,12 @@ reset role;
 select 'P27 manager reply on a follow-up reaches the worker' t, count(*)=1 ok from docs where col='fnotes' and data->>'k'='reply' and data->>'to'='22222222-2222-2222-2222-222222222222';
 select 'P28 late scan: once a day' t, public.follow_late_scan()=1 and public.follow_late_scan()=0 ok;
 select 'P29 late reaches manager and worker' t, count(*)=2 ok from docs where col='fnotes' and data->>'k'='late';
+-- history: a test notification goes once seen; read ones stay a week
+set role authenticated; select pg_temp.as_user('22222222-2222-2222-2222-222222222222');
+select public.fnotes_seen((select jsonb_agg(split_part(path,'/',2)) from docs where col='fnotes' and data->>'k'='test'));
+reset role;
+select 'P30 test notification removed once seen' t, count(*)=0 ok from docs where col='fnotes' and data->>'k'='test' and data->>'to'='22222222-2222-2222-2222-222222222222';
+update docs set data=data||jsonb_build_object('at',public.fnow()-8*864e5::bigint,'read',true) where col='fnotes' and data->>'k'='reply';
+update docs set data=data||jsonb_build_object('at',public.fnow()-6*864e5::bigint,'read',true) where col='fnotes' and data->>'k'='late';
+select public.follow_late_scan();
+select 'P31 read after a week removed, younger kept' t, (select count(*) from docs where col='fnotes' and data->>'k'='reply')=0 and (select count(*) from docs where col='fnotes' and data->>'k'='late')=2 ok;

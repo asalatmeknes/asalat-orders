@@ -3,7 +3,7 @@ build(); srv = serve(); fs = FakeSupa()
 MK = """(()=>{const it=newSalon();it.shape='L';it.wood=Object.assign(it.wood,{A:'400',B:'300'});ensure(it);it.note='قماش مخمل أخضر';
  const c=newCurtain();Object.assign(c,{room:'الصالون',width:'300',height:'260'});
  const o={...blank(),client:{nick:'NICK',name:'',phone:'0509998877',emirate:'دبي'},items:[it,c]};o.status='saved';o.stage='STAGE';persist(o,true);linkClient();return o.id})()"""
-STAFF = "(()=>{staff={depts:[{id:'d1',name:'الخياطة'},{id:'d2',name:'التوصيل'}],workers:[{id:'w1',name:'حميد',dept:'d1'},{id:'w2',name:'سعيد',dept:'d2'}]};saveStaff();return 1})()"
+STAFF = "(()=>{staff={depts:[{id:'d1',name:'الخياطة'},{id:'d2',name:'التوصيل'}],workers:[{id:'w1',name:'حميد',dept:'d1'},{id:'w2',name:'سعيد',dept:'d2',collect:true}]};saveStaff();return 1})()"
 def st(pg, fid): return E(pg, f"(follows.find(f=>f.id==='{fid}')||{{}}).status")
 def flushed(pg): return wait(pg, "window.__ev('!fq.length')", 12000)
 def sheet_sig(pg, oid): return E(pg, f"(async()=>{{const o=JSON.parse(JSON.stringify(orders.find(x=>x.id==='{oid}')));const r=await sheetPDF(o,[0],'all',{{}},TPLS.all);return r.pages+':'+r.bytes.length}})()")
@@ -110,6 +110,8 @@ with sync_playwright() as p:
     cd, D = device(b, fs); login(D, '0503333333', 'temp123'); ok('delivery worker in', home(D), D.errs)
     ok('delivery worker sees the handed-over follow-up', wait(D, f"window.__ev('follows.some(f=>f.id===\"{fid}\")')", 10000))
     E(D, f"(()=>{{curFollow='{fid}';view='follow';render();return 1}})()"); D.wait_for_timeout(300)
+    ok('fee open: collect first, then deliver', D.query_selector(f'[data-fact="{fid}:delivered"]') is None and 'حصّل 150 درهم' in D.inner_text('#app'))
+    D.click(f'[data-fact="{fid}:collected"]'); flushed(D); D.wait_for_timeout(400)
     D.click(f'[data-fact="{fid}:delivered"]'); D.wait_for_timeout(300); D.click('#v6dlg [data-v6ok]'); flushed(D)
     ok('MS06 delivery confirmed by the delivery worker', fs.j(f"select data->>'status' s from docs where path='follows/{fid}'")[0][0]['s'] == 'delivered')
 

@@ -146,14 +146,21 @@ begin
     begin insert into public.notify_log(eid) values ('late-' || (f->>'id') || '-' || day); exception when unique_violation then continue; end;
     perform public.fnotify('mgr', f, 'late'); perform public.fnotify(f->>'worker', f, 'late'); n := n + 1;
   end loop;
-  -- tidy: read notifications after 30 days, any after 90 days, old event ids after 60 days
-  delete from public.docs where col = 'fnotes' and ((coalesce((data->>'read')::boolean,false) and (data->>'at')::bigint < public.fnow() - 30::bigint*864e5)
+  -- a fee delivered without being fully paid: reminds the manager every day until it is collected
+  for f in select d.data from public.docs d
+      where d.col = 'follows' and d.data->>'deleted' is null and d.data->>'status' <> 'canceled' and public.fee_debt(d.data->>'id') loop
+    begin insert into public.notify_log(eid) values ('debt-' || (f->>'id') || '-' || day); exception when unique_violation then continue; end;
+    perform public.fnotify('mgr', f, 'debt'); n := n + 1;
+  end loop;
+  -- tidy: read notifications after 7 days, test ones after a day, any after 90 days, old event ids after 60 days
+  delete from public.docs where col = 'fnotes' and ((coalesce((data->>'read')::boolean,false) and (data->>'at')::bigint < public.fnow() - 7::bigint*864e5)
+                                                   or (data->>'k' = 'test' and (data->>'at')::bigint < public.fnow() - 864e5::bigint)
                                                    or (data->>'at')::bigint < public.fnow() - 90::bigint*864e5);
   delete from public.notify_log where at < now() - interval '60 days';
   return n;
 end $$;
 
--- the bell: mark as read (kept 30 days in the history), not deleted
+-- the bell: mark as read (kept 7 days in the history); a test notification is removed once seen
 drop function if exists public.fnotes_seen(jsonb);
 create or replace function public.fnotes_seen(p_ids jsonb) returns void
 language plpgsql security definer set search_path = public as $$
@@ -162,7 +169,8 @@ begin
   for p in select path from public.docs where col = 'fnotes' and coalesce(p_ids,'[]'::jsonb) ? split_part(path,'/',2)
        and not coalesce((data->>'read')::boolean,false)
        and (data->>'to' = auth.uid()::text or (data->>'to' = 'mgr' and public.is_manager())) loop
-    perform public.fput(p, (select data from public.docs where path = p) || jsonb_build_object('read', true));
+    if (select data->>'k' from public.docs where path = p) = 'test' then delete from public.docs where path = p;
+    else perform public.fput(p, (select data from public.docs where path = p) || jsonb_build_object('read', true)); end if;
   end loop;
 end $$;
 

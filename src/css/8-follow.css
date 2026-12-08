@@ -32,3 +32,5 @@
 .ntrow{width:100%;text-align:start;cursor:pointer;align-items:flex-start}.ntrow small{display:block;color:var(--mut)}.ntrow.unread{border-inline-start:4px solid var(--gold)}.ntrow.unread b::after{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--gold);margin-inline-start:6px;vertical-align:middle}
 .nt-head{margin-top:10px}.nt-foot{margin-top:12px}
 .lgcard{align-items:center}
+.warn.fee b{display:block}.fee-ok{margin-top:8px}
+.kebab.stcol{opacity:.55}.kebab.stcol[aria-pressed=true]{opacity:1;color:var(--good);background:var(--okbg)}
