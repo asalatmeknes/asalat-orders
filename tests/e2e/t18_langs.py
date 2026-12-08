@@ -1,0 +1,28 @@
+from base import *
+build(); srv = serve(); fs = FakeSupa()
+MK = """(()=>{const it=newSalon();it.shape='L';it.wood=Object.assign(it.wood,{A:'400',B:'300'});ensure(it);const o={...blank(),client:{nick:'زبون',name:'',phone:'',emirate:'دبي'},items:[it]};o.status='saved';persist(o,true);return o.id})()"""
+with sync_playwright() as p:
+    b = launch(p); ca, A = device(b, fs); register(A, 'المدير', '0501111111', 'secret1'); home(A)
+    oid = E(A, MK); A.wait_for_timeout(800)
+    E(A, "(()=>{view='account';render();return 1})()"); A.wait_for_timeout(300); A.click('[data-lgedit]'); A.wait_for_timeout(200)
+    langs = E(A, "[...document.querySelectorAll('[data-pref^=\"lang:\"]')].map(b=>b.dataset.pref.slice(5))")
+    ok('five languages offered, French hidden', langs == ['ar','ar-MA','ar-EG','en','am'], langs)
+    def pick(lg):
+        if A.query_selector('[data-lgedit]'): A.click('[data-lgedit]'); A.wait_for_timeout(150)
+        A.click(f'[data-pref="lang:{lg}"]'); A.wait_for_timeout(500)
+    pick('am')
+    ok('Amharic: tab bar, left-to-right', 'መነሻ' in A.inner_text('.tabbar') and E(A, "document.documentElement.dir") == 'ltr' and E(A, "document.documentElement.lang") == 'am')
+    ok('Amharic: English where no Amharic text (LANG19)', E(A, "trText('الإعدادات')") == 'Settings')
+    ok('Amharic: sheets in English, left-to-right (LANG06)', E(A, "pdfLang()") == 'en' and E(A, f"(async()=>{{const r=await sheetPDF(orders.find(o=>o.id==='{oid}'),[0],'all',{{}},TPLS.all);return r.pages>0&&PMIR}})()"))
+    pick('ar-MA')
+    ok('Darija: right-to-left, own words', E(A, "document.documentElement.dir") == 'rtl' and 'الكليان' in A.inner_text('.tabbar') and E(A, "trText('قيد التنفيذ')") == 'كيتصاوب')
+    ok('Darija: other texts stay Arabic', E(A, "trText('الإعدادات')") == 'الإعدادات')
+    ok('Darija: sheets in Arabic, not mirrored', E(A, "pdfLang()") == 'ar' and E(A, f"(async()=>{{const r=await sheetPDF(orders.find(o=>o.id==='{oid}'),[0],'all',{{}},TPLS.all);return r.pages>0&&!PMIR}})()"))
+    pick('ar-EG')
+    ok('Egyptian: own words', E(A, "trText('قيد التنفيذ')") == 'شغالين فيها' and E(A, "trText('الوسائد')") == 'المخدات' and 'الزبائن' in A.inner_text('.tabbar'))
+    pick('ar')
+    ok('back to Arabic everywhere', 'الزبائن' in A.inner_text('.tabbar') and 'الحساب' in A.inner_text('h2') and E(A, "document.documentElement.dir") == 'rtl')
+    E(A, "(()=>{prefs.lang='fr';savePrefs();applyLang();startTr();render(true);return 1})()"); A.wait_for_timeout(400)
+    ok('an old French choice still works and is still shown', 'Accueil' in A.inner_text('.tabbar') and A.query_selector('[data-pref="lang:fr"]') is not None or 'Français' in A.inner_text('#app'))
+    ok('no page errors', not A.errs, A.errs[:3]); b.close()
+summary()

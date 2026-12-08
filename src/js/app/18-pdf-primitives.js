@@ -8,8 +8,8 @@ const u16=s=>{let h='';for(const ch of s){const c=ch.codePointAt(0);if(c>0xFFFF)
 /* decision of 08/12: documents in French/English are laid out left-to-right (mirror of the Arabic layout).
    Diagrams are never mirrored: only their place on the page moves. */
 let PMIR=false,PMIR_OFF=0;const MIR=()=>PMIR&&!PMIR_OFF;
-function pdfNew(){PMIR=prefs.lang!=='ar';PMIR_OFF=0;return{pages:[],fm:{r:new Map(),b:new Map()},gs:new Map(),img:null}}
-function pText(P,pg,str,x,y,o={}){str=unitText(trText(str));if(MIR()){x=PW-x;o=Object.assign({},o,{align:o.align==='c'?'c':o.align==='r'?'l':'r'})}if(prefs.lang!=='ar'&&!/[\u0600-\u06FF]/.test(str)&&o.rtl!==false)o=Object.assign({},o,{rtl:false});const r=tRun(str,o.bold,o.size||PFS.body,o.rtl!==false);if(!r.g.length)return r;
+function pdfNew(){PMIR=!isRTL(pdfLang());PMIR_OFF=0;return{pages:[],fm:{r:new Map(),b:new Map()},gs:new Map(),img:null}}
+function pText(P,pg,str,x,y,o={}){str=unitText(trText(str,pdfLang()));if(MIR()){x=PW-x;o=Object.assign({},o,{align:o.align==='c'?'c':o.align==='r'?'l':'r'})}if(pdfLang()!=='ar'&&!/[\u0600-\u06FF]/.test(str)&&o.rtl!==false)o=Object.assign({},o,{rtl:false});const r=tRun(str,o.bold,o.size||PFS.body,o.rtl!==false);if(!r.g.length)return r;
  const fm=P.fm[r.f];r.g.forEach((g,i)=>{if(!fm.has(g))fm.set(g,r.u[i])});
  const m=o.mat||[1,0,0,1],dx=o.align==='r'?-r.w:o.align==='c'?-r.w/2:0,X=x+m[0]*dx,Y=y+m[1]*dx,hex=r.g.map(g=>g.toString(16).padStart(4,'0')).join('');
  const tm=`${nf(m[0])} ${nf(m[1])} ${nf(m[2])} ${nf(m[3])} ${nf(X)} ${nf(Y)} Tm`,tf=`/F${r.f} ${nf(r.size)} Tf`;

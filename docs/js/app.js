@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261208235930 from src/js/app (27 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261209014632 from src/js/app (28 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -563,6 +563,90 @@ const I18N=(()=>{const T=[
 const I18NRX=[[/^(\d+) (طلبية|منتج|منتجات|زبون|مسودة|مسودات|يوم)$/,(L,m)=>m[1]+' '+({fr:{'طلبية':'commande(s)','منتج':'produit','منتجات':'produits','زبون':'client(s)','مسودة':'brouillon','مسودات':'brouillons','يوم':'jour(s)'},en:{'طلبية':'order(s)','منتج':'product','منتجات':'products','زبون':'client(s)','مسودة':'draft','مسودات':'drafts','يوم':'day(s)'}})[L][m[2]]],
  [/^تقرير: ?$/,L=>({fr:'Rapport : ',en:'Report: '})[L]],[/^التفاصيل \((\d+)\)$/,(L,m)=>({fr:'Détails (',en:'Details ('})[L]+m[1]+')'],[/^رقم (.+)$/,(L,m)=>({fr:'N° ',en:'No. '})[L]+m[1]]];
 
+/* ---- languages (LANG01–LANG19): one registry for every interface language ----
+   rtl: writing direction · fb: language used where a text has no translation (LANG19: English for the extra languages;
+   the Arabic dialects fall back to the Arabic source) · pdf: language of documents and sheets (LANG06: Arabic for the
+   dialects, English for the extra languages) · hidden: kept but not offered (French, decision of 09/12).
+   To add a language later: one entry here and one dictionary below. */
+const LANGS={
+ ar:{n:'العربية',s:'ع',rtl:1},
+ 'ar-MA':{n:'الدارجة المغربية',s:'دارجة',rtl:1,pdf:'ar'},
+ 'ar-EG':{n:'العامية المصرية',s:'مصري',rtl:1,pdf:'ar'},
+ en:{n:'English',s:'EN'},
+ am:{n:'አማርኛ',s:'አማ',fb:'en',pdf:'en'},
+ fr:{n:'Français',s:'FR',hidden:1}
+};
+const langOf=L=>LANGS[L]?L:'ar';
+const isRTL=L=>!!(LANGS[langOf(L)]||{}).rtl;
+const pdfLang=()=>{const L=langOf(prefs.lang);return LANGS[L].pdf||L};
+/* dictionaries of the added languages: [Arabic source, Amharic, Moroccan Darija, Egyptian]; an empty cell = keep the Arabic */
+(()=>{const T=[
+['الرئيسية','መነሻ','',''],['الطلبيات','ትዕዛዞች','',''],['طلبية جديدة','አዲስ ትዕዛዝ','',''],['الزبائن','ደንበኞች','الكليان',''],['المزيد','ተጨማሪ','',''],['الحساب','መለያ','',''],
+['المتابعات','ክትትሎች','',''],['متابعة','ክትትል','',''],['الإشعارات','ማሳወቂያዎች','',''],['المنتجات','ምርቶች','',''],['ملاحظات','ማስታወሻዎች','',''],
+['آخر الطلبيات','የቅርብ ጊዜ ትዕዛዞች','',''],['آخر تعديل','መጨረሻ የተቀየረ','',''],['آخر تعديل:','መጨረሻ የተቀየረ፦','',''],['أخرى','ሌላ','',''],
+['أنواع الإشعارات التي تصل إلى أجهزتي','ወደ መሣሪያዎቼ የሚደርሱ የማሳወቂያ ዓይነቶች','',''],['أُنشئت','ተፈጥሯል','',''],
+['إبلاغ عن مشكلة','ችግር ሪፖርት አድርግ','عندي مشكل','فيه مشكلة'],['إرفاق صورة أو تسجيل من الهاتف','ከስልኩ ፎቶ ወይም ቅጂ አያይዝ','',''],['إرفاق من الهاتف','ከስልኩ አያይዝ','',''],
+['إشعار تجريبي','የሙከራ ማሳወቂያ','',''],['إصلاح أو صيانة','ጥገና','إصلاح ولا صيانة',''],['إضافة بطلب الزبون','በደንበኛው ጥያቄ መጨመር','زيادة بطلب الكليان',''],
+['إضافة صور أو تسجيلات','ፎቶዎችን ወይም ቅጂዎችን ጨምር','',''],['إضافة ملاحظة','ማስታወሻ ጨምር','زيد ملاحظة','ضيف ملاحظة'],['إضافة منتج','ምርት ጨምር','',''],['إضافة وسائط','ሚዲያ ጨምር','',''],
+['إعادة فتح متابعة','ክትትሉን እንደገና ክፈት','',''],['إغلاق المتابعة','ክትትሉን ዝጋ','',''],['إلغاء','ሰርዝ','لغي',''],['إلغاء طلبية','ትዕዛዝ ተሰርዟል','',''],['إلى','ወደ','',''],
+['إنشاء حساب','መለያ ፍጠር','',''],['إيقاف طلبية','ትዕዛዝ ቆሟል','',''],['اتصال','ደውል','عيّط','اتصل'],['اختر نوع المتابعة لعرض الحقول المناسبة.','ተገቢውን መስኮች ለማየት የክትትሉን ዓይነት ምረጥ።','',''],
+['استئناف طلبية','ትዕዛዝ ቀጥሏል','',''],['استبدال قطعة','ክፍል መቀየር','تبديل قطعة','تغيير قطعة'],['استرجاع قطعة من الزبون','ክፍልን ከደንበኛው መመለስ','رجوع قطعة من عند الكليان','ترجيع قطعة من الزبون'],
+['استكمال','ማጠናቀቅ','',''],['استكمال التركيب','ተከላውን ማጠናቀቅ','كمال التركيب','تكملة التركيب'],['اسم، هاتف، رقم طلبية','ስም፣ ስልክ፣ የትዕዛዝ ቁጥር','',''],
+['اكتمال تنفيذ متابعة','የክትትል ሥራ ተጠናቋል','',''],['الأقسام','ክፍሎች','',''],['الأمان','ደህንነት','',''],['الأوراق','ወረቀቶች','',''],
+['الإسفنج','ፎም','البونج','السفنج'],['الإسفنج والوسائد','ፎም እና ትራሶች','البونج والخدادي','السفنج والمخدات'],['الإشعارات على هذا الجهاز','በዚህ መሣሪያ ላይ ያሉ ማሳወቂያዎች','',''],
+['الارتفاع','ቁመት','العلو',''],['البريد الإلكتروني','ኢሜይል','',''],['الترتيب والتصفية','መደርደር እና ማጣራት','',''],['التركيب','ተከላ','',''],['التصفية','ማጣራት','',''],['التصفية والترتيب','ማጣራት እና መደርደር','',''],
+['الحالة','ሁኔታ','',''],['الخشب','እንጨት','',''],['الخياطة','ስፌት','',''],['الدخول بالبصمة والتحقق بخطوتين مؤجلان.','በጣት አሻራ መግባት እና ባለ ሁለት ደረጃ ማረጋገጫ ለጊዜው አይገኙም።','',''],
+['الزوايا','ማዕዘኖች','',''],['السجل','ታሪክ','',''],['الشكل','ቅርጽ','',''],['الصالون','ሳሎን','',''],['الصور والتسجيلات','ፎቶዎች እና ቅጂዎች','',''],['الضلع','ጎን','',''],
+['الطلبية','ትዕዛዙ','',''],['الطلبية (عامة)','ትዕዛዙ (አጠቃላይ)','',''],['الطلبية بشكل عام','ትዕዛዙ በአጠቃላይ','',''],['الطول','ርዝመት','',''],['العامل المسؤول','ኃላፊው ሠራተኛ','',''],
+['العربية','ዐረብኛ','',''],['العرض','ስፋት','',''],['العرض الكلي','ጠቅላላ ስፋት','',''],['القسم','ክፍል','',''],['الكل','ሁሉም','',''],['الكمية','ብዛት','',''],['اللغة','ቋንቋ','',''],
+['المتأخرة','የዘገዩ','اللي تعطلو','المتأخرة'],['المتابعات المسندة إليك وإلى قسمك.','ለአንተ እና ለክፍልህ የተሰጡ ክትትሎች።','',''],['المساند والبوكس','የእጅ ማረፊያዎች እና ሳጥኖች','',''],
+['المستعجلة','አስቸኳዮቹ','المزروبين','المستعجلة'],['المظهر','ገጽታ','',''],['المعلومات الناقصة محفوظة مع الطلبية، وتختفي تلقائياً عند استكمالها.','የጎደሉ መረጃዎች ከትዕዛዙ ጋር ተቀምጠዋል፣ ሲሟሉ በራሳቸው ይጠፋሉ።','',''],
+['المفتوحة','ክፍት የሆኑት','',''],['المقاسات والتركيب','ልኬቶች እና ተከላ','',''],['المقاسات والمواصفات','ልኬቶች እና ዝርዝሮች','',''],['المكان','ቦታ','',''],['المكتملة','የተጠናቀቁ','',''],
+['المنتج','ምርት','',''],['المنتج المرتبط','የተያያዘው ምርት','',''],['النواقص التلقائية','በራስ-ሰር የተገኙ ጉድለቶች','',''],['النوع','ዓይነት','',''],['الوسائد','ትራሶች','الخدادي','المخدات'],['الوسائط','ሚዲያ','',''],
+['انتظار التنفيذ','ሥራ እየጠበቀ','',''],['في انتظار التنفيذ','ሥራ እየጠበቀ ነው','',''],['بحث بالاسم أو الهاتف أو رقم الطلبية','በስም፣ በስልክ ወይም በትዕዛዝ ቁጥር ፈልግ','',''],['بحث سريع','ፈጣን ፍለጋ','',''],
+['بحث في الطلبيات','በትዕዛዞች ውስጥ ፈልግ','',''],['بحث في المتابعات','በክትትሎች ውስጥ ፈልግ','',''],['بحث: اسم، هاتف، رقم، مدينة','ፍለጋ፦ ስም፣ ስልክ፣ ቁጥር፣ ከተማ','',''],
+['بحث: زبون، رقم طلبية، رقم أو عنوان متابعة','ፍለጋ፦ ደንበኛ፣ የትዕዛዝ ቁጥር፣ የክትትል ቁጥር ወይም ርዕስ','',''],['بدء التنفيذ','ሥራ ጀምር','بدا الخدمة','ابدأ الشغل'],
+['تبقى الإشعارات المقروءة أسبوعاً. وصول الإشعار إلى الهاتف لا يعني أنه قُرئ.','የተነበቡ ማሳወቂያዎች ለአንድ ሳምንት ይቆያሉ። ማሳወቂያ ስልክ ላይ መድረሱ ተነቧል ማለት አይደለም።','',''],
+['تبقى كل الإشعارات ظاهرة في الجرس داخل التطبيق.','ሁሉም ማሳወቂያዎች በመተግበሪያው ውስጥ ባለው ደወል ላይ ይታያሉ።','',''],['تحديث ورقة التصنيع','የምርት ወረቀት ታድሷል','',''],
+['تحديد الكل كمقروء','ሁሉንም እንደተነበበ ምልክት አድርግ','',''],['تحصيل مبلغ','ገንዘብ መሰብሰብ','خلاص فلوس','تحصيل فلوس'],['تراجع','ቀልብስ','',''],['تسجيل الخروج','ውጣ','خروج','خروج'],['تسجيل الدخول','ግባ','دخول',''],
+['تسجيل صوت','ድምጽ ቅዳ','',''],['تسجيل فيديو','ቪዲዮ ቅዳ','',''],['تسجيل متابعة','ክትትል መዝግብ','',''],['تصدير الطلبية','ትዕዛዙን ላክ','',''],['تصنيع أو إصلاح · توصيل','ማምረት ወይም ጥገና · ማድረስ','',''],
+['تعديل الطلبية','ትዕዛዙን አስተካክል','',''],['تعديل المنتج','ምርቱን አስተካክል','',''],['تعديل على طلبية مسندة إليك','በተሰጠህ ትዕዛዝ ላይ ለውጥ','',''],['تعديل متابعة','የክትትል ለውጥ','',''],
+['تعديل منتج','ምርት ማሻሻል','',''],['تعليمات أو تسجيل جديد','አዲስ መመሪያ ወይም ቅጂ','',''],['تغيير','ቀይር','بدّل','غيّر'],['تغيير حالة الطلبية','የትዕዛዙን ሁኔታ ቀይር','',''],
+['تغيير كلمة المرور','የይለፍ ቃል ቀይር','',''],['تغييرات غير محفوظة','ያልተቀመጡ ለውጦች','',''],['تفضيلاتي','ምርጫዎቼ','',''],['تفعيل الإشعارات','ማሳወቂያዎችን አብራ','',''],
+['تم التحصيل','ገንዘቡ ተሰብስቧል','تخلصات الفلوس','الفلوس اتحصلت'],['تم التسليم','ደርሷል','تسلّمات','اتسلمت'],['تم التنفيذ','ተሠርቷል','تصاوبات','خلصت'],['تم تحصيل مبلغ متابعة','የክትትል ገንዘብ ተሰብስቧል','',''],
+['تم تسليم متابعة','ክትትሉ ደርሷል','',''],['تُحفظ تلقائياً وتظهر في كل أجهزتك. الأحدث تعديلاً أولاً. اضغط على الحالة لتغييرها.','በራስ-ሰር ይቀመጣሉ፣ በሁሉም መሣሪያዎችህ ላይ ይታያሉ። በቅርቡ የተቀየሩት መጀመሪያ። ለመቀየር ሁኔታውን ተጫን።','',''],
+['تُحفظ مع حسابك وتعود على أي جهاز تدخل منه.','ከመለያህ ጋር ይቀመጣሉ፣ በምትገባበት በማንኛውም መሣሪያ ላይ ይመለሳሉ።','',''],['تُرفع بعد الحفظ، ويمكن إضافة المزيد من صفحة المتابعة.','ከተቀመጠ በኋላ ይጫናሉ፤ ተጨማሪ ከክትትሉ ገጽ መጨመር ይቻላል።','',''],
+['جاهزة للتوصيل','ለማድረስ ዝግጁ','واجدة للتوصيل',''],['جديدة','አዲስ','',''],['حالة المنتج','የምርቱ ሁኔታ','',''],['حجم الخط','የፊደል መጠን','',''],['حذف','አጥፋ','مسح','امسح'],
+['حذف الطلبية','ትዕዛዙን አጥፋ','',''],['حذف الطلبية نهائياً؟','ትዕዛዙ ሙሉ በሙሉ ይጥፋ?','',''],['حذف المنتج','ምርቱን አጥፋ','',''],['حذف نهائياً','ሙሉ በሙሉ አጥፋ','',''],['حسب الهاتف','በስልክ','',''],
+['حفظ','አስቀምጥ','سجّل','احفظ'],['حقول إضافية','ተጨማሪ መስኮች','',''],['خطأ في اللون أو القماش','የቀለም ወይም የጨርቅ ስህተት','غلط فاللون ولا الثوب','غلط في اللون أو القماش'],['خطأ في المقاسات','የልኬት ስህተት','غلط فالقياسات','غلط في المقاسات'],
+['خيارات الحساب','የመለያ አማራጮች','',''],['خيارات الطلبية','የትዕዛዝ አማራጮች','',''],['داكن','ጨለማ','',''],['دخول','ግባ','',''],['رجوع','ተመለስ','رجع',''],['رجوع للتعديل','ለማስተካከል ተመለስ','',''],
+['رد العامل على متابعة','ሠራተኛው ለክትትሉ መልስ ሰጥቷል','',''],['رد المدير على متابعة','ሥራ አስኪያጁ ለክትትሉ መልስ ሰጥቷል','',''],['رقم الهاتف','ስልክ ቁጥር','',''],['زبون جديد','አዲስ ደንበኛ','كليان جديد',''],
+['سكة','ሐዲድ','',''],['صورة أو فيديو','ፎቶ ወይም ቪዲዮ','',''],['طلب تأجيل','እንዲዘገይ ጠይቅ','طلب التأخير',''],['طلب تأجيل متابعة','ክትትሉ እንዲዘገይ ተጠይቋል','',''],['طلبية','ትዕዛዝ','',''],
+['طلبية جديدة مسندة إليك','አዲስ ትዕዛዝ ተሰጥቶሃል','',''],['عامل · قراءة فقط','ሠራተኛ · ማንበብ ብቻ','',''],['عدد الطبقات','የንብርብሮች ብዛት','',''],['عدد القطع','የክፍሎች ብዛት','',''],['عدم الحفظ','አታስቀምጥ','',''],
+['عدّلت ملف الزبون ولم تحفظه. هل تريد حفظ التغييرات؟','የደንበኛውን መረጃ ቀይረሃል ግን አላስቀመጥከውም። ለውጦቹን ማስቀመጥ ትፈልጋለህ?','',''],['عرض الخشب','የእንጨቱ ስፋት','',''],['عرض الكل','ሁሉንም አሳይ','',''],
+['عنوان مختصر للعمل المطلوب','ለሚፈለገው ሥራ አጭር ርዕስ','',''],['غير مفعّلة على هذا الجهاز','በዚህ መሣሪያ ላይ አልበራም','',''],['فاتح','ብሩህ','',''],['فشل النسخ الاحتياطي','ምትኬ አልተሳካም','',''],
+['قطعة مكسورة أو تالفة','የተሰበረ ወይም የተበላሸ ክፍል','قطعة مهرسة ولا خاسرة','قطعة مكسورة أو بايظة'],['قطعة منسية','የተረሳ ክፍል','قطعة منسية',''],['قطعة ناقصة','የጎደለ ክፍል','',''],['قماش كل طبقة','የእያንዳንዱ ንብርብር ጨርቅ','',''],
+['قياسات الإسفنج','የፎም ልኬቶች','قياسات البونج','مقاسات السفنج'],['قياسات الخشب','የእንጨት ልኬቶች','',''],['قياسات الخشب الداخلية','የውስጥ እንጨት ልኬቶች','',''],['قيد التنفيذ','በሂደት ላይ','كيتصاوب','شغالين فيها'],
+['كبير','ትልቅ','',''],['كبير جداً','በጣም ትልቅ','',''],['كل منتجات الطلبية','ሁሉም የትዕዛዙ ምርቶች','',''],['كلمة المرور','የይለፍ ቃል','',''],['لا توجد وسائط بعد.','እስካሁን ሚዲያ የለም።','',''],
+['لم تُحدَّد','አልተወሰነም','',''],['لم يُحدَّد','አልተወሰነም','',''],['لمن هذا التسجيل؟','ይህ ቅጂ ለማን ነው?','',''],['مبلغ للتحصيل قبل التسليم','ከማድረስ በፊት የሚሰበሰብ ገንዘብ','فلوس خاصهم يتخلصو قبل التسليم','فلوس لازم تتحصل قبل التسليم'],
+['مبلغ متابعة لم يُحصَّل بعد','ያልተሰበሰበ የክትትል ገንዘብ','',''],['متابعة جاهزة للتوصيل','ክትትሉ ለማድረስ ዝግጁ ነው','',''],['متابعة جديدة سجّلها عامل','ሠራተኛ የመዘገበው አዲስ ክትትል','',''],
+['متابعة جديدة مسندة إليك','አዲስ ክትትል ተሰጥቶሃል','',''],['متابعة متأخرة عن موعدها','ከጊዜው የዘገየ ክትትል','',''],['متزامنة','ተመሳስሏል','',''],['متصفح · هذا الجهاز','አሳሽ · ይህ መሣሪያ','',''],
+['متوسط','መካከለኛ','',''],['محفوظة ومتزامنة','ተቀምጧል እና ተመሳስሏል','',''],['مستعجلة','አስቸኳይ','مزروبة',''],['مستقيمة','ቀጥ ያለ','',''],['مسح البحث','ፍለጋውን አጽዳ','',''],['مسند','የእጅ ማረፊያ','',''],
+['مفتوحة','ክፍት','',''],['مكتملة','ተጠናቋል','',''],['ملاحظة أثناء التنفيذ','በሥራ ላይ ያለ ማስታወሻ','',''],['ملاحظة، أو سبب التأجيل، أو وصف المشكلة','ማስታወሻ፣ የማዘግየት ምክንያት ወይም የችግሩ መግለጫ','',''],
+['ملغية','ተሰርዟል','',''],['من','ከ','',''],['منتجات تم تنفيذها أو تسليمها','የተሠሩ ወይም የደረሱ ምርቶች','',''],['موقوفة','ቆሟል','',''],['نسيت كلمة المرور','የይለፍ ቃሌን ረሳሁ','',''],
+['نقص','ጉድለት','',''],['نوع الحديد','የብረቱ ዓይነት','',''],['نوع المتابعة','የክትትሉ ዓይነት','',''],['هوك','መንጠቆ','',''],['واتساب','ዋትስአፕ','',''],['ورقة التصنيع','የምርት ወረቀት','',''],
+['ورقة التصنيع والإرسال','የምርት ወረቀት እና መላክ','',''],['وصف العمل والتعليمات','የሥራው መግለጫ እና መመሪያዎች','',''],['يحتاج','ያስፈልገዋል','',''],
+['يمكن الدخول من عدة أجهزة. الجهاز المُزال يخرج من الحساب عند اتصاله.','ከብዙ መሣሪያዎች መግባት ይቻላል። የተወገደ መሣሪያ ሲገናኝ ከመለያው ይወጣል።','',''],['يمكن تسليم المتابعة','ክትትሉን ማድረስ ይቻላል','',''],
+['يُفعَّل لكل جهاز على حدة، ويُوقَف تلقائياً عند تسجيل الخروج.','ለእያንዳንዱ መሣሪያ ለብቻው ይበራል፣ ሲወጡ በራስ-ሰር ይጠፋል።','',''],
+/* words used inside texts built around names and numbers */
+['صالون','ሳሎን','',''],['ستارة','መጋረጃ','',''],['شكل','ቅርጽ','',''],['التاريخ:','ቀን፦','',''],['مرحباً','ሰላም','مرحبا','أهلاً'],['الأجهزة المتصلة','የተገናኙ መሣሪያዎች','',''],
+['الزاوية','ማዕዘን','',''],['الطبقة','ንብርብር','',''],['الأمامية','የፊት','',''],['إسفنج زاوية','የማዕዘን ፎም','بونج الزاوية','سفنج الزاوية'],['آخر استعمال:','መጨረሻ የተጠቀመበት፦','',''],
+['فتح طلبية','ትዕዛዙን ክፈት','',''],['ورقة تقنية لصالون','የሳሎን ቴክኒካዊ ወረቀት፦','',''],['ورقة تقنية لستارة','የመጋረጃ ቴክኒካዊ ወረቀት፦','',''],['يراجعها المدير بعد الحفظ.','ከተቀመጠ በኋላ ሥራ አስኪያጁ ይገመግመዋል።','',''],
+['قماش الطبقة','የንብርብሩ ጨርቅ','',''],['غير محدد.','አልተወሰነም።','',''],['إصلاح','ጥገና','',''],['بداية','መጀመሪያ','',''],['نهاية','መጨረሻ','',''],['الخدادية','የጀርባ ትራስ','الخدادية','المخدة'],
+['الدارجة المغربية','የሞሮኮ ዐረብኛ','',''],['العامية المصرية','የግብፅ ዐረብኛ','','']
+];const am={},ma={},eg={};T.forEach(([a,x,m,e])=>{if(x)am[a]=x;if(m)ma[a]=m;if(e)eg[a]=e});I18N.am=am;I18N['ar-MA']=ma;I18N['ar-EG']=eg})();
+/* the dictionary a language reads: its own texts, then its fallback language (LANG19) */
+function trDict(L){const fb=(LANGS[L]||{}).fb;if(!fb)return I18N[L]||{};trDict.c=trDict.c||{};if(!trDict.c[L])trDict.c[L]=Object.assign({},I18N[fb]||{},I18N[L]||{});return trDict.c[L]}
 /* ======================================================================
    V6 — core: personal prefs, company settings (synced), admin PIN, dialogs,
    language layer (AR RTL / FR, EN LTR)
@@ -577,7 +661,7 @@ const logoHero=()=>settings.logo||LOGO_GOLD,logoDoc=()=>settings.logo||LOGO;
 function applyTheme(){const r=document.documentElement,g=settings.green||CDEF.green,o=settings.gold||CDEF.gold;
  r.style.colorScheme=prefs.theme==='light'?'light':prefs.theme==='dark'?'dark':'light dark';
  r.style.setProperty('--green',g);r.style.setProperty('--gold',o);r.style.setProperty('--pri',`light-dark(${g},${o})`);r.style.setProperty('--onpri',`light-dark(#fff,${g})`)}
-function applyLang(){const l=prefs.lang||'ar',r=document.documentElement;r.setAttribute('lang',l);r.setAttribute('dir',l==='ar'?'rtl':'ltr');document.body&&document.body.setAttribute('dir',l==='ar'?'rtl':'ltr')}
+function applyLang(){const l=langOf(prefs.lang),r=document.documentElement,d=isRTL(l)?'rtl':'ltr';r.setAttribute('lang',l);r.setAttribute('dir',d);document.body&&document.body.setAttribute('dir',d)}
 /* company settings: shared by all devices through meta/settings */
 let cTimer=null;
 function queueCompany(){clearTimeout(cTimer);cTimer=setTimeout(saveCompany,700)}
@@ -610,8 +694,8 @@ function askDlg({title,msg,input,ok='موافق',cancel='إلغاء',danger,valu
 ([["شكل L", "en L", "L-shaped"], ["شكل U", "en U", "U-shaped"], ["صالة G", "salon G", "G-lounge"], ["متزامنة", "synchronisée", "synced"], ["نهاية", "Fin", "End"], ["بدون رابط (غير متصل)", "Sans lien (hors ligne)", "No link (offline)"], ["المؤرشفون", "Archivés", "Archived"], ["أرشفة", "Archiver", "Archive"], ["منتجات", "produits", "products"], ["الطبقة", "Couche", "Layer"], ["الأمامية", "avant", "front"], ["الوسطى", "milieu", "middle"], ["الخلفية", "arrière", "back"], ["طبقات", "couches", "layers"], ["ضلعاً", "côtés", "sides"], ["البعد من بداية خشب الضلع", "Distance depuis le début du bois du côté", "Distance from the start of the side’s wood"], ["اتركه فارغاً ليكون البوكس في الوسط تماماً", "Laissez vide pour centrer le coffre", "Leave empty to centre the box"], ["المقاسات بالسنتيمتر", "Mesures en centimètres", "Measurements in centimetres"], ["في \"تداخل\" اختر الإسفنج الذي يكمل حتى الركن، والآخر يبدأ بعد عمق الجلسة", "Dans « Chevauchement », choisissez la mousse qui va jusqu’au coin ; l’autre commence après la profondeur d’assise", "In “Overlap”, choose the foam that runs to the corner; the other starts after the seat depth"], ["رقم الطلبية", "N° de commande", "Order no."], ["الملفات", "Fichiers", "Files"], ["المساند والبوكس", "Accoudoirs et coffres", "Arms and boxes"], ["يظهر تنبيه قبل إنشائها", "Une alerte s’affiche avant sa création", "A warning appears before creating it"], ["«مكتملة التسجيل» لا تعني «منفذة». المحذوفات لا تدخل في أي إجمالي.", "« Saisie complète » ne veut pas dire « exécutée ». Les éléments supprimés n’entrent dans aucun total.", "“Fully recorded” doesn’t mean “executed”. Deleted items are not in any total."], ["مستقيمة", "droit", "straight"], ["مضلع", "polygonal", "polygon"], ["دائرية", "circulaire", "round"], ["إسفنج زاوية", "Mousse d’angle", "Corner foam"], ["مسند", "Accoudoir", "Arm"], ["بوكس", "Coffre", "Box"], ["قياسات الخشب", "Mesures du bois", "Wood measurements"], ["قياسات الإسفنج", "Mesures de la mousse", "Foam measurements"], ["قياسات الخشب الداخلية", "Mesures du bois intérieur", "Inner wood measurements"], ["عرض الخشب", "Largeur du bois", "Wood width"], ["القطعة", "Pièce", "Piece"], ["الطول", "Longueur", "Length"], ["الوسائد", "Coussins", "Cushions"], ["الزوايا", "Angles", "Corners"], ["ملاحظات", "Notes", "Notes"], ["المكان", "Emplacement", "Place"], ["النوع", "Type", "Type"], ["العرض", "Largeur", "Width"], ["مربعة خشبية", "carrée en bois", "wooden square"], ["ورقة تصنيع صالون", "Fiche de fabrication salon", "Manufacturing sheet salon"], ["ورقة تصنيع ستارة", "Fiche de fabrication rideau", "Manufacturing sheet curtain"], ["المنتج", "Produit", "Product"], ["الزبون", "Client", "Client"], ["جميع الأقسام", "Tous les services", "All departments"], ["صالون شكل L", "Salon en L", "L-shaped salon"], ["صالون شكل U", "Salon en U", "U-shaped salon"], ["صالون مستقيمة", "Salon droit", "Straight salon"], ["صالون صالة G", "Salon G", "G-lounge salon"], ["صالون مضلع", "Salon polygonal", "Polygon salon"], ["صالون دائرية", "Salon circulaire", "Round salon"], ["المدخل · القطر:", "Entrée · diamètre :", "Entrance · diameter:"], ["عرض الخشب:", "Largeur du bois :", "Wood width:"], ["القطع المائل:", "Coupe en biais :", "Bevel cut:"], ["الوسائد:", "Coussins :", "Cushions:"], ["صفحة", "Page", "Page"], ["من", "sur", "of"]]).forEach(([a,f,e])=>{if(!I18N.fr[a])I18N.fr[a]=f;if(!I18N.en[a])I18N.en[a]=e});
 ([["شكل", "en", "shape"], ["صالة", "salon", "lounge"], ["الأحدث تعديلاً أولاً", "Les plus récemment modifiées d’abord", "Most recently edited first"], ["اضغط على الحالة لتغييرها", "Touchez le statut pour le changer", "Tap the status to change it"], ["نسخ دورية", "sauvegardes périodiques", "periodic backups"], ["يومية تلقائية أو يدوية", "quotidiennes automatiques ou manuelles", "daily automatic or manual"], ["وتُحذف الأقدم تلقائياً", "les plus anciennes sont supprimées automatiquement", "older ones are deleted automatically"], ["النسخة المثبّتة دائمة", "La sauvegarde épinglée est permanente", "The pinned backup is permanent"], ["نسخ الأمان، التي تُنشأ قبل الاسترجاع والاستيراد وتحديث التطبيق، تُحفظ مستقلة ولا تدخل ضمن هذا العدد", "Les sauvegardes de sécurité, créées avant restauration, import et mise à jour, sont gardées à part et ne comptent pas", "Safety backups, made before restore, import and app update, are kept separately and don’t count"], ["ورقة تقنية لصالون", "Fiche technique du salon", "Technical sheet for salon"], ["التاريخ", "Date", "Date"]]).forEach(([a,f,e])=>{if(!I18N.fr[a])I18N.fr[a]=f;if(!I18N.en[a])I18N.en[a]=e});
 I18NRX.unshift([/^رقم الطلبية: (.*)$/,(L,m)=>(L==='fr'?'N° de commande : ':'Order no.: ')+m[1]]);
-const TRN=k=>k.replace(/[\s‎‏⁦-⁩]+/g,' ').trim(),TRP=/[.:،؛؟!…)(«»"]+$/;let TRIDX={},TRMEM={fr:new Map(),en:new Map()};
-function trIdx(L){if(TRIDX[L])return TRIDX[L];const D=I18N[L],m=new Map();let mx=1;Object.keys(D).forEach(k=>{const n=TRN(k).replace(TRP,'').replace(/^[(«"]+/,'').trim();if(!n)return;if(!m.has(n))m.set(n,String(D[k]).replace(/[.:,;?!…)(«»"]+$/,'').trim());mx=Math.max(mx,n.split(' ').length)});return TRIDX[L]={m,mx}}
+const TRN=k=>k.replace(/[\s‎‏⁦-⁩]+/g,' ').trim(),TRP=/[.:،؛؟!…)(«»"]+$/;let TRIDX={},TRMEM={};
+function trIdx(L){if(TRIDX[L])return TRIDX[L];const D=trDict(L),m=new Map();let mx=1;Object.keys(D).forEach(k=>{const n=TRN(k).replace(TRP,'').replace(/^[(«"]+/,'').trim();if(!n)return;if(!m.has(n))m.set(n,String(D[k]).replace(/[.:,;?!…)(«»"]+$/,'').trim());mx=Math.max(mx,n.split(' ').length)});return TRIDX[L]={m,mx}}
 const TRL=/[\u0621-\u065F\u0670-\u06D3](?:[\u0621-\u065F\u0670-\u06D3\s\u200e\u200f]*[\u0621-\u065F\u0670-\u06D3])?/g;
 function trPhr(k,L){const{m}=trIdx(L);const one=TRN(k).replace(TRP,'').trim();if(m.has(one))return k.replace(one,m.get(one));
  const parts=k.split(/(?<=[.!؟:])\s+/);if(parts.length>1){const r=parts.map(p=>trPhr1(p,L));if(r.every(x=>x!=null))return r.join(' ').replace(/،/g,',').replace(/؛/g,';').replace(/؟/g,'?');}
@@ -620,9 +704,10 @@ function trPhr1(k,L){const{m,mx}=trIdx(L),NM=trNames();const one=TRN(k).replace(
  const out=k.replace(TRL,run=>{const w=run.split(/\s+/),o=[];let i=0;while(i<w.length){let hit=0;for(let n=Math.min(mx,w.length-i);n>0;n--){const p=w.slice(i,i+n).join(' ');if(m.has(p)){o.push(m.get(p));i+=n;tot+=n;hitW+=n;hit=1;break}if(NM.has(p)){o.push(p);i+=n;tot+=n;hitW+=n;hit=1;break}}if(!hit){o.push(w[i]);i++;tot++}}return o.join(' ')});
  return tot&&hitW/tot>=.7?out:(tot?null:k)}
 function trNames(){const key=clients.length+':'+orders.length+':'+staff.workers.length;if(trNames.k!==key){const S=new Set();[...clients,...orders.map(o=>o.client||{})].forEach(c=>[c.nick,c.name].forEach(x=>x&&S.add(TRN(String(x)))));staff.workers.forEach(w=>w.name&&S.add(TRN(w.name)));if(settings.company)S.add(TRN(settings.company));trNames.v=S;trNames.k=key}return trNames.v}
-function trText(s){const L=prefs.lang;if(L==='ar'||!s)return s;const D=I18N[L],k=s.trim();if(!k||!/[؀-ۿ]/.test(k))return s;
- if(D[k])return s.replace(k,D[k]);for(const[re,f]of I18NRX)if(re.test(k))return s.replace(k,k.replace(re,(...m)=>f(L,m)));
- const M=TRMEM[L];if(M.has(k))return s.replace(k,M.get(k));const v=trPhr(k,L);if(M.size>4000)M.clear();M.set(k,v);return s.replace(k,v)}
+/* L: the interface language by default; documents pass their own (pdfLang) */
+function trText(s,L=prefs.lang){L=langOf(L);if(L==='ar'||!s)return s;const D=trDict(L),k=s.trim();if(!k||!/[؀-ۿ]/.test(k))return s;
+ if(D[k])return s.replace(k,D[k]);const RL=L==='fr'||L==='en'?L:(LANGS[L].fb==='en'?'en':'');if(RL)for(const[re,f]of I18NRX)if(re.test(k))return s.replace(k,k.replace(re,(...m)=>f(RL,m)));
+ const M=TRMEM[L]||(TRMEM[L]=new Map());if(M.has(k))return s.replace(k,M.get(k));const v=trPhr(k,L);if(M.size>4000)M.clear();M.set(k,v);return s.replace(k,v)}
 /* keep the original (Arabic) text of each translated node, so switching language again (or back to Arabic) works on parts that are not re-rendered */
 const TRO=new WeakMap(),TRLAST=new WeakMap();
 function trSrc(n,cur){const o=TRO.get(n);if(o!=null&&TRLAST.get(n)===cur)return o;TRO.set(n,cur);return cur}
@@ -1471,7 +1556,7 @@ window.addEventListener('click',async e=>{if(e.target.closest('[data-pref^="lang
  const nav=e.target.closest('[data-view]');if(!nav||!EDITS.some(x=>x.dirty()))return;e.preventDefault();e.stopImmediatePropagation();
  if(await leaveOk())nav.click()},true);
 /* language: one compact card, on the account page of every user (decision of 08/12) */
-function langCard(){return `<div class="side"><h3>اللغة</h3><div class="item lgcard"><span class="ic"><i data-lucide="languages"></i></span><span class="grow"><b>${{ar:'العربية',fr:'Français',en:'English'}[prefs.lang||'ar']}</b></span>${LG_EDIT?`<div class="lgmini" role="group" aria-label="اللغة">${[['ar','ع'],['fr','FR'],['en','EN']].map(([k,t])=>`<button data-pref="lang:${k}" aria-pressed="${(prefs.lang||'ar')===k}">${t}</button>`).join('')}</div>`:`<button class="btn" data-lgedit><i data-lucide="pencil"></i>تغيير</button>`}</div></div>`}
+function langCard(){return `<div class="side"><h3>اللغة</h3><div class="item lgcard"><span class="ic"><i data-lucide="languages"></i></span><span class="grow"><b translate="no">${LANGS[langOf(prefs.lang)].n}</b></span>${LG_EDIT?`<div class="lgmini" role="group" aria-label="اللغة" translate="no">${Object.entries(LANGS).filter(([k,v])=>!v.hidden||k===prefs.lang).map(([k,v])=>`<button data-pref="lang:${k}" aria-pressed="${langOf(prefs.lang)===k}" title="${v.n}">${v.s}</button>`).join('')}</div>`:`<button class="btn" data-lgedit><i data-lucide="pencil"></i>تغيير</button>`}</div></div>`}
 function vSettings(){const A=isAdmin(),dis=A?'':'disabled',n=settings.notif||{};
  return `${back('more','المزيد')}<h2 style="margin-top:10px">الإعدادات</h2>
  
@@ -2164,8 +2249,8 @@ const u16=s=>{let h='';for(const ch of s){const c=ch.codePointAt(0);if(c>0xFFFF)
 /* decision of 08/12: documents in French/English are laid out left-to-right (mirror of the Arabic layout).
    Diagrams are never mirrored: only their place on the page moves. */
 let PMIR=false,PMIR_OFF=0;const MIR=()=>PMIR&&!PMIR_OFF;
-function pdfNew(){PMIR=prefs.lang!=='ar';PMIR_OFF=0;return{pages:[],fm:{r:new Map(),b:new Map()},gs:new Map(),img:null}}
-function pText(P,pg,str,x,y,o={}){str=unitText(trText(str));if(MIR()){x=PW-x;o=Object.assign({},o,{align:o.align==='c'?'c':o.align==='r'?'l':'r'})}if(prefs.lang!=='ar'&&!/[\u0600-\u06FF]/.test(str)&&o.rtl!==false)o=Object.assign({},o,{rtl:false});const r=tRun(str,o.bold,o.size||PFS.body,o.rtl!==false);if(!r.g.length)return r;
+function pdfNew(){PMIR=!isRTL(pdfLang());PMIR_OFF=0;return{pages:[],fm:{r:new Map(),b:new Map()},gs:new Map(),img:null}}
+function pText(P,pg,str,x,y,o={}){str=unitText(trText(str,pdfLang()));if(MIR()){x=PW-x;o=Object.assign({},o,{align:o.align==='c'?'c':o.align==='r'?'l':'r'})}if(pdfLang()!=='ar'&&!/[\u0600-\u06FF]/.test(str)&&o.rtl!==false)o=Object.assign({},o,{rtl:false});const r=tRun(str,o.bold,o.size||PFS.body,o.rtl!==false);if(!r.g.length)return r;
  const fm=P.fm[r.f];r.g.forEach((g,i)=>{if(!fm.has(g))fm.set(g,r.u[i])});
  const m=o.mat||[1,0,0,1],dx=o.align==='r'?-r.w:o.align==='c'?-r.w/2:0,X=x+m[0]*dx,Y=y+m[1]*dx,hex=r.g.map(g=>g.toString(16).padStart(4,'0')).join('');
  const tm=`${nf(m[0])} ${nf(m[1])} ${nf(m[2])} ${nf(m[3])} ${nf(X)} ${nf(Y)} Tm`,tf=`/F${r.f} ${nf(r.size)} Tf`;
@@ -2452,7 +2537,7 @@ function pHeaderFooter(P,title){const n=P.pages.length,d=new Date(),date=`${d.ge
  P.pages.forEach((pg,k)=>{const h=pg.hd,o=[];const sav=pg.ops;pg.ops=o;const top=PH-PMG,bh=42;
   pRect(pg,PMG,top-bh,PCW,bh,{fill:PC.g,r:6});
   if(P.img){const lh=34,lw=lh*P.img.w/P.img.h;const lx=X=>MIR()?PW-X-lw:X;if(P.gold)o.push(`q ${nf(lw)} 0 0 ${nf(lh)} ${nf(lx(PMG+12))} ${nf(top-bh/2-lh/2)} cm /Im2 Do Q\n`);else{pRect(pg,PMG+8,top-bh+5,lw+10,bh-10,{fill:'#FFFFFF',r:5});o.push(`q ${nf(lw*.85)} 0 0 ${nf(lh*.85)} ${nf(MIR()?PW-PMG-13-lw*.85:PMG+13)} ${nf(top-bh/2-lh*.425)} cm /Im1 Do Q\n`)}}
-  if(!h.title&&prefs.lang!=='ar'){const t1=pText(P,pg,trText('ورقة تصنيع '+(h.kind||'').trim())+' · ',XR-14,top-bh/2-6,{size:17,bold:true,color:'#FFFFFF',align:'r'});pText(P,pg,h.client||'',XR-14-t1.w,top-bh/2-6,{size:17,bold:true,color:'#FFFFFF',align:'r'})}else{const ttl=h.title||(trText('ورقة تصنيع '+(h.kind||'').trim())+' '+(h.client||''));pText(P,pg,ttl,XR-14,top-bh/2-6,{size:17,bold:true,color:'#FFFFFF',align:'r'})}
+  if(!h.title&&pdfLang()!=='ar'){const t1=pText(P,pg,trText('ورقة تصنيع '+(h.kind||'').trim(),pdfLang())+' · ',XR-14,top-bh/2-6,{size:17,bold:true,color:'#FFFFFF',align:'r'});pText(P,pg,h.client||'',XR-14-t1.w,top-bh/2-6,{size:17,bold:true,color:'#FFFFFF',align:'r'})}else{const ttl=h.title||(trText('ورقة تصنيع '+(h.kind||'').trim())+' '+(h.client||''));pText(P,pg,ttl,XR-14,top-bh/2-6,{size:17,bold:true,color:'#FFFFFF',align:'r'})}
   const parts=h.title?[h.l2,h.l3,'تاريخ الإصدار: '+date].filter(Boolean):['رقم الطلبية: '+(h.no||'رقم مؤقت'),'الزبون: '+h.client,'المنتج: '+h.product,'القسم: '+h.aud,'تاريخ الإصدار: '+date];if(!h.title&&parts[0].length+parts[1].length<70){}
   const z=12.5,lines=[[]];let w=0;parts.forEach(t=>{const tw=tW(t,false,z)+22;if(w+tw>PCW-16&&lines[lines.length-1].length&&lines.length<3){lines.push([]);w=0}lines[lines.length-1].push(t);w+=tw});
   const ih=lines.length*21+8;pRect(pg,PMG,top-bh-ih,PCW,ih,{fill:PC.iv});lines.forEach((L,li)=>{let x=XR-10;const yy=top-bh-19-li*21;L.forEach((t,q)=>{if(q){pLine(pg,x-5,yy-3,x-5,yy+12,PC.m,.7);x-=14}const k=t.indexOf(':');if(prefs.lang!=='ar'){const lb=trText(t.slice(0,k)).trim(),a=pText(P,pg,lb+': ',x,yy,{size:z,color:PC.m,align:'r'}),r=pText(P,pg,t.slice(k+1).trim(),x-a.w,yy,{size:z,bold:true,color:PC.t,align:'r'});x-=a.w+r.w+4}else{const a=pText(P,pg,t.slice(0,k+1),x,yy,{size:z,color:PC.m,align:'r'});const r=pText(P,pg,t.slice(k+1),x-a.w,yy,{size:z,bold:true,color:PC.t,align:'r'});x-=a.w+r.w+4}})});

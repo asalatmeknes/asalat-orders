@@ -37,3 +37,4 @@ body.ro .tabbar{grid-template-columns:repeat(4,minmax(0,1fr))}
 .dsum .dsr>span{opacity:.7}.dsum .dsr>b{display:inline;font-weight:700}
 .dsum>i{margin-inline-start:12px}
 .dsum .dsr>b{white-space:nowrap}
+.lgcard{flex-wrap:wrap}.lgmini{flex-wrap:wrap}
