@@ -75,7 +75,9 @@ async function shGo(btn){const o=SH.o,sel=shSelected();btn.disabled=true;btn.tex
   const sh=Object.values(r.shares).find(Boolean);SH.msg=`أصالة مكناس · ${oNo(o).replace(/[\u2066\u2069]/g,'')||''} · ${dn(o.client)}\nورقة تصنيع: ${SH.only==null?'كل المنتجات':itemName(o.items[SH.only],SH.only)} · ${audName(SH.aud)}${sh?`\nتسجيلات المنتج: ${wLink(sh)}`:''}`;
   SH.files=files;SH.step=2;drawSheet()}catch(e){toast(e&&e.code==='empty'?'أدخل المقاسات أولاً':e&&e.code==='nosec'?'لا يوجد في هذا المنتج محتوى خاص بهذا القسم':'تعذّر إنشاء PDF، حاول مرة أخرى');console.error(e);btn.disabled=false;btn.textContent='إنشاء PDF والمتابعة'}}
 /* direct share (decision of 08/12): PDF (+ chosen recordings) and the message in one step through the phone's share sheet */
-const shFileName=(name,i)=>{const ext=(String(name).match(/\.([A-Za-z0-9]+)$/)||[,''])[1],base=String(name).replace(/\.[^.]+$/,'').normalize('NFKD').replace(/[^A-Za-z0-9#_-]+/g,'-').replace(/-+/g,'-').replace(/^-|-$/g,'');return 'Asalat-'+(i?'rec'+i+'-':'')+(base||'sheet')+(ext?'.'+ext:'')};
+/* decision of 08/12: shared file name = company name - order number - client nickname */
+const shFileName=(name,i)=>{const o=SH.o||{},ext=(String(name).match(/\.([A-Za-z0-9]+)$/)||[,'pdf'])[1],clean=t=>String(t||'').replace(/[\u2066-\u2069\u200e\u200f]/g,'').replace(/[^\p{L}\p{N} _-]/gu,' ').replace(/\s+/g,' ').trim();
+ const parts=[clean(settings.company||'أصالة مكناس'),clean(oNo(o)).replace(/^#/,''),clean((o.client||{}).nick||dn(o.client||{}))].filter(Boolean);return parts.join(' - ')+(i?' - '+i:'')+'.'+ext};
 function shFiles(){return (SH.files||[]).filter(f=>f.data||f.blob).map((f,i)=>{const type=f.kind==='pdf'?'application/pdf':((f.blob&&f.blob.type)||'application/octet-stream');try{return new File([f.data||f.blob],shFileName(f.name,i),{type})}catch(e){return null}}).filter(Boolean)}
 function shCanShare(){try{const fs=shFiles();return !!(fs.length&&navigator.canShare&&navigator.canShare({files:fs}))}catch(e){return false}}
 async function shShare(btn){const fs=shFiles();if(!fs.length)return;

@@ -15,7 +15,7 @@ with sync_playwright() as p:
     A.screenshot(path='/tmp/sh.png')
     A.click('[data-shshare]'); A.wait_for_timeout(800)
     sh = A.evaluate("window.__shared")
-    ok('one share: PDF with Latin name + PDF only, no caption', len(sh) == 1 and sh[0]['n'][0][0].startswith('Asalat-') and sh[0]['n'][0][1] == 'application/pdf' and 'asalat' not in '' and sh[0]['t']=='', sh)
+    ok('one share: PDF named company - order no - nickname + PDF only, no caption', len(sh) == 1 and sh[0]['n'][0][0]=='أصالة مكناس - 001 - ام زغعطوط.pdf' and sh[0]['n'][0][1] == 'application/pdf' and 'asalat' not in '' and sh[0]['t']=='', sh)
     print('  shared:', sh)
     cw, W = device(b, fs, w=390, h=844); login(W, '0502222222', 'temp123'); home(W)
     ok('worker: More tab hidden, 3 tabs', W.evaluate("getComputedStyle(document.querySelector('.tabbar [data-view=more]')).display==='none'"))
