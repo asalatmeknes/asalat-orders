@@ -116,6 +116,15 @@ create policy docs_delete on public.docs for delete to authenticated
 
 revoke all on public.leases from anon, authenticated;
 
+-- explicit API access (works whether or not "Grant API access to new tables automatically" was ticked);
+-- row level security above still decides which rows each account may see or change
+grant usage on schema public to anon, authenticated;
+grant select on public.docs to anon, authenticated;
+grant insert, update, delete on public.docs to authenticated;
+grant select, update on public.profiles to authenticated;
+grant execute on function public.is_active() to anon, authenticated;
+grant execute on function public.is_manager() to anon, authenticated;
+
 -- ---------- functions called by the app ----------
 -- lock with expiry (numbering, backups)
 create or replace function public.acquire_lease(p_path text, p_holder text, p_ttl_ms int)
@@ -180,6 +189,10 @@ revoke execute on function public.set_my_contact(text, text, text) from anon;
 revoke execute on function public.admin_set_password(uuid, text) from anon;
 revoke execute on function public.admin_set_profile(uuid, text, text, text, text) from anon;
 grant execute on function public.login_identity(text) to anon, authenticated;
+grant execute on function public.acquire_lease(text, text, int) to authenticated;
+grant execute on function public.set_my_contact(text, text, text) to authenticated;
+grant execute on function public.admin_set_password(uuid, text) to authenticated;
+grant execute on function public.admin_set_profile(uuid, text, text, text, text) to authenticated;
 
 -- ---------- live sync ----------
 alter table public.docs replica identity full;
