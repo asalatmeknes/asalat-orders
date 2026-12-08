@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261208110441 from src/js/app (23 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261208111424 from src/js/app (23 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -1955,7 +1955,7 @@ function drawSheet(){const o=SH.o,r=shRecs(),sel=shSelected(),uns=r.filter(({m})
   ${!DB||!navigator.onLine?'<div class="warn">غير متصل: سيُنشأ PDF بدون روابط التسجيلات.</div>':''}
   <div class="row"><button class="btn main" data-shgo><i data-lucide="file-down"></i>إنشاء PDF والمتابعة</button></div>`}
  else{const canSh=shCanShare();h+=`${canSh?`<button class="btn wa" style="width:100%;margin-top:4px" data-shshare><i data-lucide="share-2"></i>مشاركة الورقة (واتساب…)</button>
-  <p class="note" style="margin-top:8px">تفتح قائمة المشاركة في الهاتف: اختر واتساب، ثم العامل، ثم أرسل. نص الرسالة (رابط التسجيلات) يُرسل معها ويُنسخ أيضاً، فإن لم يظهر الصقه في المحادثة.</p>
+  <p class="note" style="margin-top:8px">تفتح قائمة المشاركة في الهاتف: اختر واتساب، ثم العامل، ثم أرسل. تُرسل ورقة PDF وحدها، وروابط التسجيلات موجودة داخلها.</p>
   <details style="margin-top:10px"><summary class="note">أو احفظ الملفات يدوياً</summary>`:''}<p class="note">احفظ الملفات على الهاتف واحداً بعد الآخر، ثم أرسلها من واتساب.</p>${SH.files.map((f,n)=>`<div class="item" style="margin-top:8px"><span class="grow"><b>${esc(f.name)}</b><small>${mb(f.size)}${f.err?' · '+esc(f.err):''}</small></span>${f.done?'<span class="tag">تم الحفظ ✓</span>':`<button class="btn" data-shsave="${n}" ${n!==SH.files.findIndex(x=>!x.done)?'disabled':''}>حفظ</button>`}</div>`).join('')}
   ${SH.files.every(f=>f.done)?`<a class="btn wa" style="width:100%;margin-top:12px" href="https://wa.me/?text=${encodeURIComponent(SH.msg)}" target="_blank" rel="noopener"><i data-lucide="send"></i>فتح واتساب وإرفاق الملفات المحفوظة</a>`:''}
   <p class="note" style="margin-top:10px">في واتساب: اختر العامل، ثم 📎 ← المستند أو الصور، وأرفق الملفات المحفوظة.</p>${canSh?'</details>':''}`}
@@ -1969,9 +1969,10 @@ async function shGo(btn){const o=SH.o,sel=shSelected();btn.disabled=true;btn.tex
 const shFileName=(name,i)=>{const ext=(String(name).match(/\.([A-Za-z0-9]+)$/)||[,''])[1],base=String(name).replace(/\.[^.]+$/,'').normalize('NFKD').replace(/[^A-Za-z0-9#_-]+/g,'-').replace(/-+/g,'-').replace(/^-|-$/g,'');return 'Asalat-'+(i?'rec'+i+'-':'')+(base||'sheet')+(ext?'.'+ext:'')};
 function shFiles(){return (SH.files||[]).filter(f=>f.data||f.blob).map((f,i)=>{const type=f.kind==='pdf'?'application/pdf':((f.blob&&f.blob.type)||'application/octet-stream');try{return new File([f.data||f.blob],shFileName(f.name,i),{type})}catch(e){return null}}).filter(Boolean)}
 function shCanShare(){try{const fs=shFiles();return !!(fs.length&&navigator.canShare&&navigator.canShare({files:fs}))}catch(e){return false}}
-async function shShare(btn){const fs=shFiles();if(!fs.length)return;try{if(navigator.clipboard&&SH.msg)navigator.clipboard.writeText(SH.msg).catch(()=>{})}catch(e){}
- try{await navigator.share({files:fs,text:SH.msg});SH.files.forEach(f=>f.done=true);toast('تمت المشاركة');drawSheet()}
- catch(e){if(e&&e.name==='AbortError')return;try{await navigator.share({files:fs});SH.files.forEach(f=>f.done=true);toast('أُرسلت الورقة. الصق نص الرسالة في المحادثة');drawSheet()}catch(e2){if(!(e2&&e2.name==='AbortError'))toast('تعذّرت المشاركة، استعمل الحفظ اليدوي')}}}
+async function shShare(btn){const fs=shFiles();if(!fs.length)return;
+ /* decision of 08/12: only the PDF is shared, with no caption — the recordings links are inside the PDF */
+ try{await navigator.share({files:fs});SH.files.forEach(f=>f.done=true);toast('تمت المشاركة');drawSheet()}
+ catch(e){if(!(e&&e.name==='AbortError'))toast('تعذّرت المشاركة، استعمل الحفظ اليدوي')}}
 async function shSave(n){const f=SH.files[n];if(!DL){toast('الحفظ غير متاح هنا');return}if(!f.data&&!f.blob){f.done=true;drawSheet();return}
  try{const data=f.data||new Uint8Array(await f.blob.arrayBuffer());await DL.save({filename:f.name,data});f.done=true;f.err=''}catch(e){f.err=e&&e.code==='declined'?'تم الإلغاء، اضغط حفظ مرة أخرى':'تعذّر الحفظ'}drawSheet()}
 /* ---------- worker page (M06) ---------- */
