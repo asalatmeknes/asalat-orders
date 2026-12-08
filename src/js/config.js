@@ -7,5 +7,6 @@ window.ASALAT_CFG = {
   key: 'sb_publishable_1uTUG_DB1tzvb3cxFbQbFg_btweN79z',   // publishable key (public by design)
   phoneDomain: 'phone.asalat-orders.app',   // internal login names (phone accounts); not a real mailbox
   bucket: 'media',
+  pushFn: 'Push-send-',   // name of the notifications Edge Function in Supabase
   appUrl: 'https://asalatmeknes.github.io/asalat-orders/'   // address written in sheets and WhatsApp messages
 };

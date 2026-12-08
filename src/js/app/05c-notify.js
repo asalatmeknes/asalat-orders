@@ -47,7 +47,7 @@ async function ntSub(){if(!ntCan())return null;try{const r=await navigator.servi
 async function ntDevice(){NT.dev=!ntCan()?(ntIOS()?'ios-install':'unsupported'):Notification.permission==='denied'?'denied':(await ntSub())?'on':'off';return NT.dev}
 async function ntKey(){let r=await AUTH.sb.rpc('push_public_key',{});if(r.data)return r.data;
  /* first device ever: the server makes its VAPID keys once */
- try{await fetch(ASALAT_CFG.url.replace(/\/$/,'')+'/functions/v1/push-send',{method:'POST',headers:{'Content-Type':'application/json',apikey:ASALAT_CFG.key,Authorization:'Bearer '+ASALAT_CFG.key},body:'{"setup":1}'})}catch(e){}
+ try{await fetch(ASALAT_CFG.url.replace(/\/$/,'')+'/functions/v1/'+(ASALAT_CFG.pushFn||'push-send'),{method:'POST',headers:{'Content-Type':'application/json',apikey:ASALAT_CFG.key,Authorization:'Bearer '+ASALAT_CFG.key},body:'{"setup":1}'})}catch(e){}
  r=await AUTH.sb.rpc('push_public_key',{});return r.data||null}
 async function ntOn(){if(NT.busy)return;NT.busy=true;try{
   if(!ntCan()){toast(ntIOS()?'على iPhone: أضف التطبيق إلى الشاشة الرئيسية وافتحه من أيقونته أولاً':'هذا المتصفح لا يدعم الإشعارات');return}
