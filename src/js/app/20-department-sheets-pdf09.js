@@ -49,7 +49,7 @@ function prodBlocks(o,i,aud,sh,secs){const it=o.items[i],on=k=>secs.includes(k),
  while(B.length&&B[B.length-1].gap)B.pop();return B}
 /* recordings section (PDF07): flows right after the sheet, moves to the next page if it does not fit */
 function recBlocks(o,i,aud,sh){const it=o.items[i],{mine,gen}=shareRecs(o,it,aud),all=[...mine,...gen];if(!all.length)return null;
- const au=all.filter(m=>m.kind==='audio'),vi=all.filter(m=>m.kind!=='audio'),tot=all.reduce((t,m)=>t+(m.dur||0),0),base=sh?APPURL()+'#w-'+sh.sid:'';
+ const au=all.filter(m=>m.kind==='audio'),vi=all.filter(m=>m.kind!=='audio'),tot=all.reduce((t,m)=>t+(m.dur||0),0),base=wLink(sh);
  const rows=all.map((m,n)=>{const ok=sh&&mDone(m);return[m.kind==='audio'?'صوت':'فيديو',{t:m.title||(m.kind==='audio'?'ملاحظة صوتية':'فيديو'),b:true,sub:(gen.includes(m)?'ملاحظة عامة للطلبية · ':'')+toLabel(m)},{t:fmtDur(m.dur),size:PFS.body},ok?{t:m.kind==='audio'?'اضغط للاستماع':'اضغط للمشاهدة',link:base+'-r'+n,c:PC.g,b:true}:{t:sh?'لم تكتمل المزامنة':'بدون رابط (غير متصل)',c:'#a85a0c',size:PFS.sm}]});
  const items=[bGap(6),bHead('الملاحظات الصوتية والفيديو'),...bPara(`ملاحظات صوتية: ${au.length} · مقاطع فيديو: ${vi.length} · المدة الإجمالية: ${fmtDur(tot)}`,{size:PFS.sm,c:PC.m}),...tblBlocks('',[.13,.47,.13,.27],['النوع','العنوان','المدة','الرابط'],rows).map(b=>(b.tbl&&(b.tbl.title='الملاحظات الصوتية والفيديو'),b))];
  items[1].keep=true;if(sh)items.push(bGap(8),bLinkBox(base,sh.code));return{group:true,float:items.reduce((t,x)=>t+(x.gap!=null?x.gap:x.h),0)<300,items}}

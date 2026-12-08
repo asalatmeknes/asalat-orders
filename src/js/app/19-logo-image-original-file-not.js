@@ -78,6 +78,6 @@ function bLegend(){const it=[['wood','الخشب'],['sponge','الإسفنج'],[
   else pRect(pg,x-14,yy-2,14,12,{fill:k==='sponge'?'#2e6b66':'#1b1f1f'});pRect(pg,x-14,yy-2,14,12,{stroke:'#1e2b2b',lw:.5});
   const r=pText(P,pg,t,x-19,yy,{size:PFS.sm+1,color:PC.t,align:'r'});x-=19+r.w+14;if(k!=='box'){pLine(pg,x+6,yy-3,x+6,yy+11,PC.m,.6);x-=10}})}}}
 function bPara(t,o={}){const z=o.size||PFS.body;return tWrap(t,o.b,z,PCW-8).map(l=>({h:z*1.45,draw:(P,pg,y)=>pText(P,pg,l,XR-4,y-z*1.05,{size:z,bold:o.b,color:o.c||PC.t,align:'r'})}))}
-function bLinkBox(url,code){const h=code?62:30;return{h,draw:(P,pg,y)=>{pRect(pg,PMG,y-h,PCW,h-4,{stroke:PC.go,lw:1.5,r:6});
-  const r=pText(P,pg,'عرض جميع تسجيلات المنتج',XR-10,y-20,{size:13,bold:true,color:PC.g,align:'r',link:url});pLine(pg,r.x,y-22,r.x+r.w,y-22,PC.g,.6);
-  if(code){const a=pText(P,pg,'رمز الدخول:',XR-10,y-38,{size:PFS.sm,color:PC.t,align:'r'});pText(P,pg,code,XR-16-a.w,y-38,{size:13,bold:true,color:PC.g,align:'r',rtl:false});pText(P,pg,'الرابط يفتح صفحة التسجيلات في المتصفح، ثم يُطلب هذا الرمز.',XR-10,y-53,{size:9.5,color:PC.m,align:'r'})}}}}
+/* decision of 08/12: no access code on the sheet — the link opens the recordings directly */
+function bLinkBox(url){const h=30;return{h,draw:(P,pg,y)=>{pRect(pg,PMG,y-h,PCW,h-4,{stroke:PC.go,lw:1.5,r:6});
+  const r=pText(P,pg,'عرض جميع تسجيلات المنتج',XR-10,y-20,{size:13,bold:true,color:PC.g,align:'r',link:url});pLine(pg,r.x,y-22,r.x+r.w,y-22,PC.g,.6)}}}

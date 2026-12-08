@@ -35,6 +35,13 @@ with sync_playwright() as p:
     ok('share stored with its file list', len(sh) == 1 and len(sh[0]['a']) >= 2, sh)
     code = E(A, f"(()=>{{const o=orders.find(x=>x.id==='{oid}');const s=(o.shares||[]).find(x=>x.active);return s?s.sid+'|'+s.code:''}})()")
     sid, cd = code.split('|')
+    print('— worker link opens recordings directly (no code to type)')
+    link = E(A, f"(()=>{{const o=orders.find(x=>x.id==='{oid}');return wLink((o.shares||[]).find(x=>x.active))}})()")
+    ok('link carries the key, not the old prototype', link.startswith('https://asalatmeknes.github.io/asalat-orders/#w-') and '-k' in link, link)
+    cz = b.new_context(viewport={'width': 390, 'height': 844}); block_cdn(cz); cz.expose_binding('__sb', lambda s, r: fs.handle(s, r)); cz.add_init_script(SUPA_JS)
+    Z = cz.new_page(); Z.goto(URL + link[link.index('#'):]); 
+    ok('recordings open without typing a code', wait(Z, "document.querySelectorAll('audio,video').length>=2", 12000), Z.inner_text('body')[:150])
+    ok('message has no access code line', 'رمز الدخول' not in E(A, "SH&&SH.msg||''"))
     print('— worker share page without an account (link + code)')
     cx = b.new_context(viewport={'width': 390, 'height': 844}); block_cdn(cx); cx.expose_binding('__sb', lambda s, r: fs.handle(s, r)); cx.add_init_script(SUPA_JS)
     X = cx.new_page(); X.errs = []; X.on('pageerror', lambda e: X.errs.append(str(e)))

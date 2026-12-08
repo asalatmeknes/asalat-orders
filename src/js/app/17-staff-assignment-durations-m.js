@@ -34,6 +34,8 @@ async function sealShare(sh,payload){const salt=crypto.getRandomValues(new Uint8
  const assets=[...(payload.recs||[]),...(payload.gen||[])].flatMap(m=>[...(m.parts||[]),m.asset]).filter(Boolean);
  await DB.doc('shares/'+sh.sid).set({v:1,active:true,salt:b64e(salt),iv:b64e(iv),ct:b64e(ct),assets,at:Date.now()})}
 const AUDKEY=a=>a||'all';
+/* decision of 08/12: the access code travels inside the link, so the worker types nothing */
+const wLink=sh=>sh?APPURL()+'#w-'+sh.sid+'-k'+String(sh.code||'').replace(/[^A-Z0-9]/gi,''):'';
 function shareRecs(o,it,aud){const mine=(it.media||[]).filter(m=>m.kind!=='image'&&recFor(m,aud)),gen=(o.media||[]).filter(m=>m.kind!=='image'&&recFor(m,aud));return{mine,gen}}
 async function ensureShare(o,idx,aud){const it=o.items[idx];if(!CANW()||!DB||!navigator.onLine)return null;const uid=itemUid(it);o.shares=o.shares||[];let sh=o.shares.find(s=>s.item===uid&&s.aud===AUDKEY(aud)&&s.active);
  if(!sh){sh={sid:rid(20),code:rid(4,'ABCDEFGHJKMNPQRSTUVWXYZ23456789')+'-'+rid(4,'ABCDEFGHJKMNPQRSTUVWXYZ23456789'),item:uid,aud:AUDKEY(aud),active:true,at:Date.now()};o.shares.push(sh)}

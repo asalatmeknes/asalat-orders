@@ -1,11 +1,11 @@
 /* ---------- worker page (M06) ---------- */
 const WM=/^#w-[a-z0-9]+/i.test(location.hash);
 if(WM&&window.claudeAnonDB)DB=window.claudeAnonDB();
-function wParse(){const m=location.hash.match(/^#w-([a-z0-9]+)(?:-r(\d+))?/i);return m?{sid:m[1].toLowerCase(),r:m[2]!=null?+m[2]:null}:null}
+function wParse(){const m=location.hash.match(/^#w-([a-z0-9]+)((?:-[rk][a-z0-9]+)*)/i);if(!m)return null;const r=(m[2].match(/-r(\d+)/i)||[])[1],k=(m[2].match(/-k([a-z0-9]+)/i)||[])[1];return{sid:m[1].toLowerCase(),r:r!=null?+r:null,k:k||''}}
 function workerPage(msg){document.body.classList.add('wm');const p=wParse();const app=$('#app');
  app.innerHTML=`<div class="hero"><div class="top" style="justify-content:center"><div class="logo"><img src="${LOGO_GOLD}" alt="أصالة مكناس"></div></div></div>
  <div id="wbody"><h2>تسجيلات المنتج</h2><p class="note">أدخل رمز الدخول المكتوب في ورقة التصنيع.</p><form id="wform"><label class="lbl" for="wcode">رمز الدخول</label><input id="wcode" dir="ltr" autocomplete="one-time-code" autocapitalize="characters" placeholder="XXXX-XXXX" style="font-size:calc(26px*var(--fs,1));letter-spacing:3px;text-align:center"><button class="btn main" style="width:100%;margin-top:12px">فتح التسجيلات</button></form><p class="note" id="wmsg" role="alert">${esc(msg||'')}</p></div>`;
- $('#wform').onsubmit=e=>{e.preventDefault();wOpen($('#wcode').value)};const saved=p&&load('asalat-wc-'+p.sid,'');if(saved)wOpen(saved,true)}
+ $('#wform').onsubmit=e=>{e.preventDefault();wOpen($('#wcode').value)};const saved=p&&(p.k||load('asalat-wc-'+p.sid,''));if(saved)wOpen(saved,true)}
 async function wOpen(code,auto){const p=wParse(),msg=t=>{const el=$('#wmsg');if(el)el.textContent=t};if(!p){msg('الرابط غير صحيح.');return}
  if(!DB){msg('جارٍ الاتصال… إذا طال الانتظار سجّل الدخول ثم أعد فتح الرابط.');setTimeout(()=>wOpen(code,auto),1500);return}
  msg('جارٍ الفتح…');let d;try{const s=await DB.doc('shares/'+p.sid).get();d=s.exists?s.data():null}catch(e){msg('تعذّر الاتصال، حاول مرة أخرى.');return}
