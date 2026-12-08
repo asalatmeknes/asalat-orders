@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261208103909 from src/js/app (23 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261208104719 from src/js/app (23 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -1075,10 +1075,15 @@ const ofMatch=o=>{if(ofilt&&ofilt!=='all'&&ostOf(o)!==ofilt)return false;if(OF.t
 const ofLabel=()=>OF.per==='custom'?`${OF.from||'…'} ← ${OF.to||'…'}`:PERS.find(x=>x[0]===OF.per)[1];
 function ordersList(){const L=orders.filter(ofMatch).sort((a,b)=>(b.ts||0)-(a.ts||0));return L.map(homeCard).join('')||`<div class="empty">${orders.length?'لا توجد طلبيات بهذه الشروط.':'لا توجد طلبيات محفوظة بعد.'}</div>`}
 function vOrders(){if(ofilt==='active')ofilt='all';const st=OFST.find(x=>x[0]===ofilt)||OFST[0],ty=TYPES.find(x=>x[0]===OF.type);
- return `<h2>الطلبيات</h2><input data-oq type="search" value="${esc(OF.q)}" placeholder="اسم، هاتف، رقم طلبية" aria-label="بحث في الطلبيات" style="margin-top:8px">
- <div class="sbtns"><div class="dd"><button class="btn" data-ofm="st" aria-expanded="${OF.menu==='st'}"><i data-lucide="filter"></i><span>${esc(st[1])}</span></button>${OF.menu==='st'?`<div class="ddm">${OFST.map(([k,n])=>`<button data-ofst="${k}" aria-pressed="${ofilt===k}">${n} <small>(${orders.filter(o=>k==='all'||ostOf(o)===k).length})</small></button>`).join('')}</div>`:''}</div>
- <div class="dd"><button class="btn" data-ofm="per" aria-expanded="${OF.menu==='per'}"><i data-lucide="calendar"></i><span>${esc(ofLabel())}</span></button>${OF.menu==='per'?`<div class="ddm">${PERS.map(([k,n])=>`<button data-ofper="${k}" aria-pressed="${OF.per===k}">${n}</button>`).join('')}${OF.per==='custom'||OF.cust?`<div class="cust"><label><small>من</small><input type="date" data-offrom value="${esc(OF.from)}"></label><label><small>إلى</small><input type="date" data-ofto value="${esc(OF.to)}"></label><button class="btn main" data-ofcust>تطبيق</button></div>`:''}</div>`:''}</div>
- <div class="dd"><button class="btn" data-ofm="type" aria-expanded="${OF.menu==='type'}"><i data-lucide="package"></i><span>${esc(ty[1])}</span></button>${OF.menu==='type'?`<div class="ddm">${TYPES.map(([k,n])=>`<button data-oftype="${k}" aria-pressed="${OF.type===k}">${n}</button>`).join('')}</div>`:''}</div></div>
+ const fOn=ofilt!=='all'||OF.per!=='all'||OF.type!=='all',sum=[ofilt!=='all'?st[1]:'',OF.per!=='all'?ofLabel():'',OF.type!=='all'?ty[1]:''].filter(Boolean).map(esc).join(' · ');
+ return `<h2>الطلبيات</h2><div class="row" style="margin-top:8px;gap:8px;align-items:center;flex-wrap:nowrap"><input data-oq type="search" value="${esc(OF.q)}" placeholder="اسم، هاتف، رقم طلبية" aria-label="بحث في الطلبيات" style="flex:1;min-width:0;margin:0">
+ <div class="dd"><button class="btn" style="width:52px;padding:0;position:relative" data-ofm="more" aria-label="التصفية" aria-haspopup="true" aria-expanded="${OF.menu==='more'}"><i data-lucide="ellipsis-vertical"></i>${fOn?'<span style="position:absolute;top:8px;inset-inline-end:8px;width:9px;height:9px;border-radius:50%;background:#D1AF82"></span>':''}</button>
+ ${OF.menu==='more'?`<div class="ddm" style="inset-inline-start:auto;inset-inline-end:0;max-height:70vh;overflow:auto;min-width:250px">
+  <span class="lbl" style="margin:6px 10px 2px">الحالة</span>${OFST.map(([k,n])=>`<button data-ofst="${k}" aria-pressed="${ofilt===k}">${n} <small>(${orders.filter(o=>k==='all'||ostOf(o)===k).length})</small></button>`).join('')}
+  <span class="lbl" style="margin:10px 10px 2px">الفترة</span>${PERS.map(([k,n])=>`<button data-ofper="${k}" aria-pressed="${OF.per===k}">${n}</button>`).join('')}${OF.per==='custom'||OF.cust?`<div class="cust"><label><small>من</small><input type="date" data-offrom value="${esc(OF.from)}"></label><label><small>إلى</small><input type="date" data-ofto value="${esc(OF.to)}"></label><button class="btn main" data-ofcust>تطبيق</button></div>`:''}
+  <span class="lbl" style="margin:10px 10px 2px">المنتجات</span>${TYPES.map(([k,n])=>`<button data-oftype="${k}" aria-pressed="${OF.type===k}">${n}</button>`).join('')}
+  ${fOn?`<button data-ofreset style="color:var(--bad)">إلغاء كل التصفية</button>`:''}</div>`:''}</div></div>
+ ${fOn?`<p class="note" style="margin-top:6px">${sum}</p>`:''}
  <p class="note">${DB?'تُحفظ تلقائياً وتظهر في كل أجهزتك.':'محفوظة في هذا الجهاز فقط.'} الأحدث تعديلاً أولاً. اضغط على الحالة لتغييرها.</p><div id="olist">${ordersList()}</div>${trashLink('o')}`}
 window.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(d.ost){e.stopPropagation();openStMenu(d.ost);return}
@@ -1088,7 +1093,8 @@ window.addEventListener('click',async e=>{const b=e.target.closest('button');if(
  if(d.ofst){ofilt=d.ofst;OF.menu=null;render(true);return}
  if(d.ofper){if(d.ofper==='custom'){OF.cust=1;render(true);return}OF.per=d.ofper;OF.cust=0;OF.menu=null;render(true);return}
  if(d.ofcust!=null){OF.per='custom';OF.cust=0;OF.menu=null;render(true);return}
- if(d.oftype){OF.type=d.oftype;OF.menu=null;render(true);return}},true);
+ if(d.oftype){OF.type=d.oftype;OF.menu=null;render(true);return}
+ if(d.ofreset!=null){ofilt='all';OF.per='all';OF.type='all';OF.cust=0;OF.menu=null;render(true);return}},true);
 document.addEventListener('click',e=>{if(view==='orders'&&OF.menu&&!e.target.closest('.dd')){OF.menu=null;render(true)}if(e.target.id==='stsheet')$('#stsheet').hidden=true},true);
 document.addEventListener('input',e=>{const t=e.target,d=t.dataset||{};if(d.oq!=null){OF.q=t.value;const l=$('#olist');if(l){l.innerHTML=ordersList();icons();drawMinis()}return}if(d.offrom!=null){OF.from=t.value;return}if(d.ofto!=null){OF.to=t.value}});
 
