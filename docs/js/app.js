@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261208115725 from src/js/app (24 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261208120328 from src/js/app (24 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -1423,7 +1423,7 @@ function vAccount(){const u=me();if(!u)return '<h2>الحساب</h2>';
  <div class="dd"><button class="kebab" data-acmenu aria-label="خيارات الحساب" aria-haspopup="true" aria-expanded="${!!acUI.menu}"><i data-lucide="ellipsis-vertical"></i></button>${acUI.menu?`<div class="ddm" style="inset-inline-start:auto;inset-inline-end:0"><button data-acedit><i data-lucide="pencil"></i> تعديل البيانات الشخصية</button><button data-acphoto><i data-lucide="camera"></i> الصورة الشخصية</button></div>`:''}</div></div>
  ${acUI.edit?`<div class="side"><h3>البيانات الشخصية</h3><label class="lbl" for="acn">الاسم</label><input id="acn" data-acf="name" value="${esc(u.name)}"><label class="lbl" for="acp">رقم الهاتف (للدخول)</label><input id="acp" data-acf="phone" value="${esc(u.phone)}" inputmode="tel" dir="ltr" lang="en"><label class="lbl" for="ace">البريد الإلكتروني</label><input id="ace" data-acf="email" value="${esc(u.email)}" type="email" dir="ltr" lang="en">
  <div class="row"><button class="btn main" data-acsave><i data-lucide="save"></i>حفظ</button><button class="btn" data-aceditx>إلغاء</button></div><p class="note">بعد تغيير الهاتف يكون الدخول بالرقم الجديد.</p></div>`:''}
- ${acPrefs()}
+ ${mgr?"":acPrefs()}
  <div class="side"><h3>الأمان</h3><div class="row"><button class="btn" data-acpw><i data-lucide="key-round"></i>تغيير كلمة المرور</button></div><p class="note">الدخول بالبصمة والتحقق بخطوتين مؤجلان.</p></div>
  <div class="side"><h3>الأجهزة المتصلة (${devs.length})</h3>${devs.map(([id,d])=>`<div class="item"><span class="ic"><i data-lucide="smartphone"></i></span><span class="grow"><b>${esc(d.name||'جهاز')}${id===DEV?' · هذا الجهاز':''}</b><small>آخر استعمال: ${dtDay(d.last)}</small></span>${id===DEV?'':`<button class="btn" data-acdevx="${id}">إزالة</button>`}</div>`).join('')}<p class="note">يمكن الدخول من عدة أجهزة. الجهاز المُزال يخرج من الحساب عند اتصاله.</p></div>
  ${mgr?acWorkers():''}
