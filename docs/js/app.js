@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261209084425 from src/js/app (30 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261209093953 from src/js/app (31 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -448,7 +448,7 @@ async function uploadMedia(oid,m){if(!CANW()||!ASSETS||mDone(m)||m.busy||!naviga
 function retryMedia(){if(!CANW()||!ASSETS||!navigator.onLine)return;allMediaOrders().forEach(o=>allMedia(o).forEach(m=>{if(!mDone(m)&&m.fail!=='big')uploadMedia(o.id,m)}))}
 const mb=n=>(n/1048576).toFixed(n<10485760?1:0)+' MB';
 const mstate=m=>mDone(m)?'محفوظ ومتزامن':m.fail==='big'?`أكبر من ${mb(MAXMEDIA)} · على هذا الجهاز فقط`:m.busy?`جارٍ الرفع ${(m.parts||[]).length}/${mParts(m)}…`:m.fail==='err'?'فشل الرفع · ستُعاد المحاولة':!navigator.onLine?'محفوظ محلياً · بانتظار الاتصال':ASSETS?'في انتظار الرفع':'على هذا الجهاز فقط';
-async function addMedia(kind,blob,name,tgt){if(String(tgt).startsWith('F:'))return fAddMedia(kind,blob,name,String(tgt).slice(2));const T=mTarget(tgt)||order;if(!blob||!blob.size)return;const m={id:'m'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),kind,type:blob.type||'',name:name||blob.name||'',size:blob.size,ts:Date.now(),parts:[],title:'',to:['all'],dur:kind==='image'?0:await probeDur(blob,kind)};mediaMem[m.id]=blob;
+async function addMedia(kind,blob,name,tgt){if(String(tgt).startsWith('F:'))return fAddMedia(kind,blob,name,String(tgt).slice(2));if(String(tgt).startsWith('C:'))return chAddMedia(kind,blob,name);const T=mTarget(tgt)||order;if(!blob||!blob.size)return;const m={id:'m'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),kind,type:blob.type||'',name:name||blob.name||'',size:blob.size,ts:Date.now(),parts:[],title:'',to:['all'],dur:kind==='image'?0:await probeDur(blob,kind)};mediaMem[m.id]=blob;
  try{await IDB.put(m.id,blob)}catch(e){toast('تعذّر حفظ الملف على الهاتف، سيُرفع مباشرة')}
  const H=dtHost(tgt)||order;T.media=T.media||[];T.media.push(m);if(H===order){save();persist(order,true)}else{H.ts=Date.now();upsertLocal(H);writeDoc('orders',H,true)}if(H.status==='saved')ntOrder('rec',H.id,m.to||['all'],null);render(true);toast(kind==='audio'?'تم حفظ التسجيل الصوتي':kind==='image'?'تم حفظ الصورة':'تم حفظ الفيديو');if(m.size>MAXMEDIA){m.fail='big';syncMediaMeta(H.id,m)}else uploadMedia(H.id,m)}
 async function fetchMedia(m){if(mload[m.id])return mload[m.id];return mload[m.id]=(async()=>{if(m.asset){const r=await assetFetch(m.asset);return await r.blob()}
@@ -650,7 +650,7 @@ const pdfLang=()=>{const L=langOf(prefs.lang);return LANGS[L].pdf||L};
 ['الزاوية','ማዕዘን','',''],['الطبقة','ንብርብር','',''],['الأمامية','የፊት','',''],['إسفنج زاوية','የማዕዘን ፎም','بونج الزاوية','سفنج الزاوية'],['آخر استعمال:','መጨረሻ የተጠቀመበት፦','',''],
 ['فتح طلبية','ትዕዛዙን ክፈት','',''],['ورقة تقنية لصالون','የሳሎን ቴክኒካዊ ወረቀት፦','',''],['ورقة تقنية لستارة','የመጋረጃ ቴክኒካዊ ወረቀት፦','',''],['يراجعها المدير بعد الحفظ.','ከተቀመጠ በኋላ ሥራ አስኪያጁ ይገመግመዋል።','',''],
 ['قماش الطبقة','የንብርብሩ ጨርቅ','',''],['غير محدد.','አልተወሰነም።','',''],['إصلاح','ጥገና','',''],['بداية','መጀመሪያ','',''],['نهاية','መጨረሻ','',''],['الخدادية','የጀርባ ትራስ','الخدادية','المخدة'],
-['الدارجة المغربية','የሞሮኮ ዐረብኛ','',''],['العمال والصلاحيات','ሠራተኞች እና ፈቃዶች','',''],['حذف العامل؟','ሠራተኛውን ይሰረዝ?','',''],['حذف القسم؟','ክፍሉን ይሰረዝ?','',''],['جاهزة للتوصيل','ለማድረስ ዝግጁ','',''],['معلومات ناقصة','የጎደለ መረጃ','',''],['استكمال الآن','አሁን አሟላ','',''],['أنهيت عملي على هذا المنتج','በዚህ ምርት ላይ ሥራዬን ጨርሻለሁ','',''],['تم الإبلاغ بإنهاء عملك','ሥራህን መጨረስህ ተነግሯል','',''],['هل أنهيت عملك على هذا المنتج؟','በዚህ ምርት ላይ ሥራህን ጨርሰሃል?','',''],['نعم، أنهيت','አዎ፣ ጨርሻለሁ','',''],['وصل إبلاغك للمدير','ሪፖርትህ ለሥራ አስኪያጁ ደርሷል','',''],['ألغى المدير إبلاغك','ሥራ አስኪያጁ ሪፖርትህን ሰርዟል','',''],['لم يُحدَّد قسمك. اطلب من المدير تحديده.','ክፍልህ አልተወሰነም። ሥራ አስኪያጁን ጠይቅ።','',''],['متابعات متأخرة','የዘገዩ ክትትሎች','',''],['مبالغ لم تُحصَّل','ያልተሰበሰበ ገንዘብ','',''],['القيم الافتراضية','ነባሪ እሴቶች','',''],['العامية المصرية','የግብፅ ዐረብኛ','','']
+['الدارجة المغربية','የሞሮኮ ዐረብኛ','',''],['العمال والصلاحيات','ሠራተኞች እና ፈቃዶች','',''],['حذف العامل؟','ሠራተኛውን ይሰረዝ?','',''],['حذف القسم؟','ክፍሉን ይሰረዝ?','',''],['جاهزة للتوصيل','ለማድረስ ዝግጁ','',''],['معلومات ناقصة','የጎደለ መረጃ','',''],['استكمال الآن','አሁን አሟላ','',''],['المحادثة','ውይይት','',''],['إرسال إلى المدير','ለሥራ አስኪያጁ ላክ','',''],['رسالة إلى المدير','መልእክት ለሥራ አስኪያጁ','',''],['العامة وما يخصك','አጠቃላይ እና የአንተ','',''],['للجميع','ለሁሉም','',''],['خاصة بك','ለአንተ ብቻ','',''],['إلى المدير','ለሥራ አስኪያጁ','',''],['اليوم','ዛሬ','',''],['لا رسائل بعد. اكتب أول رسالة عن هذه الطلبية.','እስካሁን መልእክት የለም።','',''],['الطلبية مُسلَّمة. المحادثة للقراءة فقط، وتُحذف بعد شهر من التسليم.','ትዕዛዙ ተረክቧል። ውይይቱ ለንባብ ብቻ ነው።','',''],['جارٍ التسجيل','በመቅዳት ላይ','',''],['رسالة صوتية','የድምፅ መልእክት','',''],['اكتب رسالة أو أرفق ملفاً','መልእክት ጻፍ ወይም ፋይል አያይዝ','',''],['أنهيت عملي على هذا المنتج','በዚህ ምርት ላይ ሥራዬን ጨርሻለሁ','',''],['تم الإبلاغ بإنهاء عملك','ሥራህን መጨረስህ ተነግሯል','',''],['هل أنهيت عملك على هذا المنتج؟','በዚህ ምርት ላይ ሥራህን ጨርሰሃል?','',''],['نعم، أنهيت','አዎ፣ ጨርሻለሁ','',''],['وصل إبلاغك للمدير','ሪፖርትህ ለሥራ አስኪያጁ ደርሷል','',''],['ألغى المدير إبلاغك','ሥራ አስኪያጁ ሪፖርትህን ሰርዟል','',''],['لم يُحدَّد قسمك. اطلب من المدير تحديده.','ክፍልህ አልተወሰነም። ሥራ አስኪያጁን ጠይቅ።','',''],['متابعات متأخرة','የዘገዩ ክትትሎች','',''],['مبالغ لم تُحصَّل','ያልተሰበሰበ ገንዘብ','',''],['القيم الافتراضية','ነባሪ እሴቶች','',''],['العامية المصرية','የግብፅ ዐረብኛ','','']
 ];const am={},ma={},eg={};T.forEach(([a,x,m,e])=>{if(x)am[a]=x;if(m)ma[a]=m;if(e)eg[a]=e});I18N.am=am;I18N['ar-MA']=ma;I18N['ar-EG']=eg})();
 /* the dictionary a language reads: its own texts, then its fallback language (LANG19) */
 function trDict(L){const fb=(LANGS[L]||{}).fb;if(!fb)return I18N[L]||{};trDict.c=trDict.c||{};if(!trDict.c[L])trDict.c[L]=Object.assign({},I18N[fb]||{},I18N[L]||{});return trDict.c[L]}
@@ -796,7 +796,7 @@ const fOpenOf=o=>follows.reduce((n,f)=>n+(f.order===o.id&&FOPEN(f.status)?1:0),0
 /* an amount still to collect on an order (its follow-ups with a fee not received, or a debt) */
 const fMoneyOf=o=>follows.find(f=>f.order===o.id&&!f.deleted&&f.status!=='canceled'&&(fFeeOpen(f)||fDebt(f)));
 const fMine=f=>{const me=fMe();return !!me&&(f.worker===me||f.deliver===me)};
-const fMediaAll=()=>[...follows,...ftrash].flatMap(f=>f.media||[]);
+const fMediaAll=()=>[...follows,...ftrash].flatMap(f=>f.media||[]).concat(CHATS.map(c=>c.media).filter(Boolean),CH.att,fq.filter(e=>e.fn==='_cmedia').flatMap(e=>e.media));
 const fTxt=h=>{const d=document.createElement('div');d.innerHTML=h;return d.textContent.replace(/\s+/g,' ').trim()};
 
 /* ---------- the steps: same rules as follow_act() in the database ---------- */
@@ -830,9 +830,13 @@ const fRenderViews=['follows','follow','order','home','more','orders','trash','s
 function fRender(){if(fRenderViews.includes(view)&&!document.querySelector('#v6dlg:not([hidden])')&&![...document.querySelectorAll('audio,video')].some(m=>!m.paused)&&!(view==='follow'&&document.activeElement&&document.activeElement.matches('textarea,input'))&&!rec)render(true);updMoreBadge()}
 function fCall(fn,args,fid,local,extra){/* a double tap sends one call */const fk=fn+fid+JSON.stringify(args||{})+JSON.stringify(extra&&extra.media?extra.media.map(m=>m.id):'');if(fCall.last&&fCall.last.k===fk&&Date.now()-fCall.last.t<800)return;fCall.last={k:fk,t:Date.now()};
  const e={eid:'e'+Date.now().toString(36)+rid(6),fn,args:args||{},fid,local,at:Date.now(),...(extra||{})};if(fn==='follow_act'||'p_eid' in e.args)e.args.p_eid=e.eid;fq.push(e);fSave();fRebuild();fRender();fFlush();return e}
-const fErr=e=>{const m=(e&&e.message)||'';return /not_collector/.test(m)?'هذا العامل غير مخوّل بتحصيل المبالغ':/forbidden/.test(m)?'لا تملك صلاحية هذا الإجراء':/bad_step/.test(m)?'لا يمكن الانتقال إلى هذه المرحلة الآن':/no_order/.test(m)?'الطلبية غير موجودة':/no_dept/.test(m)?'لم يُحدَّد قسمك. اطلب من المدير تحديده.':/no_item/.test(m)?'المنتج غير موجود في الطلبية':/not_found/.test(m)?'المتابعة غير موجودة':/empty/.test(m)?'اكتب ملاحظة أو أضف ملفاً':'تعذّر تنفيذ العملية على الخادم'};
+const fErr=e=>{const m=(e&&e.message)||'';return /not_collector/.test(m)?'هذا العامل غير مخوّل بتحصيل المبالغ':/forbidden/.test(m)?'لا تملك صلاحية هذا الإجراء':/bad_step/.test(m)?'لا يمكن الانتقال إلى هذه المرحلة الآن':/no_order/.test(m)?'الطلبية غير موجودة':/locked/.test(m)?'المحادثة مقفلة: الطلبية مُسلَّمة':/no_dept/.test(m)?'لم يُحدَّد قسمك. اطلب من المدير تحديده.':/no_item/.test(m)?'المنتج غير موجود في الطلبية':/not_found/.test(m)?'المتابعة غير موجودة':/empty/.test(m)?'اكتب ملاحظة أو أضف ملفاً':'تعذّر تنفيذ العملية على الخادم'};
 async function fFlush(){if(fFlush.busy||!navigator.onLine||!window.AUTH||!AUTH.sb||!AUTH.active()||AUTH.offline)return;fFlush.busy=1;let changed=false;
  try{while(fq.length){const e=fq[0];
+   if(e.fn==='_cmedia'){/* a chat photo / recording: upload first, then send the message */
+    try{for(const m of e.media){if(mDone(m))continue;const b=mediaMem[m.id]||await IDB.get(m.id);if(!b){m.fail='lost';continue}await mUpload(m,b,{prefix:'f'},()=>store('asalat-fq',fq))}}catch(x){break}
+    const m=e.media[0];if(!m||!mDone(m)){fq.shift();changed=true;toast('تعذّر رفع الملف');continue}
+    e.fn='chat_send';e.args={...e.chat,p_kind:m.kind,p_text:'',p_media:{id:m.id,kind:m.kind,type:m.type,name:m.name,size:m.size,dur:m.dur||0,ts:m.ts,parts:m.parts}};store('asalat-fq',fq)}
    if(e.fn==='_media'){/* photos and recordings: upload first, then attach them with a note */
     try{for(const m of e.media){if(mDone(m))continue;const b=mediaMem[m.id]||await IDB.get(m.id);if(!b){m.fail='lost';continue}await mUpload(m,b,{prefix:'f'},()=>store('asalat-fq',fq))}}catch(x){break}
     e.fn='follow_act';e.args={p_id:e.fid,p_act:'note',p_to:null,p_note:e.note||'',p_media:e.media.filter(mDone).map(m=>({id:m.id,kind:m.kind,type:m.type,name:m.name,size:m.size,dur:m.dur||0,ts:m.ts,parts:m.parts})),p_eid:e.eid};store('asalat-fq',fq)}
@@ -860,7 +864,7 @@ function subFollows(){if(!DB||subFollows.on||!window.AUTH||!AUTH.active())return
  /* money: the manager sees all; a delivery person sees the fee he must collect (database rule) */
  try{DB.collection('follow_fin').onSnapshot(s=>{ffin={};s.docs.forEach(d=>{const x=d.data();if(x&&x.id)ffin[x.id]=x});fSave();if(['follow','stats'].includes(view))fRender()},()=>{})}catch(e){}
  try{DB.collection('fnotes').onSnapshot(s=>{const prev=new Set(fnotes.map(n=>n.id)),first=!subFollows.notesLoaded;subFollows.notesLoaded=1;
-  fnotes=s.docs.map(d=>({...d.data(),id:d.id})).filter(n=>n&&n.k).sort((a,b)=>b.at-a.at);store('asalat-fnotes',fnotes);
+  fnotes=s.docs.map(d=>({...d.data(),id:d.id})).filter(n=>n&&n.k&&n.k!=='chat').sort((a,b)=>b.at-a.at);store('asalat-fnotes',fnotes);
   const fresh=fnotes.filter(n=>!prev.has(n.id)&&!n.read);if(!first&&fresh.length&&(settings.notif||{}).follow!==false)toast((NK[fresh[0].k]||'إشعار جديد')+(ntWhat(fresh[0])?' · '+ntWhat(fresh[0]):''));ntBadge();if(['notes','follows','home'].includes(view))fRender()},()=>{})}catch(e){}
  fFlush()}
 /* late follow-ups: checked once a day by the database (push.sql, follow_late_scan) */
@@ -1128,8 +1132,8 @@ function ntRead(ids){ids=ids.filter(id=>{const n=fnotes.find(x=>x.id===id);retur
  fnotes.forEach(n=>{if(ids.includes(n.id))n.read=true});store('asalat-fnotes',fnotes);ntBadge();if(AUTH.sb)AUTH.sb.rpc('fnotes_seen',{p_ids:ids}).then(()=>{}).catch(()=>{})}
 function ntBadge(){const n=ntUnread();document.querySelectorAll('[data-bellcnt]').forEach(e=>{e.textContent=n>9?'9+':n;e.hidden=!n});try{if(navigator.setAppBadge){if(n)navigator.setAppBadge(n);else navigator.clearAppBadge()}}catch(e){}}
 /* open what a notification is about (also used by the links that the phone notifications carry) */
-function ntOpen(target){const m=String(target||'').match(/^#?(f|o|n)-?([A-Za-z0-9_-]*)$/);if(!m)return false;
- const go=()=>{if(m[1]==='f'){if(!follows.some(f=>f.id===m[2])&&!ftrash.some(f=>f.id===m[2]))return false;FD={menu:false,pdf:null,from:'follows'};curFollow=m[2];view='follow';render();return true}
+function ntOpen(target){const m=String(target||'').match(/^#?(f|o|n|c)-?([A-Za-z0-9_-]*)$/);if(!m)return false;
+ const go=()=>{if(m[1]==='c'){if(!orders.some(o=>o.id===m[2]))return false;CH.back='home';backView='home';chOpen(m[2]);return true}if(m[1]==='f'){if(!follows.some(f=>f.id===m[2])&&!ftrash.some(f=>f.id===m[2]))return false;FD={menu:false,pdf:null,from:'follows'};curFollow=m[2];view='follow';render();return true}
   if(m[1]==='o'){if(!orders.some(o=>o.id===m[2]))return false;goOrder(m[2]);return true}view='notes';render();return true};
  if(go())return true;let t=0;const iv=setInterval(()=>{if(go()||++t>40)clearInterval(iv)},500);return true}
 function ntHash(){if(/^#(f-|o-|n$)/.test(location.hash)){const h=location.hash;try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}ntOpen(h)}}
@@ -1194,6 +1198,64 @@ window.addEventListener('click',async e=>{const b=e.target.closest('[data-ntopen
  if(d.nton!=null){ntOn();return}if(d.ntoff!=null){ntOff();return}if(d.nttest!=null){ntTest();return}});
 window.addEventListener('change',e=>{const t=e.target;if(t.matches&&t.matches('[data-ntpref]'))ntPrefSet(t.dataset.ntpref,t.checked)});
 /* ======================================================================
+   Order chat (chat.sql) — one conversation per order, full screen like WhatsApp.
+   The manager writes, then presses whom it is for (everyone / a department / a worker): that press sends.
+   A worker sees messages to everyone, to his department and to himself, and writes to the manager only.
+   Closed once the order is delivered; the manager's app deletes it (with its files) a month later.
+   ====================================================================== */
+let CHATS=load('asalat-chats',[]),CSEEN=load('asalat-cseen',{}),curChat=null,CH={att:[],txt:'',on:null,tm:null,clean:0};
+const chMe=()=>(window.AUTH&&AUTH.user&&AUTH.user.id)||'';
+const chOf=oid=>CHATS.filter(c=>c.order===oid).sort((a,b)=>(a.at||0)-(b.at||0));
+const chUnread=oid=>{const me=chMe(),s=CSEEN[oid]||0;return CHATS.filter(c=>c.order===oid&&c.by!==me&&(c.at||0)>s).length};
+const chLocked=o=>!o||o.status==='canceled'||stageOf(o)==='done';
+const chPend=oid=>fq.filter(e=>(e.fn==='chat_send'&&e.args.p_order===oid)||(e.fn==='_cmedia'&&e.chat&&e.chat.p_order===oid));
+const chTo=t=>t==='all'?'للجميع':t==='mgr'?'إلى المدير':t&&t.startsWith('d:')?'إلى قسم '+(dName(t.slice(2))||''):t&&t.startsWith('w:')?'إلى '+(wName(t.slice(2))||''):'';
+function subChats(){if(!DB||subChats.on||!window.AUTH||!AUTH.active())return;subChats.on=1;
+ try{DB.collection('chats').onSnapshot(s=>{CHATS=s.docs.map(d=>d.data()).filter(c=>c&&c.id);store('asalat-chats',CHATS);if(view==='chat'){chSeen();chPaint()}else if(view==='order')render(true);chClean()},()=>{})}catch(e){}}
+if(window.AUTH&&AUTH.ready)AUTH.ready.then(()=>{const go=()=>{if(DB&&AUTH.active())subChats();else setTimeout(go,700)};go()});
+function chSeen(){if(!curChat)return;const l=chOf(curChat),t=l.length?l[l.length-1].at||0:0;if(t>(CSEEN[curChat]||0)){CSEEN[curChat]=t;store('asalat-cseen',CSEEN)}}
+/* the chat is open on this phone: the server sends no notification for it (chat_presence) */
+function chPresence(oid,on){try{if(AUTH.sb&&navigator.onLine)AUTH.sb.rpc('chat_presence',{p_order:oid,p_on:on})}catch(e){}}
+setInterval(()=>{const open=view==='chat'&&curChat&&!document.hidden;if(open){if(CH.on!==curChat){if(CH.on)chPresence(CH.on,false);CH.on=curChat;CH.tm=0}if(!CH.tm||Date.now()-CH.tm>30000){CH.tm=Date.now();chPresence(curChat,true)}}else if(CH.on){chPresence(CH.on,false);CH.on=null}},2000);
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&CH.on){chPresence(CH.on,false);CH.on=null}});
+/* a month after delivery the manager's app deletes the chat and its files */
+async function chClean(){if(!fMgr()||!DB||Date.now()-CH.clean<6*36e5)return;CH.clean=Date.now();const lim=Date.now()-30*864e5;
+ const old=CHATS.filter(c=>{const o=orders.find(x=>x.id===c.order)||(trash.o||[]).find(x=>x.id===c.order);if(!o)return (c.at||0)<lim;return stageOf(o)==='done'&&((o.dates||{}).delivered||o.ts||0)<lim});
+ for(const c of old){try{for(const p of ((c.media||{}).parts||[]))await ASSETS.delete(p).catch(()=>{});await DB.collection('chats').doc(c.id).delete()}catch(e){}}}
+function chOpen(oid){curChat=oid;CH.att=[];view='chat';chSeen();render()}
+function chBubble(c){const me=c.by===chMe(),M=fMgr(),pend=!!c.pend;const tag=c.to==='all'?'<span class="cto all">للجميع</span>':M||me?`<span class="cto">${esc(chTo(c.to))}</span>`:'<span class="cto">خاصة بك</span>';
+ const body=c.kind==='text'?`<div class="ctx">${esc(c.text).replace(/\n/g,'<br>')}</div>`:fMediaHtml([c.media||{}])+(c.text?`<div class="ctx">${esc(c.text)}</div>`:'');
+ const d=new Date(c.at||Date.now()),tm=`${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`;
+ return `<div class="cb ${me?'me':'ot'}">${me?'':`<div class="cnm">${esc(c.name||'')}</div>`}${tag}${body}<div class="ctm">${tm}${pend?' <i data-lucide="clock"></i>':me?' <span class="ctk">✓✓</span>':''}</div></div>`}
+function chList(oid){const L=chOf(oid),me=chMe(),P=chPend(oid).map(e=>e.fn==='chat_send'?{...e.args,id:e.args.p_id,to:e.args.p_to||'mgr',kind:e.args.p_kind,text:e.args.p_text,by:me,at:e.at,pend:1}:{id:e.chat.p_id,to:e.chat.p_to,kind:e.media[0].kind,media:e.media[0],text:'',by:me,at:e.at,pend:1}).filter(p=>!L.some(c=>c.id===p.id));
+ const all=[...L,...P];let day='',h='';all.forEach(c=>{const dd=fmtDay(c.at||Date.now());if(dd!==day){day=dd;h+=`<div class="cday">${dd===fmtDay(Date.now())?'اليوم':dd}</div>`}h+=chBubble(c)});
+ return h||'<div class="cempty">لا رسائل بعد. اكتب أول رسالة عن هذه الطلبية.</div>'}
+function chPaint(){const box=$('#cms');if(!box||!curChat)return;box.innerHTML=chList(curChat);icons();hydrateMedia();box.scrollTop=box.scrollHeight}
+function chTargets(){return [['all','الجميع','megaphone'],...(staff.depts||[]).filter(d=>d.name).map(d=>['d:'+d.id,'قسم '+d.name,'users']),...(staff.workers||[]).filter(w=>w.name).map(w=>['w:'+w.id,w.name,'user'])]}
+function vChat(){const o=orders.find(x=>x.id===curChat);if(!o){view='home';return vHome()}const M=fMgr(),lk=chLocked(o),recOn=rec&&rec.tgt==='C:'+o.id;
+ const att=CH.att.length?`<div class="catt">${CH.att.map((m,i)=>`<span class="cachip"><i data-lucide="${m.kind==='audio'?'mic':m.kind==='image'?'image':'video'}"></i>${m.kind==='audio'?'رسالة صوتية '+fmtDur(m.dur):m.kind==='image'?'صورة':'فيديو '+fmtDur(m.dur)}<button data-cattx="${i}" aria-label="حذف المرفق"><i data-lucide="x"></i></button></span>`).join('')}</div>`:'';
+ const sendBtns=M?chTargets().map(([k,n,ic])=>`<button class="csend${k==='all'?' all':''}" data-csend="${k}"><i data-lucide="${ic}"></i>${esc(n)}</button>`).join(''):'<button class="csend all" data-csend="mgr"><i data-lucide="send"></i>إرسال إلى المدير</button>';
+ return `<div class="chatfs" dir="rtl"><div class="chd"><button class="cbk" data-cback aria-label="رجوع"><i data-lucide="chevron-right"></i></button><span class="cav">${esc(String(o.no||'').padStart(3,'0'))}</span><span class="grow"><b>${oNo(o)?esc(oNo(o))+' ':''}${esc(dn(o.client))}</b><small>${M?'كل الرسائل':'العامة وما يخصك'}</small></span></div>
+ <div class="cms" id="cms">${chList(o.id)}</div>
+ ${lk?'<div class="clock"><i data-lucide="lock"></i>الطلبية مُسلَّمة. المحادثة للقراءة فقط، وتُحذف بعد شهر من التسليم.</div>':`<div class="ccmp">${att}<div class="cbar"><div class="cinp"><button data-catt="pick" aria-label="إرفاق صورة أو فيديو"><i data-lucide="paperclip"></i></button><textarea data-ffree data-ctx rows="1" placeholder="${M?'اكتب ثم اختر لمن ترسل':'رسالة إلى المدير'}">${esc(CH.txt)}</textarea><button data-catt="cam" aria-label="تصوير"><i data-lucide="camera"></i></button></div><button class="cmic${recOn?' on':''}" data-cmic aria-label="${recOn?'إيقاف التسجيل':'رسالة صوتية'}"><i data-lucide="${recOn?'square':'mic'}"></i></button></div>
+ ${recOn?'<div class="recbar" role="status"><span class="dot"></span>جارٍ التسجيل <span id="rect">0:00</span></div>':''}${M?'<div class="clbl">إرسال إلى:</div>':''}<div class="csnd${CH.txt.trim()||CH.att.length?' on':''}">${sendBtns}</div></div>`}</div>`}
+/* recordings and attachments wait in the composer until a «send to» button is pressed */
+async function chAddMedia(kind,blob,name){if(!blob||!blob.size)return;const m=await fPrep(kind,blob,name);if(m.size>MAXMEDIA){toast('الملف أكبر من '+mb(MAXMEDIA));return}
+ if(kind==='video'&&(m.dur||0)>61){toast('الفيديو أطول من دقيقة. صوّر مقطعاً أقصر أو قصّه ثم أرسله.');return}CH.att.push(m);if(view==='chat')render(true)}
+function chSend(to){const o=orders.find(x=>x.id===curChat);if(!o||chLocked(o))return;const t=CH.txt.trim();if(!t&&!CH.att.length){toast(fMgr()?'اكتب رسالة أو أرفق ملفاً، ثم اختر لمن ترسل':'اكتب رسالة أو أرفق ملفاً');return}
+ const nid=()=>'c'+Date.now().toString(36)+rid(6);
+ CH.att.forEach(m=>fCall('_cmedia',{},null,null,{media:[m],chat:{p_id:nid(),p_order:o.id,p_to:to}}));
+ if(t)fCall('chat_send',{p_id:nid(),p_order:o.id,p_to:to,p_kind:'text',p_text:t,p_media:null},null,null);
+ CH.txt='';CH.att=[];render(true)}
+window.addEventListener('click',async e=>{const b=e.target.closest('[data-chat],[data-cback],[data-csend],[data-catt],[data-cattx],[data-cmic]');if(!b||!b.closest('#app'))return;const d=b.dataset;
+ if(d.chat){e.stopPropagation();CH.back=backView;chOpen(d.chat);return}
+ if(d.cback!=null){if(rec&&String(rec.tgt).startsWith('C:'))stopAudio();curOrder=curChat;backView=CH.back||backView;view='order';render();return}
+ if(d.csend){chSend(d.csend);return}
+ if(d.cattx!=null){CH.att.splice(+d.cattx,1);render(true);return}
+ if(d.catt){fPickFiles(async ms=>{for(const m of ms){if(m.kind==='video'&&(m.dur||0)>61){toast('الفيديو أطول من دقيقة. صوّر مقطعاً أقصر أو قصّه ثم أرسله.');continue}CH.att.push(m)}render(true)},d.catt==='cam'?'video':'');return}
+ if(d.cmic!=null){startAudio('C:'+curChat);return}});
+document.addEventListener('input',e=>{if(e.target.matches&&e.target.matches('[data-ctx]')){CH.txt=e.target.value;const s=document.querySelector('.csnd');if(s)s.classList.toggle('on',!!(CH.txt.trim()||CH.att.length));e.target.style.height='auto';e.target.style.height=Math.min(120,e.target.scrollHeight)+'px'}});
+/* ======================================================================
    V6 — home page, tab bar, More, trash
    ====================================================================== */
 const fmtDay=t=>{if(!t)return'';const d=new Date(t),z=n=>String(n).padStart(2,'0');return `${z(d.getDate())}/${z(d.getMonth()+1)}/${d.getFullYear()}`};
@@ -1231,7 +1293,7 @@ function unsyncAlert(){const[k]=syncState(),pend=Object.keys(dirty).length||medi
  if(k==='bad'||(k==='wait'&&pend))return `<button class="warn ualert" data-syncnow role="alert"><i data-lucide="cloud-alert"></i><span><b>بيانات غير متزامنة</b><small>${k==='wait'?'محفوظة على هذا الهاتف، وستُرسل عند عودة الإنترنت.':'اضغط لإعادة المزامنة الآن.'}</small></span></button>`;return''}
 /* tab bar: right→left Home · Orders · New · Clients · More (visual order fixed in every language) */
 const MOREVIEWS=['more','staff','follows','follow','fedit','products','product','trash','backup','settings','xport','stats'];
-function tabOf(v){return v==='client'?'clients':v==='order'||v==='orders'?'home':['follows','follow','fedit'].includes(v)?'follows':MOREVIEWS.includes(v)||v==='account'?'more':v}
+function tabOf(v){return v==='client'?'clients':v==='order'||v==='orders'||v==='chat'?'home':['follows','follow','fedit'].includes(v)?'follows':MOREVIEWS.includes(v)||v==='account'?'more':v}
 /* More */
 const MORE=[['follows','list-checks','المتابعات','MO09'],['products','package','المنتجات','MO01'],['trash','trash-2','سلة المحذوفات','MO04'],['backup','archive-restore','النسخ الاحتياطي','MO05'],['staff','users','العمال والصلاحيات','MO10'],['settings','settings','الإعدادات','MO06'],['xport','arrow-down-up','التصدير والاستيراد','MO07'],['stats','chart-column','الإحصائيات','MO08']];
 function vMore(){const bk=bkIndex(),fail=bk.lastErr&&(!bk.lastOk||bk.lastErr.at>bk.lastOk);
@@ -1820,7 +1882,7 @@ function vOrderView(){const o=orders.find(x=>x.id===curOrder);if(!o)return `<div
  <div class="dthead"><h2>${oNo(o)?`<span class="dtno">${oNo(o)}</span> `:''}${esc(dn(o.client))}</h2>${o.client.phone?`<small><bdi dir="ltr">${esc(o.client.phone)}</bdi></small>`:''}
  <div class="dtst">${saved||o.status==='canceled'?stChip(o):`<span class="stc dr">مسودة</span>`}${dtSync(o)}</div>
  ${saved&&o.items.length?`<div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="${o.items.length}" aria-valuenow="${done}"><i style="inline-size:${Math.round(done/o.items.length*100)}%"></i></div><small><b>${done}</b> <span>من</span> <b>${o.items.length}</b> <span>منتجات تم تنفيذها أو تسليمها</span></small>`:''}
- ${odates(o)}<small class="dtmod">آخر تعديل: <b>${dtDay(o.ts)}</b></small>${dtContacts(o)}</div>
+ ${odates(o)}<small class="dtmod">آخر تعديل: <b>${dtDay(o.ts)}</b></small>${dtContacts(o)}${saved||o.status==='canceled'?`<button class="btn chatb" data-chat="${o.id}"><i data-lucide="message-circle"></i>المحادثة${chUnread(o.id)?`<span class="ccnt">${chUnread(o.id)}</span>`:''}</button>`:''}</div>
  <div class="dttabs" role="tablist">${tabs.map(([k,n,c])=>`<button role="tab" data-dttab="${k}" aria-selected="${DT.tab===k}">${n}${c!==''?` <span class="cnt">${c}</span>`:''}</button>`).join('')}</div>
  <div class="dtpane">${DT.tab==='items'?dtItems(o):DT.tab==='miss'?fTab(o,miss):DT.tab==='media'?dtMedia(o):dtSheets(o,miss)}</div>`}
 function dtItems(o){const add=`<div class="row"><button class="btn" data-dtadd="${o.id}"><i data-lucide="circle-plus"></i>إضافة منتج</button></div>`;if(!o.items.length)return'<div class="empty">لا توجد منتجات في هذه الطلبية.</div>'+add;
@@ -2787,9 +2849,10 @@ function render(keep){if(WM)return;document.body.classList.toggle('nocli',!cCan(
  document.querySelectorAll('.tabbar button').forEach(b=>{if(b.dataset.view===tabOf(view))b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
  {const fb=document.querySelector('.tabbar [data-view=follows]');if(fb){const late=follows.filter(fLate).length,n=late||fUnseen();let em=fb.querySelector('em');if(!n){em&&em.remove()}else{if(!em){em=document.createElement('em');fb.appendChild(em)}em.textContent=n;em.className=late?'bad':''}}}
  const app=$('#app');
- if(view!=='new')app.innerHTML=(['home','orders','order','clients'].includes(view)?'':'')+({home:vHome,orders:vOrders,clients:vClients,client:vClientProfile,order:vOrderView,account:vAccount,trash:vTrash,more:vMore,products:vProducts,product:vProduct,backup:vBackup,settings:vSettings,staff:vStaff,xport:vXport,stats:vStats,follows:vFollows,follow:vFollow,fedit:vFEdit,notes:vNotes})[view]();
+ if(view!=='new')app.innerHTML=(['home','orders','order','clients'].includes(view)?'':'')+({home:vHome,orders:vOrders,clients:vClients,client:vClientProfile,order:vOrderView,account:vAccount,trash:vTrash,more:vMore,products:vProducts,product:vProduct,backup:vBackup,settings:vSettings,staff:vStaff,chat:vChat,xport:vXport,stats:vStats,follows:vFollows,follow:vFollow,fedit:vFEdit,notes:vNotes})[view]();
  else if(edit!=null){const it=order.items[edit];app.innerHTML=it.type==='salon'?vSalon(it):isSimple(it)?vSimple(it):vCurtain(it)}
  else app.innerHTML=[vClient,vItems,vSummary][step]();
+ document.body.classList.toggle('chatv',view==='chat');if(view==='chat'){const bx=$('#cms');if(bx){bx.scrollTop=bx.scrollHeight;setTimeout(()=>{bx.scrollTop=bx.scrollHeight;hydrateMedia()},60)}}
  if(['home','orders','order','clients'].includes(view)&&Object.keys(conflicts).length){const cb=document.createElement('div');cb.innerHTML=conflictBox();const h=app.querySelector('.hero');(h?h.after(...cb.children):app.prepend(...cb.children))}drawAll();drawMinis();icons();hydrateMedia();ntBadge();{const sc=document.querySelector('.stage [aria-current=step]');if(sc&&sc.parentNode.scrollWidth>sc.parentNode.clientWidth)sc.parentNode.scrollLeft+=sc.getBoundingClientRect().left-sc.parentNode.getBoundingClientRect().left-(sc.parentNode.clientWidth-sc.offsetWidth)/2}if(view==='order')fitPages();updSync();if(uOn()!==!!uObs)startUnits();if(!keep)window.scrollTo(0,0)}
 function soft(){save();drawAll();{const rl=document.getElementById('rlen'),ri=edit!=null&&order.items[edit];if(rl&&ri&&ri.shape==='R')rl.textContent='القطر المحسوب: '+f1(rGeo(ri).D)+'‎ cm'}{const td=document.getElementById('tridet'),ti=edit!=null&&order.items[edit];if(td&&ti&&ti.corners){const ok=x=>x&&(x.type==='tri'||x.type==='cushion'),tc=ok(ti.corners[selC])?ti.corners[selC]:ti.corners.find(ok);if(tc){td.innerHTML=triSVG(num(tc.a)||100,num(ti.depth)||75,340,300,tc.type==='cushion');const th=document.getElementById('trih');if(th)th.textContent=tc.type==='tri'?'الزاوية المثلثة':'إسفنج الزاوية'}}}{const pl=document.getElementById('cplan'),ci=edit!=null&&order.items[edit];if(pl&&ci&&ci.type==='curtain')pl.innerHTML=cPlanSVG(ci,360,220).replace('<svg ','<svg style="width:100%;height:100%" ');const ct=document.getElementById('ctot');if(ct&&ci)ct.textContent='العرض الكلي: '+f1(cTotal(ci)||0)+'‎ cm';const aw=document.getElementById('carcw');if(aw&&ci){const a=cshape(ci)==='R'?arcCheck(ci):{ok:true};aw.hidden=a.ok;aw.textContent=a.msg||''}}const cp=document.getElementById('cprev');if(cp&&edit!=null&&order.items[edit].type==='curtain')cp.innerHTML=curtainSVG(order.items[edit],360,260).replace('<svg ','<svg style="width:100%;height:100%" ');const it=order.items[edit];if(it&&it.type==='salon'&&sstep===3&&tab==='mat'){const c=calc(it);sidesOf(it).forEach(k=>(c[k].segs||[]).forEach(g=>{const el=document.getElementById('fit'+g.key);if(el){el.className='fit '+(g.cn?'ok':'');el.textContent=fitTxt(g)}}))}}
 function saveOrder(){const bad=order.items.findIndex(it=>it.type==='curtain'&&cshape(it)==='R'&&!arcCheck(it).ok);if(bad>=0){toast(`المنتج ${bad+1}: مقاسات القوس متعارضة، صحّحها قبل الحفظ`);return false}linkClient();order.status='saved';save();persist(order,true);ntEdited(order)}

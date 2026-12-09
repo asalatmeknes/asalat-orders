@@ -19,7 +19,7 @@ self.addEventListener('fetch', e => {
 /* notifications (Web Push): show it, and open the order / follow-up when it is tapped */
 self.addEventListener('push', e => {
   let d = {}; try { d = e.data ? e.data.json() : {}; } catch (x) { d = { body: e.data ? e.data.text() : '' }; }
-  e.waitUntil(self.registration.showNotification(d.title || 'أصالة مكناس', { body: d.body || '', tag: d.tag || undefined, dir: 'rtl', lang: 'ar',
+  e.waitUntil(self.registration.showNotification(d.title || 'أصالة مكناس', { body: d.body || '', tag: d.tag || undefined, renotify: !!(d.tag && d.renotify), dir: 'rtl', lang: 'ar',
     icon: './icons/icon-192.png', badge: './icons/favicon-32.png', data: { url: d.url || '#n' } }));
 });
 self.addEventListener('notificationclick', e => {
