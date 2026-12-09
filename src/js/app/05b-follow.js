@@ -132,7 +132,12 @@ if(window.AUTH&&AUTH.ready)AUTH.ready.then(()=>{const go=()=>{if(DB&&AUTH.active
 /* ---------- pieces of the interface ---------- */
 const fStChip=f=>`<span class="stc ${f.status==='closed'?'ok':['canceled','paused'].includes(f.status)?'cx':f.status==='new'?'dr':'fs'}">${FSN[f.status]||f.status}</span>`;
 function fThumb(f){const im=(f.media||[]).find(m=>m.kind==='image');return im?`<span class="fth"><img data-msrc="${im.id}" alt=""></span>`:`<span class="ic"><i data-lucide="${(FTM[f.type]||FTM.other)[2]}"></i></span>`}
-function fCard(f,opt={}){const late=fLate(f),mc=(f.media||[]).length,steps=fSteps(f);
+function fCard(f,opt={}){const c=fCardIn(f,opt);if(!fMgr()||f.deleted||opt.noSwipe)return c;const cx=f.status==='canceled';
+ return `<div class="sw${cx?' one':''}" data-sw="f${f.id}"><div class="acts">${cx?'':`<button class="a-can" data-fswc="${f.id}"><i data-lucide="ban"></i>إلغاء</button>`}<button class="a-del" data-fswd="${f.id}"><i data-lucide="trash-2"></i>حذف</button></div>${c}</div>`}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-fswc],[data-fswd]');if(!b)return;e.stopPropagation();const id=b.dataset.fswc||b.dataset.fswd,f=follows.find(x=>x.id===id);if(!f)return;
+ if(b.dataset.fswc){if(await askDlg({title:'إلغاء المتابعة؟',msg:`${fNo(f)} · ${f.title||''}`,ok:'إلغاء المتابعة',danger:1}))fCall('follow_act',{p_id:f.id,p_act:'cancel',p_to:null,p_note:'',p_media:null},f.id);return}
+ if(await askDlg({title:'حذف المتابعة؟',msg:'تنتقل إلى سلة المحذوفات ويمكن استرجاعها.',ok:'حذف',danger:1}))fCall('follow_delete',{p_id:f.id},f.id)},true);
+function fCardIn(f,opt={}){const late=fLate(f),mc=(f.media||[]).length,steps=fSteps(f);
  return `<div class="item fcard${late?' late':''}${f.urgent?' urg':''}" data-fopen="${f.id}" role="button" tabindex="0">${fThumb(f)}<div class="grow">
  <span class="ono">${fNo(f)}${opt.noOrder?'':` · ${esc(fONo(f))} ${esc(fClient(f))}`}</span><b>${esc(f.title||(FTM[f.type]||FTM.other)[1])}</b>
  <span class="meta">${(FTM[f.type]||FTM.other)[1]}${fItemName(f)?' · '+esc(fItemName(f)):''}${f.qty>1?' · × '+esc(f.qty):''}</span>

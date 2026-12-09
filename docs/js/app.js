@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261209114502 from src/js/app (31 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261209120928 from src/js/app (31 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -570,9 +570,16 @@ function stNtHtml(w,i){const off=Array.isArray(w.pushOff)?w.pushOff:[];return `<
 
 /* decision of 09/12: departments, workers and their permissions have their own page in «المزيد» */
 /* decision of 09/12: lists, and one page per worker / department with labelled switches; every change is saved at once */
-let STV={tab:'w',sel:null},stTm=0;
+let STV={tab:'w',sel:null,orig:null},stTm=0;
+const stCur=()=>{const S=STV.sel;return S?(S[0]==='w'?staff.workers:staff.depts).find(x=>x.id===S[1]):null};
+const stDirty=()=>{const x=stCur();if(!x)return false;if(STV.orig==null)return !!String(x.name||'').trim();return JSON.stringify(x)!==STV.orig};
+function stSaveNow(){const x=stCur();if(x&&!String(x.name||'').trim()){toast('اكتب الاسم أولاً');return false}STV.orig=x?JSON.stringify(x):null;store('asalat-staff',staff);saveStaff();const b=document.querySelector('[data-stsave2]');if(b)b.disabled=true;return true}
+function stDiscard(){const S=STV.sel;if(!S)return;const k=S[0]==='w'?'workers':'depts',i=staff[k].findIndex(x=>x.id===S[1]);if(i<0)return;if(STV.orig==null)staff[k].splice(i,1);else staff[k][i]=JSON.parse(STV.orig)}
+/* leaving a worker / department page with unsaved changes: ask (save / don't save) */
+async function stLeave(go){if(view!=='staff'||!STV.sel||!stDirty()){STV.sel=null;go();return}const y=await askDlg({title:'حفظ التغييرات؟',msg:'عدّلت بيانات '+(stCur().name||'')+' ولم تحفظها.',ok:'حفظ',cancel:'عدم الحفظ'});if(y){if(!stSaveNow())return}else stDiscard();STV.sel=null;STV.orig=null;go()}
 function stQuiet(){store('asalat-staff',staff);clearTimeout(stTm);stTm=setTimeout(async()=>{if(!CANW()||!DB)return;try{await DB.doc('meta/staff').set(JSON.parse(JSON.stringify(staff)))}catch(e){toast('تعذّر الحفظ الآن، حاول لاحقاً')}},500)}
 const stSw=(on,a,lbl)=>`<button class="stsw" role="switch" aria-checked="${!!on}" aria-label="${esc(lbl)}" data-stsw="${a}"></button>`;
+const stSaveBar=()=>`<div class="stsavebar"><button class="btn main" data-stsave2 ${stDirty()?'':'disabled'}><i data-lucide="check"></i>حفظ التغييرات</button></div>`;
 function vStaff(){const S=STV.sel;
  if(S&&S[0]==='w'){const w=staff.workers.find(x=>x.id===S[1]);if(w){const off=Array.isArray(w.pushOff)?w.pushOff:[];
   return `<div class="srow"><button class="nav prev" data-stback><i data-lucide="chevron-right"></i>العمال</button></div><h2 style="margin-top:10px">${esc(w.name||'عامل جديد')}</h2>
@@ -582,29 +589,31 @@ function vStaff(){const S=STV.sel;
   <div class="stct">الإشعارات التي تصله على هاتفه</div><div class="stcard">${NT_WRK.map(k=>`<div class="stit"><span>${esc(NK[k]||k)}</span>${stSw(!off.includes(k),'nt:'+k,NK[k]||k)}</div>`).join('')}</div>
   <p class="note">تبقى كل الإشعارات ظاهرة له في الجرس داخل التطبيق.</p>
   <div class="stct">ما يراه عن الزبون: حسب قسمه${w.dept?' ('+esc(dName(w.dept))+')':''}</div>
-  <button class="btn stdel" data-stdel="workers:${staff.workers.indexOf(w)}"><i data-lucide="trash-2"></i>حذف العامل</button>`}STV.sel=null}
+  <button class="btn stdel" data-stdel="workers:${staff.workers.indexOf(w)}"><i data-lucide="trash-2"></i>حذف العامل</button>${stSaveBar()}`}STV.sel=null}
  if(S&&S[0]==='d'){const i=staff.depts.findIndex(x=>x.id===S[1]),d=staff.depts[i];if(d){const c=d.cinfo||{},ws=staff.workers.filter(w=>w.dept===d.id);
   return `<div class="srow"><button class="nav prev" data-stback><i data-lucide="chevron-right"></i>الأقسام</button></div><h2 style="margin-top:10px">قسم ${esc(d.name||'جديد')}</h2>
   <div class="stct">الاسم</div><div class="stcard"><label class="stit"><span>اسم القسم</span><input data-stdf="name" value="${esc(d.name||'')}" placeholder="اسم القسم"></label></div>
   <div class="stct">ما يراه عمال القسم عن الزبون</div><div class="stcard">${CINFO.map(([k,n])=>`<div class="stit"><span>${n}</span>${stSw(c[k]!==false,'ci:'+k,n)}</div>`).join('')}</div>
   <div class="stct">ورقة التصنيع</div><div class="stcard"><button class="stit stlink" data-tpl="${i}"><span>محتوى ورقة التصنيع لهذا القسم</span><i data-lucide="chevron-left"></i></button></div>
   <div class="stct">العمال: ${ws.map(w=>esc(w.name)).join('، ')||'لا أحد'}</div>
-  <button class="btn stdel" data-stdel="depts:${i}"><i data-lucide="trash-2"></i>حذف القسم</button>`}STV.sel=null}
+  <button class="btn stdel" data-stdel="depts:${i}"><i data-lucide="trash-2"></i>حذف القسم</button>${stSaveBar()}`}STV.sel=null}
  const W=staff.workers,D=staff.depts,ini=n=>esc(String(n||'؟').trim().charAt(0)||'؟');
  const list=STV.tab==='w'?W.map(w=>`<button class="strow" data-stopen="w:${esc(w.id)}"><span class="stav">${ini(w.name)}</span><span class="grow"><b>${esc(w.name||'عامل بدون اسم')}</b><small>${esc(dName(w.dept)||'بدون قسم')}${w.collect?'<span class="stbd">يحصّل المبالغ</span>':''}</small></span><i data-lucide="chevron-left"></i></button>`).join('')+`<button class="btn stadd" data-stnew="w"><i data-lucide="plus"></i>إضافة عامل</button>`
   :D.map(d=>{const c=d.cinfo||{},sees=CINFO.filter(([k])=>c[k]!==false).map(x=>x[1]);return `<button class="strow" data-stopen="d:${esc(d.id)}"><span class="stav">${ini(d.name)}</span><span class="grow"><b>${esc(d.name||'قسم بدون اسم')}</b><small>${W.filter(w=>w.dept===d.id).length} عمال · يرى: ${esc(sees.join('، ')||'لا شيء')}</small></span><i data-lucide="chevron-left"></i></button>`}).join('')+`<button class="btn stadd" data-stnew="d"><i data-lucide="plus"></i>إضافة قسم</button>`;
  return `${back('more','المزيد')}<h2 style="margin-top:10px">العمال والصلاحيات</h2><div class="segc sttabs"><button data-sttab="w" aria-pressed="${STV.tab==='w'}">العمال (${W.length})</button><button data-sttab="d" aria-pressed="${STV.tab==='d'}">الأقسام (${D.length})</button></div>${list}`}
-window.addEventListener('click',e=>{const b=e.target.closest('[data-sttab],[data-stopen],[data-stback],[data-stnew],[data-stsw]');if(!b||!b.closest('#app')||view!=='staff')return;const d=b.dataset;
+window.addEventListener('click',e=>{const b=e.target.closest('[data-sttab],[data-stopen],[data-stback],[data-stnew],[data-stsw],[data-stsave2]');if(!b||!b.closest('#app')||view!=='staff')return;const d=b.dataset;
  if(d.sttab){STV.tab=d.sttab;render(true);return}
- if(d.stopen){STV.sel=d.stopen.split(':');render();return}
- if(d.stback!=null){const S=STV.sel;if(S){const k=S[0]==='w'?'workers':'depts',x=staff[k].find(y=>y.id===S[1]);if(x&&!String(x.name||'').trim()){staff[k]=staff[k].filter(y=>y!==x);stQuiet()}}STV.sel=null;render();return}
- if(d.stnew){const id=rid(8);if(d.stnew==='w')staff.workers.push({id,name:'',dept:''});else staff.depts.push({id,name:''});STV.sel=[d.stnew,id];render();setTimeout(()=>{const f=document.querySelector('[data-stwf=name],[data-stdf=name]');f&&f.focus()},80);return}
+ if(d.stsave2!=null){stSaveNow();return}
+ if(d.stopen){STV.sel=d.stopen.split(':');const x=stCur();STV.orig=x?JSON.stringify(x):null;render();return}
+ if(d.stback!=null){const S=STV.sel;if(S&&STV.orig==null&&!stDirty()){stDiscard()}stLeave(()=>render());return}
+ if(d.stnew){const id=rid(8);if(d.stnew==='w')staff.workers.push({id,name:'',dept:''});else staff.depts.push({id,name:''});STV.sel=[d.stnew,id];STV.orig=null;render();setTimeout(()=>{const f=document.querySelector('[data-stwf=name],[data-stdf=name]');f&&f.focus()},80);return}
  if(d.stsw){const S=STV.sel;if(!S)return;const[g,k]=d.stsw.split(':');
   if(S[0]==='w'){const w=staff.workers.find(x=>x.id===S[1]);if(!w)return;if(g==='col')w.collect=!w.collect;else{const off=new Set(Array.isArray(w.pushOff)?w.pushOff:[]);off.has(k)?off.delete(k):off.add(k);w.pushOff=[...off]}}
   else{const x=staff.depts.find(y=>y.id===S[1]);if(!x)return;x.cinfo=Object.assign({},x.cinfo);x.cinfo[k]=x.cinfo[k]===false;}
-  b.setAttribute('aria-checked',b.getAttribute('aria-checked')!=='true');stQuiet();if(typeof cMaskAll==='function'&&S[0]==='d')cMaskAll();return}});
+  b.setAttribute('aria-checked',b.getAttribute('aria-checked')!=='true');stMark();return}});
+function stMark(){const b=document.querySelector('[data-stsave2]');if(b)b.disabled=!stDirty()}
 document.addEventListener('input',e=>{const t=e.target;if(view!=='staff'||!STV.sel||!t.matches||!t.matches('[data-stwf],[data-stdf]'))return;const S=STV.sel;
- const x=S[0]==='w'?staff.workers.find(y=>y.id===S[1]):staff.depts.find(y=>y.id===S[1]);if(!x)return;x[t.dataset.stwf||t.dataset.stdf]=t.value;stQuiet();if(t.tagName==='SELECT')render(true)});
+ const x=S[0]==='w'?staff.workers.find(y=>y.id===S[1]):staff.depts.find(y=>y.id===S[1]);if(!x)return;x[t.dataset.stwf||t.dataset.stdf]=t.value;stMark()});
 /* ---- languages (LANG01–LANG19): one registry for every interface language ----
    rtl: writing direction · fb: language used where a text has no translation (LANG19: English for the extra languages;
    the Arabic dialects fall back to the Arabic source) · pdf: language of documents and sheets (LANG06: Arabic for the
@@ -910,7 +919,12 @@ if(window.AUTH&&AUTH.ready)AUTH.ready.then(()=>{const go=()=>{if(DB&&AUTH.active
 /* ---------- pieces of the interface ---------- */
 const fStChip=f=>`<span class="stc ${f.status==='closed'?'ok':['canceled','paused'].includes(f.status)?'cx':f.status==='new'?'dr':'fs'}">${FSN[f.status]||f.status}</span>`;
 function fThumb(f){const im=(f.media||[]).find(m=>m.kind==='image');return im?`<span class="fth"><img data-msrc="${im.id}" alt=""></span>`:`<span class="ic"><i data-lucide="${(FTM[f.type]||FTM.other)[2]}"></i></span>`}
-function fCard(f,opt={}){const late=fLate(f),mc=(f.media||[]).length,steps=fSteps(f);
+function fCard(f,opt={}){const c=fCardIn(f,opt);if(!fMgr()||f.deleted||opt.noSwipe)return c;const cx=f.status==='canceled';
+ return `<div class="sw${cx?' one':''}" data-sw="f${f.id}"><div class="acts">${cx?'':`<button class="a-can" data-fswc="${f.id}"><i data-lucide="ban"></i>إلغاء</button>`}<button class="a-del" data-fswd="${f.id}"><i data-lucide="trash-2"></i>حذف</button></div>${c}</div>`}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-fswc],[data-fswd]');if(!b)return;e.stopPropagation();const id=b.dataset.fswc||b.dataset.fswd,f=follows.find(x=>x.id===id);if(!f)return;
+ if(b.dataset.fswc){if(await askDlg({title:'إلغاء المتابعة؟',msg:`${fNo(f)} · ${f.title||''}`,ok:'إلغاء المتابعة',danger:1}))fCall('follow_act',{p_id:f.id,p_act:'cancel',p_to:null,p_note:'',p_media:null},f.id);return}
+ if(await askDlg({title:'حذف المتابعة؟',msg:'تنتقل إلى سلة المحذوفات ويمكن استرجاعها.',ok:'حذف',danger:1}))fCall('follow_delete',{p_id:f.id},f.id)},true);
+function fCardIn(f,opt={}){const late=fLate(f),mc=(f.media||[]).length,steps=fSteps(f);
  return `<div class="item fcard${late?' late':''}${f.urgent?' urg':''}" data-fopen="${f.id}" role="button" tabindex="0">${fThumb(f)}<div class="grow">
  <span class="ono">${fNo(f)}${opt.noOrder?'':` · ${esc(fONo(f))} ${esc(fClient(f))}`}</span><b>${esc(f.title||(FTM[f.type]||FTM.other)[1])}</b>
  <span class="meta">${(FTM[f.type]||FTM.other)[1]}${fItemName(f)?' · '+esc(fItemName(f)):''}${f.qty>1?' · × '+esc(f.qty):''}</span>
@@ -1749,6 +1763,7 @@ const OSTS=[['new','في انتظار التنفيذ'],['work','قيد التن�
 const ISTS=OSTS.filter(x=>x[0]!=='canceled'&&x[0]!=='paused');
 const ostOf=o=>o.status==='canceled'?'canceled':isDraft(o)?'draft':stageOf(o);
 const ostName=k=>k==='draft'?'مسودة':(OSTS.find(x=>x[0]===k)||[,k])[1];
+const itName=k=>k==='canceled'?'ملغى':ostName(k);
 const DKEY={work:'start',ready:'finish',done:'delivered',canceled:'canceled',paused:'paused'};
 const DNAME={start:'بدء التنفيذ',finish:'انتهاء التنفيذ',delivered:'التسليم',canceled:'الإلغاء',paused:'الإيقاف المؤقت'};
 async function canStatus(){return settings.statusAdmin?await needAdmin():true}
@@ -1768,12 +1783,12 @@ async function setOrderStatus(id,to){const o=orders.find(x=>x.id===id);if(!o)ret
 /* product status, independent of the order status (OR25 / NO31) — no rule combines them yet */
 const itStage=(o,it)=>it.stage||(o.status==='saved'?stageOf(o)==='paused'?(o.prevStage||'new'):stageOf(o):'new');
 async function setItemStatus(id,i,to){const o=orders.find(x=>x.id===id);if(!o||!o.items[i])return;if(!(await canStatus()))return;const it=o.items[i];
- if(!(await askDlg({title:'تغيير حالة المنتج؟',msg:`${itemName(it,i)}: ${ostName(itStage(o,it))} ← ${ostName(to)}`,ok:'تأكيد'})))return;
+ if(!(await askDlg({title:'تغيير حالة المنتج؟',msg:`${itemName(it,i)}: ${itName(itStage(o,it))} ← ${itName(to)}`,ok:to==='canceled'?'إلغاء المنتج':'تأكيد',danger:to==='canceled'?1:0})))return;
  o.items.forEach(x=>{if(!x.stage)x.stage=itStage(o,x)});it.stage=to;it.dates=Object.assign({},it.dates);if(DKEY[to])it.dates[DKEY[to]]=Date.now();
  const was=stageOf(o),auto=autoStage(o);let msg='';if(!['paused','canceled'].includes(o.status==='canceled'?'canceled':was)&&auto!==was){let a=auto;if(a==='done'&&fMgr()&&fMoneyOf(o)){a='ready';msg=' · الطلبية لم تُسلَّم: مبلغ لم يُحصَّل'}if(a!==was){applyStatus(o,a);msg='حالة الطلبية: '+ostName(a)+msg}}
- o.ts=Date.now();upsertLocal(o);writeDoc('orders',o,true);if(order.id===id){order.items=JSON.parse(JSON.stringify(o.items));Object.assign(order,{status:o.status,stage:o.stage,prevStage:o.prevStage,dates:o.dates});store('asalat-draft',order)}render(true);toast('حالة المنتج: '+ostName(to)+(msg?' · '+msg:''))}
+ o.ts=Date.now();upsertLocal(o);writeDoc('orders',o,true);if(order.id===id){order.items=JSON.parse(JSON.stringify(o.items));Object.assign(order,{status:o.status,stage:o.stage,prevStage:o.prevStage,dates:o.dates});store('asalat-draft',order)}render(true);toast('حالة المنتج: '+itName(to)+(msg?' · '+msg:''))}
 /* the order status follows its products: all delivered → delivered, all done → done, any started → in progress */
-function autoStage(o){const R={new:0,work:1,ready:2,done:3},v=o.items.map(x=>R[itStage(o,x)]??0);if(!v.length)return stageOf(o);const mn=Math.min(...v),mx=Math.max(...v);return mn===3?'done':mn>=2?'ready':mx>=1?'work':'new'}
+function autoStage(o){const R={new:0,work:1,ready:2,done:3},v=o.items.filter(x=>itStage(o,x)!=='canceled').map(x=>R[itStage(o,x)]??0);if(!v.length)return stageOf(o);const mn=Math.min(...v),mx=Math.max(...v);return mn===3?'done':mn>=2?'ready':mx>=1?'work':'new'}
 /* status menu opened from a card (OR08) */
 let stMenuId=null;
 function openStMenu(id){const o=orders.find(x=>x.id===id);if(!o)return;stMenuId=id;const cur=ostOf(o);
@@ -1913,23 +1928,23 @@ function dtContacts(o){const c=dtClient(o),ph=(c&&c.phone)||o.client.phone,map=c
 function dtSync(o){const p=dirty[keyOf('orders',o.id)]||allMedia(o).some(m=>!mDone(m)&&m.fail!=='big');if(!p)return'';return `<span class="dtsync ${p?'wait':'ok'}"><i data-lucide="${p?'cloud-upload':'cloud-check'}"></i>${p?'بانتظار المزامنة':'متزامنة'}</span>`}
 function vOrderView(){const o=orders.find(x=>x.id===curOrder);if(!o)return `<div class="empty">الطلبية غير موجودة.</div><div class="row"><button class="btn" data-view="orders">رجوع</button></div>`;
  if(DT.id!==o.id){DT={id:o.id,tab:'items',menu:false,sig:''}}DT.sig=dtSig(o);
- const miss=orderMissing(o),done=o.items.filter(it=>['ready','done'].includes(itStage(o,it))).length,saved=o.status==='saved';
+ const miss=orderMissing(o),act=o.items.filter(it=>itStage(o,it)!=='canceled'),done=act.filter(it=>['ready','done'].includes(itStage(o,it))).length,saved=o.status==='saved';
   const tabs=[['items','المنتجات',o.items.length],['miss','المتابعات',fOpenOf(o)||''],['media','الوسائط',allMedia(o).length],['sheets','الأوراق','']];
  return `<div class="srow" style="justify-content:space-between"><button class="nav prev" data-oback><i data-lucide="chevron-right"></i>${({home:'الرئيسية',stats:'الإحصائيات',client:'الزبون'})[backView]||'الطلبيات'}</button>
  <span class="dd"><button class="kebab" data-dtmenu aria-haspopup="true" aria-expanded="${DT.menu}" aria-label="خيارات الطلبية"><i data-lucide="more-vertical"></i></button>${DT.menu?`<div class="ddm"><button data-editorder="${o.id}"><i data-lucide="pencil"></i>تعديل</button><button data-dtdel="${o.id}"><i data-lucide="trash-2"></i>حذف</button></div>`:''}</span></div>
  <div class="dthead"><h2>${oNo(o)?`<span class="dtno">${oNo(o)}</span> `:''}${dtClient(o)&&cCan('file')?`<button class="dtcli" data-oclient="${o.id}">${esc(dn(o.client))}<i data-lucide="contact-round"></i></button>`:esc(dn(o.client))}</h2>${o.client.phone?`<small><bdi dir="ltr">${esc(o.client.phone)}</bdi></small>`:''}
  <div class="dtst">${saved||o.status==='canceled'?stChip(o):`<span class="stc dr">مسودة</span>`}${dtSync(o)}</div>
- ${saved&&o.items.length?`<div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="${o.items.length}" aria-valuenow="${done}"><i style="inline-size:${Math.round(done/o.items.length*100)}%"></i></div><small><b>${done}</b> <span>من</span> <b>${o.items.length}</b> <span>منتجات تم تنفيذها أو تسليمها</span></small>`:''}
+ ${saved&&act.length?`<div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="${act.length}" aria-valuenow="${done}"><i style="inline-size:${Math.round(done/act.length*100)}%"></i></div><small><b>${done}</b> <span>من</span> <b>${act.length}</b> <span>منتجات تم تنفيذها أو تسليمها</span></small>`:''}
  ${odates(o)}<small class="dtmod">آخر تعديل: <b>${dtDay(o.ts)}</b></small>${saved||o.status==='canceled'?`<button class="btn chatb" data-chat="${o.id}"><i data-lucide="message-circle"></i>المحادثة${chUnread(o.id)?`<span class="ccnt">${chUnread(o.id)}</span>`:''}</button>`:''}</div>
  <div class="dttabs" role="tablist">${tabs.map(([k,n,c])=>`<button role="tab" data-dttab="${k}" aria-selected="${DT.tab===k}">${n}${c!==''?` <span class="cnt">${c}</span>`:''}</button>`).join('')}</div>
  <div class="dtpane">${DT.tab==='items'?dtItems(o):DT.tab==='miss'?fTab(o,miss):DT.tab==='media'?dtMedia(o):dtSheets(o,miss)}</div>`}
 function dtItems(o){const add=`<div class="row"><button class="btn" data-dtadd="${o.id}"><i data-lucide="circle-plus"></i>إضافة منتج</button></div>`;if(!o.items.length)return'<div class="empty">لا توجد منتجات في هذه الطلبية.</div>'+add;
- return o.items.map((it,i)=>{const s=itStage(o,it),n=issues(it).length;return `<details class="dtc"><summary><span class="dtfig">${itemMini(o,i)}<b>${i+1}. ${esc(itemTitle(it))}${qtyOf(it)>1?` <span class="qty">× ${qtyOf(it)}</span>`:''}</b></span><span class="dts">${o.status==='saved'?`<span class="stc st-${s}">${esc(ostName(s))}</span>`:''}${n?`<button class="stc cx miss" data-dtmiss="${o.id}:${i}"><span>${n}</span> <span>معلومات ناقصة</span></button>`:''}</span></summary>
+ return o.items.map((it,i)=>{const s=itStage(o,it),n=issues(it).length,cx=s==='canceled',sw=CANW()&&o.status==='saved';return `${sw?`<div class="sw dtsw${cx?' cx':''}" data-sw="${o.id}:${i}"><div class="acts">${cx?`<button class="a-res" data-icx="${o.id}:${i}:new"><i data-lucide="rotate-ccw"></i>استرجاع</button>`:`<button class="a-can" data-icx="${o.id}:${i}:canceled"><i data-lucide="ban"></i>إلغاء</button>`}<button class="a-del" data-dtidel="${o.id}:${i}"><i data-lucide="trash-2"></i>حذف</button></div><div class="item dtwrap">`:''}<details class="dtc${cx?' icx':''}"><summary><span class="dtfig">${itemMini(o,i)}<b>${i+1}. ${esc(itemTitle(it))}${qtyOf(it)>1?` <span class="qty">× ${qtyOf(it)}</span>`:''}</b></span><span class="dts">${o.status==='saved'?`<span class="stc st-${s}">${esc(itName(s))}</span>`:''}${n?`<button class="stc cx miss" data-dtmiss="${o.id}:${i}"><span>${n}</span> <span>معلومات ناقصة</span></button>`:''}</span></summary>
   <p class="note">${line(it)}</p>${it.note&&!isSimple(it)?`<p class="note">${esc(it.note)}</p>`:''}
   ${o.status==='saved'?dtReps(o,it):''}${o.status==='saved'&&CANW()?`<span class="lbl">حالة المنتج</span><div class="segc iseg">${ISTS.map(([k,nm])=>`<button data-istset="${o.id}:${i}:${k}" aria-pressed="${s===k}" ${s===k?'disabled':''} title="${nm}">${k==='new'?'انتظار':nm}</button>`).join('')}</div>`:''}
-  <div class="row"><button class="btn" data-dtedit="${o.id}:${i}"><i data-lucide="pencil"></i>تعديل المنتج</button><button class="btn" data-sheet="${o.id}:${i}"><i data-lucide="file-text"></i>ورقة التصنيع</button>${o.status==='saved'?`<button class="btn" data-fadd="${o.id}:${itemUid(it)}"><i data-lucide="list-plus"></i>متابعة</button>`:''}<button class="kebab" data-dtidel="${o.id}:${i}" aria-label="حذف المنتج"><i data-lucide="trash-2"></i></button></div></details>`}).join('')+add}
+  <div class="row"><button class="btn" data-dtedit="${o.id}:${i}"><i data-lucide="pencil"></i>تعديل المنتج</button><button class="btn" data-sheet="${o.id}:${i}"><i data-lucide="file-text"></i>ورقة التصنيع</button>${o.status==='saved'?`<button class="btn" data-fadd="${o.id}:${itemUid(it)}"><i data-lucide="list-plus"></i>متابعة</button>`:''}<button class="kebab" data-dtidel="${o.id}:${i}" aria-label="حذف المنتج"><i data-lucide="trash-2"></i></button></div></details>${sw?'</div></div>':''}`}).join('')+add}
 /* departments' reports «أنهيت عملي» (ireports.sql): the worker reports, the manager sees and may cancel one */
-function dtReps(o,it){const r=irepOf(o,it),ds=(staff.depts||[]).filter(d=>d.name);if(!ds.length)return'';const u=itemUid(it);
+function dtReps(o,it){if(itStage(o,it)==='canceled')return'';const r=irepOf(o,it),ds=(staff.depts||[]).filter(d=>d.name);if(!ds.length)return'';const u=itemUid(it);
  if(!CANW()){const my=myDept();if(!my)return'';const done=r[my]||irepPending(o,it);
   return done?`<div class="irdone"><i data-lucide="check"></i>تم الإبلاغ بإنهاء عملك</div>`:`<button class="btn irep" data-irep="${o.id}:${u}"><i data-lucide="check-check"></i>أنهيت عملي على هذا المنتج</button>`}
  return `<span class="lbl">إبلاغ الأقسام</span><div class="ireps">${ds.map(d=>r[d.id]?`<button class="irc ok" data-irepx="${o.id}:${u}:${d.id}" title="${esc(r[d.id].name||'')}">${esc(d.name)} ✓</button>`:`<span class="irc">${esc(d.name)} …</span>`).join('')}</div>`}
@@ -1955,6 +1970,7 @@ const dtHost=t=>{const p=String(t||'').split(':');return p[0]==='S'?orders.find(
 window.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||!b.closest('#app'))return;const d=b.dataset;
  if(d.cltoorder!=null){e.stopPropagation();curOrder=CLBACK.o;CLBACK=null;view='order';render();return}
  if(d.oclient){e.stopPropagation();const o=orders.find(x=>x.id===d.oclient),c=o&&dtClient(o);if(!c)return;openClient(c);CLBACK={o:o.id,c:c.id};view='client';render();return}
+ if(d.icx){e.stopPropagation();const[id,i,to]=d.icx.split(':');setItemStatus(id,+i,to);return}
  if(d.irep){e.stopPropagation();const[id,u]=d.irep.split(':'),o=orders.find(x=>x.id===id),i=o?o.items.findIndex(x=>itemUid(x)===u):-1;if(i<0)return;const dn0=((staff.depts||[]).find(x=>x.id===myDept())||{}).name||'';
   if(!(await askDlg({title:'هل أنهيت عملك على هذا المنتج؟',msg:`${i+1}. ${itemTitle(o.items[i])} · طلبية ${oNo(o).replace(/[⁦⁩]/g,'')}`,ok:'نعم، أنهيت'})))return;
   fCall('item_done',{p_order:id,p_item:u,p_eid:null},null,null);render(true);toast('وصل إبلاغك للمدير');return}
@@ -2918,7 +2934,7 @@ function goNext(){const it=edit!=null?order.items[edit]:null;
  else{approveOrder();return}
  render()}
 
-$('#tabbar').addEventListener('click',async e=>{const b=e.target.closest('[data-view]');if(!b)return;if(b.dataset.view==='home'&&view==='home'){window.scrollTo({top:0,behavior:'smooth'});return}if(view==='client'&&!leaveClient(b.dataset.view))return;
+$('#tabbar').addEventListener('click',async e=>{const b=e.target.closest('[data-view]');if(!b)return;if(view==='staff'&&STV.sel&&stDirty()){e.stopImmediatePropagation();const v=b.dataset.view;stLeave(()=>{view=v;render()});return}if(b.dataset.view==='home'&&view==='home'){window.scrollTo({top:0,behavior:'smooth'});return}if(view==='client'&&!leaveClient(b.dataset.view))return;
  if(view==='new'&&b.dataset.view!=='new'&&settings.draftSave==='ask'&&hasContent(order)&&isDraft(order)){const keep=await askDlg({title:'حفظ المسودة؟',msg:'الطلبية غير مكتملة. هل تحتفظ بها في المسودات؟',ok:'الاحتفاظ بالمسودة',cancel:'نقلها إلى سلة المحذوفات'});if(!keep){const id=order.id;persist(order,true);trashIt('o',id);order=blank();store('asalat-draft',order);edit=null;step=0;toast('نُقلت المسودة إلى سلة المحذوفات')}else toast('المسودة محفوظة')}view=b.dataset.view;if(view==='new'&&edit==null&&!order.items.length&&!order.client.name)step=0;render()});
 $('#app').addEventListener('input',e=>{const t=e.target,d=t.dataset;
  if(t.lang==='en'&&/[٠-٩۰-۹٫،]/.test(t.value)){const pos=t.selectionStart;t.value=t.value.replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/[۰-۹]/g,c=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(c)).replace(/[٫،]/g,'.');try{t.setSelectionRange(pos,pos)}catch(err){}}
