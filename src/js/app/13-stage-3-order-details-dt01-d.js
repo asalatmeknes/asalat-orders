@@ -47,6 +47,14 @@ function dtSheets(o,miss){const pages=pdfPages(null,o);
 /* edit one product / complete missing info: opens the wizard on that product and focuses the first empty field */
 const dtFix1=t=>/^(الإسفنج|بوكس)/.test(t)?6:/^الضلع/.test(t)?3:/شكل الجلسة/.test(t)?0:null,dtFixStep=ts=>{const v=[].concat(ts).map(dtFix1).filter(x=>x!=null);return v.length?Math.min(...v):null};
 let CLBACK=null;
+/* products trash (kept inside the order: o.itrash), with the follow-ups of the product */
+function itSync(o){refreshMissing(o);o.ts=Date.now();upsertLocal(o);writeDoc('orders',o,true);if(order.id===o.id){order=JSON.parse(JSON.stringify(o));store('asalat-draft',order)}}
+function itTrash(o,i){const it=o.items[i];if(!it)return;const u=itemUid(it),fs=follows.filter(f=>f.order===o.id&&f.item===u&&!f.deleted);fs.forEach(f=>fCall('follow_delete',{p_id:f.id},f.id));
+ o.itrash=[...(o.itrash||[]),{...JSON.parse(JSON.stringify(it)),deleted:Date.now(),idx:i,fids:fs.map(f=>f.id)}];o.items.splice(i,1);reStage(o);itSync(o);if(o.status==='saved')ntOrder('edit',o.id,null,[u])}
+function itRestore(oid,u){const o=orders.find(x=>x.id===oid);if(!o)return;const k=(o.itrash||[]).findIndex(x=>x.uid===u);if(k<0)return;const x=o.itrash[k],it={...x};['deleted','idx','fids'].forEach(p=>delete it[p]);
+ o.itrash.splice(k,1);o.items.splice(Math.min(x.idx??o.items.length,o.items.length),0,it);(x.fids||[]).forEach(fid=>{if(ftrash.some(f=>f.id===fid))fCall('follow_restore',{p_id:fid},fid)});reStage(o);itSync(o);if(o.status==='saved')ntOrder('edit',o.id,null,[u])}
+function itPurge(oid,u){const o=orders.find(x=>x.id===oid);if(!o)return;const k=(o.itrash||[]).findIndex(x=>x.uid===u);if(k<0)return;(o.itrash[k].media||[]).forEach(m=>dropMedia(m));o.itrash.splice(k,1);itSync(o)}
+const itTrashAll=()=>orders.flatMap(o=>(o.itrash||[]).map(x=>({o,x})));
 function dtEditItem(id,i,st){editOrder(id);if(!order.items[i])return;const it=order.items[i];edit=i;tab='wood';sstep=it.type==='salon'?(it.shape?3:0):0;if(it.type==='salon'&&st!=null){sstep=st;tab=SSTAB[st]||'wood'}render();
  setTimeout(()=>{const f=[...document.querySelectorAll('#app input:not([type=hidden]),#app textarea')].find(x=>!x.value&&x.offsetParent);if(f){f.focus();f.scrollIntoView({block:'center'})}},80)}
 /* media added after approval go straight to the saved order (DT18) */
@@ -67,8 +75,10 @@ window.addEventListener('click',async e=>{const b=e.target.closest('button');if(
  if(d.dtmenu!=null){e.stopPropagation();DT.menu=!DT.menu;render(true);return}
  if(d.dttab){e.stopPropagation();DT.tab=d.dttab;DT.menu=false;render(true);return}
  if(d.dtadd){e.stopPropagation();editOrder(d.dtadd);step=1;edit=null;render();return}
- if(d.dtidel){e.stopPropagation();const[id,i]=d.dtidel.split(':'),o=orders.find(x=>x.id===id),it=o&&o.items[+i];if(!it)return;if(!(await askDlg({title:'حذف المنتج؟',msg:`${+i+1}. ${itemTitle(it)} مع مقاساته وتسجيلاته. بقية المنتجات لا تتأثر، وتُحدَّث الإحصائيات.`,ok:'حذف',danger:1})))return;
-  (it.media||[]).forEach(m=>dropMedia(m));o.items.splice(+i,1);refreshMissing(o);o.ts=Date.now();upsertLocal(o);writeDoc('orders',o,true);if(order.id===id){order=JSON.parse(JSON.stringify(o));store('asalat-draft',order)}render(true);toast('تم حذف المنتج');return}
+ if(d.dtidel){e.stopPropagation();const[id,i]=d.dtidel.split(':'),o=orders.find(x=>x.id===id),it=o&&o.items[+i];if(!it)return;const st=itStage(o,it);if(o.status==='saved'&&['work','ready','done'].includes(st)&&await askDlg({title:'المنتج بدأ تنفيذه',msg:`${+i+1}. ${itemTitle(it)} حالته «${itName(st)}». الأفضل إلغاؤه بدل حذفه: يبقى ظاهراً بقياساته، ويمكن التراجع عنه.`,ok:'إلغاء المنتج بدل حذفه',cancel:'لا، أريد الحذف'})){setItemStatus(id,+i,'canceled');return}
+  const fs=follows.filter(f=>f.order===o.id&&f.item===itemUid(it)&&!f.deleted);
+  if(!(await askDlg({title:'حذف المنتج؟',msg:`${+i+1}. ${itemTitle(it)} ينتقل إلى سلة المحذوفات مع قياساته وتسجيلاته${fs.length?`، ومعه ${fs.length} ${fs.length===1?'متابعة مرتبطة به':'متابعات مرتبطة به'}`:''}. يمكن استرجاعه من «المزيد ← سلة المحذوفات».`,ok:'حذف',danger:1})))return;
+  itTrash(o,+i);render(true);toast('نُقل المنتج إلى سلة المحذوفات');return}
  if(d.dtedit||d.dtfix){e.stopPropagation();const[id,i]=(d.dtedit||d.dtfix).split(':');const it0=d.dtfix&&(orders.find(x=>x.id===id)||{items:[]}).items[+i];dtEditItem(id,+i,it0?dtFixStep(issues(it0)):null);return}
  if(d.dtdel){e.stopPropagation();DT.menu=false;const o=orders.find(x=>x.id===d.dtdel);if(!o)return;if(!(await askDlg({title:'حذف الطلبية؟',msg:`${oNo(o).replace(/[⁦⁩]/g,'')} ${dn(o.client)}: تنتقل إلى سلة المحذوفات ويمكن استرجاعها.`,ok:'حذف',danger:1})))return;trashIt('o',o.id);view='orders';render();toast('نُقلت الطلبية إلى سلة المحذوفات');return}
  if(DT.menu&&!b.closest('.dd')){DT.menu=false}},true);
