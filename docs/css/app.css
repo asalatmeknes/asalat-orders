@@ -219,6 +219,10 @@ body.gate .tabbar,body.gate #ualert{display:none!important}.login{max-width:440p
 .hsc.b{background:light-dark(#e6f1fb,#0c2a44);color:light-dark(#185fa5,#85b7eb)}.hsc.b b{color:light-dark(#0c447c,#b5d4f4)}.hsc.g{background:light-dark(#eaf3de,#1c3008);color:light-dark(#3b6d11,#97c459)}.hsc.g b{color:light-dark(#27500a,#c0dd97)}
 .hsc.r{background:light-dark(#fcebeb,#3a1414);color:light-dark(#a32d2d,#f09595)}.hsc.r b{color:light-dark(#791f1f,#f7c1c1)}.hsc.a{background:light-dark(#faeeda,#3a2606);color:light-dark(#854f0b,#ef9f27)}.hsc.a b{color:light-dark(#633806,#fac775)}
 .tabbar button{position:relative}.tabbar button em{position:absolute;top:4px;inset-inline-start:calc(50% + 4px);min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--gold);color:#fff;font-size:11px;font-style:normal;font-weight:700;line-height:18px;text-align:center}.tabbar button em.bad{background:#c0392b}
+.dtcon{flex-wrap:nowrap;gap:6px}.dtcon .btn{flex:1 1 0;min-width:0;padding-inline:6px;color:var(--pri);white-space:nowrap}.dtcon .btn svg{color:var(--pri)}
+.dttabs{overflow:visible;gap:0}.dttabs button{flex:1 1 0;min-width:0;padding:10px 2px;white-space:nowrap;font-size:calc(14px*var(--fs,1))}.dttabs .cnt{min-width:18px;padding:0 4px}
+.dtc summary{align-items:center}.dtfig{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0}.dtfig .mini{width:96px;height:72px;margin:0}.dtfig .mini.mic{display:grid;place-items:center;color:var(--mut)}.dtfig .mini.mic svg{position:static;width:34px;height:34px}
+.dtfig b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.dtc summary .dts{flex-direction:column;align-items:flex-end;align-self:center}
 
 /* follow-ups (المتابعات) — same cards, colours and type as the rest of the app */
 .fcard{cursor:pointer;align-items:flex-start}.fcard .grow{min-width:0}

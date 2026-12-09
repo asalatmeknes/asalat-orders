@@ -79,6 +79,10 @@ window.addEventListener('click',async e=>{const b=e.target.closest('button');if(
 document.addEventListener('input',e=>{const t=e.target;if(t.hasAttribute&&t.hasAttribute('data-clsearch'))CLS.q=t.value;
  if(t.dataset&&t.dataset.cf==='phone'&&cdraft){const ph=digits(t.value),x=ph.length>=8&&clients.find(c=>c.id!==cdraft.id&&digits(c.phone).slice(-9)===ph.slice(-9)),el=$('#cfdup');if(el)el.innerHTML=x?`<div class="warn">الرقم مسجّل للزبون ${esc(dn(x))}${x.cno?' ('+cnoTxt(x)+')':''}. يمكن دمجهما من قائمة الزبائن.</div>`:''}},true);
 function itemMini(o,i){const it=o.items[i];if(it.type==='curtain'&&(cTotal(it)||num(it.height)))return curtainMini(it);
- if(it.type==='salon'&&SHAPES[it.shape])return `<span class="mini" aria-hidden="true"><svg data-mini="${o.id}:${i}" width="64" height="48" viewBox="0 0 64 48"></svg></span>`;return''}
+ if(it.type==='salon'&&SHAPES[it.shape])return `<span class="mini" aria-hidden="true"><svg data-mini="${o.id}:${i}"></svg></span>`;
+ if(it.type==='tbig'||it.type==='tsmall'){const sh=it.shape||'',big=it.type==='tbig',st='fill="#c9a27a" stroke="#16203a" stroke-width="1.4"';
+  const g=sh==='round'?`<circle cx="32" cy="24" r="${big?17:12}" ${st}/>`:sh==='oval'?`<ellipse cx="32" cy="24" rx="${big?24:17}" ry="${big?15:10}" ${st}/>`:sh==='square'?`<rect x="${big?15:20}" y="${big?7:12}" width="${big?34:24}" height="${big?34:24}" rx="2" ${st}/>`:`<rect x="${big?8:16}" y="${big?11:15}" width="${big?48:32}" height="${big?26:18}" rx="2" ${st}/>`;
+  return `<span class="mini" aria-hidden="true"><svg viewBox="0 0 64 48">${g}</svg></span>`}
+ if(SIMPLE[it.type])return `<span class="mini mic" aria-hidden="true"><i data-lucide="${SIMPLE[it.type][1]}"></i></span>`;return''}
 
 /* V7 stage 5 */
