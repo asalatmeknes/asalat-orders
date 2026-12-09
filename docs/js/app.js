@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261209145334 from src/js/app (32 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261209151606 from src/js/app (32 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -2600,7 +2600,7 @@ function bDiag(items,cols){const n=cols||items.length,gap=12,w=(PCW-gap*(n-1))/n
  return{h,diag:true,draw:(P,pg,y,sc=1)=>{items.forEach((d,i)=>{const x1=XR-i*(w+gap),x0=x1-w;
   if(d.cap){const ls=tWrap(d.cap,true,PFS.cap,w-4);pText(P,pg,ls[0],x1-2,y-13,{size:PFS.cap,bold:true,color:PC.g,align:'r'})}
   const top=y-capH,bh=(h-capH-10)*sc;pRect(pg,x0,top-bh-6,w,bh+6,{stroke:PC.l,lw:.8,r:6});
-  if(d.text){pText(P,pg,d.text,(x0+x1)/2,top-bh/2-8,{size:PFS.body,bold:true,color:PC.t,align:'c'});return}
+  if(d.text){if(d.warn)pRect(pg,x0,top-bh-6,w,bh+6,{fill:'#FBF1E4',stroke:PC.dgo,lw:1,r:6});pText(P,pg,d.text,(x0+x1)/2,top-bh/2-8,{size:PFS.body,bold:true,color:d.warn?PC.dgo:PC.t,align:'c'});return}
   if(d.ph){P.photos=P.photos||[];let k=P.photos.indexOf(d.ph);if(k<0){P.photos.push(d.ph);k=P.photos.length-1}const s=Math.min(w-16,bh-30),ix=(x0+x1)/2-s/2,xx=MIR()?PW-ix-s:ix;pg.ops.push(`q ${nf(s)} 0 0 ${nf(s)} ${nf(xx)} ${nf(top-6-s)} cm /Ph${k} Do Q\n`);if(d.sub)pText(P,pg,d.sub,(x0+x1)/2,top-bh+4,{size:PFS.body,bold:true,color:PC.t,align:'c'});return}
   const m=d.mk();try{svgDraw(P,pg,m.sv,x0+3,top-3,w-6,bh)}finally{m.done()}})}}}
 function bLegend(){const it=[['wood','الخشب'],['sponge','الإسفنج'],['arm','مسند / زاوية خشبية'],['box','بوكس']];return{h:24,draw:(P,pg,y)=>{let x=XR;it.forEach(([k,t])=>{const yy=y-17;
@@ -2650,7 +2650,8 @@ function prodBlocks(o,i,aud,sh,secs){const it=o.items[i],on=k=>secs.includes(k),
   const icons=(title,cells,per=2)=>{if(!cells.length)return;B.push(bHead(title));for(let k=0;k<cells.length;k+=per)B.push(bDiag(cells.slice(k,k+per),per),bGap(6))};
   if(on('arms')){const cells=[];(endsOf(it)||[]).forEach(([k,p])=>{const e=k+p,t=(it.etype||{})[e]||'arm';if(t==='none')return;const w=it.ends[e],cap=(p==='s'?'بداية ':'نهاية ')+k+' · '+armName(it,e);
     const shp=(it.eshape||{})[e];if(t==='arm'&&armPh(shp)){cells.push({cap:(p==='s'?'بداية ':'نهاية ')+k+' · مسند',w:200,h:200,ph:armPh(shp)});return}
-    cells.push({cap,w:200,h:200,mk:()=>strSvgEl(t==='box'?boxIconSVG(w):armIconSVG(shp,w))})});
+    if(t==='arm'){cells.push({cap,w:200,h:200,text:'لم يتم اختيار شكل المسند',warn:true});return}
+    cells.push({cap,w:200,h:200,mk:()=>strSvgEl(boxIconSVG(w))})});
    sidesOf(it).forEach(k=>(c[k].boxes||[]).forEach(([x,y])=>cells.push({cap:'وسط '+k+' · بوكس',w:200,h:200,mk:()=>strSvgEl(boxIconSVG(y-x))})));icons('المساند والبوكس — الرسم',cells)}
   if(on('arms')){const rows=(endsOf(it)||[]).map(([k,p])=>{const t=(it.etype||{})[k+p]||'arm';return[(p==='s'?'بداية':'نهاية')+' '+k,armName(it,k+p),t!=='none'&&num(it.ends[k+p])?cm(num(it.ends[k+p])):'—']});
    sidesOf(it).forEach(k=>(c[k].boxes||[]).forEach(([x,y])=>rows.push(['وسط '+k,'بوكس',cm(y-x)+' (من '+f1(x)+')'])));T('المساند والبوكس',[.36,.28,.36],['المكان','النوع','العرض'],rows)}
