@@ -71,7 +71,7 @@ $('#app').addEventListener('input',e=>{const t=e.target,d=t.dataset;
  else if(d.f)it[d.f]=t.value;
  soft()});
 $('#app').addEventListener('focusin',e=>{const r=e.target.closest('[data-csel]');if(r&&selC!==+r.dataset.csel){selC=+r.dataset.csel;document.querySelectorAll('.crow').forEach(x=>x.classList.toggle('on',x===r));const sv=document.querySelector('svg[data-hi^="c"]');if(sv){sv.dataset.hi='c'+selC;drawAll()}}});
-$('#app').addEventListener('click',async e=>{const row=e.target.closest('.crow');if(row&&!e.target.closest('button,input')){selC=+row.dataset.csel;render(true);return}const b=e.target.closest('button,a');if(!b)return;const d=b.dataset,it=edit!=null?order.items[edit]:null;
+$('#app').addEventListener('click',async e=>{const row=e.target.closest('.crow');if(row&&!e.target.closest('button,input')){selC=+row.dataset.csel;render(true);return}{const es=e.target.closest('[data-esel]');if(es){selE=es.dataset.esel;render(true);return}}const b=e.target.closest('button,a');if(!b)return;const d=b.dataset,it=edit!=null?order.items[edit]:null;
  if(d.prev!=null)goPrev();
  else if(d.next!=null)goNext();
  else if(d.view){if(view==='client'&&!leaveClient(d.view))return;view=d.view;render()}

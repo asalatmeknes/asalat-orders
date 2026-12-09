@@ -121,3 +121,4 @@ body.chatv .tabbar,body.chatv #syncb{display:none!important}
 .wrap:has(.wnav){padding-bottom:calc(220px + env(safe-area-inset-bottom))}
 body:has(.wnav) .syncb{bottom:calc(150px + env(safe-area-inset-bottom))}html[dir=ltr] .wnav svg{transform:scaleX(-1)}
 .wclrs{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 12px}
+.earm .srow{margin:4px 0 10px}.earm h3{margin-bottom:6px}
