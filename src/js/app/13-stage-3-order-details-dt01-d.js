@@ -23,7 +23,7 @@ function vOrderView(){const o=orders.find(x=>x.id===curOrder);if(!o)return `<div
  <div class="dttabs" role="tablist">${tabs.map(([k,n,c])=>`<button role="tab" data-dttab="${k}" aria-selected="${DT.tab===k}">${n}${c!==''?` <span class="cnt">${c}</span>`:''}</button>`).join('')}</div>
  <div class="dtpane">${DT.tab==='items'?dtItems(o):DT.tab==='miss'?fTab(o,miss):DT.tab==='media'?dtMedia(o):dtSheets(o,miss)}</div>`}
 function dtItems(o){const add=`<div class="row"><button class="btn" data-dtadd="${o.id}"><i data-lucide="circle-plus"></i>إضافة منتج</button></div>`;if(!o.items.length)return'<div class="empty">لا توجد منتجات في هذه الطلبية.</div>'+add;
- return o.items.map((it,i)=>{const s=itStage(o,it),n=issues(it).length;return `<details class="dtc"><summary><span class="dtfig">${itemMini(o,i)}<b>${i+1}. ${esc(itemTitle(it))}${qtyOf(it)>1?` <span class="qty">× ${qtyOf(it)}</span>`:''}</b></span><span class="dts">${o.status==='saved'?`<span class="stc st-${s}">${esc(ostName(s))}</span>`:''}${n?`<span class="stc cx">${n} <span>معلومات ناقصة</span></span>`:''}</span></summary>
+ return o.items.map((it,i)=>{const s=itStage(o,it),n=issues(it).length;return `<details class="dtc"><summary><span class="dtfig">${itemMini(o,i)}<b>${i+1}. ${esc(itemTitle(it))}${qtyOf(it)>1?` <span class="qty">× ${qtyOf(it)}</span>`:''}</b></span><span class="dts">${o.status==='saved'?`<span class="stc st-${s}">${esc(ostName(s))}</span>`:''}${n?`<button class="stc cx miss" data-dtmiss="${o.id}:${i}"><span>${n}</span> <span>معلومات ناقصة</span></button>`:''}</span></summary>
   <p class="note">${line(it)}</p>${it.note&&!isSimple(it)?`<p class="note">${esc(it.note)}</p>`:''}
   ${o.status==='saved'?`<span class="lbl">حالة المنتج</span><div class="segc">${ISTS.map(([k,nm])=>`<button data-istset="${o.id}:${i}:${k}" aria-pressed="${s===k}" ${s===k?'disabled':''}>${nm}</button>`).join('')}</div>`:''}
   <div class="row"><button class="btn" data-dtedit="${o.id}:${i}"><i data-lucide="pencil"></i>تعديل المنتج</button><button class="btn" data-sheet="${o.id}:${i}"><i data-lucide="file-text"></i>ورقة التصنيع</button>${o.status==='saved'?`<button class="btn" data-fadd="${o.id}:${itemUid(it)}"><i data-lucide="list-plus"></i>متابعة</button>`:''}<button class="kebab" data-dtidel="${o.id}:${i}" aria-label="حذف المنتج"><i data-lucide="trash-2"></i></button></div></details>`}).join('')+add}
@@ -40,17 +40,21 @@ function dtSheets(o,miss){const pages=pdfPages(null,o);
  ${(o.shares||[]).length?`<b style="display:block;margin-top:12px">روابط التسجيلات للعمال</b>${o.shares.map(sh=>{const i=o.items.findIndex(it=>it.uid===sh.item);return `<div class="item" style="margin-top:8px"><span class="grow"><b>${esc(i>=0?itemName(o.items[i],i):'منتج محذوف')} · ${esc(audName(sh.aud))}</b><small>${sh.active?`الرمز <span dir="ltr">${esc(sh.code)}</span> · فعّال`:'موقوف'}</small></span>${sh.active?`<button class="btn" data-shrev="${o.id}:${sh.sid}">إيقاف</button><button class="btn" data-shnew="${o.id}:${sh.sid}">رابط جديد</button>`:''}</div>`}).join('')}`:''}</div>
  ${pages.length?pages.map(p=>`<div class="pv"><div class="pg">${p}</div></div>`).join(''):'<div class="empty">لا توجد مقاسات مسجّلة في هذه الطلبية بعد.</div>'}`}
 /* edit one product / complete missing info: opens the wizard on that product and focuses the first empty field */
-function dtEditItem(id,i){editOrder(id);if(!order.items[i])return;const it=order.items[i];edit=i;tab='wood';sstep=it.type==='salon'?(it.shape?3:0):0;render();
+const dtFix1=t=>/^(الإسفنج|بوكس)/.test(t)?6:/^الضلع/.test(t)?3:/شكل الجلسة/.test(t)?0:null,dtFixStep=ts=>{const v=[].concat(ts).map(dtFix1).filter(x=>x!=null);return v.length?Math.min(...v):null};
+function dtEditItem(id,i,st){editOrder(id);if(!order.items[i])return;const it=order.items[i];edit=i;tab='wood';sstep=it.type==='salon'?(it.shape?3:0):0;if(it.type==='salon'&&st!=null){sstep=st;tab=SSTAB[st]||'wood'}render();
  setTimeout(()=>{const f=[...document.querySelectorAll('#app input:not([type=hidden]),#app textarea')].find(x=>!x.value&&x.offsetParent);if(f){f.focus();f.scrollIntoView({block:'center'})}},80)}
 /* media added after approval go straight to the saved order (DT18) */
 const dtHost=t=>{const p=String(t||'').split(':');return p[0]==='S'?orders.find(o=>o.id===p[1]):null};
 window.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||!b.closest('#app'))return;const d=b.dataset;
+ if(d.dtmiss){e.preventDefault();e.stopPropagation();const[id,i]=d.dtmiss.split(':'),o=orders.find(x=>x.id===id),it=o&&o.items[+i];if(!it)return;const ts=issues(it);if(!ts.length)return;
+  const go=await askDlg({title:`${ts.length} معلومات ناقصة`,msg:`${+i+1}. ${itemTitle(it)}`,html:`<ul class="miss">${ts.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`,ok:CANW()?'استكمال الآن':'حسناً',cancel:CANW()?'إغلاق':''});
+  if(go&&CANW())dtEditItem(id,+i,dtFixStep(ts));return}
  if(d.dtmenu!=null){e.stopPropagation();DT.menu=!DT.menu;render(true);return}
  if(d.dttab){e.stopPropagation();DT.tab=d.dttab;DT.menu=false;render(true);return}
  if(d.dtadd){e.stopPropagation();editOrder(d.dtadd);step=1;edit=null;render();return}
  if(d.dtidel){e.stopPropagation();const[id,i]=d.dtidel.split(':'),o=orders.find(x=>x.id===id),it=o&&o.items[+i];if(!it)return;if(!(await askDlg({title:'حذف المنتج؟',msg:`${+i+1}. ${itemTitle(it)} مع مقاساته وتسجيلاته. بقية المنتجات لا تتأثر، وتُحدَّث الإحصائيات.`,ok:'حذف',danger:1})))return;
   (it.media||[]).forEach(m=>dropMedia(m));o.items.splice(+i,1);refreshMissing(o);o.ts=Date.now();upsertLocal(o);writeDoc('orders',o,true);if(order.id===id){order=JSON.parse(JSON.stringify(o));store('asalat-draft',order)}render(true);toast('تم حذف المنتج');return}
- if(d.dtedit||d.dtfix){e.stopPropagation();const[id,i]=(d.dtedit||d.dtfix).split(':');dtEditItem(id,+i);return}
+ if(d.dtedit||d.dtfix){e.stopPropagation();const[id,i]=(d.dtedit||d.dtfix).split(':');const it0=d.dtfix&&(orders.find(x=>x.id===id)||{items:[]}).items[+i];dtEditItem(id,+i,it0?dtFixStep(issues(it0)):null);return}
  if(d.dtdel){e.stopPropagation();DT.menu=false;const o=orders.find(x=>x.id===d.dtdel);if(!o)return;if(!(await askDlg({title:'حذف الطلبية؟',msg:`${oNo(o).replace(/[⁦⁩]/g,'')} ${dn(o.client)}: تنتقل إلى سلة المحذوفات ويمكن استرجاعها.`,ok:'حذف',danger:1})))return;trashIt('o',o.id);view='orders';render();toast('نُقلت الطلبية إلى سلة المحذوفات');return}
  if(DT.menu&&!b.closest('.dd')){DT.menu=false}},true);
 document.addEventListener('toggle',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.acwork!=null)acUI.work=t.open},true);

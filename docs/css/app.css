@@ -223,6 +223,7 @@ body.gate .tabbar,body.gate #ualert{display:none!important}.login{max-width:440p
 .dttabs{overflow:visible;gap:0}.dttabs button{flex:1 1 0;min-width:0;padding:10px 2px;white-space:nowrap;font-size:calc(14px*var(--fs,1))}.dttabs .cnt{min-width:18px;padding:0 4px}
 .dtc summary{align-items:center}.dtfig{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0}.dtfig .mini{width:96px;height:72px;margin:0}.dtfig .mini.mic{display:grid;place-items:center;color:var(--mut)}.dtfig .mini.mic svg{position:static;width:34px;height:34px}
 .dtfig b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.dtc summary .dts{flex-direction:column;align-items:flex-end;align-self:center}
+.stc.miss{border:0;font:inherit;font-size:inherit;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}#v6dlg ul.miss{margin:8px 0 4px;padding-inline-start:18px;text-align:start}
 
 /* follow-ups (المتابعات) — same cards, colours and type as the rest of the app */
 .fcard{cursor:pointer;align-items:flex-start}.fcard .grow{min-width:0}
