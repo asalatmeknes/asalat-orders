@@ -12,7 +12,7 @@ with sync_playwright() as p:
     wait(A, f"window.__ev('allMedia(orders.find(o=>o.id===\"{oid}\")).every(mDone)')", 10000)
     E(A, f"(()=>{{curOrder='{oid}';view='order';render();openSheet0(orders.find(o=>o.id==='{oid}'),0);return 1}})()"); A.wait_for_timeout(300)
     ok('one PDF, no variants to choose', A.query_selector('input[name=shmode]') is None)
-    A.click('[data-shgo]'); ok('sheet opens inside the app with a share button', wait(A, "!!document.querySelector('#pdfv:not([hidden]) [data-pvshare]:not([disabled])')", 20000))
+    ok('sheet opens inside the app with a share button', wait(A, "!!document.querySelector('#pdfv:not([hidden]) [data-pvshare]:not([disabled])')", 20000))
     A.screenshot(path='/tmp/sh.png')
     A.click('[data-pvshare]'); A.wait_for_timeout(800)
     sh = A.evaluate("window.__shared")

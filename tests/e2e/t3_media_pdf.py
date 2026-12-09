@@ -25,7 +25,7 @@ with sync_playwright() as p:
     ok('worker cannot upload files', r == 'denied', r)
     print('— manufacturing sheet PDF + WhatsApp link (share) ')
     E(A, f"(()=>{{curOrder='{oid}';view='order';render();openSheet0(orders.find(o=>o.id==='{oid}'),0);return 1}})()"); A.wait_for_timeout(400)
-    A.click('[data-shgo]'); ok('sheet generated, opened in the app', wait(A, "!!document.querySelector('#pdfv [data-pvsave]:not([disabled])')", 20000), A.errs[-3:])
+    ok('sheet generated, opened in the app', wait(A, "!!document.querySelector('#pdfv [data-pvsave]:not([disabled])')", 20000), A.errs[-3:])
     with A.expect_download() as dl: A.click('[data-pvsave]')
     path = dl.value.path(); data = open(path, 'rb').read()
     ok('PDF downloaded (%PDF, >20KB)', data[:4] == b'%PDF' and len(data) > 20000, (data[:8], len(data), dl.value.suggested_filename))

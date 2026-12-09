@@ -90,3 +90,4 @@ body.chatv .tabbar,body.chatv #syncb{display:none!important}
 .clock{display:flex;gap:6px;align-items:center;justify-content:center;padding:14px 12px calc(14px + env(safe-area-inset-bottom));font-size:13px;color:var(--mut);background:var(--bg)}.clock svg{width:16px;height:16px}
 .dtcli{background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:underline dotted;text-underline-offset:6px}.dtcli svg{width:22px;height:22px;color:var(--gold)}
 .srow>.dd:last-child>.ddm,.dd.end>.ddm{inset-inline-start:auto;inset-inline-end:0}.ddm{max-width:calc(100vw - 24px)}
+#v6dlg{z-index:40}.pdfv-bar .btn{white-space:nowrap}@media (max-width:420px){.pdfv-bar .btn{padding-inline:9px;font-size:13px}}

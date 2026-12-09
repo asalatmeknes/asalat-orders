@@ -56,7 +56,14 @@ async function openSheet0(o,only){
  if(!CANW()){const me=fMe(),aud=me?'w:'+me:'all';SH={o,only,aud};pvOpen({title:shTitle(o)});
   try{const r=await makeSheet(JSON.parse(JSON.stringify(o)),only,aud,{noShare:true});pvSet(r.bytes,r.filename,shFileName(r.filename,0))}
   catch(e){pvClose();toast(e&&e.code==='nosec'?'لا يوجد في هذا المنتج محتوى خاص بقسمك':e&&e.code==='empty'?'لا توجد مقاسات بعد':'تعذّر إنشاء الورقة')}finally{SH=null}return}
- SH={o,only,aud:'all',mode:'pdf',pick:{},step:1,files:null,saved:0};drawSheet();$('#shsheet').hidden=false}
+ /* decision of 09/12 (2): the manager's sheet opens at once (complete, all departments); «إرسال للعمال» in the viewer notifies */
+ SH={o,only,aud:'all'};pvOpen({title:shTitle(o),send:{oid:o.id,only}});
+ try{const r=await makeSheet(o,only,'all');pvSet(r.bytes,r.filename,shFileName(r.filename,0))}
+ catch(e){pvClose();toast(e&&e.code==='empty'?'أدخل المقاسات أولاً':'تعذّر إنشاء الورقة، حاول مرة أخرى');console.error(e)}finally{SH=null}}
+async function pvSendWorkers(){const s=PV&&PV.send,o=s&&orders.find(x=>x.id===s.oid);if(!o)return;
+ const auds=[['all','جميع الأقسام'],...staff.depts.filter(d=>d.name).map(d=>['d:'+d.id,d.name]),...staff.workers.filter(w=>w.name).map(w=>['w:'+w.id,w.name+(w.dept?' · '+audName('d:'+w.dept):'')])];
+ const ok=await askDlg({title:'إرسال الورقة للعمال',msg:'يصل إشعار للعمال المختارين، وتظهر لهم الطلبية وورقة قسمهم.',html:`<select id="pvaud" style="margin-top:10px">${auds.map(([v,t])=>`<option value="${esc(v)}">${esc(t)}</option>`).join('')}</select>`,ok:'إرسال'});
+ if(!ok)return;const aud=($('#pvaud')||{}).value||'all';ntOrder('sheet',o.id,[aud],s.only!=null&&o.items[s.only]?[itemUid(o.items[s.only])]:[]);toast('أُرسلت إلى: '+audName(aud))}
 function shRecs(){const o=SH.o,idxs=o.items.map((_,i)=>i).filter(i=>SH.only==null||i===SH.only),seen=new Set(),r=[];idxs.forEach(i=>{const {mine,gen}=shareRecs(o,o.items[i],SH.aud);[...mine,...gen].forEach(m=>{if(!seen.has(m.id)){seen.add(m.id);r.push({m,i})}})});return r}
 function shSelected(){const r=shRecs();return r.filter(({m})=>SH.mode==='pdf'?false:SH.mode==='audio'?m.kind==='audio':SH.mode==='video'?m.kind!=='audio':SH.mode==='all'?true:!!SH.pick[m.id])}
 function drawSheet(){const o=SH.o,r=shRecs(),sel=shSelected(),uns=r.filter(({m})=>!mDone(m)).length,size=sel.reduce((t,{m})=>t+(m.size||0),0);

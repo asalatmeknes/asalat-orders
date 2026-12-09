@@ -56,3 +56,6 @@ window.addEventListener('click',async e=>{const b=e.target.closest('[data-chat],
  if(d.catt){fPickFiles(async ms=>{for(const m of ms){if(m.kind==='video'&&(m.dur||0)>61){toast('الفيديو أطول من دقيقة. صوّر مقطعاً أقصر أو قصّه ثم أرسله.');continue}CH.att.push(m)}render(true)},d.catt==='cam'?'video':'');return}
  if(d.cmic!=null){startAudio('C:'+curChat);return}});
 document.addEventListener('input',e=>{if(e.target.matches&&e.target.matches('[data-ctx]')){CH.txt=e.target.value;const s=document.querySelector('.csnd');if(s)s.classList.toggle('on',!!(CH.txt.trim()||CH.att.length));e.target.style.height='auto';e.target.style.height=Math.min(120,e.target.scrollHeight)+'px'}});
+
+/* every product keeps one id on all phones (reports, follow-ups, sheets): older orders get theirs saved once, by the manager */
+setInterval(()=>{if(!fMgr()||!DB)return;orders.forEach(o=>{if(isDraft(o)||!(o.items||[]).some(it=>!it.uid))return;o.items.forEach(itemUid);upsertLocal(o);writeDoc('orders',o,true)})},5000);
