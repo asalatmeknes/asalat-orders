@@ -143,7 +143,7 @@ document.addEventListener('click',e=>{const t=e.target;
   else if(d.stnt!=null){STNT=STNT===+d.stnt?null:+d.stnt;render(true)}
   else if(d.stcol!=null){const w=staff.workers[+d.stcol];if(w){w.collect=!w.collect;store('asalat-staff',staff);render(true)}}
   else if(d.stadd){staff[d.stadd].push(d.stadd==='depts'?{id:rid(8),name:''}:{id:rid(8),name:'',dept:''});store('asalat-staff',staff);render(true)}
-  else if(d.stdel){const[k,i]=d.stdel.split(':');staff[k].splice(+i,1);store('asalat-staff',staff);render(true)}
+  else if(d.stdel){const[k,i]=d.stdel.split(':');askDlg(k==='workers'?{title:'حذف العامل؟',msg:`${(staff.workers[+i]||{}).name||'هذا العامل'} سيُحذف من القائمة. اضغط «حفظ الأقسام والعمال» لتأكيد الحذف.`,ok:'حذف',danger:1}:{title:'حذف القسم؟',msg:`${(staff.depts[+i]||{}).name||'هذا القسم'} سيُحذف من القائمة. اضغط «حفظ الأقسام والعمال» لتأكيد الحذف.`,ok:'حذف',danger:1}).then(y=>{if(!y)return;staff[k].splice(+i,1);store('asalat-staff',staff);render(true)})}
   else if(d.stsave!=null){staff.depts=staff.depts.filter(x=>x.name.trim());staff.workers=staff.workers.filter(x=>x.name.trim());saveStaff();render(true)}
   return}
  const cfb=t.closest('[data-conf]');if(cfb){const[k,ch]=cfb.dataset.conf.split('|');resolveConflict(k,ch);return}
