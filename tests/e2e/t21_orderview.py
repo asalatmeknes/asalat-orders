@@ -10,7 +10,7 @@ with sync_playwright() as p:
      orders.push(o);dirty[o.id]=1;curOrder=o.id;backView='home';view='order';render();return o.id})()"""); A.wait_for_timeout(2500)
     E(A, "(()=>{render();return 1})()"); A.wait_for_timeout(600)
     ok('tabs fit without scrolling', E(A, "(()=>{const t=document.querySelector('.dttabs');return t.scrollWidth<=t.clientWidth+1})()"))
-    ok('three contact buttons in one row', E(A, "(()=>{const b=[...document.querySelectorAll('.dtcon .btn')];return b.length>=2&&new Set(b.map(x=>Math.round(x.getBoundingClientRect().top))).size===1})()"))
+    ok('no call / WhatsApp / location buttons on the order page', A.query_selector('.dthead .dtcon') is None)
     ok('no «متزامنة» when synced', 'متزامنة' not in A.inner_text('.dthead') or 'بانتظار' in A.inner_text('.dthead'))
     ok('item status chip uses status colour', A.query_selector('.dtc .dts .stc.st-new') is not None)
     ok('missing info label', 'معلومات ناقصة' in A.inner_text('.dtpane'))
