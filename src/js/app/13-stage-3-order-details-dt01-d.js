@@ -25,8 +25,13 @@ function vOrderView(){const o=orders.find(x=>x.id===curOrder);if(!o)return `<div
 function dtItems(o){const add=`<div class="row"><button class="btn" data-dtadd="${o.id}"><i data-lucide="circle-plus"></i>إضافة منتج</button></div>`;if(!o.items.length)return'<div class="empty">لا توجد منتجات في هذه الطلبية.</div>'+add;
  return o.items.map((it,i)=>{const s=itStage(o,it),n=issues(it).length;return `<details class="dtc"><summary><span class="dtfig">${itemMini(o,i)}<b>${i+1}. ${esc(itemTitle(it))}${qtyOf(it)>1?` <span class="qty">× ${qtyOf(it)}</span>`:''}</b></span><span class="dts">${o.status==='saved'?`<span class="stc st-${s}">${esc(ostName(s))}</span>`:''}${n?`<button class="stc cx miss" data-dtmiss="${o.id}:${i}"><span>${n}</span> <span>معلومات ناقصة</span></button>`:''}</span></summary>
   <p class="note">${line(it)}</p>${it.note&&!isSimple(it)?`<p class="note">${esc(it.note)}</p>`:''}
-  ${o.status==='saved'?`<span class="lbl">حالة المنتج</span><div class="segc">${ISTS.map(([k,nm])=>`<button data-istset="${o.id}:${i}:${k}" aria-pressed="${s===k}" ${s===k?'disabled':''}>${nm}</button>`).join('')}</div>`:''}
+  ${o.status==='saved'?dtReps(o,it):''}${o.status==='saved'&&CANW()?`<span class="lbl">حالة المنتج</span><div class="segc iseg">${ISTS.map(([k,nm])=>`<button data-istset="${o.id}:${i}:${k}" aria-pressed="${s===k}" ${s===k?'disabled':''} title="${nm}">${k==='new'?'انتظار':nm}</button>`).join('')}</div>`:''}
   <div class="row"><button class="btn" data-dtedit="${o.id}:${i}"><i data-lucide="pencil"></i>تعديل المنتج</button><button class="btn" data-sheet="${o.id}:${i}"><i data-lucide="file-text"></i>ورقة التصنيع</button>${o.status==='saved'?`<button class="btn" data-fadd="${o.id}:${itemUid(it)}"><i data-lucide="list-plus"></i>متابعة</button>`:''}<button class="kebab" data-dtidel="${o.id}:${i}" aria-label="حذف المنتج"><i data-lucide="trash-2"></i></button></div></details>`}).join('')+add}
+/* departments' reports «أنهيت عملي» (ireports.sql): the worker reports, the manager sees and may cancel one */
+function dtReps(o,it){const r=irepOf(o,it),ds=(staff.depts||[]).filter(d=>d.name);if(!ds.length)return'';const u=itemUid(it);
+ if(!CANW()){const my=myDept();if(!my)return'';const done=r[my]||irepPending(o,it);
+  return done?`<div class="irdone"><i data-lucide="check"></i>تم الإبلاغ بإنهاء عملك</div>`:`<button class="btn irep" data-irep="${o.id}:${u}"><i data-lucide="check-check"></i>أنهيت عملي على هذا المنتج</button>`}
+ return `<span class="lbl">إبلاغ الأقسام</span><div class="ireps">${ds.map(d=>r[d.id]?`<button class="irc ok" data-irepx="${o.id}:${u}:${d.id}" title="${esc(r[d.id].name||'')}">${esc(d.name)} ✓</button>`:`<span class="irc">${esc(d.name)} …</span>`).join('')}</div>`}
 function dtMiss(o,miss){const by={};miss.forEach(m=>{(by[m.i]=by[m.i]||[]).push(m.t)});
  return `<p class="note">المعلومات الناقصة محفوظة مع الطلبية، وتختفي تلقائياً عند استكمالها.</p>${Object.entries(by).map(([i,ts])=>`<div class="side rcard"><div class="rch"><b>${+i+1}. ${esc(itemTitle(o.items[i]))}</b><button class="btn main" data-dtfix="${o.id}:${i}"><i data-lucide="pencil"></i>استكمال</button></div><ul class="miss">${ts.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div>`).join('')}`}
 function dtMedia(o){const tg=DT.mt||'o',t='S:'+o.id+':'+tg,on=rec&&rec.tgt===t;
@@ -46,6 +51,12 @@ function dtEditItem(id,i,st){editOrder(id);if(!order.items[i])return;const it=or
 /* media added after approval go straight to the saved order (DT18) */
 const dtHost=t=>{const p=String(t||'').split(':');return p[0]==='S'?orders.find(o=>o.id===p[1]):null};
 window.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||!b.closest('#app'))return;const d=b.dataset;
+ if(d.irep){e.stopPropagation();const[id,u]=d.irep.split(':'),o=orders.find(x=>x.id===id),i=o?o.items.findIndex(x=>itemUid(x)===u):-1;if(i<0)return;const dn0=((staff.depts||[]).find(x=>x.id===myDept())||{}).name||'';
+  if(!(await askDlg({title:'هل أنهيت عملك على هذا المنتج؟',msg:`${i+1}. ${itemTitle(o.items[i])} · طلبية ${oNo(o).replace(/[⁦⁩]/g,'')}`,ok:'نعم، أنهيت'})))return;
+  fCall('item_done',{p_order:id,p_item:u,p_eid:null},null,null);render(true);toast('وصل إبلاغك للمدير');return}
+ if(d.irepx){e.stopPropagation();const[id,u,dp]=d.irepx.split(':'),r=((IREP[id]||{}).items||{})[u]||{},dn0=((staff.depts||[]).find(x=>x.id===dp)||{}).name||'';if(!r[dp])return;
+  if(!(await askDlg({title:`إلغاء إبلاغ ${dn0}؟`,msg:`أبلغ ${r[dp].name||'العامل'}. سيصله إشعار بالإلغاء.`,ok:'إلغاء الإبلاغ',cancel:'رجوع',danger:1})))return;
+  delete r[dp];store('asalat-ireps',IREP);fCall('item_undo',{p_order:id,p_item:u,p_dept:dp},null,null);render(true);return}
  if(d.dtmiss){e.preventDefault();e.stopPropagation();const[id,i]=d.dtmiss.split(':'),o=orders.find(x=>x.id===id),it=o&&o.items[+i];if(!it)return;const ts=issues(it);if(!ts.length)return;
   const go=await askDlg({title:`${ts.length} معلومات ناقصة`,msg:`${+i+1}. ${itemTitle(it)}`,html:`<ul class="miss">${ts.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`,ok:CANW()?'استكمال الآن':'حسناً',cancel:CANW()?'إغلاق':''});
   if(go&&CANW())dtEditItem(id,+i,dtFixStep(ts));return}

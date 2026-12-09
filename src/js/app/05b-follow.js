@@ -87,7 +87,7 @@ const fRenderViews=['follows','follow','order','home','more','orders','trash','s
 function fRender(){if(fRenderViews.includes(view)&&!document.querySelector('#v6dlg:not([hidden])')&&![...document.querySelectorAll('audio,video')].some(m=>!m.paused)&&!(view==='follow'&&document.activeElement&&document.activeElement.matches('textarea,input'))&&!rec)render(true);updMoreBadge()}
 function fCall(fn,args,fid,local,extra){/* a double tap sends one call */const fk=fn+fid+JSON.stringify(args||{})+JSON.stringify(extra&&extra.media?extra.media.map(m=>m.id):'');if(fCall.last&&fCall.last.k===fk&&Date.now()-fCall.last.t<800)return;fCall.last={k:fk,t:Date.now()};
  const e={eid:'e'+Date.now().toString(36)+rid(6),fn,args:args||{},fid,local,at:Date.now(),...(extra||{})};if(fn==='follow_act'||'p_eid' in e.args)e.args.p_eid=e.eid;fq.push(e);fSave();fRebuild();fRender();fFlush();return e}
-const fErr=e=>{const m=(e&&e.message)||'';return /not_collector/.test(m)?'هذا العامل غير مخوّل بتحصيل المبالغ':/forbidden/.test(m)?'لا تملك صلاحية هذا الإجراء':/bad_step/.test(m)?'لا يمكن الانتقال إلى هذه المرحلة الآن':/no_order/.test(m)?'الطلبية غير موجودة':/not_found/.test(m)?'المتابعة غير موجودة':/empty/.test(m)?'اكتب ملاحظة أو أضف ملفاً':'تعذّر تنفيذ العملية على الخادم'};
+const fErr=e=>{const m=(e&&e.message)||'';return /not_collector/.test(m)?'هذا العامل غير مخوّل بتحصيل المبالغ':/forbidden/.test(m)?'لا تملك صلاحية هذا الإجراء':/bad_step/.test(m)?'لا يمكن الانتقال إلى هذه المرحلة الآن':/no_order/.test(m)?'الطلبية غير موجودة':/no_dept/.test(m)?'لم يُحدَّد قسمك. اطلب من المدير تحديده.':/no_item/.test(m)?'المنتج غير موجود في الطلبية':/not_found/.test(m)?'المتابعة غير موجودة':/empty/.test(m)?'اكتب ملاحظة أو أضف ملفاً':'تعذّر تنفيذ العملية على الخادم'};
 async function fFlush(){if(fFlush.busy||!navigator.onLine||!window.AUTH||!AUTH.sb||!AUTH.active()||AUTH.offline)return;fFlush.busy=1;let changed=false;
  try{while(fq.length){const e=fq[0];
    if(e.fn==='_media'){/* photos and recordings: upload first, then attach them with a note */
@@ -107,7 +107,12 @@ addEventListener('online',()=>setTimeout(fFlush,800));setInterval(()=>{if(fq.len
 fRebuild();
 
 /* ---------- live data ---------- */
+let IREP=load('asalat-ireps',{});
+const myDept=()=>((staff.workers||[]).find(w=>w.id===fMe())||{}).dept||'';
+const irepOf=(o,it)=>((IREP[o.id]||{}).items||{})[itemUid(it)]||{};
+const irepPending=(o,it)=>fq.some(e=>e.fn==='item_done'&&e.args.p_order===o.id&&e.args.p_item===itemUid(it));
 function subFollows(){if(!DB||subFollows.on||!window.AUTH||!AUTH.active())return;subFollows.on=1;
+ try{DB.collection('ireps').onSnapshot(s=>{IREP={};s.docs.forEach(d=>{const x=d.data();if(x&&x.id)IREP[x.id]=x});store('asalat-ireps',IREP);if(view==='order')render(true)},()=>{})}catch(e){}
  try{DB.collection('follows').onSnapshot(s=>{fRemote=s.docs.map(d=>d.data()).filter(f=>f&&f.id);fReady=true;fSave();fRebuild();fRender()},()=>{})}catch(e){}
  /* money: the manager sees all; a delivery person sees the fee he must collect (database rule) */
  try{DB.collection('follow_fin').onSnapshot(s=>{ffin={};s.docs.forEach(d=>{const x=d.data();if(x&&x.id)ffin[x.id]=x});fSave();if(['follow','stats'].includes(view))fRender()},()=>{})}catch(e){}

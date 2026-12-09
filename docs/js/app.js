@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261209082103 from src/js/app (30 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261209084425 from src/js/app (30 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -650,7 +650,7 @@ const pdfLang=()=>{const L=langOf(prefs.lang);return LANGS[L].pdf||L};
 ['الزاوية','ማዕዘን','',''],['الطبقة','ንብርብር','',''],['الأمامية','የፊት','',''],['إسفنج زاوية','የማዕዘን ፎም','بونج الزاوية','سفنج الزاوية'],['آخر استعمال:','መጨረሻ የተጠቀመበት፦','',''],
 ['فتح طلبية','ትዕዛዙን ክፈት','',''],['ورقة تقنية لصالون','የሳሎን ቴክኒካዊ ወረቀት፦','',''],['ورقة تقنية لستارة','የመጋረጃ ቴክኒካዊ ወረቀት፦','',''],['يراجعها المدير بعد الحفظ.','ከተቀመጠ በኋላ ሥራ አስኪያጁ ይገመግመዋል።','',''],
 ['قماش الطبقة','የንብርብሩ ጨርቅ','',''],['غير محدد.','አልተወሰነም።','',''],['إصلاح','ጥገና','',''],['بداية','መጀመሪያ','',''],['نهاية','መጨረሻ','',''],['الخدادية','የጀርባ ትራስ','الخدادية','المخدة'],
-['الدارجة المغربية','የሞሮኮ ዐረብኛ','',''],['العمال والصلاحيات','ሠራተኞች እና ፈቃዶች','',''],['حذف العامل؟','ሠራተኛውን ይሰረዝ?','',''],['حذف القسم؟','ክፍሉን ይሰረዝ?','',''],['جاهزة للتوصيل','ለማድረስ ዝግጁ','',''],['معلومات ناقصة','የጎደለ መረጃ','',''],['استكمال الآن','አሁን አሟላ','',''],['متابعات متأخرة','የዘገዩ ክትትሎች','',''],['مبالغ لم تُحصَّل','ያልተሰበሰበ ገንዘብ','',''],['القيم الافتراضية','ነባሪ እሴቶች','',''],['العامية المصرية','የግብፅ ዐረብኛ','','']
+['الدارجة المغربية','የሞሮኮ ዐረብኛ','',''],['العمال والصلاحيات','ሠራተኞች እና ፈቃዶች','',''],['حذف العامل؟','ሠራተኛውን ይሰረዝ?','',''],['حذف القسم؟','ክፍሉን ይሰረዝ?','',''],['جاهزة للتوصيل','ለማድረስ ዝግጁ','',''],['معلومات ناقصة','የጎደለ መረጃ','',''],['استكمال الآن','አሁን አሟላ','',''],['أنهيت عملي على هذا المنتج','በዚህ ምርት ላይ ሥራዬን ጨርሻለሁ','',''],['تم الإبلاغ بإنهاء عملك','ሥራህን መጨረስህ ተነግሯል','',''],['هل أنهيت عملك على هذا المنتج؟','በዚህ ምርት ላይ ሥራህን ጨርሰሃል?','',''],['نعم، أنهيت','አዎ፣ ጨርሻለሁ','',''],['وصل إبلاغك للمدير','ሪፖርትህ ለሥራ አስኪያጁ ደርሷል','',''],['ألغى المدير إبلاغك','ሥራ አስኪያጁ ሪፖርትህን ሰርዟል','',''],['لم يُحدَّد قسمك. اطلب من المدير تحديده.','ክፍልህ አልተወሰነም። ሥራ አስኪያጁን ጠይቅ።','',''],['متابعات متأخرة','የዘገዩ ክትትሎች','',''],['مبالغ لم تُحصَّل','ያልተሰበሰበ ገንዘብ','',''],['القيم الافتراضية','ነባሪ እሴቶች','',''],['العامية المصرية','የግብፅ ዐረብኛ','','']
 ];const am={},ma={},eg={};T.forEach(([a,x,m,e])=>{if(x)am[a]=x;if(m)ma[a]=m;if(e)eg[a]=e});I18N.am=am;I18N['ar-MA']=ma;I18N['ar-EG']=eg})();
 /* the dictionary a language reads: its own texts, then its fallback language (LANG19) */
 function trDict(L){const fb=(LANGS[L]||{}).fb;if(!fb)return I18N[L]||{};trDict.c=trDict.c||{};if(!trDict.c[L])trDict.c[L]=Object.assign({},I18N[fb]||{},I18N[L]||{});return trDict.c[L]}
@@ -830,7 +830,7 @@ const fRenderViews=['follows','follow','order','home','more','orders','trash','s
 function fRender(){if(fRenderViews.includes(view)&&!document.querySelector('#v6dlg:not([hidden])')&&![...document.querySelectorAll('audio,video')].some(m=>!m.paused)&&!(view==='follow'&&document.activeElement&&document.activeElement.matches('textarea,input'))&&!rec)render(true);updMoreBadge()}
 function fCall(fn,args,fid,local,extra){/* a double tap sends one call */const fk=fn+fid+JSON.stringify(args||{})+JSON.stringify(extra&&extra.media?extra.media.map(m=>m.id):'');if(fCall.last&&fCall.last.k===fk&&Date.now()-fCall.last.t<800)return;fCall.last={k:fk,t:Date.now()};
  const e={eid:'e'+Date.now().toString(36)+rid(6),fn,args:args||{},fid,local,at:Date.now(),...(extra||{})};if(fn==='follow_act'||'p_eid' in e.args)e.args.p_eid=e.eid;fq.push(e);fSave();fRebuild();fRender();fFlush();return e}
-const fErr=e=>{const m=(e&&e.message)||'';return /not_collector/.test(m)?'هذا العامل غير مخوّل بتحصيل المبالغ':/forbidden/.test(m)?'لا تملك صلاحية هذا الإجراء':/bad_step/.test(m)?'لا يمكن الانتقال إلى هذه المرحلة الآن':/no_order/.test(m)?'الطلبية غير موجودة':/not_found/.test(m)?'المتابعة غير موجودة':/empty/.test(m)?'اكتب ملاحظة أو أضف ملفاً':'تعذّر تنفيذ العملية على الخادم'};
+const fErr=e=>{const m=(e&&e.message)||'';return /not_collector/.test(m)?'هذا العامل غير مخوّل بتحصيل المبالغ':/forbidden/.test(m)?'لا تملك صلاحية هذا الإجراء':/bad_step/.test(m)?'لا يمكن الانتقال إلى هذه المرحلة الآن':/no_order/.test(m)?'الطلبية غير موجودة':/no_dept/.test(m)?'لم يُحدَّد قسمك. اطلب من المدير تحديده.':/no_item/.test(m)?'المنتج غير موجود في الطلبية':/not_found/.test(m)?'المتابعة غير موجودة':/empty/.test(m)?'اكتب ملاحظة أو أضف ملفاً':'تعذّر تنفيذ العملية على الخادم'};
 async function fFlush(){if(fFlush.busy||!navigator.onLine||!window.AUTH||!AUTH.sb||!AUTH.active()||AUTH.offline)return;fFlush.busy=1;let changed=false;
  try{while(fq.length){const e=fq[0];
    if(e.fn==='_media'){/* photos and recordings: upload first, then attach them with a note */
@@ -850,7 +850,12 @@ addEventListener('online',()=>setTimeout(fFlush,800));setInterval(()=>{if(fq.len
 fRebuild();
 
 /* ---------- live data ---------- */
+let IREP=load('asalat-ireps',{});
+const myDept=()=>((staff.workers||[]).find(w=>w.id===fMe())||{}).dept||'';
+const irepOf=(o,it)=>((IREP[o.id]||{}).items||{})[itemUid(it)]||{};
+const irepPending=(o,it)=>fq.some(e=>e.fn==='item_done'&&e.args.p_order===o.id&&e.args.p_item===itemUid(it));
 function subFollows(){if(!DB||subFollows.on||!window.AUTH||!AUTH.active())return;subFollows.on=1;
+ try{DB.collection('ireps').onSnapshot(s=>{IREP={};s.docs.forEach(d=>{const x=d.data();if(x&&x.id)IREP[x.id]=x});store('asalat-ireps',IREP);if(view==='order')render(true)},()=>{})}catch(e){}
  try{DB.collection('follows').onSnapshot(s=>{fRemote=s.docs.map(d=>d.data()).filter(f=>f&&f.id);fReady=true;fSave();fRebuild();fRender()},()=>{})}catch(e){}
  /* money: the manager sees all; a delivery person sees the fee he must collect (database rule) */
  try{DB.collection('follow_fin').onSnapshot(s=>{ffin={};s.docs.forEach(d=>{const x=d.data();if(x&&x.id)ffin[x.id]=x});fSave();if(['follow','stats'].includes(view))fRender()},()=>{})}catch(e){}
@@ -1110,12 +1115,12 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-fsetpick]'
    ===================================================================== */
 const NK={oassign:'طلبية جديدة مسندة إليك',osheet:'تحديث ورقة التصنيع',oedit:'تعديل على طلبية مسندة إليك',orec:'تعليمات أو تسجيل جديد',opause:'إيقاف طلبية',oresume:'استئناف طلبية',ocancel:'إلغاء طلبية',
  assign:'متابعة جديدة مسندة إليك',edit:'تعديل متابعة',reply:'رد المدير على متابعة',note:'رد العامل على متابعة',problem:'إبلاغ عن مشكلة',postpone:'طلب تأجيل متابعة',done:'اكتمال تنفيذ متابعة',
- ready:'متابعة جاهزة للتوصيل',delivered:'تم تسليم متابعة',proposed:'متابعة جديدة سجّلها عامل',reopen:'إعادة فتح متابعة',late:'متابعة متأخرة عن موعدها',collect:'مبلغ للتحصيل قبل التسليم',collected:'تم تحصيل مبلغ متابعة',payok:'يمكن تسليم المتابعة',debt:'مبلغ متابعة لم يُحصَّل بعد',backup:'فشل النسخ الاحتياطي',test:'إشعار تجريبي'};
-const NT_MGR=['problem','note','postpone','done','ready','delivered','collected','debt','proposed','late','backup'];
-const NT_WRK=['oassign','oedit','osheet','orec','opause','oresume','ocancel','assign','edit','reply','ready','collect','payok','reopen','late'];
+ ready:'متابعة جاهزة للتوصيل',delivered:'تم تسليم متابعة',proposed:'متابعة جديدة سجّلها عامل',reopen:'إعادة فتح متابعة',late:'متابعة متأخرة عن موعدها',collect:'مبلغ للتحصيل قبل التسليم',collected:'تم تحصيل مبلغ متابعة',payok:'يمكن تسليم المتابعة',debt:'مبلغ متابعة لم يُحصَّل بعد',irep:'قسم أنهى عمله على منتج',iready:'منتج جاهز للاعتماد',irepx:'ألغى المدير إبلاغك',backup:'فشل النسخ الاحتياطي',test:'إشعار تجريبي'};
+const NT_MGR=['irep','iready','problem','note','postpone','done','ready','delivered','collected','debt','proposed','late','backup'];
+const NT_WRK=['oassign','oedit','osheet','orec','opause','oresume','ocancel','irepx','assign','edit','reply','ready','collect','payok','reopen','late'];
 const NT_ICON=k=>k[0]==='o'?'clipboard-list':k==='backup'?'archive':k==='test'?'bell':k==='late'?'clock':k==='problem'?'triangle-alert':'list-checks';
 const ntUnread=()=>fnotes.filter(n=>!n.read).length;
-const ntWhat=n=>n.fid?`${fNo(n)}${n.title?' · '+n.title:''}`:n.oid?`${n.ono?'طلبية #'+String(n.ono).padStart(3,'0'):'طلبية'}${n.title?' · '+n.title:''}`:(n.title||'');
+const ntWhat=n=>n.fid?`${fNo(n)}${n.title?' · '+n.title:''}`:n.oid?`${n.dept?n.dept+' · ':''}${n.ono?'طلبية #'+String(n.ono).padStart(3,'0'):'طلبية'}${n.title?' · '+n.title:''}`:(n.title||'');
 let NT={busy:false,dev:null};
 
 /* ---------- reading ---------- */
@@ -1664,7 +1669,11 @@ async function setOrderStatus(id,to){const o=orders.find(x=>x.id===id);if(!o)ret
 const itStage=(o,it)=>it.stage||(o.status==='saved'?stageOf(o)==='paused'?(o.prevStage||'new'):stageOf(o):'new');
 async function setItemStatus(id,i,to){const o=orders.find(x=>x.id===id);if(!o||!o.items[i])return;if(!(await canStatus()))return;const it=o.items[i];
  if(!(await askDlg({title:'تغيير حالة المنتج؟',msg:`${itemName(it,i)}: ${ostName(itStage(o,it))} ← ${ostName(to)}`,ok:'تأكيد'})))return;
- it.stage=to;it.dates=Object.assign({},it.dates);if(DKEY[to])it.dates[DKEY[to]]=Date.now();o.ts=Date.now();upsertLocal(o);writeDoc('orders',o,true);if(order.id===id){order.items[i].stage=it.stage;order.items[i].dates=it.dates;store('asalat-draft',order)}render(true);toast('حالة المنتج: '+ostName(to))}
+ o.items.forEach(x=>{if(!x.stage)x.stage=itStage(o,x)});it.stage=to;it.dates=Object.assign({},it.dates);if(DKEY[to])it.dates[DKEY[to]]=Date.now();
+ const was=stageOf(o),auto=autoStage(o);let msg='';if(!['paused','canceled'].includes(o.status==='canceled'?'canceled':was)&&auto!==was){let a=auto;if(a==='done'&&fMgr()&&fMoneyOf(o)){a='ready';msg=' · الطلبية لم تُسلَّم: مبلغ لم يُحصَّل'}if(a!==was){applyStatus(o,a);msg='حالة الطلبية: '+ostName(a)+msg}}
+ o.ts=Date.now();upsertLocal(o);writeDoc('orders',o,true);if(order.id===id){order.items=JSON.parse(JSON.stringify(o.items));Object.assign(order,{status:o.status,stage:o.stage,prevStage:o.prevStage,dates:o.dates});store('asalat-draft',order)}render(true);toast('حالة المنتج: '+ostName(to)+(msg?' · '+msg:''))}
+/* the order status follows its products: all delivered → delivered, all done → done, any started → in progress */
+function autoStage(o){const R={new:0,work:1,ready:2,done:3},v=o.items.map(x=>R[itStage(o,x)]??0);if(!v.length)return stageOf(o);const mn=Math.min(...v),mx=Math.max(...v);return mn===3?'done':mn>=2?'ready':mx>=1?'work':'new'}
 /* status menu opened from a card (OR08) */
 let stMenuId=null;
 function openStMenu(id){const o=orders.find(x=>x.id===id);if(!o)return;stMenuId=id;const cur=ostOf(o);
@@ -1817,8 +1826,13 @@ function vOrderView(){const o=orders.find(x=>x.id===curOrder);if(!o)return `<div
 function dtItems(o){const add=`<div class="row"><button class="btn" data-dtadd="${o.id}"><i data-lucide="circle-plus"></i>إضافة منتج</button></div>`;if(!o.items.length)return'<div class="empty">لا توجد منتجات في هذه الطلبية.</div>'+add;
  return o.items.map((it,i)=>{const s=itStage(o,it),n=issues(it).length;return `<details class="dtc"><summary><span class="dtfig">${itemMini(o,i)}<b>${i+1}. ${esc(itemTitle(it))}${qtyOf(it)>1?` <span class="qty">× ${qtyOf(it)}</span>`:''}</b></span><span class="dts">${o.status==='saved'?`<span class="stc st-${s}">${esc(ostName(s))}</span>`:''}${n?`<button class="stc cx miss" data-dtmiss="${o.id}:${i}"><span>${n}</span> <span>معلومات ناقصة</span></button>`:''}</span></summary>
   <p class="note">${line(it)}</p>${it.note&&!isSimple(it)?`<p class="note">${esc(it.note)}</p>`:''}
-  ${o.status==='saved'?`<span class="lbl">حالة المنتج</span><div class="segc">${ISTS.map(([k,nm])=>`<button data-istset="${o.id}:${i}:${k}" aria-pressed="${s===k}" ${s===k?'disabled':''}>${nm}</button>`).join('')}</div>`:''}
+  ${o.status==='saved'?dtReps(o,it):''}${o.status==='saved'&&CANW()?`<span class="lbl">حالة المنتج</span><div class="segc iseg">${ISTS.map(([k,nm])=>`<button data-istset="${o.id}:${i}:${k}" aria-pressed="${s===k}" ${s===k?'disabled':''} title="${nm}">${k==='new'?'انتظار':nm}</button>`).join('')}</div>`:''}
   <div class="row"><button class="btn" data-dtedit="${o.id}:${i}"><i data-lucide="pencil"></i>تعديل المنتج</button><button class="btn" data-sheet="${o.id}:${i}"><i data-lucide="file-text"></i>ورقة التصنيع</button>${o.status==='saved'?`<button class="btn" data-fadd="${o.id}:${itemUid(it)}"><i data-lucide="list-plus"></i>متابعة</button>`:''}<button class="kebab" data-dtidel="${o.id}:${i}" aria-label="حذف المنتج"><i data-lucide="trash-2"></i></button></div></details>`}).join('')+add}
+/* departments' reports «أنهيت عملي» (ireports.sql): the worker reports, the manager sees and may cancel one */
+function dtReps(o,it){const r=irepOf(o,it),ds=(staff.depts||[]).filter(d=>d.name);if(!ds.length)return'';const u=itemUid(it);
+ if(!CANW()){const my=myDept();if(!my)return'';const done=r[my]||irepPending(o,it);
+  return done?`<div class="irdone"><i data-lucide="check"></i>تم الإبلاغ بإنهاء عملك</div>`:`<button class="btn irep" data-irep="${o.id}:${u}"><i data-lucide="check-check"></i>أنهيت عملي على هذا المنتج</button>`}
+ return `<span class="lbl">إبلاغ الأقسام</span><div class="ireps">${ds.map(d=>r[d.id]?`<button class="irc ok" data-irepx="${o.id}:${u}:${d.id}" title="${esc(r[d.id].name||'')}">${esc(d.name)} ✓</button>`:`<span class="irc">${esc(d.name)} …</span>`).join('')}</div>`}
 function dtMiss(o,miss){const by={};miss.forEach(m=>{(by[m.i]=by[m.i]||[]).push(m.t)});
  return `<p class="note">المعلومات الناقصة محفوظة مع الطلبية، وتختفي تلقائياً عند استكمالها.</p>${Object.entries(by).map(([i,ts])=>`<div class="side rcard"><div class="rch"><b>${+i+1}. ${esc(itemTitle(o.items[i]))}</b><button class="btn main" data-dtfix="${o.id}:${i}"><i data-lucide="pencil"></i>استكمال</button></div><ul class="miss">${ts.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div>`).join('')}`}
 function dtMedia(o){const tg=DT.mt||'o',t='S:'+o.id+':'+tg,on=rec&&rec.tgt===t;
@@ -1838,6 +1852,12 @@ function dtEditItem(id,i,st){editOrder(id);if(!order.items[i])return;const it=or
 /* media added after approval go straight to the saved order (DT18) */
 const dtHost=t=>{const p=String(t||'').split(':');return p[0]==='S'?orders.find(o=>o.id===p[1]):null};
 window.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||!b.closest('#app'))return;const d=b.dataset;
+ if(d.irep){e.stopPropagation();const[id,u]=d.irep.split(':'),o=orders.find(x=>x.id===id),i=o?o.items.findIndex(x=>itemUid(x)===u):-1;if(i<0)return;const dn0=((staff.depts||[]).find(x=>x.id===myDept())||{}).name||'';
+  if(!(await askDlg({title:'هل أنهيت عملك على هذا المنتج؟',msg:`${i+1}. ${itemTitle(o.items[i])} · طلبية ${oNo(o).replace(/[⁦⁩]/g,'')}`,ok:'نعم، أنهيت'})))return;
+  fCall('item_done',{p_order:id,p_item:u,p_eid:null},null,null);render(true);toast('وصل إبلاغك للمدير');return}
+ if(d.irepx){e.stopPropagation();const[id,u,dp]=d.irepx.split(':'),r=((IREP[id]||{}).items||{})[u]||{},dn0=((staff.depts||[]).find(x=>x.id===dp)||{}).name||'';if(!r[dp])return;
+  if(!(await askDlg({title:`إلغاء إبلاغ ${dn0}؟`,msg:`أبلغ ${r[dp].name||'العامل'}. سيصله إشعار بالإلغاء.`,ok:'إلغاء الإبلاغ',cancel:'رجوع',danger:1})))return;
+  delete r[dp];store('asalat-ireps',IREP);fCall('item_undo',{p_order:id,p_item:u,p_dept:dp},null,null);render(true);return}
  if(d.dtmiss){e.preventDefault();e.stopPropagation();const[id,i]=d.dtmiss.split(':'),o=orders.find(x=>x.id===id),it=o&&o.items[+i];if(!it)return;const ts=issues(it);if(!ts.length)return;
   const go=await askDlg({title:`${ts.length} معلومات ناقصة`,msg:`${+i+1}. ${itemTitle(it)}`,html:`<ul class="miss">${ts.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`,ok:CANW()?'استكمال الآن':'حسناً',cancel:CANW()?'إغلاق':''});
   if(go&&CANW())dtEditItem(id,+i,dtFixStep(ts));return}
