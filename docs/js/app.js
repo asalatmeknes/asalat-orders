@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261209110056 from src/js/app (31 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261209112303 from src/js/app (31 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -53,7 +53,7 @@ let orders=load('asalat-orders',[]);if(!settings.font)settings.font='l';
 const FZ={n:1,l:1.15,xl:1.32};function applyFont(){document.documentElement.style.setProperty('--fs',String(FZ[prefs.font]||1));document.body.style.zoom=''}
 const HW={hook:'هوك',wave:'ويفي',other:'أخرى'};
 const LCOL=['#b9a27a','#e6dfcc','#9fb3c8'];
-const newCurtain=()=>({type:'curtain',room:'',width:'',height:'',mount:'rail',hw:'hook',hwOther:'',layers:'1',fabrics:['','',''],note:''});
+const newCurtain=()=>({type:'curtain',room:'',width:'',height:'',mount:'rail',hw:'hook',hwOther:'',layers:'1',fabrics:['','',''],note:'',uid:'i'+rid(10)});
 const CSH={I:'مستقيمة',L:'شكل L',U:'شكل U',P:'مضلعة',R:'دائرية'};
 const cshape=it=>CSH[it.cshape]?it.cshape:'I',cpn=it=>Math.min(8,Math.max(3,+it.cpn||3));
 function cSegs(it){const k=cshape(it);return k==='L'?['A','B']:k==='U'?['A','B','C']:k==='P'?'ABCDEFGH'.slice(0,cpn(it)).split(''):k==='R'?['A']:[]}
@@ -193,7 +193,7 @@ async function doRefresh(){const pt=$('#ptr');pt.style.transform='translateY(0)'
  addEventListener('touchmove',e=>{if(y0==null)return;dy=e.touches[0].clientY-y0;if(dy>0&&window.scrollY<=0)$('#ptr').style.transform=`translateY(${Math.min(dy,90)-60}px)`},{passive:true});
  addEventListener('touchend',()=>{if(y0==null)return;y0=null;if(dy>75)doRefresh();else $('#ptr').style.transform=''})})();
 const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2200)};
-const newSalon=()=>({type:'salon',shape:'',depth:settings.depth,height:settings.height,wood:{A:'',B:'',C:'',D:''},corners:[],ends:{},cush:{},note:''});
+const newSalon=()=>({type:'salon',shape:'',depth:settings.depth,height:settings.height,wood:{A:'',B:'',C:'',D:''},corners:[],ends:{},cush:{},note:'',uid:'i'+rid(10)});
 function ensure(it){const cs=cornersOf(it)||[];if(it.shape==='P'){while(it.corners.length<cs.length)it.corners.push({type:'poly',a:settings.corner,b:settings.corner});it.corners.forEach(c=>{c.type='poly';c.b=c.a})}
  while(it.corners.length<cs.length)it.corners.push({type:'cushion',a:settings.corner,b:settings.corner});it.corners.length=cs.length;
  cs.forEach(([p,n],i)=>{const c=it.corners[i];if(c.over!==p&&c.over!==n)c.over=n==='A'?n:p});
@@ -1255,6 +1255,9 @@ window.addEventListener('click',async e=>{const b=e.target.closest('[data-chat],
  if(d.catt){fPickFiles(async ms=>{for(const m of ms){if(m.kind==='video'&&(m.dur||0)>61){toast('الفيديو أطول من دقيقة. صوّر مقطعاً أقصر أو قصّه ثم أرسله.');continue}CH.att.push(m)}render(true)},d.catt==='cam'?'video':'');return}
  if(d.cmic!=null){startAudio('C:'+curChat);return}});
 document.addEventListener('input',e=>{if(e.target.matches&&e.target.matches('[data-ctx]')){CH.txt=e.target.value;const s=document.querySelector('.csnd');if(s)s.classList.toggle('on',!!(CH.txt.trim()||CH.att.length));e.target.style.height='auto';e.target.style.height=Math.min(120,e.target.scrollHeight)+'px'}});
+
+/* every product keeps one id on all phones (reports, follow-ups, sheets): older orders get theirs saved once, by the manager */
+setInterval(()=>{if(!fMgr()||!DB)return;orders.forEach(o=>{if(isDraft(o)||!(o.items||[]).some(it=>!it.uid))return;o.items.forEach(itemUid);upsertLocal(o);writeDoc('orders',o,true)})},5000);
 /* ======================================================================
    V6 — home page, tab bar, More, trash
    ====================================================================== */
@@ -2697,9 +2700,9 @@ async function openSheet0(o,only){
   try{const r=await makeSheet(JSON.parse(JSON.stringify(o)),only,aud,{noShare:true});pvSet(r.bytes,r.filename,shFileName(r.filename,0))}
   catch(e){pvClose();toast(e&&e.code==='nosec'?'لا يوجد في هذا المنتج محتوى خاص بقسمك':e&&e.code==='empty'?'لا توجد مقاسات بعد':'تعذّر إنشاء الورقة')}finally{SH=null}return}
  /* decision of 09/12 (2): the manager's sheet opens at once (complete, all departments); «إرسال للعمال» in the viewer notifies */
- pvOpen({title:shTitle(o),send:{oid:o.id,only}});
- try{const r=await makeSheet(JSON.parse(JSON.stringify(o)),only,'all');pvSet(r.bytes,r.filename,shFileName(r.filename,0))}
- catch(e){pvClose();toast(e&&e.code==='empty'?'أدخل المقاسات أولاً':'تعذّر إنشاء الورقة، حاول مرة أخرى');console.error(e)}}
+ SH={o,only,aud:'all'};pvOpen({title:shTitle(o),send:{oid:o.id,only}});
+ try{const r=await makeSheet(o,only,'all');pvSet(r.bytes,r.filename,shFileName(r.filename,0))}
+ catch(e){pvClose();toast(e&&e.code==='empty'?'أدخل المقاسات أولاً':'تعذّر إنشاء الورقة، حاول مرة أخرى');console.error(e)}finally{SH=null}}
 async function pvSendWorkers(){const s=PV&&PV.send,o=s&&orders.find(x=>x.id===s.oid);if(!o)return;
  const auds=[['all','جميع الأقسام'],...staff.depts.filter(d=>d.name).map(d=>['d:'+d.id,d.name]),...staff.workers.filter(w=>w.name).map(w=>['w:'+w.id,w.name+(w.dept?' · '+audName('d:'+w.dept):'')])];
  const ok=await askDlg({title:'إرسال الورقة للعمال',msg:'يصل إشعار للعمال المختارين، وتظهر لهم الطلبية وورقة قسمهم.',html:`<select id="pvaud" style="margin-top:10px">${auds.map(([v,t])=>`<option value="${esc(v)}">${esc(t)}</option>`).join('')}</select>`,ok:'إرسال'});
