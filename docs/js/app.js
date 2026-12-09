@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261209022904 from src/js/app (30 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261209071913 from src/js/app (30 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -650,7 +650,7 @@ const pdfLang=()=>{const L=langOf(prefs.lang);return LANGS[L].pdf||L};
 ['الزاوية','ማዕዘን','',''],['الطبقة','ንብርብር','',''],['الأمامية','የፊት','',''],['إسفنج زاوية','የማዕዘን ፎም','بونج الزاوية','سفنج الزاوية'],['آخر استعمال:','መጨረሻ የተጠቀመበት፦','',''],
 ['فتح طلبية','ትዕዛዙን ክፈት','',''],['ورقة تقنية لصالون','የሳሎን ቴክኒካዊ ወረቀት፦','',''],['ورقة تقنية لستارة','የመጋረጃ ቴክኒካዊ ወረቀት፦','',''],['يراجعها المدير بعد الحفظ.','ከተቀመጠ በኋላ ሥራ አስኪያጁ ይገመግመዋል።','',''],
 ['قماش الطبقة','የንብርብሩ ጨርቅ','',''],['غير محدد.','አልተወሰነም።','',''],['إصلاح','ጥገና','',''],['بداية','መጀመሪያ','',''],['نهاية','መጨረሻ','',''],['الخدادية','የጀርባ ትራስ','الخدادية','المخدة'],
-['الدارجة المغربية','የሞሮኮ ዐረብኛ','',''],['العمال والصلاحيات','ሠራተኞች እና ፈቃዶች','',''],['القيم الافتراضية','ነባሪ እሴቶች','',''],['العامية المصرية','የግብፅ ዐረብኛ','','']
+['الدارجة المغربية','የሞሮኮ ዐረብኛ','',''],['العمال والصلاحيات','ሠራተኞች እና ፈቃዶች','',''],['حذف العامل؟','ሠራተኛውን ይሰረዝ?','',''],['حذف القسم؟','ክፍሉን ይሰረዝ?','',''],['القيم الافتراضية','ነባሪ እሴቶች','',''],['العامية المصرية','የግብፅ ዐረብኛ','','']
 ];const am={},ma={},eg={};T.forEach(([a,x,m,e])=>{if(x)am[a]=x;if(m)ma[a]=m;if(e)eg[a]=e});I18N.am=am;I18N['ar-MA']=ma;I18N['ar-EG']=eg})();
 /* the dictionary a language reads: its own texts, then its fallback language (LANG19) */
 function trDict(L){const fb=(LANGS[L]||{}).fb;if(!fb)return I18N[L]||{};trDict.c=trDict.c||{};if(!trDict.c[L])trDict.c[L]=Object.assign({},I18N[fb]||{},I18N[L]||{});return trDict.c[L]}
@@ -2874,7 +2874,7 @@ document.addEventListener('click',e=>{const t=e.target;
   else if(d.stnt!=null){STNT=STNT===+d.stnt?null:+d.stnt;render(true)}
   else if(d.stcol!=null){const w=staff.workers[+d.stcol];if(w){w.collect=!w.collect;store('asalat-staff',staff);render(true)}}
   else if(d.stadd){staff[d.stadd].push(d.stadd==='depts'?{id:rid(8),name:''}:{id:rid(8),name:'',dept:''});store('asalat-staff',staff);render(true)}
-  else if(d.stdel){const[k,i]=d.stdel.split(':');staff[k].splice(+i,1);store('asalat-staff',staff);render(true)}
+  else if(d.stdel){const[k,i]=d.stdel.split(':');askDlg(k==='workers'?{title:'حذف العامل؟',msg:`${(staff.workers[+i]||{}).name||'هذا العامل'} سيُحذف من القائمة. اضغط «حفظ الأقسام والعمال» لتأكيد الحذف.`,ok:'حذف',danger:1}:{title:'حذف القسم؟',msg:`${(staff.depts[+i]||{}).name||'هذا القسم'} سيُحذف من القائمة. اضغط «حفظ الأقسام والعمال» لتأكيد الحذف.`,ok:'حذف',danger:1}).then(y=>{if(!y)return;staff[k].splice(+i,1);store('asalat-staff',staff);render(true)})}
   else if(d.stsave!=null){staff.depts=staff.depts.filter(x=>x.name.trim());staff.workers=staff.workers.filter(x=>x.name.trim());saveStaff();render(true)}
   return}
  const cfb=t.closest('[data-conf]');if(cfb){const[k,ch]=cfb.dataset.conf.split('|');resolveConflict(k,ch);return}
