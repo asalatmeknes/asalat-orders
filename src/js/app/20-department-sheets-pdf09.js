@@ -35,7 +35,7 @@ function prodBlocks(o,i,aud,sh,secs){const it=o.items[i],on=k=>secs.includes(k),
   /* icons: one drawing per armrest / box with its width, then the table */
   const icons=(title,cells,per=2)=>{if(!cells.length)return;B.push(bHead(title));for(let k=0;k<cells.length;k+=per)B.push(bDiag(cells.slice(k,k+per),per),bGap(6))};
   if(on('arms')){const cells=[];(endsOf(it)||[]).forEach(([k,p])=>{const e=k+p,t=(it.etype||{})[e]||'arm';if(t==='none')return;const w=it.ends[e],cap=(p==='s'?'بداية ':'نهاية ')+k+' · '+armName(it,e);
-    const shp=(it.eshape||{})[e];if(t==='arm'&&armPh(shp)){cells.push({cap:(p==='s'?'بداية ':'نهاية ')+k+' · مسند',w:200,h:200,ph:armPh(shp),sub:num(w)?'العرض '+cm(num(w)):'العرض ناقص'});return}
+    const shp=(it.eshape||{})[e];if(t==='arm'&&armPh(shp)){cells.push({cap:(p==='s'?'بداية ':'نهاية ')+k+' · مسند',w:200,h:200,ph:armPh(shp)});return}
     cells.push({cap,w:200,h:200,mk:()=>strSvgEl(t==='box'?boxIconSVG(w):armIconSVG(shp,w))})});
    sidesOf(it).forEach(k=>(c[k].boxes||[]).forEach(([x,y])=>cells.push({cap:'وسط '+k+' · بوكس',w:200,h:200,mk:()=>strSvgEl(boxIconSVG(y-x))})));icons('المساند والبوكس — الرسم',cells)}
   if(on('arms')){const rows=(endsOf(it)||[]).map(([k,p])=>{const t=(it.etype||{})[k+p]||'arm';return[(p==='s'?'بداية':'نهاية')+' '+k,armName(it,k+p),t!=='none'&&num(it.ends[k+p])?cm(num(it.ends[k+p])):'—']});
