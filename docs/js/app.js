@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261209093953 from src/js/app (31 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261209100139 from src/js/app (31 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -1879,10 +1879,10 @@ function vOrderView(){const o=orders.find(x=>x.id===curOrder);if(!o)return `<div
   const tabs=[['items','المنتجات',o.items.length],['miss','المتابعات',fOpenOf(o)||''],['media','الوسائط',allMedia(o).length],['sheets','الأوراق','']];
  return `<div class="srow" style="justify-content:space-between"><button class="nav prev" data-oback><i data-lucide="chevron-right"></i>${({home:'الرئيسية',stats:'الإحصائيات',client:'الزبون'})[backView]||'الطلبيات'}</button>
  <span class="dd"><button class="kebab" data-dtmenu aria-haspopup="true" aria-expanded="${DT.menu}" aria-label="خيارات الطلبية"><i data-lucide="more-vertical"></i></button>${DT.menu?`<div class="ddm"><button data-editorder="${o.id}"><i data-lucide="pencil"></i>تعديل</button><button data-dtdel="${o.id}"><i data-lucide="trash-2"></i>حذف</button></div>`:''}</span></div>
- <div class="dthead"><h2>${oNo(o)?`<span class="dtno">${oNo(o)}</span> `:''}${esc(dn(o.client))}</h2>${o.client.phone?`<small><bdi dir="ltr">${esc(o.client.phone)}</bdi></small>`:''}
+ <div class="dthead"><h2>${oNo(o)?`<span class="dtno">${oNo(o)}</span> `:''}${dtClient(o)&&cCan('file')?`<button class="dtcli" data-oclient="${o.id}">${esc(dn(o.client))}<i data-lucide="contact-round"></i></button>`:esc(dn(o.client))}</h2>${o.client.phone?`<small><bdi dir="ltr">${esc(o.client.phone)}</bdi></small>`:''}
  <div class="dtst">${saved||o.status==='canceled'?stChip(o):`<span class="stc dr">مسودة</span>`}${dtSync(o)}</div>
  ${saved&&o.items.length?`<div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="${o.items.length}" aria-valuenow="${done}"><i style="inline-size:${Math.round(done/o.items.length*100)}%"></i></div><small><b>${done}</b> <span>من</span> <b>${o.items.length}</b> <span>منتجات تم تنفيذها أو تسليمها</span></small>`:''}
- ${odates(o)}<small class="dtmod">آخر تعديل: <b>${dtDay(o.ts)}</b></small>${dtContacts(o)}${saved||o.status==='canceled'?`<button class="btn chatb" data-chat="${o.id}"><i data-lucide="message-circle"></i>المحادثة${chUnread(o.id)?`<span class="ccnt">${chUnread(o.id)}</span>`:''}</button>`:''}</div>
+ ${odates(o)}<small class="dtmod">آخر تعديل: <b>${dtDay(o.ts)}</b></small>${saved||o.status==='canceled'?`<button class="btn chatb" data-chat="${o.id}"><i data-lucide="message-circle"></i>المحادثة${chUnread(o.id)?`<span class="ccnt">${chUnread(o.id)}</span>`:''}</button>`:''}</div>
  <div class="dttabs" role="tablist">${tabs.map(([k,n,c])=>`<button role="tab" data-dttab="${k}" aria-selected="${DT.tab===k}">${n}${c!==''?` <span class="cnt">${c}</span>`:''}</button>`).join('')}</div>
  <div class="dtpane">${DT.tab==='items'?dtItems(o):DT.tab==='miss'?fTab(o,miss):DT.tab==='media'?dtMedia(o):dtSheets(o,miss)}</div>`}
 function dtItems(o){const add=`<div class="row"><button class="btn" data-dtadd="${o.id}"><i data-lucide="circle-plus"></i>إضافة منتج</button></div>`;if(!o.items.length)return'<div class="empty">لا توجد منتجات في هذه الطلبية.</div>'+add;
@@ -1909,11 +1909,14 @@ function dtSheets(o,miss){const pages=pdfPages(null,o);
  ${pages.length?pages.map(p=>`<div class="pv"><div class="pg">${p}</div></div>`).join(''):'<div class="empty">لا توجد مقاسات مسجّلة في هذه الطلبية بعد.</div>'}`}
 /* edit one product / complete missing info: opens the wizard on that product and focuses the first empty field */
 const dtFix1=t=>/^(الإسفنج|بوكس)/.test(t)?6:/^الضلع/.test(t)?3:/شكل الجلسة/.test(t)?0:null,dtFixStep=ts=>{const v=[].concat(ts).map(dtFix1).filter(x=>x!=null);return v.length?Math.min(...v):null};
+let CLBACK=null;
 function dtEditItem(id,i,st){editOrder(id);if(!order.items[i])return;const it=order.items[i];edit=i;tab='wood';sstep=it.type==='salon'?(it.shape?3:0):0;if(it.type==='salon'&&st!=null){sstep=st;tab=SSTAB[st]||'wood'}render();
  setTimeout(()=>{const f=[...document.querySelectorAll('#app input:not([type=hidden]),#app textarea')].find(x=>!x.value&&x.offsetParent);if(f){f.focus();f.scrollIntoView({block:'center'})}},80)}
 /* media added after approval go straight to the saved order (DT18) */
 const dtHost=t=>{const p=String(t||'').split(':');return p[0]==='S'?orders.find(o=>o.id===p[1]):null};
 window.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||!b.closest('#app'))return;const d=b.dataset;
+ if(d.cltoorder!=null){e.stopPropagation();curOrder=CLBACK.o;CLBACK=null;view='order';render();return}
+ if(d.oclient){e.stopPropagation();const o=orders.find(x=>x.id===d.oclient),c=o&&dtClient(o);if(!c)return;openClient(c);CLBACK={o:o.id,c:c.id};view='client';render();return}
  if(d.irep){e.stopPropagation();const[id,u]=d.irep.split(':'),o=orders.find(x=>x.id===id),i=o?o.items.findIndex(x=>itemUid(x)===u):-1;if(i<0)return;const dn0=((staff.depts||[]).find(x=>x.id===myDept())||{}).name||'';
   if(!(await askDlg({title:'هل أنهيت عملك على هذا المنتج؟',msg:`${i+1}. ${itemTitle(o.items[i])} · طلبية ${oNo(o).replace(/[⁦⁩]/g,'')}`,ok:'نعم، أنهيت'})))return;
   fCall('item_done',{p_order:id,p_item:u,p_eid:null},null,null);render(true);toast('وصل إبلاغك للمدير');return}
@@ -1973,7 +1976,7 @@ async function openClientFile(cid,fid){const c=clients.find(x=>x.id===cid),f=c&&
 function retryClientFiles(c){if(!ASSETS||!navigator.onLine)return;(c.files||[]).forEach(async f=>{if(!f.fail||f.busy)return;f.busy=1;try{const b=mediaMem[f.id]||await IDB.get(f.id);if(!b)return;f.parts=await assetPut(b,f.id,f.name);delete f.fail;persistClient(c,true);render(true)}catch(e){}finally{delete f.busy}})}
 function vClientProfile(){const saved=clients.find(x=>x.id===curClient),c=cedit&&cdraft&&cdraft.id===curClient?cdraft:(saved||cdraft);if(!c)return `<div class="empty">الزبون غير موجود.</div><div class="row"><button class="btn" data-view="clients">رجوع</button></div>`;
  const ph=waNum(c.phone),ol=ordersOf(c.id),lk=linkedOrders(c.id).length;
- const top=`<div class="srow" style="justify-content:space-between"><button class="nav prev" data-view="clients"><i data-lucide="chevron-right"></i>الزبائن</button>${cedit?'':`<button class="nav prev" data-editclient><i data-lucide="pencil"></i>تعديل</button>`}</div>`;
+ const fromO=CLBACK&&CLBACK.c===curClient&&orders.find(o=>o.id===CLBACK.o);const top=`<div class="srow" style="justify-content:space-between">${fromO?`<button class="nav prev" data-cltoorder><i data-lucide="chevron-right"></i>الطلبية ${esc(oNo(fromO))}</button>`:'<button class="nav prev" data-view="clients"><i data-lucide="chevron-right"></i>الزبائن</button>'}${cedit?'':`<button class="nav prev" data-editclient><i data-lucide="pencil"></i>تعديل</button>`}</div>`;
  if(cedit)return top+`<h2 style="margin-top:12px">${saved?'تعديل ملف الزبون':'زبون جديد'}</h2>${c.cno?`<p class="note">رقم الزبون: <b class="cno">${esc(cnoTxt(c))}</b></p>`:'<p class="note">يُعطى رقم الزبون تلقائياً عند الحفظ. الاسم والهاتف اختياريان.</p>'}
  ${CF.map(([k,l,t])=>`<label class="lbl" for="cf${k}">${l}</label>${t==='area'?`<textarea id="cf${k}" data-cf="${k}" rows="3">${esc(c[k])}</textarea>`:t==='emirate'?emSelect(`data-cf="emirate" id="cfemirate"`,c.emirate):`<input id="cf${k}" data-cf="${k}" value="${esc(c[k])}" ${t==='tel'?'inputmode="tel" lang="en" dir="ltr"':t==='email'?'inputmode="email" type="email" lang="en" dir="ltr"':t==='url'?'inputmode="url" lang="en" dir="ltr" placeholder="https://maps.app.goo.gl/…"':''}>`}`).join('')}
  <div id="cfdup"></div><div class="row"><button class="btn" data-canceledit>إلغاء</button><button class="btn main" data-saveclient="${c.id}"><i data-lucide="save"></i>حفظ المعلومات</button></div>
