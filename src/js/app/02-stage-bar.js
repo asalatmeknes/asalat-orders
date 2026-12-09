@@ -2,7 +2,7 @@
 /* decision of 08/12: wood, corner sizes, arms, foam and tables are separate stages */
 const SST=['الشكل','النوع','الزوايا','الخشب','مقاسات الزوايا','المساند','لون الخشب','الإسفنج والوسائد','الطاولات','المراجعة'],SLAST=9,SSTAB={3:'wood',4:'corners',5:'arms',7:'mat'};
 let selE='';
-const ARMSH={straight:'مستقيم',slant:'مائل',curve:'مقوّس'};
+const ARMSH={straight:'مستقيم',slant:'مائل',curve:'مقوّس',steps:'مدرّج'};
 function sskip(it){const k=[];if(it.shape!=='O'&&it.shape!=='P')k.push(1);if(it.shape==='P'||!(cornersOf(it)||[]).length)k.push(2,4);return k}
 const GVARS=[{k:'B',n:'المدخل يسار',d:'3 زوايا · C متصل بـ B'},{k:'D',n:'المدخل يمين',d:'3 زوايا · C متصل بـ D'},{k:'M',n:'مدخل في الوسط',d:'4 زوايا · C مقسوم C1 وC2'},{k:'AA',n:'مدخلان',d:'4 زوايا · في A وفي C'},{k:'US',n:'U مقابل مستقيم',d:'2 زوايا · C منفصل'},{k:'LS',n:'L مقابل مستقيم',d:'1 زاوية · C منفصل'},{k:'LL',n:'L مقابل L',d:'2 زوايا · A-B وC-D'}];
 const GI=f=>`<svg viewBox="0 0 72 56"><path d="${['M26 46H62V10H10V50','M46 46H10V10H62V50','M44 46H62V10H10V46H28','M44 10H62V46H44M28 46H10V10H28','M10 40V10H62V40M24 48H48','M14 10H62V36M14 48H58','M24 10H62V34M48 46H10V22'][f]}" fill="none" stroke="currentColor" stroke-width="9" opacity=".8"/></svg>`;
