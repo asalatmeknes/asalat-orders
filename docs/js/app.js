@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261209073315 from src/js/app (30 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261209074704 from src/js/app (30 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -903,7 +903,7 @@ function fList(){const q=FF.q.trim().toLowerCase(),per=FF.per==='all'?0:Date.now
  L.sort(FF.sort==='due'?(a,b)=>(fDue(a)||9e15)-(fDue(b)||9e15):FF.sort==='upd'?(a,b)=>(b.updated||0)-(a.updated||0):(a,b)=>pr(a)-pr(b)||(fDue(a)||9e15)-(fDue(b)||9e15)||(b.updated||0)-(a.updated||0));return L}
 function vFollows(){const L=fList(),M=fMgr(),fOn=FF.dept||FF.worker||FF.st||FF.type||FF.per!=='all'||FF.sort!=='pri';
  const sel=(k,lab,opts)=>`<label class="lbl">${lab}</label><select data-ffl="${k}"><option value="">الكل</option>${opts.map(([v,t])=>`<option value="${esc(v)}"${FF[k]===v?' selected':''}>${esc(t)}</option>`).join('')}</select>`;
- return `${back('more','المزيد')}<h2 style="margin-top:10px">المتابعات</h2>${M?'':'<p class="note">المتابعات المسندة إليك وإلى قسمك.</p>'}
+ return `<h2 style="margin-top:10px">المتابعات</h2>${M?'':'<p class="note">المتابعات المسندة إليك وإلى قسمك.</p>'}
  <div class="srow" style="margin-top:10px;flex-wrap:nowrap"><input data-fq type="search" value="${esc(FF.q)}" placeholder="بحث: زبون، رقم طلبية، رقم أو عنوان متابعة" aria-label="بحث في المتابعات" style="flex:1">
  <div class="dd"><button class="btn" style="width:52px;padding:0;position:relative" data-ffm aria-label="التصفية والترتيب" aria-expanded="${FF.menu==='more'}"><i data-lucide="ellipsis-vertical"></i>${fOn?'<span class="fdot"></span>':''}</button>
  ${FF.menu==='more'?`<div class="ddm" style="inset-inline-start:auto;inset-inline-end:0;max-height:70vh;overflow:auto;min-width:260px;padding:10px">
@@ -1226,11 +1226,11 @@ function unsyncAlert(){const[k]=syncState(),pend=Object.keys(dirty).length||medi
  if(k==='bad'||(k==='wait'&&pend))return `<button class="warn ualert" data-syncnow role="alert"><i data-lucide="cloud-alert"></i><span><b>بيانات غير متزامنة</b><small>${k==='wait'?'محفوظة على هذا الهاتف، وستُرسل عند عودة الإنترنت.':'اضغط لإعادة المزامنة الآن.'}</small></span></button>`;return''}
 /* tab bar: right→left Home · Orders · New · Clients · More (visual order fixed in every language) */
 const MOREVIEWS=['more','staff','follows','follow','fedit','products','product','trash','backup','settings','xport','stats'];
-function tabOf(v){return v==='client'?'clients':v==='order'?backView==='home'?'home':'orders':MOREVIEWS.includes(v)||v==='account'?'more':v}
+function tabOf(v){return v==='client'?'clients':v==='order'||v==='orders'?'home':['follows','follow','fedit'].includes(v)?'follows':MOREVIEWS.includes(v)||v==='account'?'more':v}
 /* More */
 const MORE=[['follows','list-checks','المتابعات','MO09'],['products','package','المنتجات','MO01'],['trash','trash-2','سلة المحذوفات','MO04'],['backup','archive-restore','النسخ الاحتياطي','MO05'],['staff','users','العمال والصلاحيات','MO10'],['settings','settings','الإعدادات','MO06'],['xport','arrow-down-up','التصدير والاستيراد','MO07'],['stats','chart-column','الإحصائيات','MO08']];
 function vMore(){const bk=bkIndex(),fail=bk.lastErr&&(!bk.lastOk||bk.lastErr.at>bk.lastOk);
- return `<h2>المزيد</h2><div class="mgrid">${MORE.filter(([v])=>CANW()||v==='follows').map(([v,ic,n])=>`<button class="mtile" data-view="${v}"><i data-lucide="${ic}"></i><span>${n}</span>${v==='backup'&&fail?'<em class="mbad">فشل آخر نسخ</em>':''}${v==='trash'&&trash.o.length?`<em>${trash.o.length}</em>`:''}${v==='follows'&&(fUnseen()||follows.some(fLate))?`<em class="${follows.some(fLate)?'mbad':''}">${fUnseen()||follows.filter(fLate).length}</em>`:''}</button>`).join('')}</div>`}
+ return `<h2>المزيد</h2><div class="mgrid">${MORE.filter(([v])=>CANW()?v!=='follows':v==='follows').map(([v,ic,n])=>`<button class="mtile" data-view="${v}"><i data-lucide="${ic}"></i><span>${n}</span>${v==='backup'&&fail?'<em class="mbad">فشل آخر نسخ</em>':''}${v==='trash'&&trash.o.length?`<em>${trash.o.length}</em>`:''}${v==='follows'&&(fUnseen()||follows.some(fLate))?`<em class="${follows.some(fLate)?'mbad':''}">${fUnseen()||follows.filter(fLate).length}</em>`:''}</button>`).join('')}</div>`}
 /* trash: no automatic deletion (TR06 rejected), search, deletion date, single restore / admin-only hard delete */
 let trQuery='';
 function vTrash(){const q=trQuery.trim(),m=(k,x)=>!q||(k==='o'?hMatch(x,q):cMatch(x,q));
@@ -1681,7 +1681,7 @@ const ofLabel=()=>OF.per==='custom'?`${OF.from||'…'} ← ${OF.to||'…'}`:PERS
 function ordersList(){const L=orders.filter(ofMatch).sort((a,b)=>(b.ts||0)-(a.ts||0));return L.map(homeCard).join('')||`<div class="empty">${orders.length?'لا توجد طلبيات بهذه الشروط.':'لا توجد طلبيات محفوظة بعد.'}</div>`}
 function vOrders(){if(ofilt==='active')ofilt='all';const st=OFST.find(x=>x[0]===ofilt)||OFST[0],ty=TYPES.find(x=>x[0]===OF.type);
  const fOn=ofilt!=='all'||OF.per!=='all'||OF.type!=='all',sum=[ofilt!=='all'?st[1]:'',OF.per!=='all'?ofLabel():'',OF.type!=='all'?ty[1]:''].filter(Boolean).map(esc).join(' · ');
- return `<h2>الطلبيات</h2><div class="row" style="margin-top:8px;gap:8px;align-items:center;flex-wrap:nowrap"><input data-oq type="search" value="${esc(OF.q)}" placeholder="اسم، هاتف، رقم طلبية" aria-label="بحث في الطلبيات" style="flex:1;min-width:0;margin:0">
+ return `${back('home','الرئيسية')}<h2 style="margin-top:10px">الطلبيات</h2><div class="row" style="margin-top:8px;gap:8px;align-items:center;flex-wrap:nowrap"><input data-oq type="search" value="${esc(OF.q)}" placeholder="اسم، هاتف، رقم طلبية" aria-label="بحث في الطلبيات" style="flex:1;min-width:0;margin:0">
  <div class="dd"><button class="btn" style="width:52px;padding:0;position:relative" data-ofm="more" aria-label="التصفية" aria-haspopup="true" aria-expanded="${OF.menu==='more'}"><i data-lucide="ellipsis-vertical"></i>${fOn?'<span style="position:absolute;top:8px;inset-inline-end:8px;width:9px;height:9px;border-radius:50%;background:#D1AF82"></span>':''}</button>
  ${OF.menu==='more'?`<div class="ddm" style="inset-inline-start:auto;inset-inline-end:0;max-height:70vh;overflow:auto;min-width:250px">
   <span class="lbl" style="margin:6px 10px 2px">الحالة</span>${OFST.map(([k,n])=>`<button data-ofst="${k}" aria-pressed="${ofilt===k}">${n} <small>(${orders.filter(o=>k==='all'||ostOf(o)===k).length})</small></button>`).join('')}
@@ -2757,6 +2757,7 @@ addEventListener('hashchange',()=>{if(/^#w-/i.test(location.hash))workerPage()})
 /* ---------- render ---------- */
 function render(keep){if(WM)return;document.body.classList.toggle('nocli',!cCan('file'));if(['clients','client'].includes(view)&&!cCan('file'))view='home';if(acGateOn()){document.body.classList.add('gate');$('#app').innerHTML=vLogin();icons();return}document.body.classList.remove('gate');if(view==='login')view='home';if(view==='new'){order.resume={step,sstep,edit,tab,sv:2};store('asalat-draft',order)}
  document.querySelectorAll('.tabbar button').forEach(b=>{if(b.dataset.view===tabOf(view))b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+ {const fb=document.querySelector('.tabbar [data-view=follows]');if(fb){const late=follows.filter(fLate).length,n=late||fUnseen();let em=fb.querySelector('em');if(!n){em&&em.remove()}else{if(!em){em=document.createElement('em');fb.appendChild(em)}em.textContent=n;em.className=late?'bad':''}}}
  const app=$('#app');
  if(view!=='new')app.innerHTML=(['home','orders','order','clients'].includes(view)?'':'')+({home:vHome,orders:vOrders,clients:vClients,client:vClientProfile,order:vOrderView,account:vAccount,trash:vTrash,more:vMore,products:vProducts,product:vProduct,backup:vBackup,settings:vSettings,staff:vStaff,xport:vXport,stats:vStats,follows:vFollows,follow:vFollow,fedit:vFEdit,notes:vNotes})[view]();
  else if(edit!=null){const it=order.items[edit];app.innerHTML=it.type==='salon'?vSalon(it):isSimple(it)?vSimple(it):vCurtain(it)}
