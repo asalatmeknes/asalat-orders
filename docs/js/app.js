@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261209101306 from src/js/app (31 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261209110056 from src/js/app (31 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -650,7 +650,7 @@ const pdfLang=()=>{const L=langOf(prefs.lang);return LANGS[L].pdf||L};
 ['الزاوية','ማዕዘን','',''],['الطبقة','ንብርብር','',''],['الأمامية','የፊት','',''],['إسفنج زاوية','የማዕዘን ፎም','بونج الزاوية','سفنج الزاوية'],['آخر استعمال:','መጨረሻ የተጠቀመበት፦','',''],
 ['فتح طلبية','ትዕዛዙን ክፈት','',''],['ورقة تقنية لصالون','የሳሎን ቴክኒካዊ ወረቀት፦','',''],['ورقة تقنية لستارة','የመጋረጃ ቴክኒካዊ ወረቀት፦','',''],['يراجعها المدير بعد الحفظ.','ከተቀመጠ በኋላ ሥራ አስኪያጁ ይገመግመዋል።','',''],
 ['قماش الطبقة','የንብርብሩ ጨርቅ','',''],['غير محدد.','አልተወሰነም።','',''],['إصلاح','ጥገና','',''],['بداية','መጀመሪያ','',''],['نهاية','መጨረሻ','',''],['الخدادية','የጀርባ ትራስ','الخدادية','المخدة'],
-['الدارجة المغربية','የሞሮኮ ዐረብኛ','',''],['العمال والصلاحيات','ሠራተኞች እና ፈቃዶች','',''],['حذف العامل؟','ሠራተኛውን ይሰረዝ?','',''],['حذف القسم؟','ክፍሉን ይሰረዝ?','',''],['جاهزة للتوصيل','ለማድረስ ዝግጁ','',''],['معلومات ناقصة','የጎደለ መረጃ','',''],['استكمال الآن','አሁን አሟላ','',''],['المحادثة','ውይይት','',''],['إرسال إلى المدير','ለሥራ አስኪያጁ ላክ','',''],['رسالة إلى المدير','መልእክት ለሥራ አስኪያጁ','',''],['العامة وما يخصك','አጠቃላይ እና የአንተ','',''],['للجميع','ለሁሉም','',''],['خاصة بك','ለአንተ ብቻ','',''],['إلى المدير','ለሥራ አስኪያጁ','',''],['اليوم','ዛሬ','',''],['لا رسائل بعد. اكتب أول رسالة عن هذه الطلبية.','እስካሁን መልእክት የለም።','',''],['الطلبية مُسلَّمة. المحادثة للقراءة فقط، وتُحذف بعد شهر من التسليم.','ትዕዛዙ ተረክቧል። ውይይቱ ለንባብ ብቻ ነው።','',''],['جارٍ التسجيل','በመቅዳት ላይ','',''],['رسالة صوتية','የድምፅ መልእክት','',''],['اكتب رسالة أو أرفق ملفاً','መልእክት ጻፍ ወይም ፋይል አያይዝ','',''],['أنهيت عملي على هذا المنتج','በዚህ ምርት ላይ ሥራዬን ጨርሻለሁ','',''],['تم الإبلاغ بإنهاء عملك','ሥራህን መጨረስህ ተነግሯል','',''],['هل أنهيت عملك على هذا المنتج؟','በዚህ ምርት ላይ ሥራህን ጨርሰሃል?','',''],['نعم، أنهيت','አዎ፣ ጨርሻለሁ','',''],['وصل إبلاغك للمدير','ሪፖርትህ ለሥራ አስኪያጁ ደርሷል','',''],['ألغى المدير إبلاغك','ሥራ አስኪያጁ ሪፖርትህን ሰርዟል','',''],['لم يُحدَّد قسمك. اطلب من المدير تحديده.','ክፍልህ አልተወሰነም። ሥራ አስኪያጁን ጠይቅ።','',''],['متابعات متأخرة','የዘገዩ ክትትሎች','',''],['مبالغ لم تُحصَّل','ያልተሰበሰበ ገንዘብ','',''],['القيم الافتراضية','ነባሪ እሴቶች','',''],['العامية المصرية','የግብፅ ዐረብኛ','','']
+['الدارجة المغربية','የሞሮኮ ዐረብኛ','',''],['العمال والصلاحيات','ሠራተኞች እና ፈቃዶች','',''],['حذف العامل؟','ሠራተኛውን ይሰረዝ?','',''],['حذف القسم؟','ክፍሉን ይሰረዝ?','',''],['جاهزة للتوصيل','ለማድረስ ዝግጁ','',''],['معلومات ناقصة','የጎደለ መረጃ','',''],['استكمال الآن','አሁን አሟላ','',''],['المحادثة','ውይይት','',''],['إرسال للعمال','ለሠራተኞች ላክ','',''],['إرسال إلى المدير','ለሥራ አስኪያጁ ላክ','',''],['رسالة إلى المدير','መልእክት ለሥራ አስኪያጁ','',''],['العامة وما يخصك','አጠቃላይ እና የአንተ','',''],['للجميع','ለሁሉም','',''],['خاصة بك','ለአንተ ብቻ','',''],['إلى المدير','ለሥራ አስኪያጁ','',''],['اليوم','ዛሬ','',''],['لا رسائل بعد. اكتب أول رسالة عن هذه الطلبية.','እስካሁን መልእክት የለም።','',''],['الطلبية مُسلَّمة. المحادثة للقراءة فقط، وتُحذف بعد شهر من التسليم.','ትዕዛዙ ተረክቧል። ውይይቱ ለንባብ ብቻ ነው።','',''],['جارٍ التسجيل','በመቅዳት ላይ','',''],['رسالة صوتية','የድምፅ መልእክት','',''],['اكتب رسالة أو أرفق ملفاً','መልእክት ጻፍ ወይም ፋይል አያይዝ','',''],['أنهيت عملي على هذا المنتج','በዚህ ምርት ላይ ሥራዬን ጨርሻለሁ','',''],['تم الإبلاغ بإنهاء عملك','ሥራህን መጨረስህ ተነግሯል','',''],['هل أنهيت عملك على هذا المنتج؟','በዚህ ምርት ላይ ሥራህን ጨርሰሃል?','',''],['نعم، أنهيت','አዎ፣ ጨርሻለሁ','',''],['وصل إبلاغك للمدير','ሪፖርትህ ለሥራ አስኪያጁ ደርሷል','',''],['ألغى المدير إبلاغك','ሥራ አስኪያጁ ሪፖርትህን ሰርዟል','',''],['لم يُحدَّد قسمك. اطلب من المدير تحديده.','ክፍልህ አልተወሰነም። ሥራ አስኪያጁን ጠይቅ።','',''],['متابعات متأخرة','የዘገዩ ክትትሎች','',''],['مبالغ لم تُحصَّل','ያልተሰበሰበ ገንዘብ','',''],['القيم الافتراضية','ነባሪ እሴቶች','',''],['العامية المصرية','የግብፅ ዐረብኛ','','']
 ];const am={},ma={},eg={};T.forEach(([a,x,m,e])=>{if(x)am[a]=x;if(m)ma[a]=m;if(e)eg[a]=e});I18N.am=am;I18N['ar-MA']=ma;I18N['ar-EG']=eg})();
 /* the dictionary a language reads: its own texts, then its fallback language (LANG19) */
 function trDict(L){const fb=(LANGS[L]||{}).fb;if(!fb)return I18N[L]||{};trDict.c=trDict.c||{};if(!trDict.c[L])trDict.c[L]=Object.assign({},I18N[fb]||{},I18N[L]||{});return trDict.c[L]}
@@ -2696,7 +2696,14 @@ async function openSheet0(o,only){
  if(!CANW()){const me=fMe(),aud=me?'w:'+me:'all';SH={o,only,aud};pvOpen({title:shTitle(o)});
   try{const r=await makeSheet(JSON.parse(JSON.stringify(o)),only,aud,{noShare:true});pvSet(r.bytes,r.filename,shFileName(r.filename,0))}
   catch(e){pvClose();toast(e&&e.code==='nosec'?'لا يوجد في هذا المنتج محتوى خاص بقسمك':e&&e.code==='empty'?'لا توجد مقاسات بعد':'تعذّر إنشاء الورقة')}finally{SH=null}return}
- SH={o,only,aud:'all',mode:'pdf',pick:{},step:1,files:null,saved:0};drawSheet();$('#shsheet').hidden=false}
+ /* decision of 09/12 (2): the manager's sheet opens at once (complete, all departments); «إرسال للعمال» in the viewer notifies */
+ pvOpen({title:shTitle(o),send:{oid:o.id,only}});
+ try{const r=await makeSheet(JSON.parse(JSON.stringify(o)),only,'all');pvSet(r.bytes,r.filename,shFileName(r.filename,0))}
+ catch(e){pvClose();toast(e&&e.code==='empty'?'أدخل المقاسات أولاً':'تعذّر إنشاء الورقة، حاول مرة أخرى');console.error(e)}}
+async function pvSendWorkers(){const s=PV&&PV.send,o=s&&orders.find(x=>x.id===s.oid);if(!o)return;
+ const auds=[['all','جميع الأقسام'],...staff.depts.filter(d=>d.name).map(d=>['d:'+d.id,d.name]),...staff.workers.filter(w=>w.name).map(w=>['w:'+w.id,w.name+(w.dept?' · '+audName('d:'+w.dept):'')])];
+ const ok=await askDlg({title:'إرسال الورقة للعمال',msg:'يصل إشعار للعمال المختارين، وتظهر لهم الطلبية وورقة قسمهم.',html:`<select id="pvaud" style="margin-top:10px">${auds.map(([v,t])=>`<option value="${esc(v)}">${esc(t)}</option>`).join('')}</select>`,ok:'إرسال'});
+ if(!ok)return;const aud=($('#pvaud')||{}).value||'all';ntOrder('sheet',o.id,[aud],s.only!=null&&o.items[s.only]?[itemUid(o.items[s.only])]:[]);toast('أُرسلت إلى: '+audName(aud))}
 function shRecs(){const o=SH.o,idxs=o.items.map((_,i)=>i).filter(i=>SH.only==null||i===SH.only),seen=new Set(),r=[];idxs.forEach(i=>{const {mine,gen}=shareRecs(o,o.items[i],SH.aud);[...mine,...gen].forEach(m=>{if(!seen.has(m.id)){seen.add(m.id);r.push({m,i})}})});return r}
 function shSelected(){const r=shRecs();return r.filter(({m})=>SH.mode==='pdf'?false:SH.mode==='audio'?m.kind==='audio':SH.mode==='video'?m.kind!=='audio':SH.mode==='all'?true:!!SH.pick[m.id])}
 function drawSheet(){const o=SH.o,r=shRecs(),sel=shSelected(),uns=r.filter(({m})=>!mDone(m)).length,size=sel.reduce((t,{m})=>t+(m.size||0),0);
@@ -2802,7 +2809,7 @@ let PV=null,PDFJS=null;
 async function pdfjs(){if(PDFJS)return PDFJS;const m=await import(PDFJS_B+'pdf.min.mjs');m.GlobalWorkerOptions.workerSrc=PDFJS_B+'pdf.worker.min.mjs';return PDFJS=m}
 /* opts: {title, bytes, filename, share: Latin file name for WhatsApp, onShare} */
 function pvOpen(o){PV=Object.assign({},o);const el=$('#pdfv');el.innerHTML=`<div class="pdfv-bar"><button class="btn" data-pvx aria-label="إغلاق"><i data-lucide="x"></i></button><b class="grow">${esc(PV.title||'ورقة التصنيع')}</b>
- <button class="btn" data-pvshare ${PV.bytes?'':'disabled'}><i data-lucide="share-2"></i>مشاركة</button><button class="btn" data-pvsave ${PV.bytes?'':'disabled'}><i data-lucide="download"></i>تحميل</button></div>
+ <button class="btn" data-pvshare ${PV.bytes?'':'disabled'}><i data-lucide="share-2"></i>مشاركة</button><button class="btn" data-pvsave ${PV.bytes?'':'disabled'}><i data-lucide="download"></i>تحميل</button>${PV.send&&CANW()?'<button class="btn main" data-pvsend><i data-lucide="send"></i>إرسال للعمال</button>':''}</div>
  <div class="pdfv-pages" id="pdfvp"><p class="note pdfv-wait">${PV.bytes?'جارٍ عرض الورقة…':'جارٍ إنشاء الورقة…'}</p></div>`;el.hidden=false;document.body.classList.add('pvopen');icons();if(PV.bytes)pvRender()}
 function pvSet(bytes,filename,share){if(!PV)return;PV.bytes=bytes;PV.filename=filename;PV.share=share;$('#pdfv').querySelectorAll('[data-pvshare],[data-pvsave]').forEach(b=>b.disabled=false);pvRender()}
 function pvClose(){const el=$('#pdfv');el.hidden=true;el.innerHTML='';document.body.classList.remove('pvopen');if(PV&&PV.url)URL.revokeObjectURL(PV.url);PV=null}
@@ -2823,8 +2830,8 @@ async function pvShare(){if(!PV||!PV.bytes)return;let f;try{f=new File([PV.bytes
  if(f&&navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]});toast('تمت المشاركة');if(PV.onShare)PV.onShare()}catch(e){if(!(e&&e.name==='AbortError'))toast('تعذّرت المشاركة')}return}
  pvSave()}
 async function pvSave(){if(!PV||!PV.bytes)return;if(!DL){toast('التحميل غير متاح هنا');return}try{await DL.save({filename:PV.filename||'sheet.pdf',data:PV.bytes});if(PV.onShare)PV.onShare()}catch(e){toast(e&&e.code==='declined'?'تم الإلغاء':'تعذّر التحميل')}}
-window.addEventListener('click',e=>{const b=e.target.closest('[data-pvx],[data-pvshare],[data-pvsave]');if(!b||!b.closest('#pdfv'))return;e.preventDefault();
- if(b.dataset.pvx!=null)pvClose();else if(b.dataset.pvshare!=null)pvShare();else pvSave()});
+window.addEventListener('click',e=>{const b=e.target.closest('[data-pvx],[data-pvshare],[data-pvsave],[data-pvsend]');if(!b||!b.closest('#pdfv'))return;e.preventDefault();
+ if(b.dataset.pvx!=null)pvClose();else if(b.dataset.pvsend!=null)pvSendWorkers();else if(b.dataset.pvshare!=null)pvShare();else pvSave()});
 window.addEventListener('keydown',e=>{if(e.key==='Escape'&&PV)pvClose()});
 /* ---------- worker page (M06) ---------- */
 const WM=/^#w-[a-z0-9]+/i.test(location.hash);
