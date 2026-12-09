@@ -106,5 +106,5 @@ body.chatv .tabbar,body.chatv #syncb{display:none!important}
 .stsw::after{content:'';position:absolute;top:3px;inset-inline-start:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:inset .15s}
 .stsw[aria-checked=true]{background:#1f9254}.stsw[aria-checked=true]::after{inset-inline-start:23px}
 .btn.stdel{width:100%;justify-content:center;margin-top:18px;color:#a32d2d;border-color:#f0b4b4}
-.sw.dtsw{margin:0 0 8px}.sw>.item.dtwrap{display:block;padding:0;border:0;background:none;box-shadow:none;margin:0}.sw>.item.dtwrap>.dtc{margin-bottom:0}.dtc.icx .dtfig{opacity:.5}
+.sw.dtsw{margin:0 0 8px}.sw>.item.dtwrap{display:block;padding:0;border:0;background:var(--bg);border-radius:14px;box-shadow:none;margin:0}.sw.dtsw .dtc{background:var(--bg)}.sw>.item.dtwrap>.dtc{margin-bottom:0}.dtc.icx .dtfig{opacity:.5}
 .stsavebar{position:sticky;bottom:calc(70px + env(safe-area-inset-bottom));margin-top:14px;padding:8px 0;background:linear-gradient(transparent,var(--page) 30%)}.stsavebar .btn{width:100%;justify-content:center}

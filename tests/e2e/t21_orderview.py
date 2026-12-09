@@ -22,6 +22,8 @@ with sync_playwright() as p:
     A.click('#v6dlg [data-v6ok]'); A.wait_for_timeout(500)
     ok('«استكمال الآن» opens the wood step of that product', E(A, "view==='new'&&edit===2&&sstep===3"))
     E(A, f"(()=>{{goOrder('{oid}');return 1}})()"); A.wait_for_timeout(400)
+    cov = E(A, "(()=>{const a=document.querySelector('.dtsw .acts').getBoundingClientRect(),el=document.elementFromPoint(a.left+a.width/2,a.top+a.height/2);const w=el.closest('.dtwrap');return !!w&&getComputedStyle(w).backgroundColor!=='rgba(0, 0, 0, 0)'})()")
+    ok('closed card hides the swipe buttons', cov)
     ok('product cards: swipe actions cancel + delete', len(A.query_selector_all('.dtsw .acts [data-icx$=":canceled"]')) == 3 and len(A.query_selector_all('.dtsw .acts [data-dtidel]')) == 3)
     E(A, "(()=>{document.querySelector('.dtsw [data-icx$=\":2:canceled\"]').click();return 1})()"); A.wait_for_timeout(300); A.click('#v6dlg [data-v6ok]'); A.wait_for_timeout(400)
     ok('product canceled: chip «ملغى», restore offered', 'ملغى' in A.inner_text('.dtpane') and A.query_selector('[data-icx$=":2:new"]') is not None)
