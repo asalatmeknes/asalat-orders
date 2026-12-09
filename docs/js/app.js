@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261209132114 from src/js/app (31 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261209133125 from src/js/app (31 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -328,11 +328,11 @@ const GVARS=[{k:'B',n:'المدخل يسار',d:'3 زوايا · C متصل بـ
 const GI=f=>`<svg viewBox="0 0 72 56"><path d="${['M26 46H62V10H10V50','M46 46H10V10H62V50','M44 46H62V10H10V46H28','M44 10H62V46H44M28 46H10V10H28','M10 40V10H62V40M24 48H48','M14 10H62V36M14 48H58','M24 10H62V34M48 46H10V22'][f]}" fill="none" stroke="currentColor" stroke-width="9" opacity=".8"/></svg>`;
 function sPType(it){const n=pN(it);return `<h2>عدد أضلاع المضلع</h2><p class="note">ضلع واحد يبقى مفتوحاً للمدخل، والجلسة على ${n-1} أضلاع بدون زوايا: الأضلاع تلتقي بقطع مائل ${f1(180/n)}°.</p><div class="tiles" style="margin-top:12px;grid-template-columns:repeat(5,1fr)">${[3,4,5,6,7,8,9,10,11,12].map(k=>`<button class="tile" style="min-height:64px" data-pn="${k}" aria-pressed="${n===k}"><b style="font-size:calc(22px*var(--fs,1))">${k}</b><small>${k-1} للجلسة</small></button>`).join('')}</div>`}
 function sGType(it){return `<h2>نوع الصالة G</h2><div class="tiles" style="margin-top:12px">${GVARS.map((v,i)=>`<button class="tile" data-gvar="${v.k}" aria-pressed="${cjoin(it)===v.k}">${GI(i)}${v.n}<small>${v.d}</small></button>`).join('')}</div>`}
+/* decision of 09/12 (form A): numbered steps on top (tap to jump), «السابق» and «التالي» fixed at the bottom */
 function stageBar(labels,cur,skip,nextLbl,ready){
- const vis=labels.map((n,i)=>({n,i})).filter(o=>!skip.includes(o.i)),pos=vis.findIndex(o=>o.i===cur);
- return `<div class="stage"><div class="srow"><button class="nav prev" data-prev><i data-lucide="chevron-right"></i>السابق</button>${vis.map(o=>`<button class="pill ${o.i<=cur?'on':''}" data-jump="${o.i}" ${o.i===cur?'aria-current="step"':''}>${o.n}</button>`).join('')}</div>
- <div class="srow" style="margin-top:8px;justify-content:flex-end"><button class="nav next ${ready?'':'wait'}" data-next>${nextLbl}<i data-lucide="chevron-left"></i></button></div>
- <div class="bar"><i style="width:${(pos+1)/vis.length*100}%"></i></div></div>`}
+ const vis=labels.map((n,i)=>({n,i})).filter(o=>!skip.includes(o.i));
+ const top=vis.length>1?`<div class="stage wsteps" role="list">${vis.map((o,k)=>`${k?`<span class="wln ${o.i<=cur?'dn':''}"></span>`:''}<button class="wst ${o.i===cur?'on':o.i<cur?'dn':''}" data-jump="${o.i}" role="listitem" ${o.i===cur?'aria-current="step"':''}><span class="wn">${o.i<cur?'✓':k+1}</span><span class="wl">${o.n}</span></button>`).join('')}</div>`:'';
+ return `${top}<div class="wnav"><button class="btn wprev" data-prev><i data-lucide="chevron-right"></i>السابق</button><button class="btn main wnext ${ready?'':'wait'}" data-next>${nextLbl}<i data-lucide="chevron-left"></i></button></div>`}
 
 /* ---------- order views ---------- */
 const MAIN=['الزبون','المنتجات','المراجعة'];
