@@ -76,7 +76,7 @@ $('#app').addEventListener('click',async e=>{const row=e.target.closest('.crow')
  else if(d.next!=null)goNext();
  else if(d.view){if(view==='client'&&!leaveClient(d.view))return;view=d.view;render()}
  else if(d.cprof){const c=clients.find(x=>x.id===d.cprof);if(c){openClient(c);view='client';render()}}
- else if(d.pick){const c=clients.find(x=>x.id===d.pick);if(c){order.clientId=c.id;order.client=snap(c);save();render(true);toast('تم اختيار الزبون')}}
+ else if(d.pick){const c=clients.find(x=>x.id===d.pick);if(c){order.clientId=c.id;order.client=snap(c);save();render(true)}}
  else if(d.unlink!=null){order.clientId=null;order.client={nick:'',name:'',phone:'',emirate:''};save();render(true)}
  else if(d.addclient!=null){const c=newClient({});cdraft=c;cdirty=false;cedit=true;curClient=c.id;view='client';render();setTimeout(()=>{const el=$('#cfnick');if(el)el.focus()},50)}
  else if(d.neworder){const c=clients.find(x=>x.id===d.neworder);if(c){if(hasContent(order))persist(order,true);order=blank();order.clientId=c.id;order.client=snap(c);step=1;edit=null;view='new';save();render();toast('طلبية جديدة لـ '+dn(c))}}

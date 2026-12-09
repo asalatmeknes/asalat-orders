@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261209124134 from src/js/app (31 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261209132114 from src/js/app (31 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -159,7 +159,7 @@ function syncState(){if(Object.keys(conflicts).length)return['bad','تعارض �
  if(!dbReady||!cliReady)return['save','جارٍ الاتصال…','loader'];return['ok','محفوظة ومتزامنة','cloud-check']}
 function updSync(){const el=document.getElementById('syncb');if(!el)return;const[k,t,ic]=syncState(),pend=Object.keys(dirty).length||mediaPending()||Object.keys(prodDirty||{}).length;if(k==='ok'&&Date.now()-(prefs.lastSync||0)>30000){prefs.lastSync=Date.now();savePrefs()}
  const ua=document.getElementById('ualert');if(ua){const h=unsyncAlert();if(ua.innerHTML!==h){ua.innerHTML=h;icons()}}
- const st=k+(bkBusy?'b':'');if(el.dataset.k===st&&el.textContent===t)return;el.dataset.k=st;el.hidden=k==='ok'&&!bkBusy;el.className='syncb '+k+((k==='bad'||(k==='wait'&&pend))?' alert':'');el.innerHTML=`<i data-lucide="${bkBusy&&k==='ok'?'archive':ic}"></i><span></span>`;el.querySelector('span').textContent=bkBusy&&k==='ok'?'جارٍ النسخ الاحتياطي…':t;icons()}
+ const st=k+(bkBusy?'b':'');if(el.dataset.k===st&&el.textContent===t)return;el.dataset.k=st;el.hidden=(k==='ok'||k==='save')&&!bkBusy;/* decision of 09/12: no banner while saving normally, only when something is wrong */el.className='syncb '+k+((k==='bad'||(k==='wait'&&pend))?' alert':'');el.innerHTML=`<i data-lucide="${bkBusy&&k==='ok'?'archive':ic}"></i><span></span>`;el.querySelector('span').textContent=bkBusy&&k==='ok'?'جارٍ النسخ الاحتياطي…':t;icons()}
 addEventListener('online',()=>{fails.clear();flushWrites();retryMedia();cleanOrphans();assignNos();updSync()});addEventListener('offline',updSync);setInterval(()=>{if(navigator.onLine&&DB&&(fails.size||Object.keys(dirty).length||mediaFailed()||orphans.length)){fails.clear();flushWrites();retryMedia();cleanOrphans()}updSync()},20000);
 function persist(o,now){if(!hasContent(o))return;upsertLocal(o);writeDoc('orders',o,now);if(!o.noFinal){clearTimeout(persist.t);persist.t=setTimeout(assignNos,1500)}}
 function upsertClient(c){const i=clients.findIndex(x=>x.id===c.id);if(i>=0)clients[i]=c;else clients.unshift(c);store('asalat-clients',clients)}
@@ -1869,7 +1869,7 @@ function vClient(){const linked=order.clientId&&clients.find(x=>x.id===order.cli
 async function addClientInOrder(){const n=newCli;const ph=digits(n.phone);const dup=ph.length>=8&&clients.find(c=>digits(c.phone)===ph);
  if(dup){const use=await askDlg({title:'زبون موجود بنفس الهاتف',msg:`${dn(dup)} مسجّل بالرقم نفسه. استعماله بدل إنشاء زبون مكرر؟`,ok:'استعمال الزبون الموجود',cancel:'إلغاء'});if(!use)return;pickClient(dup);return}
  const c=newClient(n);assignCno(c);persistClient(c,true);pickClient(c)}
-function pickClient(c){order.clientId=c.id;order.client=snap(c);newCli=null;save();render(true);toast('تم اختيار الزبون')}
+function pickClient(c){order.clientId=c.id;order.client=snap(c);newCli=null;save();render(true)}
 /* ---------- step 1: products (NO13–NO34) ---------- */
 function vItems(){const tot={};order.items.forEach(it=>{const k=itemTitle(it).split(' ')[0]==='صالون'?'صالون':it.type==='curtain'?'ستارة':SIMPLE[it.type]?(it.type==='other'?(it.name||'منتج آخر'):SIMPLE[it.type][0]):'منتج';tot[k]=(tot[k]||0)+qtyOf(it)});
  const list=order.items.map((it,i)=>{const n=issues(it).length;return `<div class="item icard"><span class="ic">${ICON[it.type]?ICON[it.type].replace('viewBox','width="32" height="25" viewBox'):`<i data-lucide="${(SIMPLE[it.type]||[,'package'])[1]}"></i>`}</span><div class="grow"><b>${i+1}. ${esc(itemTitle(it))}${qtyOf(it)>1?` <span class="qty">× ${qtyOf(it)}</span>`:''}</b><small>${line(it)}${n?` · <span style="color:var(--bad)">${n} <span>نقص</span></span>`:''}</small></div>
@@ -2981,7 +2981,7 @@ $('#app').addEventListener('click',async e=>{const row=e.target.closest('.crow')
  else if(d.next!=null)goNext();
  else if(d.view){if(view==='client'&&!leaveClient(d.view))return;view=d.view;render()}
  else if(d.cprof){const c=clients.find(x=>x.id===d.cprof);if(c){openClient(c);view='client';render()}}
- else if(d.pick){const c=clients.find(x=>x.id===d.pick);if(c){order.clientId=c.id;order.client=snap(c);save();render(true);toast('تم اختيار الزبون')}}
+ else if(d.pick){const c=clients.find(x=>x.id===d.pick);if(c){order.clientId=c.id;order.client=snap(c);save();render(true)}}
  else if(d.unlink!=null){order.clientId=null;order.client={nick:'',name:'',phone:'',emirate:''};save();render(true)}
  else if(d.addclient!=null){const c=newClient({});cdraft=c;cdirty=false;cedit=true;curClient=c.id;view='client';render();setTimeout(()=>{const el=$('#cfnick');if(el)el.focus()},50)}
  else if(d.neworder){const c=clients.find(x=>x.id===d.neworder);if(c){if(hasContent(order))persist(order,true);order=blank();order.clientId=c.id;order.client=snap(c);step=1;edit=null;view='new';save();render();toast('طلبية جديدة لـ '+dn(c))}}

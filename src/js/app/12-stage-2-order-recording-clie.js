@@ -26,7 +26,7 @@ function vClient(){const linked=order.clientId&&clients.find(x=>x.id===order.cli
 async function addClientInOrder(){const n=newCli;const ph=digits(n.phone);const dup=ph.length>=8&&clients.find(c=>digits(c.phone)===ph);
  if(dup){const use=await askDlg({title:'زبون موجود بنفس الهاتف',msg:`${dn(dup)} مسجّل بالرقم نفسه. استعماله بدل إنشاء زبون مكرر؟`,ok:'استعمال الزبون الموجود',cancel:'إلغاء'});if(!use)return;pickClient(dup);return}
  const c=newClient(n);assignCno(c);persistClient(c,true);pickClient(c)}
-function pickClient(c){order.clientId=c.id;order.client=snap(c);newCli=null;save();render(true);toast('تم اختيار الزبون')}
+function pickClient(c){order.clientId=c.id;order.client=snap(c);newCli=null;save();render(true)}
 /* ---------- step 1: products (NO13–NO34) ---------- */
 function vItems(){const tot={};order.items.forEach(it=>{const k=itemTitle(it).split(' ')[0]==='صالون'?'صالون':it.type==='curtain'?'ستارة':SIMPLE[it.type]?(it.type==='other'?(it.name||'منتج آخر'):SIMPLE[it.type][0]):'منتج';tot[k]=(tot[k]||0)+qtyOf(it)});
  const list=order.items.map((it,i)=>{const n=issues(it).length;return `<div class="item icard"><span class="ic">${ICON[it.type]?ICON[it.type].replace('viewBox','width="32" height="25" viewBox'):`<i data-lucide="${(SIMPLE[it.type]||[,'package'])[1]}"></i>`}</span><div class="grow"><b>${i+1}. ${esc(itemTitle(it))}${qtyOf(it)>1?` <span class="qty">× ${qtyOf(it)}</span>`:''}</b><small>${line(it)}${n?` · <span style="color:var(--bad)">${n} <span>نقص</span></span>`:''}</small></div>
