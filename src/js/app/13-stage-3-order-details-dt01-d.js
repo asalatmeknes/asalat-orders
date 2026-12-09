@@ -45,7 +45,7 @@ function dtSheets(o,miss){const pages=pdfPages(null,o);
  ${(o.shares||[]).length?`<b style="display:block;margin-top:12px">روابط التسجيلات للعمال</b>${o.shares.map(sh=>{const i=o.items.findIndex(it=>it.uid===sh.item);return `<div class="item" style="margin-top:8px"><span class="grow"><b>${esc(i>=0?itemName(o.items[i],i):'منتج محذوف')} · ${esc(audName(sh.aud))}</b><small>${sh.active?`الرمز <span dir="ltr">${esc(sh.code)}</span> · فعّال`:'موقوف'}</small></span>${sh.active?`<button class="btn" data-shrev="${o.id}:${sh.sid}">إيقاف</button><button class="btn" data-shnew="${o.id}:${sh.sid}">رابط جديد</button>`:''}</div>`}).join('')}`:''}</div>
  ${pages.length?pages.map(p=>`<div class="pv"><div class="pg">${p}</div></div>`).join(''):'<div class="empty">لا توجد مقاسات مسجّلة في هذه الطلبية بعد.</div>'}`}
 /* edit one product / complete missing info: opens the wizard on that product and focuses the first empty field */
-const dtFix1=t=>/^شكل المسند/.test(t)?5:/^لون الخشب/.test(t)?6:/^(الإسفنج|بوكس)/.test(t)?7:/^الضلع/.test(t)?3:/شكل الجلسة/.test(t)?0:null,dtFixStep=ts=>{const v=[].concat(ts).map(dtFix1).filter(x=>x!=null);return v.length?Math.min(...v):null};
+const dtFix1=t=>/^(شكل المسند|نوع البوكس)/.test(t)?5:/^لون الخشب/.test(t)?6:/^(الإسفنج|بوكس)/.test(t)?7:/^الضلع/.test(t)?3:/شكل الجلسة/.test(t)?0:null,dtFixStep=ts=>{const v=[].concat(ts).map(dtFix1).filter(x=>x!=null);return v.length?Math.min(...v):null};
 let CLBACK=null;
 /* products trash (kept inside the order: o.itrash), with the follow-ups of the product */
 function itSync(o){refreshMissing(o);o.ts=Date.now();upsertLocal(o);writeDoc('orders',o,true);if(order.id===o.id){order=JSON.parse(JSON.stringify(o));store('asalat-draft',order)}}

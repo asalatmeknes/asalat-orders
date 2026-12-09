@@ -103,6 +103,8 @@ $('#app').addEventListener('click',async e=>{const row=e.target.closest('.crow')
  else if(d.hw){it.hw=d.hw;save();render(true)}
  else if(d.eshape){const[e,v]=d.eshape.split(':');it.eshape=it.eshape||{};it.eshape[e]=it.eshape[e]===v?'':v;save();render(true)}
  else if(d.etype){const[e,v]=d.etype.split(':');it.etype[e]=v;if(v==='box')it.ends[e]=settings.box||'40';if(v==='arm')it.ends[e]=settings.arm;save();render(true)}
+ else if(d.bstyle){const[e,v]=d.bstyle.split(':');(it.bstyle=it.bstyle||{})[e]=v;save();render(true)}
+ else if(d.mbs){const[k,j,v]=d.mbs.split(':');it.mids[k][+j].style=v;save();render(true)}
  else if(d.addmid){(it.mids[d.addmid]=it.mids[d.addmid]||[]).push({pos:'',w:settings.box||'40'});save();render(true)}
  else if(d.delmid){const[k,j]=d.delmid.split(':');it.mids[k].splice(+j,1);save();render(true)}
  else if(d.delitem!=null){const gone=order.items[edit];if(!(await askDlg({title:'حذف المنتج؟',msg:itemTitle(gone)+' مع مقاساته وتسجيلاته. بقية المنتجات لا تتأثر.',ok:'حذف',danger:1})))return;(gone&&gone.media||[]).forEach(m=>dropMedia(m));order.items.splice(edit,1);edit=null;step=1;save();render();toast('تم الحذف')}
