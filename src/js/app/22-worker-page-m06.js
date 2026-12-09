@@ -20,7 +20,7 @@ async function wOpen(code,auto){const p=wParse(),msg=t=>{const el=$('#wmsg');if(
 addEventListener('hashchange',()=>{if(/^#w-/i.test(location.hash))workerPage()});
 
 /* ---------- render ---------- */
-function render(keep){if(WM)return;document.body.classList.toggle('nocli',!cCan('file'));if(['clients','client'].includes(view)&&!cCan('file'))view='home';if(acGateOn()){document.body.classList.add('gate');$('#app').innerHTML=vLogin();icons();return}document.body.classList.remove('gate');if(view==='login')view='home';if(view==='new'){order.resume={step,sstep,edit,tab,sv:2};store('asalat-draft',order)}
+function render(keep){if(WM)return;document.body.classList.toggle('nocli',!cCan('file'));if(['clients','client'].includes(view)&&!cCan('file'))view='home';if(acGateOn()){document.body.classList.add('gate');$('#app').innerHTML=vLogin();icons();return}document.body.classList.remove('gate');if(view==='login')view='home';if(view==='new'){order.resume={step,sstep,edit,tab,sv:3};store('asalat-draft',order)}
  document.querySelectorAll('.tabbar button').forEach(b=>{if(b.dataset.view===tabOf(view))b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
  {const fb=document.querySelector('.tabbar [data-view=follows]');if(fb){const late=follows.filter(fLate).length,n=late||fUnseen();let em=fb.querySelector('em');if(!n){em&&em.remove()}else{if(!em){em=document.createElement('em');fb.appendChild(em)}em.textContent=n;em.className=late?'bad':''}}}
  const app=$('#app');
@@ -89,6 +89,7 @@ $('#app').addEventListener('click',async e=>{const row=e.target.closest('.crow')
  else if(d.edit!=null){edit=+d.edit;sstep=order.items[edit].shape?SLAST:0;tab='wood';render()}
  else if(d.shape){const sh=d.shape;if(it.shape!==sh){it.shape=sh;it.corners=[];it.ends={};ensure(it)}save();sstep=sh==='O'||sh==='P'?1:(cornersOf(it)||[]).length?2:3;render()}
  else if(d.pn){it.pn=+d.pn;it.ends={};ensure(it);save();sstep=3;render()}
+ else if(d.wclr!=null){it.color=d.wclr;save();render(true)}
  else if(d.gvar){if(cjoin(it)!==d.gvar){it.cjoin=d.gvar;it.ends={};ensure(it)}save();sstep=2;render()}
  else if(d.cshape){it.cshape=d.cshape;save();render(true)}
  else if(d.cpn){it.cpn=+d.cpn;save();render(true)}
@@ -118,7 +119,7 @@ async function shareOrder(id){const o=orders.find(x=>x.id===id);if(!o)return;con
  if(navigator.share){try{await navigator.share({title:'طلبية '+dn(o.client),text:t});return}catch(e){if(e&&e.name==='AbortError')return}}
  const ph=waNum(o.client.phone);window.open('https://wa.me/'+(ph||'')+'?text='+encodeURIComponent(t),'_blank','noopener')}
 function resumeLast(){const d=orders.filter(isDraft).sort((a,b)=>(b.ts||0)-(a.ts||0))[0];if(!d)return;if(order.id!==d.id){if(hasContent(order))persist(order,true);order=JSON.parse(JSON.stringify(d))}
- const r=order.resume||{};step=Math.min(2,Math.max(0,+r.step||0));edit=r.edit!=null&&order.items[r.edit]?+r.edit:null;sstep=edit!=null?(r.sv===2?(+r.sstep||0):(+r.sstep===4?SLAST:+r.sstep===3?({wood:3,corners:4,arms:5,mat:6}[r.tab]||3):(+r.sstep||0))):0;tab=r.tab||'wood';view='new';store('asalat-draft',order);render()}
+ const r=order.resume||{};step=Math.min(2,Math.max(0,+r.step||0));edit=r.edit!=null&&order.items[r.edit]?+r.edit:null;sstep=edit!=null?(r.sv===3?(+r.sstep||0):r.sv===2?((+r.sstep||0)>=6?(+r.sstep)+1:(+r.sstep||0)):(+r.sstep===4?SLAST:+r.sstep===3?({wood:3,corners:4,arms:5,mat:7}[r.tab]||3):(+r.sstep||0))):0;tab=r.tab||'wood';view='new';store('asalat-draft',order);render()}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#osheet').hidden)closeMenu();if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('.ocard[data-open]')){e.preventDefault();e.target.click()}});
 document.addEventListener('click',e=>{const t=e.target;
  const om=t.closest('[data-om]');if(om){const a=om.dataset.om,id=menuId;closeMenu();if(a==='edit')editOrder(id);else if(a==='share')shareOrder(id);else if(a==='del'){const o=orders.find(x=>x.id===id);delId=id;delKind='ot';$('#dlg2t').textContent='حذف الطلبية؟';$('#dlg2m').textContent=`طلبية ${o?dn(o.client):''} ستنتقل إلى سلة المحذوفات، ويمكن استرجاعها من هناك.`;$('#dlg2').hidden=false}return}

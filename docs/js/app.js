@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261209133125 from src/js/app (31 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261209134543 from src/js/app (31 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -225,6 +225,7 @@ function options(L){if(L<40)return[];const r=[];for(let n=1;n<=20;n++){const sz=
 function issues(it){if(isSimple(it))return issuesSimple(it);const out=[];
  if(it.type!=='salon'){ensureC(it);if(cshape(it)==='R'&&!arcCheck(it).ok)out.push(arcCheck(it).msg);if(!cTotal(it)||!num(it.height))out.push('أدخل العرض والارتفاع.');for(let i=0;i<Math.min(3,+it.layers||1);i++)if(!it.fabrics[i])out.push(`قماش ${layerName(i)} غير محدد.`);return out}
  const sh=SHAPES[it.shape];if(!sh)return['اختر شكل الجلسة.'];const c=calc(it);
+ if(!String(it.color||'').trim())out.push('لون الخشب غير محدد.');
  sidesOf(it).forEach(k=>{const w=num(it.wood[k]);if(!w){out.push(`الضلع ${k}: طول الخشب ناقص.`);return}
   if(w<20)out.push(`الضلع ${k}: ${w} صغير جداً، هل هو بالمتر؟`);else if(w<60||w>2000)out.push(`الضلع ${k}: ${w}‎ cm غير معتاد.`);
   if(c[k].mat<=0)out.push(`الضلع ${k}: لا يبقى طول للإسفنج بعد الزوايا والمساند.`);
@@ -321,7 +322,7 @@ const mini=(hi)=>`<div class="mini"><svg data-plan="mini" data-hi="${hi}" aria-h
 
 /* ---------- stage bar ---------- */
 /* decision of 08/12: wood, corner sizes, arms, foam and tables are separate stages */
-const SST=['الشكل','النوع','الزوايا','الخشب','مقاسات الزوايا','المساند','الإسفنج والوسائد','الطاولات','المراجعة'],SLAST=8,SSTAB={3:'wood',4:'corners',5:'arms',6:'mat'};
+const SST=['الشكل','النوع','الزوايا','الخشب','مقاسات الزوايا','المساند','لون الخشب','الإسفنج والوسائد','الطاولات','المراجعة'],SLAST=9,SSTAB={3:'wood',4:'corners',5:'arms',7:'mat'};
 const ARMSH={straight:'مستقيم',slant:'مائل',curve:'مقوّس'};
 function sskip(it){const k=[];if(it.shape!=='O'&&it.shape!=='P')k.push(1);if(it.shape==='P'||!(cornersOf(it)||[]).length)k.push(2,4);return k}
 const GVARS=[{k:'B',n:'المدخل يسار',d:'3 زوايا · C متصل بـ B'},{k:'D',n:'المدخل يمين',d:'3 زوايا · C متصل بـ D'},{k:'M',n:'مدخل في الوسط',d:'4 زوايا · C مقسوم C1 وC2'},{k:'AA',n:'مدخلان',d:'4 زوايا · في A وفي C'},{k:'US',n:'U مقابل مستقيم',d:'2 زوايا · C منفصل'},{k:'LS',n:'L مقابل مستقيم',d:'1 زاوية · C منفصل'},{k:'LL',n:'L مقابل L',d:'2 زوايا · A-B وC-D'}];
@@ -351,8 +352,7 @@ function sDims(it){const sh=SHAPES[it.shape],c=calc(it),cs=cornersOf(it)||[],end
   ${it.shape==='R'?`<div class="side"><h3>قياسات الدائرة</h3><div class="grid2"><div><label class="lbl" for="rd">طول القوس (من الخلف)</label><div class="unit"><input id="rd" data-f="ra" inputmode="decimal" lang="en" dir="ltr" value="${esc(it.ra)}"><span>cm</span></div></div><div><label class="lbl" for="ro">عرض المدخل</label><div class="unit"><input id="ro" data-f="ro" inputmode="decimal" lang="en" dir="ltr" value="${esc(it.ro)}"><span>cm</span></div></div></div><p class="note" id="rlen">القطر المحسوب: ${f1(rGeo(it).D)}‎ cm</p></div>`:''}
   <div class="side"><h3>العمق والارتفاع</h3>
    <div class="side-view"><svg viewBox="0 0 120 60" aria-hidden="true"><rect x="10" y="30" width="100" height="18" rx="3" fill="currentColor" opacity=".5"/><rect x="10" y="22" width="100" height="10" rx="3" fill="currentColor" opacity=".3"/><path d="M60 22v26" stroke="${HOT}" stroke-width="2.5" marker-start="url(#ar2)" marker-end="url(#ar2)"/><defs><marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="${HOT}"/></marker></defs></svg><div class="grow"><label class="lbl" style="margin-top:0" for="ht">ارتفاع القاعدة</label><div class="unit"><input id="ht" data-f="height" inputmode="decimal" lang="en" dir="ltr" value="${esc(it.height)}"><span>cm</span></div></div></div>
-   <div class="side-view"><svg viewBox="0 0 120 60" aria-hidden="true"><rect x="40" y="6" width="40" height="48" rx="3" fill="currentColor" opacity=".45"/><path d="M30 6v48" stroke="${HOT}" stroke-width="2.5" marker-start="url(#ar2)" marker-end="url(#ar2)"/></svg><div class="grow"><label class="lbl" style="margin-top:0" for="dp">عمق الجلسة</label><div class="unit"><input id="dp" data-f="depth" inputmode="decimal" lang="en" dir="ltr" value="${esc(it.depth)}"><span>cm</span></div></div></div></div>
-  <div class="side"><h3>لون الخشب</h3><input id="wclr" data-f="color" list="wclrs" value="${esc(it.color||'')}" placeholder="مثال: بني جوزي" aria-label="لون الخشب"><datalist id="wclrs">${woodColors().map(x=>`<option value="${esc(x)}">`).join('')}</datalist><p class="note">لون واحد لكل القطع الخشبية: خشب الصالون والزوايا والمساند والبوكسات والطاولات. يظهر في أوراق التصنيع.</p></div>`;
+   <div class="side-view"><svg viewBox="0 0 120 60" aria-hidden="true"><rect x="40" y="6" width="40" height="48" rx="3" fill="currentColor" opacity=".45"/><path d="M30 6v48" stroke="${HOT}" stroke-width="2.5" marker-start="url(#ar2)" marker-end="url(#ar2)"/></svg><div class="grow"><label class="lbl" style="margin-top:0" for="dp">عمق الجلسة</label><div class="unit"><input id="dp" data-f="depth" inputmode="decimal" lang="en" dir="ltr" value="${esc(it.depth)}"><span>cm</span></div></div></div></div>`;
  else body=`<div class="plan" ${tab==='corners'?'style="height:250px"':''}><svg data-plan="${tab==='mat'?'mat':'plan'}" ${tab==='corners'?`data-hi="c${selC}"`:''} role="img" aria-label="مخطط الجلسة"></svg></div>${LEGEND}`;
  if(tab==='corners')body+=`<div class="crows">${cs.map(([p,n],i)=>{const cn=it.corners[i];return `<div class="crow ${selC===i?'on':''}" data-csel="${i}"><b class="cnum">${i+1}</b><span class="cname">${p}–${n}<small>${CTYPE[cn.type].n}</small></span><span class="cval">${cn.type==='pass'?`<small>يكمل:</small>${[p,n].map(k=>`<button class="pill sm ${cn.over===k?'on':''}" data-over="${i}:${k}">${k}</button>`).join('')}`:(cn.type==='tri'||cn.type==='cushion'||cn.type==='poly')?`<label><small>المقاس</small><input data-corner="${i}:s" inputmode="decimal" lang="en" dir="ltr" value="${esc(cn.a)}" aria-label="مقاس الزاوية ${i+1}"></label>`:`<label><small>${p}</small><input data-corner="${i}:a" inputmode="decimal" lang="en" dir="ltr" value="${esc(cn.a)}" aria-label="الزاوية ${i+1} على ${p}"></label><label><small>${n}</small><input data-corner="${i}:b" inputmode="decimal" lang="en" dir="ltr" value="${esc(cn.b)}" aria-label="الزاوية ${i+1} على ${n}"></label>`}</span></div>`}).join('')}</div>${(()=>{const tc=it.corners[selC]&&['tri','cushion'].includes(it.corners[selC].type)?it.corners[selC]:it.corners.find(x=>x.type==='tri'||x.type==='cushion');return tc?`<div class="sheet"><h3 id="trih">${tc.type==='tri'?'الزاوية المثلثة':'إسفنج الزاوية'}</h3><div id="tridet" style="text-align:center">${triSVG(num(tc.a)||100,num(it.depth)||75,340,300,tc.type==='cushion')}</div><p class="note">كل المقاسات محسوبة من مقاس الزاوية وعمق الإسفنج (تبويب الخشب).</p></div>`:''})()}<p class="note" style="margin-top:8px">المقاسات بالسنتيمتر. في "تداخل" اختر الإسفنج الذي يكمل حتى الركن، والآخر يبدأ بعد عمق الجلسة.</p>`;
  if(tab==='arms')body+=`${ends.length?`<span class="lbl">أطراف الجلسة</span><div class="grid2">${ends.map(([k,p])=>{const t=it.etype[k+p]||'arm';return `<div class="side"><h3>${p==='s'?'بداية':'نهاية'} ${k}</h3>${mini('e'+k+p)}<div class="srow" style="justify-content:center">${[['arm','مسند'],['box','بوكس'],['none','بدون']].map(([v,n])=>`<button class="pill sm ${t===v?'on':''}" data-etype="${k}${p}:${v}">${n}</button>`).join('')}</div>${t==='arm'?`<small class="note" style="display:block;text-align:center;margin-top:8px">شكل المسند</small><div class="srow" style="justify-content:center">${Object.entries(ARMSH).map(([v,n])=>`<button class="pill sm ${(it.eshape||{})[k+p]===v?'on':''}" data-eshape="${k}${p}:${v}">${n}</button>`).join('')}</div>`:''}${t==='none'?'':`<div class="unit" style="justify-content:center;margin-top:8px"><input data-end="${k}${p}" inputmode="decimal" lang="en" dir="ltr" value="${esc(it.ends[k+p])}" aria-label="العرض"><span>cm</span></div>`}</div>`}).join('')}</div>`:''}
@@ -366,6 +366,10 @@ function sDims(it){const sh=SHAPES[it.shape],c=calc(it),cs=cornersOf(it)||[],end
   <label class="lbl" for="cn${g.key}">أو اكتب العدد</label><input id="cn${g.key}" data-cush="${g.key}:n" inputmode="numeric" pattern="[0-9]*" lang="en" dir="ltr" value="${esc(cu.n||'')}" placeholder="—">
   <p class="fit ${g.cn?'ok':''}" id="fit${g.key}">${fitTxt(g)}</p></div>`}).join(''):''}</div>`}).join('')}</div>`;
  return `<h2>${SST[sstep]||''}</h2>${body}`}
+/* decision of 09/12 (B): the wood colour is its own stage, after the arms */
+function sColor(it){const cur=String(it.color||'').trim(),used=woodColors();return `<h2>لون الخشب</h2><p class="note">لون واحد لكل القطع الخشبية: خشب الصالون والزوايا والمساند والبوكسات والطاولات. يظهر في أوراق التصنيع.</p>
+ <div class="side">${used.length?`<h3>ألوان مستعملة سابقاً</h3><div class="wclrs">${used.map(x=>`<button class="pill ${x===cur?'on':''}" data-wclr="${esc(x)}">${esc(x)}</button>`).join('')}</div>`:''}
+ <label class="lbl" for="wclr">${used.length?'أو اكتب لوناً آخر':'اكتب اللون'}</label><input id="wclr" data-f="color" value="${esc(it.color||'')}" placeholder="مثال: بني جوزي" aria-label="لون الخشب"></div>`}
 function woodColors(){const s=new Set();[...orders,order].forEach(o=>(o.items||[]).forEach(it=>{if(it.color&&String(it.color).trim())s.add(String(it.color).trim())}));return[...s].slice(0,30)}
 const armName=(it,e)=>{const t=(it.etype||{})[e]||'arm';return t==='box'?'بوكس':t==='arm'?'مسند'+((it.eshape||{})[e]&&ARMSH[it.eshape[e]]?' · '+ARMSH[it.eshape[e]]:''):'بدون'};
 function sTables(it){return `<h2>الطاولات</h2><p class="note">طاولات هذا الصالون. اختر الموديل لتظهر مقاساته المسجلة، وعدّلها عند الحاجة لهذه الطلبية فقط.</p>${tablesBlock(it)}`}
@@ -386,7 +390,7 @@ function sReview(it){const is=issues(it);
  <span class="lbl">إضافة منتج آخر لنفس الزبون</span><div class="tiles"><button class="tile" style="min-height:96px" data-add="curtain">${ICON.curtain}+ ستائر</button><button class="tile" style="min-height:96px" data-add="salon">${ICON.salon}+ صالون آخر</button></div>
  <div class="row"><button class="btn" data-delitem><i data-lucide="trash-2"></i>حذف هذا الصالون</button></div>`}
 function vSalon(it){ensure(it);const skip=sskip(it);if(!(sstep>=0&&sstep<=SLAST))sstep=0;while(skip.includes(sstep)&&sstep<SLAST)sstep++;
- return stageBar(SST,sstep,skip,sstep===SLAST?'حفظ الصالون':'التالي',!!it.shape)+[sShape,it=>it.shape==='P'?sPType(it):sGType(it),sCorners,sDims,sDims,sDims,sDims,sTables,sReview][sstep](it)}
+ return stageBar(SST,sstep,skip,sstep===SLAST?'حفظ الصالون':'التالي',!!it.shape)+[sShape,it=>it.shape==='P'?sPType(it):sGType(it),sCorners,sDims,sDims,sDims,sColor,sDims,sTables,sReview][sstep](it)}
 function vCurtain(it){ensureC(it);const n=Math.min(3,+it.layers||1);
  return stageBar(['الستارة'],0,[],'حفظ والعودة',true)+`<h2>ستارة</h2>
  <div class="plan" style="height:260px;background:var(--soft)"><div id="cprev" style="position:absolute;inset:0;display:grid;place-items:center">${curtainSVG(it,360,260).replace('<svg ','<svg style="width:100%;height:100%" ')}</div></div>
@@ -1967,7 +1971,7 @@ function dtSheets(o,miss){const pages=pdfPages(null,o);
  ${(o.shares||[]).length?`<b style="display:block;margin-top:12px">روابط التسجيلات للعمال</b>${o.shares.map(sh=>{const i=o.items.findIndex(it=>it.uid===sh.item);return `<div class="item" style="margin-top:8px"><span class="grow"><b>${esc(i>=0?itemName(o.items[i],i):'منتج محذوف')} · ${esc(audName(sh.aud))}</b><small>${sh.active?`الرمز <span dir="ltr">${esc(sh.code)}</span> · فعّال`:'موقوف'}</small></span>${sh.active?`<button class="btn" data-shrev="${o.id}:${sh.sid}">إيقاف</button><button class="btn" data-shnew="${o.id}:${sh.sid}">رابط جديد</button>`:''}</div>`}).join('')}`:''}</div>
  ${pages.length?pages.map(p=>`<div class="pv"><div class="pg">${p}</div></div>`).join(''):'<div class="empty">لا توجد مقاسات مسجّلة في هذه الطلبية بعد.</div>'}`}
 /* edit one product / complete missing info: opens the wizard on that product and focuses the first empty field */
-const dtFix1=t=>/^(الإسفنج|بوكس)/.test(t)?6:/^الضلع/.test(t)?3:/شكل الجلسة/.test(t)?0:null,dtFixStep=ts=>{const v=[].concat(ts).map(dtFix1).filter(x=>x!=null);return v.length?Math.min(...v):null};
+const dtFix1=t=>/^لون الخشب/.test(t)?6:/^(الإسفنج|بوكس)/.test(t)?7:/^الضلع/.test(t)?3:/شكل الجلسة/.test(t)?0:null,dtFixStep=ts=>{const v=[].concat(ts).map(dtFix1).filter(x=>x!=null);return v.length?Math.min(...v):null};
 let CLBACK=null;
 /* products trash (kept inside the order: o.itrash), with the follow-ups of the product */
 function itSync(o){refreshMissing(o);o.ts=Date.now();upsertLocal(o);writeDoc('orders',o,true);if(order.id===o.id){order=JSON.parse(JSON.stringify(o));store('asalat-draft',order)}}
@@ -2925,7 +2929,7 @@ async function wOpen(code,auto){const p=wParse(),msg=t=>{const el=$('#wmsg');if(
 addEventListener('hashchange',()=>{if(/^#w-/i.test(location.hash))workerPage()});
 
 /* ---------- render ---------- */
-function render(keep){if(WM)return;document.body.classList.toggle('nocli',!cCan('file'));if(['clients','client'].includes(view)&&!cCan('file'))view='home';if(acGateOn()){document.body.classList.add('gate');$('#app').innerHTML=vLogin();icons();return}document.body.classList.remove('gate');if(view==='login')view='home';if(view==='new'){order.resume={step,sstep,edit,tab,sv:2};store('asalat-draft',order)}
+function render(keep){if(WM)return;document.body.classList.toggle('nocli',!cCan('file'));if(['clients','client'].includes(view)&&!cCan('file'))view='home';if(acGateOn()){document.body.classList.add('gate');$('#app').innerHTML=vLogin();icons();return}document.body.classList.remove('gate');if(view==='login')view='home';if(view==='new'){order.resume={step,sstep,edit,tab,sv:3};store('asalat-draft',order)}
  document.querySelectorAll('.tabbar button').forEach(b=>{if(b.dataset.view===tabOf(view))b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
  {const fb=document.querySelector('.tabbar [data-view=follows]');if(fb){const late=follows.filter(fLate).length,n=late||fUnseen();let em=fb.querySelector('em');if(!n){em&&em.remove()}else{if(!em){em=document.createElement('em');fb.appendChild(em)}em.textContent=n;em.className=late?'bad':''}}}
  const app=$('#app');
@@ -2994,6 +2998,7 @@ $('#app').addEventListener('click',async e=>{const row=e.target.closest('.crow')
  else if(d.edit!=null){edit=+d.edit;sstep=order.items[edit].shape?SLAST:0;tab='wood';render()}
  else if(d.shape){const sh=d.shape;if(it.shape!==sh){it.shape=sh;it.corners=[];it.ends={};ensure(it)}save();sstep=sh==='O'||sh==='P'?1:(cornersOf(it)||[]).length?2:3;render()}
  else if(d.pn){it.pn=+d.pn;it.ends={};ensure(it);save();sstep=3;render()}
+ else if(d.wclr!=null){it.color=d.wclr;save();render(true)}
  else if(d.gvar){if(cjoin(it)!==d.gvar){it.cjoin=d.gvar;it.ends={};ensure(it)}save();sstep=2;render()}
  else if(d.cshape){it.cshape=d.cshape;save();render(true)}
  else if(d.cpn){it.cpn=+d.cpn;save();render(true)}
@@ -3023,7 +3028,7 @@ async function shareOrder(id){const o=orders.find(x=>x.id===id);if(!o)return;con
  if(navigator.share){try{await navigator.share({title:'طلبية '+dn(o.client),text:t});return}catch(e){if(e&&e.name==='AbortError')return}}
  const ph=waNum(o.client.phone);window.open('https://wa.me/'+(ph||'')+'?text='+encodeURIComponent(t),'_blank','noopener')}
 function resumeLast(){const d=orders.filter(isDraft).sort((a,b)=>(b.ts||0)-(a.ts||0))[0];if(!d)return;if(order.id!==d.id){if(hasContent(order))persist(order,true);order=JSON.parse(JSON.stringify(d))}
- const r=order.resume||{};step=Math.min(2,Math.max(0,+r.step||0));edit=r.edit!=null&&order.items[r.edit]?+r.edit:null;sstep=edit!=null?(r.sv===2?(+r.sstep||0):(+r.sstep===4?SLAST:+r.sstep===3?({wood:3,corners:4,arms:5,mat:6}[r.tab]||3):(+r.sstep||0))):0;tab=r.tab||'wood';view='new';store('asalat-draft',order);render()}
+ const r=order.resume||{};step=Math.min(2,Math.max(0,+r.step||0));edit=r.edit!=null&&order.items[r.edit]?+r.edit:null;sstep=edit!=null?(r.sv===3?(+r.sstep||0):r.sv===2?((+r.sstep||0)>=6?(+r.sstep)+1:(+r.sstep||0)):(+r.sstep===4?SLAST:+r.sstep===3?({wood:3,corners:4,arms:5,mat:7}[r.tab]||3):(+r.sstep||0))):0;tab=r.tab||'wood';view='new';store('asalat-draft',order);render()}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#osheet').hidden)closeMenu();if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('.ocard[data-open]')){e.preventDefault();e.target.click()}});
 document.addEventListener('click',e=>{const t=e.target;
  const om=t.closest('[data-om]');if(om){const a=om.dataset.om,id=menuId;closeMenu();if(a==='edit')editOrder(id);else if(a==='share')shareOrder(id);else if(a==='del'){const o=orders.find(x=>x.id===id);delId=id;delKind='ot';$('#dlg2t').textContent='حذف الطلبية؟';$('#dlg2m').textContent=`طلبية ${o?dn(o.client):''} ستنتقل إلى سلة المحذوفات، ويمكن استرجاعها من هناك.`;$('#dlg2').hidden=false}return}

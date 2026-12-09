@@ -120,3 +120,4 @@ body.chatv .tabbar,body.chatv #syncb{display:none!important}
 .wnav .btn{min-height:50px;justify-content:center;font-size:calc(16px*var(--fs,1))}.wnav .wprev{flex:1}.wnav .wnext{flex:2}.wnav .wnext.wait{opacity:.55}
 .wrap:has(.wnav){padding-bottom:calc(220px + env(safe-area-inset-bottom))}
 body:has(.wnav) .syncb{bottom:calc(150px + env(safe-area-inset-bottom))}html[dir=ltr] .wnav svg{transform:scaleX(-1)}
+.wclrs{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 12px}
