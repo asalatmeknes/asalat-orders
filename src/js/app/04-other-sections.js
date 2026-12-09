@@ -90,4 +90,39 @@ let STNT=null;
 function stNtHtml(w,i){const off=Array.isArray(w.pushOff)?w.pushOff:[];return `<div class="stnt"><b>إشعارات ${esc(w.name||'العامل')}</b>${NT_WRK.map(k=>`<label class="aopt"><input type="checkbox" data-stntk="${i}:${k}" ${off.includes(k)?'':'checked'}><span><b>${esc(NK[k])}</b></span></label>`).join('')}<p class="note">تبقى كل الإشعارات ظاهرة له في الجرس داخل التطبيق. اضغط «حفظ» لاعتماد التغيير.</p></div>`}
 
 /* decision of 09/12: departments, workers and their permissions have their own page in «المزيد» */
-function vStaff(){return `${back('more','المزيد')}<h2 style="margin-top:10px">العمال والصلاحيات</h2><div class="side">${staffEditor()}</div>`}
+/* decision of 09/12: lists, and one page per worker / department with labelled switches; every change is saved at once */
+let STV={tab:'w',sel:null},stTm=0;
+function stQuiet(){store('asalat-staff',staff);clearTimeout(stTm);stTm=setTimeout(async()=>{if(!CANW()||!DB)return;try{await DB.doc('meta/staff').set(JSON.parse(JSON.stringify(staff)))}catch(e){toast('تعذّر الحفظ الآن، حاول لاحقاً')}},500)}
+const stSw=(on,a,lbl)=>`<button class="stsw" role="switch" aria-checked="${!!on}" aria-label="${esc(lbl)}" data-stsw="${a}"></button>`;
+function vStaff(){const S=STV.sel;
+ if(S&&S[0]==='w'){const w=staff.workers.find(x=>x.id===S[1]);if(w){const off=Array.isArray(w.pushOff)?w.pushOff:[];
+  return `<div class="srow"><button class="nav prev" data-stback><i data-lucide="chevron-right"></i>العمال</button></div><h2 style="margin-top:10px">${esc(w.name||'عامل جديد')}</h2>
+  <div class="stct">المعلومات</div><div class="stcard"><label class="stit"><span>الاسم</span><input data-stwf="name" value="${esc(w.name||'')}" placeholder="اسم العامل"></label>
+  <label class="stit"><span>القسم</span><select data-stwf="dept"><option value="">بدون قسم</option>${staff.depts.map(d=>`<option value="${esc(d.id)}" ${w.dept===d.id?'selected':''}>${esc(d.name||'قسم بدون اسم')}</option>`).join('')}</select></label></div>
+  <div class="stct">الصلاحيات</div><div class="stcard"><div class="stit"><span>تحصيل المبالغ من الزبائن<small>يمكن اختياره مسؤولاً عن التحصيل</small></span>${stSw(w.collect,'col','تحصيل المبالغ')}</div></div>
+  <div class="stct">الإشعارات التي تصله على هاتفه</div><div class="stcard">${NT_WRK.map(k=>`<div class="stit"><span>${esc(NK[k]||k)}</span>${stSw(!off.includes(k),'nt:'+k,NK[k]||k)}</div>`).join('')}</div>
+  <p class="note">تبقى كل الإشعارات ظاهرة له في الجرس داخل التطبيق.</p>
+  <div class="stct">ما يراه عن الزبون: حسب قسمه${w.dept?' ('+esc(dName(w.dept))+')':''}</div>
+  <button class="btn stdel" data-stdel="workers:${staff.workers.indexOf(w)}"><i data-lucide="trash-2"></i>حذف العامل</button>`}STV.sel=null}
+ if(S&&S[0]==='d'){const i=staff.depts.findIndex(x=>x.id===S[1]),d=staff.depts[i];if(d){const c=d.cinfo||{},ws=staff.workers.filter(w=>w.dept===d.id);
+  return `<div class="srow"><button class="nav prev" data-stback><i data-lucide="chevron-right"></i>الأقسام</button></div><h2 style="margin-top:10px">قسم ${esc(d.name||'جديد')}</h2>
+  <div class="stct">الاسم</div><div class="stcard"><label class="stit"><span>اسم القسم</span><input data-stdf="name" value="${esc(d.name||'')}" placeholder="اسم القسم"></label></div>
+  <div class="stct">ما يراه عمال القسم عن الزبون</div><div class="stcard">${CINFO.map(([k,n])=>`<div class="stit"><span>${n}</span>${stSw(c[k]!==false,'ci:'+k,n)}</div>`).join('')}</div>
+  <div class="stct">ورقة التصنيع</div><div class="stcard"><button class="stit stlink" data-tpl="${i}"><span>محتوى ورقة التصنيع لهذا القسم</span><i data-lucide="chevron-left"></i></button></div>
+  <div class="stct">العمال: ${ws.map(w=>esc(w.name)).join('، ')||'لا أحد'}</div>
+  <button class="btn stdel" data-stdel="depts:${i}"><i data-lucide="trash-2"></i>حذف القسم</button>`}STV.sel=null}
+ const W=staff.workers,D=staff.depts,ini=n=>esc(String(n||'؟').trim().charAt(0)||'؟');
+ const list=STV.tab==='w'?W.map(w=>`<button class="strow" data-stopen="w:${esc(w.id)}"><span class="stav">${ini(w.name)}</span><span class="grow"><b>${esc(w.name||'عامل بدون اسم')}</b><small>${esc(dName(w.dept)||'بدون قسم')}${w.collect?'<span class="stbd">يحصّل المبالغ</span>':''}</small></span><i data-lucide="chevron-left"></i></button>`).join('')+`<button class="btn stadd" data-stnew="w"><i data-lucide="plus"></i>إضافة عامل</button>`
+  :D.map(d=>{const c=d.cinfo||{},sees=CINFO.filter(([k])=>c[k]!==false).map(x=>x[1]);return `<button class="strow" data-stopen="d:${esc(d.id)}"><span class="stav">${ini(d.name)}</span><span class="grow"><b>${esc(d.name||'قسم بدون اسم')}</b><small>${W.filter(w=>w.dept===d.id).length} عمال · يرى: ${esc(sees.join('، ')||'لا شيء')}</small></span><i data-lucide="chevron-left"></i></button>`}).join('')+`<button class="btn stadd" data-stnew="d"><i data-lucide="plus"></i>إضافة قسم</button>`;
+ return `${back('more','المزيد')}<h2 style="margin-top:10px">العمال والصلاحيات</h2><div class="segc sttabs"><button data-sttab="w" aria-pressed="${STV.tab==='w'}">العمال (${W.length})</button><button data-sttab="d" aria-pressed="${STV.tab==='d'}">الأقسام (${D.length})</button></div>${list}`}
+window.addEventListener('click',e=>{const b=e.target.closest('[data-sttab],[data-stopen],[data-stback],[data-stnew],[data-stsw]');if(!b||!b.closest('#app')||view!=='staff')return;const d=b.dataset;
+ if(d.sttab){STV.tab=d.sttab;render(true);return}
+ if(d.stopen){STV.sel=d.stopen.split(':');render();return}
+ if(d.stback!=null){const S=STV.sel;if(S){const k=S[0]==='w'?'workers':'depts',x=staff[k].find(y=>y.id===S[1]);if(x&&!String(x.name||'').trim()){staff[k]=staff[k].filter(y=>y!==x);stQuiet()}}STV.sel=null;render();return}
+ if(d.stnew){const id=rid(8);if(d.stnew==='w')staff.workers.push({id,name:'',dept:''});else staff.depts.push({id,name:''});STV.sel=[d.stnew,id];render();setTimeout(()=>{const f=document.querySelector('[data-stwf=name],[data-stdf=name]');f&&f.focus()},80);return}
+ if(d.stsw){const S=STV.sel;if(!S)return;const[g,k]=d.stsw.split(':');
+  if(S[0]==='w'){const w=staff.workers.find(x=>x.id===S[1]);if(!w)return;if(g==='col')w.collect=!w.collect;else{const off=new Set(Array.isArray(w.pushOff)?w.pushOff:[]);off.has(k)?off.delete(k):off.add(k);w.pushOff=[...off]}}
+  else{const x=staff.depts.find(y=>y.id===S[1]);if(!x)return;x.cinfo=Object.assign({},x.cinfo);x.cinfo[k]=x.cinfo[k]===false;}
+  b.setAttribute('aria-checked',b.getAttribute('aria-checked')!=='true');stQuiet();if(typeof cMaskAll==='function'&&S[0]==='d')cMaskAll();return}});
+document.addEventListener('input',e=>{const t=e.target;if(view!=='staff'||!STV.sel||!t.matches||!t.matches('[data-stwf],[data-stdf]'))return;const S=STV.sel;
+ const x=S[0]==='w'?staff.workers.find(y=>y.id===S[1]):staff.depts.find(y=>y.id===S[1]);if(!x)return;x[t.dataset.stwf||t.dataset.stdf]=t.value;stQuiet();if(t.tagName==='SELECT')render(true)});
