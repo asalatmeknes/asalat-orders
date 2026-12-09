@@ -57,7 +57,7 @@ with sync_playwright() as p:
     E(A, "(()=>{view='orders';render();return 1})()"); A.wait_for_timeout(200)
     ok('SV12 order card shows open follow-ups', 'متابعة' in A.inner_text('#app'))
     E(A, "(()=>{view='home';render();return 1})()"); A.wait_for_timeout(200)
-    ok('MG18 home line: open and late', 'المتابعات' in A.inner_text('#hmain') and 'متأخرة' in A.inner_text('#hmain'))
+    ok('MG18 home summary: late follow-ups', A.inner_text('[data-hsum=late] b').strip() not in ('','0'))
 
     print('— more follow-ups, delivered order, general order (QA02, QA04, QA05, QA08)')
     def mk(o, typ, title, extra=''):

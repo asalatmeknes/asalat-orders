@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261209071913 from src/js/app (30 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261209073315 from src/js/app (30 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -650,7 +650,7 @@ const pdfLang=()=>{const L=langOf(prefs.lang);return LANGS[L].pdf||L};
 ['الزاوية','ማዕዘን','',''],['الطبقة','ንብርብር','',''],['الأمامية','የፊት','',''],['إسفنج زاوية','የማዕዘን ፎም','بونج الزاوية','سفنج الزاوية'],['آخر استعمال:','መጨረሻ የተጠቀመበት፦','',''],
 ['فتح طلبية','ትዕዛዙን ክፈት','',''],['ورقة تقنية لصالون','የሳሎን ቴክኒካዊ ወረቀት፦','',''],['ورقة تقنية لستارة','የመጋረጃ ቴክኒካዊ ወረቀት፦','',''],['يراجعها المدير بعد الحفظ.','ከተቀመጠ በኋላ ሥራ አስኪያጁ ይገመግመዋል።','',''],
 ['قماش الطبقة','የንብርብሩ ጨርቅ','',''],['غير محدد.','አልተወሰነም።','',''],['إصلاح','ጥገና','',''],['بداية','መጀመሪያ','',''],['نهاية','መጨረሻ','',''],['الخدادية','የጀርባ ትራስ','الخدادية','المخدة'],
-['الدارجة المغربية','የሞሮኮ ዐረብኛ','',''],['العمال والصلاحيات','ሠራተኞች እና ፈቃዶች','',''],['حذف العامل؟','ሠራተኛውን ይሰረዝ?','',''],['حذف القسم؟','ክፍሉን ይሰረዝ?','',''],['القيم الافتراضية','ነባሪ እሴቶች','',''],['العامية المصرية','የግብፅ ዐረብኛ','','']
+['الدارجة المغربية','የሞሮኮ ዐረብኛ','',''],['العمال والصلاحيات','ሠራተኞች እና ፈቃዶች','',''],['حذف العامل؟','ሠራተኛውን ይሰረዝ?','',''],['حذف القسم؟','ክፍሉን ይሰረዝ?','',''],['جاهزة للتوصيل','ለማድረስ ዝግጁ','',''],['متابعات متأخرة','የዘገዩ ክትትሎች','',''],['مبالغ لم تُحصَّل','ያልተሰበሰበ ገንዘብ','',''],['القيم الافتراضية','ነባሪ እሴቶች','',''],['العامية المصرية','የግብፅ ዐረብኛ','','']
 ];const am={},ma={},eg={};T.forEach(([a,x,m,e])=>{if(x)am[a]=x;if(m)ma[a]=m;if(e)eg[a]=e});I18N.am=am;I18N['ar-MA']=ma;I18N['ar-EG']=eg})();
 /* the dictionary a language reads: its own texts, then its fallback language (LANG19) */
 function trDict(L){const fb=(LANGS[L]||{}).fb;if(!fb)return I18N[L]||{};trDict.c=trDict.c||{};if(!trDict.c[L])trDict.c[L]=Object.assign({},I18N[fb]||{},I18N[L]||{});return trDict.c[L]}
@@ -875,6 +875,10 @@ function fCard(f,opt={}){const late=fLate(f),mc=(f.media||[]).length,steps=fStep
  ${steps.length&&!opt.noSteps?`<span class="fsteps">${steps.map(a=>`<button class="btn${a==='close'?'':' main'}" data-fact="${f.id}:${a}">${FSTEP[a]}</button>`).join('')}</span>`:''}</div></div>`}
 
 /* home: a short line, only when something is open (MG18) */
+function fMoneyLeft(){return follows.filter(f=>!f.deleted&&f.status!=='canceled'&&(fFeeOpen(f)||fDebt(f))).reduce((s,f)=>s+fLeft(fFee(f)),0)}
+function hSum(){const n=k=>orders.filter(o=>ostOf(o)===k).length,late=follows.filter(f=>!f.deleted&&fLate(f)).length,m=fMoneyLeft();
+ const c=(k,cls,ic,t,v)=>`<button class="hsc ${cls}" data-hsum="${k}"><span class="hsl"><i data-lucide="${ic}"></i>${t}</span><b>${v}</b></button>`;
+ return `<div class="hsum">${c('new','b','clock','في انتظار التنفيذ',n('new'))}${c('ready','g','truck','جاهزة للتوصيل',n('ready'))}${c('late','r','circle-alert','متابعات متأخرة',late)}${c('money','a','banknote','مبالغ لم تُحصَّل',m?`${Math.round(m).toLocaleString('en-US')} <small>درهم</small>`:'0')}</div>`}
 function fHomeLine(){const op=follows.filter(f=>FOPEN(f.status)),late=op.filter(fLate).length;if(!op.length)return'';
  return `<button class="dcard" data-view="follows"><span class="ic"><i data-lucide="list-checks"></i></span><span class="grow"><b>المتابعات</b><small><span class="cnt">${op.length}</span> <span>مفتوحة</span>${late?` · <span class="hot">${late} متأخرة</span>`:''}${op.filter(f=>f.urgent).length?` · ${op.filter(f=>f.urgent).length} مستعجلة`:''}</small></span><i data-lucide="chevron-left"></i></button>`}
 /* order page: «المتابعات» tab = manual follow-ups + automatic missing information (unchanged) */
@@ -891,7 +895,7 @@ function fTab(o,miss){const L=fFor(o).sort((a,b)=>(FOPEN(b.status)-FOPEN(a.statu
 const FCH=[['open','المفتوحة'],['late','المتأخرة'],['urgent','المستعجلة'],['doing','قيد التنفيذ'],['ready','جاهزة للتوصيل'],['closed','المكتملة'],['all','الكل']];
 const FPER=[['all','كل الفترات'],['7','آخر 7 أيام'],['30','آخر 30 يوماً'],['90','آخر 3 أشهر'],['365','آخر سنة']];
 function fList(){const q=FF.q.trim().toLowerCase(),per=FF.per==='all'?0:Date.now()-(+FF.per)*864e5;
- let L=follows.filter(f=>{if(FF.chip==='open'&&!FOPEN(f.status))return false;if(FF.chip==='late'&&!fLate(f))return false;if(FF.chip==='urgent'&&!(f.urgent&&FOPEN(f.status)))return false;
+ let L=follows.filter(f=>{if(FF.chip==='open'&&!FOPEN(f.status))return false;if(FF.chip==='money'&&!(f.status!=='canceled'&&(fFeeOpen(f)||fDebt(f))))return false;if(FF.chip==='late'&&!fLate(f))return false;if(FF.chip==='urgent'&&!(f.urgent&&FOPEN(f.status)))return false;
   if(FF.chip==='doing'&&f.status!=='doing')return false;if(FF.chip==='ready'&&f.status!=='ready')return false;if(FF.chip==='closed'&&f.status!=='closed')return false;
   if(FF.dept&&f.dept!==FF.dept)return false;if(FF.worker&&f.worker!==FF.worker&&f.deliver!==FF.worker)return false;if(FF.st&&f.status!==FF.st)return false;if(FF.type&&f.type!==FF.type)return false;if(per&&(f.created||0)<per)return false;
   if(q){const s=[fNo(f),String(f.no||''),fONo(f).replace(/[⁦⁩]/g,''),String(f.ono||''),fClient(f),f.title,f.desc,(FTM[f.type]||[])[1]].join(' ').toLowerCase();if(!s.includes(q))return false}return true});
@@ -1199,19 +1203,19 @@ function curtainMini(it){const n=Math.min(3,+it.layers||1);let g='<line x1="6" y
  return `<span class="mini" aria-hidden="true"><svg width="64" height="48" viewBox="0 0 64 48">${g}</svg></span>`}
 function miniSvg(o){const i=(o.items||[]).findIndex(it=>(it.type==='salon'&&SHAPES[it.shape])||(it.type==='curtain'&&(cTotal(it)||num(it.height))));if(i<0)return'';const it=o.items[i];
  if(it.type==='curtain')return curtainMini(it);
- return `<span class="mini" aria-hidden="true"><svg data-mini="${o.id}:${i}" width="64" height="48" viewBox="0 0 64 48"></svg></span>`}
-function drawMinis(){document.querySelectorAll('svg[data-mini]').forEach(sv=>{const[id,i]=sv.dataset.mini.split(':');const o=orders.find(x=>x.id===id)||trash.o.find(x=>x.id===id);const it=o&&o.items[+i];if(!it)return;try{sv.style.width='64px';sv.style.height='48px';drawPlan(sv,JSON.parse(JSON.stringify(it)),null,'mini')}catch(e){}})}
+ return `<span class="mini" aria-hidden="true"><svg data-mini="${o.id}:${i}"></svg></span>`}
+function drawMinis(){document.querySelectorAll('svg[data-mini]').forEach(sv=>{const[id,i]=sv.dataset.mini.split(':');const o=orders.find(x=>x.id===id)||trash.o.find(x=>x.id===id);const it=o&&o.items[+i];if(!it)return;try{drawPlan(sv,JSON.parse(JSON.stringify(it)),null,'mini')}catch(e){}})}
 function homeCard(o){const fresh=lastEdit.id===o.id&&Date.now()-lastEdit.t<90000,cx=o.status==='canceled';
  return `<div class="sw ${cx?'cx':''}" data-sw="${o.id}"><div class="acts">${cx?`<button class="a-res" data-restore="${o.id}"><i data-lucide="rotate-ccw"></i>استرجاع</button>`:`<button class="a-can" data-cancelo="${o.id}"><i data-lucide="ban"></i>إلغاء</button>`}<button class="a-del" data-askdel="${o.id}"><i data-lucide="trash-2"></i>حذف</button></div>
  <div class="item ocard hcard${fresh?' fresh':''}" data-open="${o.id}" role="button" tabindex="0" aria-label="فتح طلبية ${esc(dn(o.client))}">${miniSvg(o)||`<span class="ic"><i data-lucide="${o.items.some(it=>it.type==='salon')?'sofa':'blinds'}"></i></span>`}
- <div class="grow"><span class="ono">${oNo(o)?esc(oNo(o)):'<small>رقم مؤقت</small>'}</span><b>${esc(dn(o.client))}</b><span class="meta">${esc(prodKinds(o))}</span><span class="meta">${fmtDay(o.ts)}</span>${stChip(o)}${fOpenOf(o)?`<span class="stc fo"><i data-lucide="list-checks"></i>${fOpenOf(o)} متابعة</span>`:''}${fMgr()&&fMoneyOf(o)?'<span class="stc hot">مبلغ للتحصيل</span>':''}${fresh?'<span class="stc fr">تم التعديل الآن</span>':''}</div>
+ <div class="grow"><span class="ono">${oNo(o)?esc(oNo(o)):'<small>رقم مؤقت</small>'}</span><b>${esc(dn(o.client))}</b><span class="meta pk">${esc(prodKinds(o))}</span><span class="meta">${fmtDay(o.ts)}</span>${stChip(o)}${fOpenOf(o)?`<span class="stc fo"><i data-lucide="list-checks"></i>${fOpenOf(o)} متابعة</span>`:''}${fMgr()&&fMoneyOf(o)?'<span class="stc hot">مبلغ للتحصيل</span>':''}${fresh?'<span class="stc fr">تم التعديل الآن</span>':''}</div>
  <button class="kebab" data-omenu="${o.id}" aria-label="خيارات الطلبية"><i data-lucide="ellipsis-vertical"></i></button></div></div>`}
 function vHome(){const dr=orders.filter(isDraft),last=orders.slice().sort((a,b)=>(b.ts||0)-(a.ts||0)).slice(0,5);
  return `<div class="hero"><div class="top">${bellBtn()}<div class="logo"><img src="${logoHero()}" alt="${esc(settings.company||'أصالة مكناس')}"></div><button class="ib" data-view="account" aria-label="الحساب"><i data-lucide="user-round"></i></button></div>
  <label class="hsearch"><span class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">بحث سريع</span><i data-lucide="search"></i><input data-hsearch type="search" placeholder="اسم، هاتف، رقم طلبية" aria-label="بحث بالاسم أو الهاتف أو رقم الطلبية" autocomplete="off" enterkeyhint="search"><button class="hclear" data-hclear aria-label="مسح البحث" hidden><i data-lucide="x"></i></button></label></div>
  <div id="ualert">${unsyncAlert()}</div><div id="hres"></div>
  <div id="hmain">${dr.length?`<button class="dcard" data-drafts><span class="ic"><i data-lucide="file-pen-line"></i></span><span class="grow"><b>المسودات</b><small><span class="cnt">${dr.length}</span> <span>${dr.length===1?'مسودة':'مسودات'}</span></small></span><i data-lucide="chevron-left"></i></button>`:''}
- ${fHomeLine()}<div class="sechead"><h3>آخر الطلبيات</h3>${orders.length?'<button class="btn" data-allorders>عرض الكل<i data-lucide="chevron-left"></i></button>':''}</div>
+ ${hSum()}<div class="sechead"><h3>آخر الطلبيات</h3>${orders.length?'<button class="btn" data-allorders>عرض الكل<i data-lucide="chevron-left"></i></button>':''}</div>
  ${last.map(homeCard).join('')||'<div class="empty">لا توجد طلبيات بعد. اضغط «طلبية جديدة» لتسجيل أول طلبية.</div>'}</div>`}
 /* search: instant, one mixed list (no grouping by type), clients without orders included */
 function homeSearch(q){const box=$('#hres'),main=$('#hmain'),cl=document.querySelector('[data-hclear]');if(cl)cl.hidden=!q;if(!box)return;if(!q.trim()){box.innerHTML='';main.hidden=false;return}main.hidden=true;
@@ -2878,8 +2882,9 @@ document.addEventListener('click',e=>{const t=e.target;
   else if(d.stsave!=null){staff.depts=staff.depts.filter(x=>x.name.trim());staff.workers=staff.workers.filter(x=>x.name.trim());saveStaff();render(true)}
   return}
  const cfb=t.closest('[data-conf]');if(cfb){const[k,ch]=cfb.dataset.conf.split('|');resolveConflict(k,ch);return}
- const b=t.closest('[data-drafts],[data-allorders],[data-resume],[data-refresh],[data-rec],[data-mdel],[data-fsz]');if(!b)return;const d=b.dataset;
- if(d.drafts!=null){ofilt='draft';view='orders';render()}
+ const b=t.closest('[data-hsum],[data-drafts],[data-allorders],[data-resume],[data-refresh],[data-rec],[data-mdel],[data-fsz]');if(!b)return;const d=b.dataset;
+ if(d.hsum){const k=d.hsum;if(k==='new'||k==='ready'){ofilt=k;view='orders'}else{FF.chip=k;view='follows'}render()}
+ else if(d.drafts!=null){ofilt='draft';view='orders';render()}
  else if(d.allorders!=null){ofilt='all';view='orders';render()}
  else if(d.resume!=null)resumeLast();
  else if(d.refresh!=null)doRefresh();

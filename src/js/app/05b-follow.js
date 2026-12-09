@@ -132,6 +132,10 @@ function fCard(f,opt={}){const late=fLate(f),mc=(f.media||[]).length,steps=fStep
  ${steps.length&&!opt.noSteps?`<span class="fsteps">${steps.map(a=>`<button class="btn${a==='close'?'':' main'}" data-fact="${f.id}:${a}">${FSTEP[a]}</button>`).join('')}</span>`:''}</div></div>`}
 
 /* home: a short line, only when something is open (MG18) */
+function fMoneyLeft(){return follows.filter(f=>!f.deleted&&f.status!=='canceled'&&(fFeeOpen(f)||fDebt(f))).reduce((s,f)=>s+fLeft(fFee(f)),0)}
+function hSum(){const n=k=>orders.filter(o=>ostOf(o)===k).length,late=follows.filter(f=>!f.deleted&&fLate(f)).length,m=fMoneyLeft();
+ const c=(k,cls,ic,t,v)=>`<button class="hsc ${cls}" data-hsum="${k}"><span class="hsl"><i data-lucide="${ic}"></i>${t}</span><b>${v}</b></button>`;
+ return `<div class="hsum">${c('new','b','clock','في انتظار التنفيذ',n('new'))}${c('ready','g','truck','جاهزة للتوصيل',n('ready'))}${c('late','r','circle-alert','متابعات متأخرة',late)}${c('money','a','banknote','مبالغ لم تُحصَّل',m?`${Math.round(m).toLocaleString('en-US')} <small>درهم</small>`:'0')}</div>`}
 function fHomeLine(){const op=follows.filter(f=>FOPEN(f.status)),late=op.filter(fLate).length;if(!op.length)return'';
  return `<button class="dcard" data-view="follows"><span class="ic"><i data-lucide="list-checks"></i></span><span class="grow"><b>المتابعات</b><small><span class="cnt">${op.length}</span> <span>مفتوحة</span>${late?` · <span class="hot">${late} متأخرة</span>`:''}${op.filter(f=>f.urgent).length?` · ${op.filter(f=>f.urgent).length} مستعجلة`:''}</small></span><i data-lucide="chevron-left"></i></button>`}
 /* order page: «المتابعات» tab = manual follow-ups + automatic missing information (unchanged) */
@@ -148,7 +152,7 @@ function fTab(o,miss){const L=fFor(o).sort((a,b)=>(FOPEN(b.status)-FOPEN(a.statu
 const FCH=[['open','المفتوحة'],['late','المتأخرة'],['urgent','المستعجلة'],['doing','قيد التنفيذ'],['ready','جاهزة للتوصيل'],['closed','المكتملة'],['all','الكل']];
 const FPER=[['all','كل الفترات'],['7','آخر 7 أيام'],['30','آخر 30 يوماً'],['90','آخر 3 أشهر'],['365','آخر سنة']];
 function fList(){const q=FF.q.trim().toLowerCase(),per=FF.per==='all'?0:Date.now()-(+FF.per)*864e5;
- let L=follows.filter(f=>{if(FF.chip==='open'&&!FOPEN(f.status))return false;if(FF.chip==='late'&&!fLate(f))return false;if(FF.chip==='urgent'&&!(f.urgent&&FOPEN(f.status)))return false;
+ let L=follows.filter(f=>{if(FF.chip==='open'&&!FOPEN(f.status))return false;if(FF.chip==='money'&&!(f.status!=='canceled'&&(fFeeOpen(f)||fDebt(f))))return false;if(FF.chip==='late'&&!fLate(f))return false;if(FF.chip==='urgent'&&!(f.urgent&&FOPEN(f.status)))return false;
   if(FF.chip==='doing'&&f.status!=='doing')return false;if(FF.chip==='ready'&&f.status!=='ready')return false;if(FF.chip==='closed'&&f.status!=='closed')return false;
   if(FF.dept&&f.dept!==FF.dept)return false;if(FF.worker&&f.worker!==FF.worker&&f.deliver!==FF.worker)return false;if(FF.st&&f.status!==FF.st)return false;if(FF.type&&f.type!==FF.type)return false;if(per&&(f.created||0)<per)return false;
   if(q){const s=[fNo(f),String(f.no||''),fONo(f).replace(/[⁦⁩]/g,''),String(f.ono||''),fClient(f),f.title,f.desc,(FTM[f.type]||[])[1]].join(' ').toLowerCase();if(!s.includes(q))return false}return true});

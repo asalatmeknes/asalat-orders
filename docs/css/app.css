@@ -33,7 +33,7 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid v
 .hcard{align-items:flex-start}.hcard .grow{display:flex;flex-direction:column;gap:1px;min-width:0}
 .ono{font-weight:800;font-size:calc(19px*var(--fs,1));color:var(--pri);letter-spacing:.3px;line-height:1.2}.ono small{font-weight:500;color:var(--mut);font-size:calc(13px*var(--fs,1))}
 .mini{width:64px;height:48px;flex:0 0 auto;border-radius:10px;background:var(--soft);display:grid;place-items:center;overflow:hidden;color:var(--ink)}.mini svg{display:block}
-@container (max-width:340px){.hcard .mini{width:52px;height:40px}.hcard .mini svg{width:52px!important;height:40px!important}}
+@container (max-width:340px){.hcard .mini{width:78px!important;height:64px!important}}
 .hcard.fresh{border-color:var(--gold);box-shadow:0 0 0 2px color-mix(in srgb,var(--gold) 45%,transparent)}
 .stc.fr{background:color-mix(in srgb,var(--gold) 30%,var(--bg));color:var(--ink)}
 .mgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
@@ -211,6 +211,13 @@ body.gate .tabbar,body.gate #ualert{display:none!important}.login{max-width:440p
 .pv{margin-top:14px;border-radius:12px;overflow:hidden;box-shadow:0 2px 12px rgba(0,0,0,.18);background:#fff;color-scheme:light}
 .side-view{display:flex;align-items:center;gap:12px;margin-top:8px}
 .side-view svg{width:120px;height:60px;flex:none;color:var(--mut)}
+
+.hcard .mini{width:92px;height:76px;margin:0;align-self:center}.hcard .pk{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hsum{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:4px 0 12px}
+.hsc{display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:2px;border:0;border-radius:14px;padding:10px 12px;text-align:start;cursor:pointer;font:inherit}
+.hsc>*{text-align:start;justify-content:flex-start}.hsc .hsl{display:flex;align-items:center;gap:5px;font-size:12.5px}.hsc .hsl svg{width:15px;height:15px}.hsc b{font-size:22px;line-height:1.2}.hsc small{font-size:12px;font-weight:400}
+.hsc.b{background:light-dark(#e6f1fb,#0c2a44);color:light-dark(#185fa5,#85b7eb)}.hsc.b b{color:light-dark(#0c447c,#b5d4f4)}.hsc.g{background:light-dark(#eaf3de,#1c3008);color:light-dark(#3b6d11,#97c459)}.hsc.g b{color:light-dark(#27500a,#c0dd97)}
+.hsc.r{background:light-dark(#fcebeb,#3a1414);color:light-dark(#a32d2d,#f09595)}.hsc.r b{color:light-dark(#791f1f,#f7c1c1)}.hsc.a{background:light-dark(#faeeda,#3a2606);color:light-dark(#854f0b,#ef9f27)}.hsc.a b{color:light-dark(#633806,#fac775)}
 
 /* follow-ups (المتابعات) — same cards, colours and type as the rest of the app */
 .fcard{cursor:pointer;align-items:flex-start}.fcard .grow{min-width:0}
