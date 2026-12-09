@@ -108,3 +108,15 @@ body.chatv .tabbar,body.chatv #syncb{display:none!important}
 .btn.stdel{width:100%;justify-content:center;margin-top:18px;color:#a32d2d;border-color:#f0b4b4}
 .sw.dtsw{margin:0 0 8px}.sw>.item.dtwrap{display:block;padding:0;border:0;background:var(--bg);border-radius:14px;box-shadow:none;margin:0}.sw.dtsw .dtc{background:var(--bg)}.sw>.item.dtwrap>.dtc{margin-bottom:0}.dtc.icx .dtfig{opacity:.5}
 .stsavebar{position:sticky;bottom:calc(70px + env(safe-area-inset-bottom));margin-top:14px;padding:8px 0;background:linear-gradient(transparent,var(--page) 30%)}.stsavebar .btn{width:100%;justify-content:center}
+
+.wsteps{display:flex;align-items:flex-start;gap:0;overflow-x:auto;scrollbar-width:none;padding:12px 12px 10px}.wsteps::-webkit-scrollbar{display:none}
+.wst{flex:1 0 auto;min-width:58px;display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:0;padding:0 2px;font:inherit;color:var(--mut);cursor:pointer}
+.wst .wn{width:30px;height:30px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;font-weight:700;font-size:14px;background:var(--bg)}
+.wst .wl{font-size:calc(12.5px*var(--fs,1));white-space:nowrap}
+.wst.on{color:var(--pri);font-weight:700}.wst.on .wn{background:var(--pri);color:#fff;border-color:var(--pri)}
+.wst.dn .wn{background:light-dark(#eaf3de,#1c3008);color:light-dark(#27500a,#c0dd97);border-color:#97c459}
+.wln{flex:1 1 14px;min-width:10px;height:2px;background:var(--line);margin-top:15px}.wln.dn{background:#97c459}
+.wnav{position:fixed;inset-inline:0;bottom:calc(70px + env(safe-area-inset-bottom));z-index:4;display:flex;gap:8px;padding:10px 12px;background:var(--bg);border-top:1px solid var(--line);max-width:760px;margin:0 auto}
+.wnav .btn{min-height:50px;justify-content:center;font-size:calc(16px*var(--fs,1))}.wnav .wprev{flex:1}.wnav .wnext{flex:2}.wnav .wnext.wait{opacity:.55}
+.wrap:has(.wnav){padding-bottom:calc(220px + env(safe-area-inset-bottom))}
+body:has(.wnav) .syncb{bottom:calc(150px + env(safe-area-inset-bottom))}html[dir=ltr] .wnav svg{transform:scaleX(-1)}
