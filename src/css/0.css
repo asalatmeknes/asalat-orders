@@ -33,7 +33,7 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid v
 .hcard{align-items:flex-start}.hcard .grow{display:flex;flex-direction:column;gap:1px;min-width:0}
 .ono{font-weight:800;font-size:calc(19px*var(--fs,1));color:var(--pri);letter-spacing:.3px;line-height:1.2}.ono small{font-weight:500;color:var(--mut);font-size:calc(13px*var(--fs,1))}
 .mini{width:64px;height:48px;flex:0 0 auto;border-radius:10px;background:var(--soft);display:grid;place-items:center;overflow:hidden;color:var(--ink)}.mini svg{display:block}
-@container (max-width:340px){.hcard .mini{width:52px;height:40px}.hcard .mini svg{width:52px!important;height:40px!important}}
+@container (max-width:340px){.hcard .mini{width:78px!important;height:64px!important}}
 .hcard.fresh{border-color:var(--gold);box-shadow:0 0 0 2px color-mix(in srgb,var(--gold) 45%,transparent)}
 .stc.fr{background:color-mix(in srgb,var(--gold) 30%,var(--bg));color:var(--ink)}
 .mgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}

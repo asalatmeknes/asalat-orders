@@ -147,8 +147,9 @@ document.addEventListener('click',e=>{const t=e.target;
   else if(d.stsave!=null){staff.depts=staff.depts.filter(x=>x.name.trim());staff.workers=staff.workers.filter(x=>x.name.trim());saveStaff();render(true)}
   return}
  const cfb=t.closest('[data-conf]');if(cfb){const[k,ch]=cfb.dataset.conf.split('|');resolveConflict(k,ch);return}
- const b=t.closest('[data-drafts],[data-allorders],[data-resume],[data-refresh],[data-rec],[data-mdel],[data-fsz]');if(!b)return;const d=b.dataset;
- if(d.drafts!=null){ofilt='draft';view='orders';render()}
+ const b=t.closest('[data-hsum],[data-drafts],[data-allorders],[data-resume],[data-refresh],[data-rec],[data-mdel],[data-fsz]');if(!b)return;const d=b.dataset;
+ if(d.hsum){const k=d.hsum;if(k==='new'||k==='ready'){ofilt=k;view='orders'}else{FF.chip=k;view='follows'}render()}
+ else if(d.drafts!=null){ofilt='draft';view='orders';render()}
  else if(d.allorders!=null){ofilt='all';view='orders';render()}
  else if(d.resume!=null)resumeLast();
  else if(d.refresh!=null)doRefresh();
