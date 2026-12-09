@@ -24,6 +24,10 @@ const TITLE: Record<string, string> = {
 };
 const pad = (n: unknown) => String(n ?? '').padStart(3, '0');
 function message(n: Record<string, any>, id: string) {
+  if (n.k === 'chat') {   // one notification per order, replaced (and ringing) at each new message; never the text
+    const c = Number(n.cnt) || 1;
+    return JSON.stringify({ title: c > 1 ? `${c} رسائل جديدة` : 'رسالة جديدة', body: `طلبية #${pad(n.ono)}`, tag: 'chat-' + n.oid, renotify: true, url: '#c-' + n.oid });
+  }
   const what = n.fid ? `م-${pad(n.no)}${n.title ? ' · ' + String(n.title).slice(0, 60) : ''}`
     : n.oid ? `طلبية #${pad(n.ono)}` : n.k === 'test' ? 'الإشعارات تعمل على هذا الجهاز' : 'افتح التطبيق للتفاصيل';
   return JSON.stringify({ title: TITLE[n.k] || 'أصالة مكناس', body: what, tag: id, url: n.fid ? '#f-' + n.fid : n.oid ? '#o-' + n.oid : '#n' });
