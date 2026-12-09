@@ -24,7 +24,8 @@ function issues(it){if(isSimple(it))return issuesSimple(it);const out=[];
  if(it.type!=='salon'){ensureC(it);if(cshape(it)==='R'&&!arcCheck(it).ok)out.push(arcCheck(it).msg);if(!cTotal(it)||!num(it.height))out.push('أدخل العرض والارتفاع.');for(let i=0;i<Math.min(3,+it.layers||1);i++)if(!it.fabrics[i])out.push(`قماش ${layerName(i)} غير محدد.`);return out}
  const sh=SHAPES[it.shape];if(!sh)return['اختر شكل الجلسة.'];const c=calc(it);
  if(!String(it.color||'').trim())out.push('لون الخشب غير محدد.');
- (endsOf(it)||[]).forEach(([k,p])=>{if(((it.etype||{})[k+p]||'arm')==='arm'&&!(it.eshape||{})[k+p])out.push(`شكل المسند (${p==='s'?'بداية':'نهاية'} ${k}) غير محدد.`)});
+ (endsOf(it)||[]).forEach(([k,p])=>{const t=(it.etype||{})[k+p]||'arm';if(t==='arm'&&!(it.eshape||{})[k+p])out.push(`شكل المسند (${p==='s'?'بداية':'نهاية'} ${k}) غير محدد.`);if(t==='box'&&!(it.bstyle||{})[k+p])out.push(`نوع البوكس (${p==='s'?'بداية':'نهاية'} ${k}) غير محدد.`)});
+ sidesOf(it).forEach(k=>((it.mids||{})[k]||[]).forEach(m=>{if(!m.style)out.push(`نوع البوكس (وسط ${k}) غير محدد.`)}));
  sidesOf(it).forEach(k=>{const w=num(it.wood[k]);if(!w){out.push(`الضلع ${k}: طول الخشب ناقص.`);return}
   if(w<20)out.push(`الضلع ${k}: ${w} صغير جداً، هل هو بالمتر؟`);else if(w<60||w>2000)out.push(`الضلع ${k}: ${w}‎ cm غير معتاد.`);
   if(c[k].mat<=0)out.push(`الضلع ${k}: لا يبقى طول للإسفنج بعد الزوايا والمساند.`);
