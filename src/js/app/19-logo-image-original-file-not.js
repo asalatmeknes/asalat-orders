@@ -73,6 +73,7 @@ function bDiag(items,cols){const n=cols||items.length,gap=12,w=(PCW-gap*(n-1))/n
   if(d.cap){const ls=tWrap(d.cap,true,PFS.cap,w-4);pText(P,pg,ls[0],x1-2,y-13,{size:PFS.cap,bold:true,color:PC.g,align:'r'})}
   const top=y-capH,bh=(h-capH-10)*sc;pRect(pg,x0,top-bh-6,w,bh+6,{stroke:PC.l,lw:.8,r:6});
   if(d.text){pText(P,pg,d.text,(x0+x1)/2,top-bh/2-8,{size:PFS.body,bold:true,color:PC.t,align:'c'});return}
+  if(d.ph){P.photos=P.photos||[];let k=P.photos.indexOf(d.ph);if(k<0){P.photos.push(d.ph);k=P.photos.length-1}const s=Math.min(w-16,bh-30),ix=(x0+x1)/2-s/2,xx=MIR()?PW-ix-s:ix;pg.ops.push(`q ${nf(s)} 0 0 ${nf(s)} ${nf(xx)} ${nf(top-6-s)} cm /Ph${k} Do Q\n`);if(d.sub)pText(P,pg,d.sub,(x0+x1)/2,top-bh+4,{size:PFS.body,bold:true,color:PC.t,align:'c'});return}
   const m=d.mk();try{svgDraw(P,pg,m.sv,x0+3,top-3,w-6,bh)}finally{m.done()}})}}}
 function bLegend(){const it=[['wood','الخشب'],['sponge','الإسفنج'],['arm','مسند / زاوية خشبية'],['box','بوكس']];return{h:24,draw:(P,pg,y)=>{let x=XR;it.forEach(([k,t])=>{const yy=y-17;
   if(k==='wood'){pRect(pg,x-14,yy-2,14,12,{fill:'#e6d1b0'});hatch(pg,[['M',x-14,yy-2],['L',x,yy-2],['L',x,yy+10],['L',x-14,yy+10],['Z']],[1,0,0,1,0,0],'#9c7a45')}
