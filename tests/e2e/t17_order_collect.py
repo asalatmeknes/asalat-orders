@@ -44,7 +44,7 @@ with sync_playwright() as p:
     ok('workers list: «يحصّل المبالغ» badge on the authorised worker only', A.query_selector_all('.strow')[1].query_selector('.stbd') is not None and A.query_selector_all('.strow')[0].query_selector('.stbd') is None)
     E(A, "(()=>{document.querySelectorAll('.strow')[0].click();return 1})()"); A.wait_for_timeout(300)
     ok('worker page: labelled collect switch, off', A.get_attribute('[data-stsw=col]','aria-checked') == 'false')
-    A.click('[data-stsw=col]'); A.wait_for_timeout(200)
+    A.click('[data-stsw=col]'); A.wait_for_timeout(200); A.click('[data-stsave2]'); A.wait_for_timeout(300)
     ok('toggles on', E(A, "staff.workers[0].collect") is True)
     ok('no page errors', not A.errs and not W.errs and not M.errs, (A.errs[:2], W.errs[:2], M.errs[:2])); b.close()
 summary()

@@ -45,7 +45,7 @@ function goNext(){const it=edit!=null?order.items[edit]:null;
  else{approveOrder();return}
  render()}
 
-$('#tabbar').addEventListener('click',async e=>{const b=e.target.closest('[data-view]');if(!b)return;if(b.dataset.view==='home'&&view==='home'){window.scrollTo({top:0,behavior:'smooth'});return}if(view==='client'&&!leaveClient(b.dataset.view))return;
+$('#tabbar').addEventListener('click',async e=>{const b=e.target.closest('[data-view]');if(!b)return;if(view==='staff'&&STV.sel&&stDirty()){e.stopImmediatePropagation();const v=b.dataset.view;stLeave(()=>{view=v;render()});return}if(b.dataset.view==='home'&&view==='home'){window.scrollTo({top:0,behavior:'smooth'});return}if(view==='client'&&!leaveClient(b.dataset.view))return;
  if(view==='new'&&b.dataset.view!=='new'&&settings.draftSave==='ask'&&hasContent(order)&&isDraft(order)){const keep=await askDlg({title:'حفظ المسودة؟',msg:'الطلبية غير مكتملة. هل تحتفظ بها في المسودات؟',ok:'الاحتفاظ بالمسودة',cancel:'نقلها إلى سلة المحذوفات'});if(!keep){const id=order.id;persist(order,true);trashIt('o',id);order=blank();store('asalat-draft',order);edit=null;step=0;toast('نُقلت المسودة إلى سلة المحذوفات')}else toast('المسودة محفوظة')}view=b.dataset.view;if(view==='new'&&edit==null&&!order.items.length&&!order.client.name)step=0;render()});
 $('#app').addEventListener('input',e=>{const t=e.target,d=t.dataset;
  if(t.lang==='en'&&/[٠-٩۰-۹٫،]/.test(t.value)){const pos=t.selectionStart;t.value=t.value.replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/[۰-۹]/g,c=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(c)).replace(/[٫،]/g,'.');try{t.setSelectionRange(pos,pos)}catch(err){}}

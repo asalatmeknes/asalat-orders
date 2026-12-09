@@ -119,9 +119,9 @@ print(AESGCM(cek).decrypt(n,ct,None)[:-1].decode())""", json.dumps(KP), s['body'
     ok('expired device removed automatically', len(fs.j("select 1 from push_subs where endpoint like '%gone%'")[0]) == 0)
     W.click('.tabbar [data-view=home]'); W.wait_for_timeout(200)
     W.uncheck if False else None
-    E(A, "(()=>{view='staff';STV={tab:'w',sel:['w',staff.workers[0].id]};render();return 1})()"); A.wait_for_timeout(400)
+    E(A, "(()=>{view='staff';STV={tab:'w',sel:['w',staff.workers[0].id],orig:JSON.stringify(staff.workers[0])};render();return 1})()"); A.wait_for_timeout(400)
     ok('manager: notification kinds for this worker', A.query_selector('[data-stsw="nt:osheet"]') is not None and A.query_selector('[data-stsw="nt:backup"]') is None)
-    A.click('[data-stsw="nt:osheet"]'); A.wait_for_timeout(1500)
+    A.click('[data-stsw="nt:osheet"]'); A.click('[data-stsave2]'); A.wait_for_timeout(1500)
     ok('kinds switched off for the worker saved for the server', 'osheet' in json.dumps(fs.j("select data from docs where path='meta/staff'")[0]))
     E(W, "(()=>{view='account';render();return 1})()"); W.wait_for_timeout(400); W.click('[data-nttest]'); W.wait_for_timeout(1000)
     ok('test button → a notification to my devices', [x['k'] for x in notes(w1)][-1] == 'test')
