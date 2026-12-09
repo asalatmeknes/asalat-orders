@@ -25,7 +25,11 @@ async function setOrderStatus(id,to){const o=orders.find(x=>x.id===id);if(!o)ret
 const itStage=(o,it)=>it.stage||(o.status==='saved'?stageOf(o)==='paused'?(o.prevStage||'new'):stageOf(o):'new');
 async function setItemStatus(id,i,to){const o=orders.find(x=>x.id===id);if(!o||!o.items[i])return;if(!(await canStatus()))return;const it=o.items[i];
  if(!(await askDlg({title:'تغيير حالة المنتج؟',msg:`${itemName(it,i)}: ${ostName(itStage(o,it))} ← ${ostName(to)}`,ok:'تأكيد'})))return;
- it.stage=to;it.dates=Object.assign({},it.dates);if(DKEY[to])it.dates[DKEY[to]]=Date.now();o.ts=Date.now();upsertLocal(o);writeDoc('orders',o,true);if(order.id===id){order.items[i].stage=it.stage;order.items[i].dates=it.dates;store('asalat-draft',order)}render(true);toast('حالة المنتج: '+ostName(to))}
+ o.items.forEach(x=>{if(!x.stage)x.stage=itStage(o,x)});it.stage=to;it.dates=Object.assign({},it.dates);if(DKEY[to])it.dates[DKEY[to]]=Date.now();
+ const was=stageOf(o),auto=autoStage(o);let msg='';if(!['paused','canceled'].includes(o.status==='canceled'?'canceled':was)&&auto!==was){let a=auto;if(a==='done'&&fMgr()&&fMoneyOf(o)){a='ready';msg=' · الطلبية لم تُسلَّم: مبلغ لم يُحصَّل'}if(a!==was){applyStatus(o,a);msg='حالة الطلبية: '+ostName(a)+msg}}
+ o.ts=Date.now();upsertLocal(o);writeDoc('orders',o,true);if(order.id===id){order.items=JSON.parse(JSON.stringify(o.items));Object.assign(order,{status:o.status,stage:o.stage,prevStage:o.prevStage,dates:o.dates});store('asalat-draft',order)}render(true);toast('حالة المنتج: '+ostName(to)+(msg?' · '+msg:''))}
+/* the order status follows its products: all delivered → delivered, all done → done, any started → in progress */
+function autoStage(o){const R={new:0,work:1,ready:2,done:3},v=o.items.map(x=>R[itStage(o,x)]??0);if(!v.length)return stageOf(o);const mn=Math.min(...v),mx=Math.max(...v);return mn===3?'done':mn>=2?'ready':mx>=1?'work':'new'}
 /* status menu opened from a card (OR08) */
 let stMenuId=null;
 function openStMenu(id){const o=orders.find(x=>x.id===id);if(!o)return;stMenuId=id;const cur=ostOf(o);
