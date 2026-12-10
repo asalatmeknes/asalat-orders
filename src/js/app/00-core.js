@@ -46,7 +46,7 @@ const ICON={
 /* ---------- storage ---------- */
 const load=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k)||'null');return v??d}catch(e){return d}};
 const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-let settings=Object.assign({depth:'75',height:'27',corner:'80',arm:'10',box:'40',company:'أصالة مكناس'},load('asalat-settings',{}));
+let settings=Object.assign({depth:'75',height:'27',corner:'80',arm:'10',box:'40',backT:'4',backH:'78',company:'أصالة مكناس'},load('asalat-settings',{}));
 let orders=load('asalat-orders',[]);if(!settings.font)settings.font='l';
 const FZ={n:1,l:1.15,xl:1.32};function applyFont(){document.documentElement.style.setProperty('--fs',String(FZ[prefs.font]||1));document.body.style.zoom=''}
 const HW={hook:'هوك',wave:'ويفي',other:'أخرى'};

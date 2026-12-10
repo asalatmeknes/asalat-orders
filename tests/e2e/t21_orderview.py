@@ -20,7 +20,7 @@ with sync_playwright() as p:
     E(A, "(()=>{document.querySelector('[data-dtmiss$=\":2\"]').click();return 1})()"); A.wait_for_timeout(300)
     ok('missing chip shows the list', 'طول الخشب ناقص' in A.inner_text('#v6dlg') and not A.query_selector('#v6dlg').is_hidden())
     A.click('#v6dlg [data-v6ok]'); A.wait_for_timeout(500)
-    ok('«استكمال الآن» opens the wood step of that product', E(A, "view==='new'&&edit===2&&sstep===3"))
+    ok('«استكمال الآن» opens the wood step of that product', E(A, "view==='new'&&edit===2&&sstep===4"))
     E(A, f"(()=>{{goOrder('{oid}');return 1}})()"); A.wait_for_timeout(400)
     cov = E(A, "(()=>{const a=document.querySelector('.dtsw .acts').getBoundingClientRect(),el=document.elementFromPoint(a.left+a.width/2,a.top+a.height/2);const w=el.closest('.dtwrap');return !!w&&getComputedStyle(w).backgroundColor!=='rgba(0, 0, 0, 0)'})()")
     ok('closed card hides the swipe buttons', cov)

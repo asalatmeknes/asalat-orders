@@ -16,7 +16,8 @@ with sync_playwright() as p:
     E(A, NEW); A.wait_for_timeout(300)
     A.click('[data-shape=L]'); A.wait_for_timeout(300)
     ok('stage bar lists the new stages', all(x in A.inner_text('.stage') for x in ['الخشب', 'مقاسات الزوايا', 'المساند', 'الإسفنج والوسائد', 'الطاولات', 'المراجعة']), A.inner_text('.stage'))
-    ok('after shape → corner types', title(A) == 'نوع كل زاوية', title(A))
+    ok('after shape → the back (decision of 10/12)', title(A) == 'الظهر', title(A))
+    nxt(A); ok('then corner types', title(A) == 'نوع كل زاوية', title(A))
     nxt(A); ok('wood stage', title(A) == 'الخشب', title(A))
     ok('no tabs any more inside the stage', A.query_selector('[data-tab]') is None)
     A.fill('[data-wood=A]', '400'); A.fill('[data-wood=B]', '300'); A.wait_for_timeout(300)
@@ -26,7 +27,7 @@ with sync_playwright() as p:
     A.click('[data-eshape$=":curve"]'); A.wait_for_timeout(200)
     ok('one end panel at a time', len(A.query_selector_all('.earm')) == 1)
     ok('arm shape missing listed for the other end only', sum('شكل المسند' in x for x in E(A, "issues(order.items[0])")) == len(E(A, "endsOf(order.items[0])"))-1)
-    ok('missing arm shape opens the arms stage', E(A, "dtFixStep(['شكل المسند (نهاية B) غير محدد.'])") == 5)
+    ok('missing arm shape opens the arms stage', E(A, "dtFixStep(['شكل المسند (نهاية B) غير محدد.'])") == 6)
     e2 = E(A, "endsOf(order.items[0]).map(x=>x.join(''))")[-1]
     E(A, "(()=>{selE='%s';window.__keep=JSON.stringify(order.items[0].ends);render(true);return 1})()" % e2); A.wait_for_timeout(200)
     A.click('[data-etype="%s:box"]' % e2); A.wait_for_timeout(200)
@@ -59,7 +60,7 @@ with sync_playwright() as p:
     ok('review: colour, arm shape, tables summary', 'بني جوزي' in t and 'مقوّس' in t and 'طاولة نحاس كبيرة' in t, t[:300])
     ok('next on review saves the salon', 'حفظ الصالون' in A.inner_text('[data-next]'))
     A.click('[data-prev]'); A.wait_for_timeout(200); ok('previous goes back to tables', title(A) == 'الطاولات')
-    A.click('[data-jump="3"]'); A.wait_for_timeout(200); ok('stage pills jump (wood)', title(A) == 'الخشب')
+    A.click('[data-jump="4"]'); A.wait_for_timeout(200); ok('stage pills jump (wood)', title(A) == 'الخشب')
     print('— calculations unchanged')
     calc = E(A, "(()=>{const it=order.items[0];const c=calc(it);return [issues(it).length, sidesOf(it).map(k=>c[k].segs.map(g=>Math.round(g.len)).join('+')).join(',')]})()")
     ref = E(A, "(()=>{const it=newSalon();it.shape='L';it.wood=Object.assign(it.wood,{A:'400',B:'300'});ensure(it);const c=calc(it);return [issues(it).length, sidesOf(it).map(k=>c[k].segs.map(g=>Math.round(g.len)).join('+')).join(',')]})()")
@@ -84,11 +85,11 @@ with sync_playwright() as p:
     ok('old order (no colour / model) makes its sheet', E(A, "(async()=>{const o=%s;const r=await sheetPDF(o,[0],'all',{},TPLS.all);return r.pages>0})()" % json.dumps(old)))
     for olds, tabv, expect in ((4, 'wood', 'مراجعة الصالون'), (3, 'arms', 'المساند'), (3, 'mat', 'الإسفنج والوسائد')):
         E(A, f"(()=>{{order={json.dumps(old)};order.status='draft';order.resume={{step:1,sstep:{olds},edit:0,tab:'{tabv}'}};store('asalat-draft',order);view='home';render();return 1}})()")
-        E(A, "(()=>{const r=order.resume||{};step=Math.min(2,Math.max(0,+r.step||0));edit=r.edit!=null&&order.items[r.edit]?+r.edit:null;sstep=edit!=null?(r.sv===3?(+r.sstep||0):r.sv===2?((+r.sstep||0)>=6?(+r.sstep)+1:(+r.sstep||0)):(+r.sstep===4?SLAST:+r.sstep===3?({wood:3,corners:4,arms:5,mat:7}[r.tab]||3):(+r.sstep||0))):0;tab=r.tab||'wood';view='new';render();return 1})()"); A.wait_for_timeout(200)
+        E(A, "(()=>{const r=order.resume||{};step=Math.min(2,Math.max(0,+r.step||0));edit=r.edit!=null&&order.items[r.edit]?+r.edit:null;sstep=edit!=null?(r.sv===4?(+r.sstep||0):(v3=>v3>=2?v3+1:v3)(r.sv===3?(+r.sstep||0):r.sv===2?((+r.sstep||0)>=6?(+r.sstep)+1:(+r.sstep||0)):(+r.sstep===4?9:+r.sstep===3?({wood:3,corners:4,arms:5,mat:7}[r.tab]||3):(+r.sstep||0)))):0;tab=r.tab||'wood';view='new';render();return 1})()"); A.wait_for_timeout(200)
         ok(f'old draft resumed at the same place ({olds}/{tabv})', title(A) == expect, title(A))
     E(A, "(()=>{const it=newSalon();it.shape='P';it.pn=6;ensure(it);order=blank();order.items=[it];edit=0;step=1;view='new';sstep=0;render();return 1})()"); A.wait_for_timeout(200)
     seen = []
-    for _ in range(9):
+    for _ in range(12):
         seen.append(title(A)); 
         if 'حفظ' in A.inner_text('[data-next]'): break
         nxt(A)
@@ -98,8 +99,8 @@ with sync_playwright() as p:
     login(W, '0502222222', 'temp123'); home(W)
     ok('worker: no access to the model editor (read only)', E(W, "CANW()") is False)
     ok('no page errors', not A.errs and not B.errs, (A.errs[:3], B.errs[:3]))
-    E(A, NEW); A.click('[data-shape=U]'); A.wait_for_timeout(200); nxt(A); nxt(A); nxt(A); A.screenshot(path='/tmp/s_arms.png', full_page=True)
+    E(A, NEW); A.click('[data-shape=U]'); A.wait_for_timeout(200); nxt(A); nxt(A); nxt(A); nxt(A); A.screenshot(path='/tmp/s_arms.png', full_page=True)
     nxt(A); nxt(A); nxt(A); A.click('[data-tbadd=tbig]'); A.wait_for_timeout(200); A.select_option('[data-tbmodel="0"]', index=1); A.wait_for_timeout(200); A.screenshot(path='/tmp/s_tables.png', full_page=True)
-    E(A, "(()=>{sstep=3;render();return 1})()"); A.wait_for_timeout(300); A.screenshot(path='/tmp/s_wood.png', full_page=True)
+    E(A, "(()=>{sstep=4;render();return 1})()"); A.wait_for_timeout(300); A.screenshot(path='/tmp/s_wood.png', full_page=True)
     b.close()
 summary()

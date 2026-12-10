@@ -45,7 +45,7 @@ function dtSheets(o,miss){const pages=pdfPages(null,o);
  ${(o.shares||[]).length?`<b style="display:block;margin-top:12px">روابط التسجيلات للعمال</b>${o.shares.map(sh=>{const i=o.items.findIndex(it=>it.uid===sh.item);return `<div class="item" style="margin-top:8px"><span class="grow"><b>${esc(i>=0?itemName(o.items[i],i):'منتج محذوف')} · ${esc(audName(sh.aud))}</b><small>${sh.active?`الرمز <span dir="ltr">${esc(sh.code)}</span> · فعّال`:'موقوف'}</small></span>${sh.active?`<button class="btn" data-shrev="${o.id}:${sh.sid}">إيقاف</button><button class="btn" data-shnew="${o.id}:${sh.sid}">رابط جديد</button>`:''}</div>`}).join('')}`:''}</div>
  ${pages.length?pages.map(p=>`<div class="pv"><div class="pg">${p}</div></div>`).join(''):'<div class="empty">لا توجد مقاسات مسجّلة في هذه الطلبية بعد.</div>'}`}
 /* edit one product / complete missing info: opens the wizard on that product and focuses the first empty field */
-const dtFix1=t=>/^(شكل المسند|نوع البوكس)/.test(t)?5:/^لون الخشب/.test(t)?6:/^(الإسفنج|بوكس)/.test(t)?7:/^الضلع/.test(t)?3:/شكل الجلسة/.test(t)?0:null,dtFixStep=ts=>{const v=[].concat(ts).map(dtFix1).filter(x=>x!=null);return v.length?Math.min(...v):null};
+const dtFix1=t=>/^(شكل المسند|نوع البوكس)/.test(t)?6:/^لون الخشب/.test(t)?7:/^(الإسفنج|بوكس)/.test(t)?8:/^الضلع/.test(t)?4:/شكل الجلسة/.test(t)?0:null,dtFixStep=ts=>{const v=[].concat(ts).map(dtFix1).filter(x=>x!=null);return v.length?Math.min(...v):null};
 let CLBACK=null;
 /* products trash (kept inside the order: o.itrash), with the follow-ups of the product */
 function itSync(o){refreshMissing(o);o.ts=Date.now();upsertLocal(o);writeDoc('orders',o,true);if(order.id===o.id){order=JSON.parse(JSON.stringify(o));store('asalat-draft',order)}}
@@ -55,7 +55,7 @@ function itRestore(oid,u){const o=orders.find(x=>x.id===oid);if(!o)return;const 
  o.itrash.splice(k,1);o.items.splice(Math.min(x.idx??o.items.length,o.items.length),0,it);(x.fids||[]).forEach(fid=>{if(ftrash.some(f=>f.id===fid))fCall('follow_restore',{p_id:fid},fid)});reStage(o);itSync(o);if(o.status==='saved')ntOrder('edit',o.id,null,[u])}
 function itPurge(oid,u){const o=orders.find(x=>x.id===oid);if(!o)return;const k=(o.itrash||[]).findIndex(x=>x.uid===u);if(k<0)return;(o.itrash[k].media||[]).forEach(m=>dropMedia(m));o.itrash.splice(k,1);itSync(o)}
 const itTrashAll=()=>orders.flatMap(o=>(o.itrash||[]).map(x=>({o,x})));
-function dtEditItem(id,i,st){editOrder(id);if(!order.items[i])return;const it=order.items[i];edit=i;tab='wood';sstep=it.type==='salon'?(it.shape?3:0):0;if(it.type==='salon'&&st!=null){sstep=st;tab=SSTAB[st]||'wood'}render();
+function dtEditItem(id,i,st){editOrder(id);if(!order.items[i])return;const it=order.items[i];edit=i;tab='wood';sstep=it.type==='salon'?(it.shape?4:0):0;if(it.type==='salon'&&st!=null){sstep=st;tab=SSTAB[st]||'wood'}render();
  setTimeout(()=>{const f=[...document.querySelectorAll('#app input:not([type=hidden]),#app textarea')].find(x=>!x.value&&x.offsetParent);if(f){f.focus();f.scrollIntoView({block:'center'})}},80)}
 /* media added after approval go straight to the saved order (DT18) */
 const dtHost=t=>{const p=String(t||'').split(':');return p[0]==='S'?orders.find(o=>o.id===p[1]):null};
