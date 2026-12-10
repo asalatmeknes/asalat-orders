@@ -154,7 +154,9 @@ if(two&&!F[k].arc){const lq=at(k,len/2,off-G2);labels.push({x:lq[0],y:lq[1],t:'�
  s+=shapes.map(z=>`<polygon points="${z.arr.map(T).join(' ')}" ${z.attr}/>`).join('');
  s+=rings.map(r=>{const c=r.map(X),cx=c.reduce((t,p)=>t+p[0],0)/4,cy=c.reduce((t,p)=>t+p[1],0)/4,g=c.map(([x,y])=>[x+(x-cx)*.25,y+(y-cy)*.25]);return `<polygon points="${g.map(p=>p.map(v=>v.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="${HOT}" stroke-width="3" stroke-dasharray="6 4"/>`}).join('');
  /* decision of 10/12: no measuring arrows or numbers on the back stage */
- /* decision of 10/12 (sheet): the wood plan without side letters */
+ /* decision of 10/12 (sheet, arms page): a bare plan — no measuring lines or labels */
+if(svg.dataset&&svg.dataset.bare){lines.length=0;labels.length=0}
+/* decision of 10/12 (sheet): the wood plan without side letters */
 if(svg.dataset&&svg.dataset.noside)for(let i=labels.length-1;i>=0;i--)if(labels[i].cls==='side')labels.splice(i,1);
 if(mode==='back'){for(let i=lines.length-1;i>=0;i--)if(!lines[i][3])lines.splice(i,1);for(let i=labels.length-1;i>=0;i--)if(labels[i].cls!=='side'&&labels[i].cls!=='bpid'&&!labels[i].bp)labels.splice(i,1)}
  s+=lines.map(([a,b,t])=>{const A=X(a),B=X(b);if(t==='e')return `<line x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}" stroke="${HOT}" stroke-width="2" stroke-dasharray="6 4" marker-start="url(#ar)" marker-end="url(#ar)"/>`;if(t==='t')return `<line x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}" stroke="#9aa0b4" stroke-width="1"/>`;if(t==='g')return `<line x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}" stroke="#8d9391" stroke-width="1" marker-start="url(#arg)" marker-end="url(#arg)"/>`;if(t)return `<line x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}" stroke="${t==='w'?'#6b4a2b':'#3e4fb8'}" stroke-width="1.3" marker-start="url(#ar${t})" marker-end="url(#ar${t})"/>`;return `<line x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}" stroke="${HOT}" stroke-width="3" marker-start="url(#ar)" marker-end="url(#ar)"/>`}).join('');
@@ -176,6 +178,7 @@ if(l.cls==='bpid')return `<text x="${x}" y="${y+4}" transform="rotate(${l.deg} $
   const A=X([x0,y0]),Bq=X([x1,y1]),R=36;let best=null;
   for(let gx=0;gx<=24;gx++)for(let gy=0;gy<=24;gy++){const p=[A[0]+(Bq[0]-A[0])*gx/24,A[1]+(Bq[1]-A[1])*gy/24];if(polys.some(q=>inP(p,q)))continue;let m=Math.min(p[0]-6,bw-6-p[0],p[1]-6,bh-6-p[1]);polys.forEach(q=>q.forEach((v,i)=>{m=Math.min(m,dSeg(p,v,q[(i+1)%q.length]))}));lp.forEach(v=>{m=Math.min(m,Math.hypot(p[0]-v[0],p[1]-v[1])-14)});if(!best||m>best.m)best={p,m}}
   if(best){const r=Math.max(24,Math.min(R,best.m-2)),[cx,cy]=best.p;s+=`<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r.toFixed(1)}" fill="#FAF3E3" stroke="#D1AF82" stroke-width="2"/><text x="${cx.toFixed(1)}" y="${(cy-r*.18).toFixed(1)}" text-anchor="middle" font-size="${(r*.3).toFixed(1)}" fill="#6b5a3a">عرض الخشب</text><text x="${cx.toFixed(1)}" y="${(cy+r*.38).toFixed(1)}" text-anchor="middle" font-size="${(r*.48).toFixed(1)}" font-weight="700" fill="#0A4040">${f1(d)} cm</text>`}}
+ if(svg.__items)svg.__marks=svg.__items.map(o=>X(at(o.k,o.p,d/2)));
  svg.innerHTML=s;
  if(wood){const ov=svg.parentElement.querySelector('.ov');if(ov)ov.querySelectorAll('.dimin').forEach(el=>{const p=dims[el.dataset.k];if(p){el.style.left=p[0]+'px';el.style.top=p[1]+'px'}})}}
 function drawAll(){const it=edit!=null&&order.items[edit];if(!it||it.type!=='salon')return;document.querySelectorAll('svg[data-plan]').forEach(s=>drawPlan(s,it,s.dataset.hi||null,s.dataset.plan))}

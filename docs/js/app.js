@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261210151126 from src/js/app (34 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261210152137 from src/js/app (34 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -356,7 +356,9 @@ if(two&&!F[k].arc){const lq=at(k,len/2,off-G2);labels.push({x:lq[0],y:lq[1],t:'�
  s+=shapes.map(z=>`<polygon points="${z.arr.map(T).join(' ')}" ${z.attr}/>`).join('');
  s+=rings.map(r=>{const c=r.map(X),cx=c.reduce((t,p)=>t+p[0],0)/4,cy=c.reduce((t,p)=>t+p[1],0)/4,g=c.map(([x,y])=>[x+(x-cx)*.25,y+(y-cy)*.25]);return `<polygon points="${g.map(p=>p.map(v=>v.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="${HOT}" stroke-width="3" stroke-dasharray="6 4"/>`}).join('');
  /* decision of 10/12: no measuring arrows or numbers on the back stage */
- /* decision of 10/12 (sheet): the wood plan without side letters */
+ /* decision of 10/12 (sheet, arms page): a bare plan — no measuring lines or labels */
+if(svg.dataset&&svg.dataset.bare){lines.length=0;labels.length=0}
+/* decision of 10/12 (sheet): the wood plan without side letters */
 if(svg.dataset&&svg.dataset.noside)for(let i=labels.length-1;i>=0;i--)if(labels[i].cls==='side')labels.splice(i,1);
 if(mode==='back'){for(let i=lines.length-1;i>=0;i--)if(!lines[i][3])lines.splice(i,1);for(let i=labels.length-1;i>=0;i--)if(labels[i].cls!=='side'&&labels[i].cls!=='bpid'&&!labels[i].bp)labels.splice(i,1)}
  s+=lines.map(([a,b,t])=>{const A=X(a),B=X(b);if(t==='e')return `<line x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}" stroke="${HOT}" stroke-width="2" stroke-dasharray="6 4" marker-start="url(#ar)" marker-end="url(#ar)"/>`;if(t==='t')return `<line x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}" stroke="#9aa0b4" stroke-width="1"/>`;if(t==='g')return `<line x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}" stroke="#8d9391" stroke-width="1" marker-start="url(#arg)" marker-end="url(#arg)"/>`;if(t)return `<line x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}" stroke="${t==='w'?'#6b4a2b':'#3e4fb8'}" stroke-width="1.3" marker-start="url(#ar${t})" marker-end="url(#ar${t})"/>`;return `<line x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}" stroke="${HOT}" stroke-width="3" marker-start="url(#ar)" marker-end="url(#ar)"/>`}).join('');
@@ -378,6 +380,7 @@ if(l.cls==='bpid')return `<text x="${x}" y="${y+4}" transform="rotate(${l.deg} $
   const A=X([x0,y0]),Bq=X([x1,y1]),R=36;let best=null;
   for(let gx=0;gx<=24;gx++)for(let gy=0;gy<=24;gy++){const p=[A[0]+(Bq[0]-A[0])*gx/24,A[1]+(Bq[1]-A[1])*gy/24];if(polys.some(q=>inP(p,q)))continue;let m=Math.min(p[0]-6,bw-6-p[0],p[1]-6,bh-6-p[1]);polys.forEach(q=>q.forEach((v,i)=>{m=Math.min(m,dSeg(p,v,q[(i+1)%q.length]))}));lp.forEach(v=>{m=Math.min(m,Math.hypot(p[0]-v[0],p[1]-v[1])-14)});if(!best||m>best.m)best={p,m}}
   if(best){const r=Math.max(24,Math.min(R,best.m-2)),[cx,cy]=best.p;s+=`<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r.toFixed(1)}" fill="#FAF3E3" stroke="#D1AF82" stroke-width="2"/><text x="${cx.toFixed(1)}" y="${(cy-r*.18).toFixed(1)}" text-anchor="middle" font-size="${(r*.3).toFixed(1)}" fill="#6b5a3a">عرض الخشب</text><text x="${cx.toFixed(1)}" y="${(cy+r*.38).toFixed(1)}" text-anchor="middle" font-size="${(r*.48).toFixed(1)}" font-weight="700" fill="#0A4040">${f1(d)} cm</text>`}}
+ if(svg.__items)svg.__marks=svg.__items.map(o=>X(at(o.k,o.p,d/2)));
  svg.innerHTML=s;
  if(wood){const ov=svg.parentElement.querySelector('.ov');if(ov)ov.querySelectorAll('.dimin').forEach(el=>{const p=dims[el.dataset.k];if(p){el.style.left=p[0]+'px';el.style.top=p[1]+'px'}})}}
 function drawAll(){const it=edit!=null&&order.items[edit];if(!it||it.type!=='salon')return;document.querySelectorAll('svg[data-plan]').forEach(s=>drawPlan(s,it,s.dataset.hi||null,s.dataset.plan))}
@@ -2638,7 +2641,7 @@ function svgDraw0(P,pg,svg,bx,by,bw,bh,cr){const W=parseFloat(svg.getAttribute('
  walk(svg)}
 /* mount an SVG string/element offscreen so styles & transforms resolve like in the app (rtl, light colours) */
 function svgMount(fill){const box=document.createElement('div');box.dir='rtl';box.style.cssText='position:absolute;left:0;top:0;direction:rtl;color:#16203a;--soft:#ffffff;--line:#dde1ee;--bad:#b3261e;--pri:#0A4040';$('#pdfwork').appendChild(box);const sv=fill(box);return{sv,done:()=>box.remove()}}
-function planSvgEl(it,mode){return svgMount(box=>{const W=360,H=290,sv=document.createElementNS('http://www.w3.org/2000/svg','svg');sv.setAttribute('width',W);sv.setAttribute('height',H);sv.style.cssText=`width:${W}px;height:${H}px;display:block`;if(mode==='plan'){sv.dataset.wnote='1';sv.dataset.noside='1'}if(mode==='bpieces'){mode='back';sv.dataset.bpieces='1'}box.appendChild(sv);drawPlan(sv,it,null,mode);return sv})}
+function planSvgEl(it,mode,items){return svgMount(box=>{box.__items=items;const W=360,H=290,sv=document.createElementNS('http://www.w3.org/2000/svg','svg');sv.setAttribute('width',W);sv.setAttribute('height',H);sv.style.cssText=`width:${W}px;height:${H}px;display:block`;if(mode==='plan'){sv.dataset.wnote='1';sv.dataset.noside='1'}if(mode==='bpieces'){mode='back';sv.dataset.bpieces='1'}if(mode==='armsmap'){mode='plan';sv.dataset.bare='1';sv.__items=box.__items||[]}box.appendChild(sv);drawPlan(sv,it,null,mode);return sv})}
 function strSvgEl(s){return svgMount(box=>{box.innerHTML=s;return box.querySelector('svg')})}
 /* ---- logo image (original file, not redrawn) ---- */
 async function pImg(src){const im=new Image();im.src=src;await (im.decode?im.decode().catch(()=>new Promise(r=>{im.onload=im.onerror=r})):new Promise(r=>{im.onload=im.onerror=r}));const w=im.naturalWidth,h=im.naturalHeight;if(!w)return null;
@@ -2716,6 +2719,32 @@ function bPlanPage(title,mk,rows){rows=rows.slice().sort((p,q)=>String(p[0]).loc
   let yy=top-dhh-12;lines.forEach(l=>{const lh=Math.max(...l.map(x=>x.h));l.forEach(({r,code,sub},i)=>{const x1=XR-8-i*(cw+gx),x0=x1-cw;pRect(pg,x0,yy-lh,cw,lh,{fill:'#F1E9DA',stroke:'#E2D6BF',lw:.6,r:7});pRect(pg,x1-kw,yy-lh,kw,lh,{fill:PC.g,r:7});
    const cs=r[0].length>4?11:14;code.forEach((t,q)=>pText(P,pg,t,x1-kw/2,yy-lh/2-cs*.35+(code.length-1)*7-q*14,{size:cs,bold:true,color:'#FFFFFF',align:'c',rtl:!/^[A-Z0-9-]+$/.test(r[0])}));
    const vx=x0+(cw-kw)/2;pText(P,pg,r[1],vx,yy-(sub.length?vz+4:lh/2+vz*.35),{size:vz,bold:true,color:PC.t,align:'c',rtl:false});sub.forEach((t,q)=>pText(P,pg,t,vx,yy-vz-8-sz*1.3*(q+1),{size:sz,color:PC.m,align:'c'}))});yy-=lh+gy})}}}
+/* decision of 10/12: arms and boxes page — the seating plan, a circle on each arm/box (ends and middle), an arrow to a card
+   with the piece's picture, its kind and its width, the card placed on the side of the plan nearest to the piece */
+let ARMSLAY='ring';
+function bArmsPage(title,mk,items){const NUM=ARMSLAY==='num';const m0=mk();let cr=null,mk0=[];try{cr=svgCrop(m0.sv,10);mk0=(m0.sv.__marks||[]).slice()}finally{m0.done()}if(!cr||!items.length)return{h:0,draw:()=>{}};
+ const avail=PH-PMG-6-PBOT,h=avail-4,barH=30,cw=140,ch=150,gap=26,cx0=cr.x+cr.w/2,cy0=cr.y+cr.h/2;
+ const S=items.map((o,i)=>{const p=mk0[i]||[cx0,cy0],dx=(p[0]-cx0)/cr.w,dy=(p[1]-cy0)/cr.h;return{o,p,n:i+1,sd:NUM?'N':Math.abs(dx)>=Math.abs(dy)?(dx<0?'L':'R'):(dy<0?'T':'B')}}),has=k=>S.some(x=>x.sd===k),per=4,gw=(PCW-20-(per-1)*10)/per,rowsN=Math.ceil(S.length/per);
+ return{h,diag:true,draw:(P,pg,y)=>{PMIR_OFF++;try{const x0=PMG,x1=PMG+PCW,yb=y-h;pRect(pg,x0,yb,PCW,h,{stroke:PC.l,lw:1,r:8});pRect(pg,x0,y-barH,PCW,barH,{fill:PC.g,r:8});pRect(pg,x0,y-barH,PCW,10,{fill:PC.g});
+  pText(P,pg,title,PW/2,y-20,{size:16,bold:true,color:'#FFFFFF',align:'c'});
+  const bx0=x0+10+(has('L')?cw+gap:0),bx1=x1-10-(has('R')?cw+gap:0),by1=y-barH-10-(has('T')?ch+gap:0),by0=yb+10+(has('B')?ch+gap:0)+(NUM?rowsN*(ch+10)+6:0),bw=bx1-bx0,bh=by1-by0;
+  const sc=Math.min(bw/cr.w,bh/cr.h),ox=bx0+(bw-cr.w*sc)/2-cr.x*sc,oy=by1-(bh-cr.h*sc)/2+cr.y*sc,T=p=>[ox+p[0]*sc,oy-p[1]*sc];
+  const m=mk();try{svgDraw0(P,pg,m.sv,bx0,by1,bw,bh,cr)}finally{m.done()}
+  const place=(L,axis,lo,hi,size)=>{L.sort((a,b)=>a.q[axis]-b.q[axis]);let last=lo-1e9;L.forEach(z=>{let v=Math.max(lo,Math.min(hi-size,z.q[axis]-size/2));if(v<last+size+8)v=last+size+8;z.v=v;last=v});const over=last+size-hi;if(over>0)L.forEach(z=>z.v-=over)};
+  S.forEach(z=>z.q=T(z.p));const qx0=ox+cr.x*sc,qx1=ox+(cr.x+cr.w)*sc,qy1=oy-cr.y*sc,qy0=oy-(cr.y+cr.h)*sc;
+  /* cards sit right next to the drawn plan, not at the page edge */
+  ['T','B'].forEach(k=>{const L=S.filter(z=>z.sd===k);place(L,0,x0+10,x1-10,cw);L.forEach(z=>{z.cx=z.v;z.cy=k==='T'?Math.min(y-barH-10-ch,qy1+gap):Math.max(yb+10,qy0-gap-ch)})});
+  ['L','R'].forEach(k=>{const L=S.filter(z=>z.sd===k);place(L,1,Math.max(by0,qy0),Math.min(by1,qy1),ch);L.forEach(z=>{z.cy=z.v;z.cx=k==='L'?Math.max(x0+10,qx0-gap-cw):Math.min(x1-10-cw,qx1+gap)})});
+  if(NUM)S.forEach((z,i)=>{const r=Math.floor(i/per),c=i%per,inRow=Math.min(per,S.length-r*per),w0=inRow*gw+(inRow-1)*10,start=PW/2+w0/2;z.cw=gw;z.cx=start-(c+1)*gw-c*10;z.cy=by0-6-(r+1)*(ch+10)+10});
+  const RED='#C0392B',circ=(x,yy,r)=>{const k=r*.5523;return `${nf(x+r)} ${nf(yy)} m ${nf(x+r)} ${nf(yy+k)} ${nf(x+k)} ${nf(yy+r)} ${nf(x)} ${nf(yy+r)} c ${nf(x-k)} ${nf(yy+r)} ${nf(x-r)} ${nf(yy+k)} ${nf(x-r)} ${nf(yy)} c ${nf(x-r)} ${nf(yy-k)} ${nf(x-k)} ${nf(yy-r)} ${nf(x)} ${nf(yy-r)} c ${nf(x+k)} ${nf(yy-r)} ${nf(x+r)} ${nf(yy-k)} ${nf(x+r)} ${nf(yy)} c`};
+  S.forEach(z=>{const[px,py]=z.q,r=13,tx=z.sd==='L'?z.cx+cw:z.sd==='R'?z.cx:z.cx+cw/2,ty=z.sd==='T'?z.cy:z.sd==='B'?z.cy+ch:z.cy+ch/2,dx=tx-px,dy=ty-py,dl=Math.hypot(dx,dy)||1,ux=dx/dl,uy=dy/dl,sx=px+ux*r,sy=py+uy*r,ex=tx-ux*3,ey=ty-uy*3,ah=8;
+   pg.ops.push(`q ${hx(RED)} RG 2.2 w ${circ(px,py,r)} S Q\n`);if(NUM){pg.ops.push(`q ${hx(RED)} rg ${circ(px+r,py+r,8)} f Q\n`);pText(P,pg,String(z.n),px+r,py+r-3.5,{size:10,bold:true,color:'#FFFFFF',align:'c',rtl:false});return}pg.ops.push(`q ${hx(RED)} RG 1.6 w ${nf(sx)} ${nf(sy)} m ${nf(ex-ux*ah)} ${nf(ey-uy*ah)} l S Q\n`);
+   pg.ops.push(`q ${hx(RED)} rg ${nf(ex)} ${nf(ey)} m ${nf(ex-ux*ah-uy*ah*.5)} ${nf(ey-uy*ah+ux*ah*.5)} l ${nf(ex-ux*ah+uy*ah*.5)} ${nf(ey-uy*ah-ux*ah*.5)} l f Q\n`)});
+  S.forEach(z=>{const{o}=z,x=z.cx,yy=z.cy,cw=z.cw||140;pRect(pg,x,yy,cw,ch,{fill:'#FFFFFF',stroke:'#D9C9A8',lw:1.2,r:8});const ps=86,ix=x+(cw-ps)/2,iy=yy+ch-10-ps;
+   if(o.ph){P.photos=P.photos||[];let k=P.photos.indexOf(o.ph);if(k<0){P.photos.push(o.ph);k=P.photos.length-1}const fl=z.q[0]>(ox+(cr.x+cr.w/2)*sc);pg.ops.push(fl?`q ${nf(-ps)} 0 0 ${nf(ps)} ${nf(ix+ps)} ${nf(iy)} cm /Ph${k} Do Q\n`:`q ${nf(ps)} 0 0 ${nf(ps)} ${nf(ix)} ${nf(iy)} cm /Ph${k} Do Q\n`)}
+   else{pRect(pg,ix,iy,ps,ps,{fill:'#FBF1E4',stroke:PC.dgo,lw:1,r:6});tWrap(o.warn||'',true,10,ps-8).forEach((t,q)=>pText(P,pg,t,x+cw/2,iy+ps/2+6-q*13,{size:10,bold:true,color:PC.dgo,align:'c'}))}
+   if(NUM){pg.ops.push(`q ${hx(RED)} rg ${circ(x+cw-14,yy+ch-14,10)} f Q\n`);pText(P,pg,String(z.n),x+cw-14,yy+ch-18.5,{size:12,bold:true,color:'#FFFFFF',align:'c',rtl:false})}
+   pText(P,pg,o.name,x+cw/2,yy+30,{size:12,bold:true,color:PC.g,align:'c'});pText(P,pg,o.w,x+cw/2,yy+12,{size:15,bold:true,color:PC.t,align:'c',rtl:false})})}finally{PMIR_OFF--}}}}
 function bWoodBox(lines){const z=20,h=24+lines.length*30;return{h,keep:false,draw:(P,pg,y)=>{pRect(pg,PMG,y-h+6,PCW,h-6,{fill:'#F3F3F1',stroke:PC.l,lw:.8,r:8});
   lines.forEach(([k,v],q)=>{const yy=y-26-q*30;pText(P,pg,k,PW/2+30,yy,{size:17,bold:true,color:PC.g,align:'l',rtl:true});pText(P,pg,v,PW/2-10,yy,{size:k==='عرض الخشب:'?24:16,bold:true,color:PC.g,align:'r',rtl:false})})}}}
 /* diagrams side by side (never split between pages) */
@@ -2790,12 +2819,13 @@ function prodBlocks(o,i,aud,sh,secs){const it=o.items[i],on=k=>secs.includes(k),
     else{const g=triGeom(num(cn.a),num(it.depth)||75);if(!g.ok)return;cell={cap,w:300,h:270,mk:()=>strSvgEl(triSVG(g.S,g.d,300,270,cn.type==='cushion',sd==='r'))}}
     (sd==='r'?R:Lf).push(cell)});
    const rows=lrRows(R,Lf,1);if(rows.length){B.push(bHead('الزوايا'));rows.forEach(row=>B.push(bDiag(row,2),bGap(6)));B.push(bGap(4))}}
-  if(on('arms')){const R=[],Lf=[],put=(sd,cell)=>(sd==='r'?R:Lf).push(cell);(endsOf(it)||[]).forEach(([k,p])=>{const e=k+p,t=(it.etype||{})[e]||'arm';if(t==='none')return;const sd=sideAt(k,p==='s'?0:FR.L(k)),wh=(p==='s'?'بداية ':'نهاية ')+k+' · '+LR[sd],cap=wh+' · '+armName(it,e);
-    const shp=(it.eshape||{})[e];if(t==='arm'&&armPh(shp)){put(sd,{cap:wh+' · مسند',w:200,h:200,ph:armPh(shp),flip:sd==='r'});return}
-    if(t==='arm'){put(sd,{cap,w:200,h:200,text:'لم يتم اختيار شكل المسند',warn:true});return}
-    const bs=(it.bstyle||{})[e];put(sd,boxPh(bs)?{cap:wh+' · بوكس',w:200,h:200,ph:boxPh(bs),flip:sd==='r'}:{cap,w:200,h:200,text:'لم يتم اختيار نوع البوكس',warn:true})});
-   sidesOf(it).forEach(k=>(c[k].boxes||[]).forEach(([x,y],j)=>{const bs=(((it.mids||{})[k]||[])[j]||{}).style,sd=sideAt(k,(x+y)/2);put(sd,boxPh(bs)?{cap:'وسط '+k+' · بوكس',w:200,h:200,ph:boxPh(bs),flip:sd==='r'}:{cap:'وسط '+k+' · بوكس',w:200,h:200,text:'لم يتم اختيار نوع البوكس',warn:true})}));
-   const rows=lrRows(R,Lf,2);if(rows.length){B.push(bHead('المساند والبوكس — الرسم'));rows.forEach(row=>B.push(bDiag(row,4),bGap(6)))}}
+  /* decision of 10/12: arms and boxes on the seating plan — a circle on each piece, an arrow to its card (picture, kind, width), no place names;
+     the shape is shown by its picture only, not in words */
+  if(on('arms')){const I=[];(endsOf(it)||[]).forEach(([k,p])=>{const e=k+p,t=(it.etype||{})[e]||'arm';if(t==='none')return;const w=num(it.ends[e])||num(settings[t==='box'?'box':'arm'])||10,L=FR.L(k),pp=p==='s'?w/2:L-w/2;
+    if(t==='arm'){const shp=(it.eshape||{})[e];I.push({k,p:pp,ph:armPh(shp),name:'مسند',w:cm(w),warn:'لم يتم اختيار شكل المسند'});return}
+    const bs=(it.bstyle||{})[e];I.push({k,p:pp,ph:boxPh(bs),name:'بوكس',w:cm(w),warn:'لم يتم اختيار نوع البوكس'})});
+   sidesOf(it).forEach(k=>(c[k].boxes||[]).forEach(([x,y],j)=>{const bs=(((it.mids||{})[k]||[])[j]||{}).style;I.push({k,p:(x+y)/2,ph:boxPh(bs),name:'بوكس',w:cm(y-x),warn:'لم يتم اختيار نوع البوكس'})}));
+   if(I.length&&!FR.F[sidesOf(it)[0]].arc)B.push(BRK,bArmsPage('المساند والبوكس',()=>planSvgEl(it,'armsmap',I),I),BRK)}
   /* decision of 10/12: the back, for carpentry and sewing (departments set up earlier get it with their inner-wood or foam plan) */
   /* back pieces (10/12): drawn as rectangles to real scale (identical ones grouped ×N), then one line per size with its count */
   if(on('back')||on('iplan')||on('mplan')){const bk=it.back||{},h=num(bk.h),t=num(bk.t),grp=L=>{const m=new Map();L.forEach(x=>{const key=[x.len,x.h,x.t].join('|');const g=m.get(key)||{len:x.len,h:x.h,t:x.t,n:0,pl:[]};g.n+=x.n||1;if(x.place&&!g.pl.includes(x.place))g.pl.push(x.place);m.set(key,g)});return[...m.values()].sort((a,b)=>b.len-a.len)};

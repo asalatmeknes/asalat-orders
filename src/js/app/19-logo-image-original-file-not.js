@@ -74,6 +74,32 @@ function bPlanPage(title,mk,rows){rows=rows.slice().sort((p,q)=>String(p[0]).loc
   let yy=top-dhh-12;lines.forEach(l=>{const lh=Math.max(...l.map(x=>x.h));l.forEach(({r,code,sub},i)=>{const x1=XR-8-i*(cw+gx),x0=x1-cw;pRect(pg,x0,yy-lh,cw,lh,{fill:'#F1E9DA',stroke:'#E2D6BF',lw:.6,r:7});pRect(pg,x1-kw,yy-lh,kw,lh,{fill:PC.g,r:7});
    const cs=r[0].length>4?11:14;code.forEach((t,q)=>pText(P,pg,t,x1-kw/2,yy-lh/2-cs*.35+(code.length-1)*7-q*14,{size:cs,bold:true,color:'#FFFFFF',align:'c',rtl:!/^[A-Z0-9-]+$/.test(r[0])}));
    const vx=x0+(cw-kw)/2;pText(P,pg,r[1],vx,yy-(sub.length?vz+4:lh/2+vz*.35),{size:vz,bold:true,color:PC.t,align:'c',rtl:false});sub.forEach((t,q)=>pText(P,pg,t,vx,yy-vz-8-sz*1.3*(q+1),{size:sz,color:PC.m,align:'c'}))});yy-=lh+gy})}}}
+/* decision of 10/12: arms and boxes page — the seating plan, a circle on each arm/box (ends and middle), an arrow to a card
+   with the piece's picture, its kind and its width, the card placed on the side of the plan nearest to the piece */
+let ARMSLAY='ring';
+function bArmsPage(title,mk,items){const NUM=ARMSLAY==='num';const m0=mk();let cr=null,mk0=[];try{cr=svgCrop(m0.sv,10);mk0=(m0.sv.__marks||[]).slice()}finally{m0.done()}if(!cr||!items.length)return{h:0,draw:()=>{}};
+ const avail=PH-PMG-6-PBOT,h=avail-4,barH=30,cw=140,ch=150,gap=26,cx0=cr.x+cr.w/2,cy0=cr.y+cr.h/2;
+ const S=items.map((o,i)=>{const p=mk0[i]||[cx0,cy0],dx=(p[0]-cx0)/cr.w,dy=(p[1]-cy0)/cr.h;return{o,p,n:i+1,sd:NUM?'N':Math.abs(dx)>=Math.abs(dy)?(dx<0?'L':'R'):(dy<0?'T':'B')}}),has=k=>S.some(x=>x.sd===k),per=4,gw=(PCW-20-(per-1)*10)/per,rowsN=Math.ceil(S.length/per);
+ return{h,diag:true,draw:(P,pg,y)=>{PMIR_OFF++;try{const x0=PMG,x1=PMG+PCW,yb=y-h;pRect(pg,x0,yb,PCW,h,{stroke:PC.l,lw:1,r:8});pRect(pg,x0,y-barH,PCW,barH,{fill:PC.g,r:8});pRect(pg,x0,y-barH,PCW,10,{fill:PC.g});
+  pText(P,pg,title,PW/2,y-20,{size:16,bold:true,color:'#FFFFFF',align:'c'});
+  const bx0=x0+10+(has('L')?cw+gap:0),bx1=x1-10-(has('R')?cw+gap:0),by1=y-barH-10-(has('T')?ch+gap:0),by0=yb+10+(has('B')?ch+gap:0)+(NUM?rowsN*(ch+10)+6:0),bw=bx1-bx0,bh=by1-by0;
+  const sc=Math.min(bw/cr.w,bh/cr.h),ox=bx0+(bw-cr.w*sc)/2-cr.x*sc,oy=by1-(bh-cr.h*sc)/2+cr.y*sc,T=p=>[ox+p[0]*sc,oy-p[1]*sc];
+  const m=mk();try{svgDraw0(P,pg,m.sv,bx0,by1,bw,bh,cr)}finally{m.done()}
+  const place=(L,axis,lo,hi,size)=>{L.sort((a,b)=>a.q[axis]-b.q[axis]);let last=lo-1e9;L.forEach(z=>{let v=Math.max(lo,Math.min(hi-size,z.q[axis]-size/2));if(v<last+size+8)v=last+size+8;z.v=v;last=v});const over=last+size-hi;if(over>0)L.forEach(z=>z.v-=over)};
+  S.forEach(z=>z.q=T(z.p));const qx0=ox+cr.x*sc,qx1=ox+(cr.x+cr.w)*sc,qy1=oy-cr.y*sc,qy0=oy-(cr.y+cr.h)*sc;
+  /* cards sit right next to the drawn plan, not at the page edge */
+  ['T','B'].forEach(k=>{const L=S.filter(z=>z.sd===k);place(L,0,x0+10,x1-10,cw);L.forEach(z=>{z.cx=z.v;z.cy=k==='T'?Math.min(y-barH-10-ch,qy1+gap):Math.max(yb+10,qy0-gap-ch)})});
+  ['L','R'].forEach(k=>{const L=S.filter(z=>z.sd===k);place(L,1,Math.max(by0,qy0),Math.min(by1,qy1),ch);L.forEach(z=>{z.cy=z.v;z.cx=k==='L'?Math.max(x0+10,qx0-gap-cw):Math.min(x1-10-cw,qx1+gap)})});
+  if(NUM)S.forEach((z,i)=>{const r=Math.floor(i/per),c=i%per,inRow=Math.min(per,S.length-r*per),w0=inRow*gw+(inRow-1)*10,start=PW/2+w0/2;z.cw=gw;z.cx=start-(c+1)*gw-c*10;z.cy=by0-6-(r+1)*(ch+10)+10});
+  const RED='#C0392B',circ=(x,yy,r)=>{const k=r*.5523;return `${nf(x+r)} ${nf(yy)} m ${nf(x+r)} ${nf(yy+k)} ${nf(x+k)} ${nf(yy+r)} ${nf(x)} ${nf(yy+r)} c ${nf(x-k)} ${nf(yy+r)} ${nf(x-r)} ${nf(yy+k)} ${nf(x-r)} ${nf(yy)} c ${nf(x-r)} ${nf(yy-k)} ${nf(x-k)} ${nf(yy-r)} ${nf(x)} ${nf(yy-r)} c ${nf(x+k)} ${nf(yy-r)} ${nf(x+r)} ${nf(yy-k)} ${nf(x+r)} ${nf(yy)} c`};
+  S.forEach(z=>{const[px,py]=z.q,r=13,tx=z.sd==='L'?z.cx+cw:z.sd==='R'?z.cx:z.cx+cw/2,ty=z.sd==='T'?z.cy:z.sd==='B'?z.cy+ch:z.cy+ch/2,dx=tx-px,dy=ty-py,dl=Math.hypot(dx,dy)||1,ux=dx/dl,uy=dy/dl,sx=px+ux*r,sy=py+uy*r,ex=tx-ux*3,ey=ty-uy*3,ah=8;
+   pg.ops.push(`q ${hx(RED)} RG 2.2 w ${circ(px,py,r)} S Q\n`);if(NUM){pg.ops.push(`q ${hx(RED)} rg ${circ(px+r,py+r,8)} f Q\n`);pText(P,pg,String(z.n),px+r,py+r-3.5,{size:10,bold:true,color:'#FFFFFF',align:'c',rtl:false});return}pg.ops.push(`q ${hx(RED)} RG 1.6 w ${nf(sx)} ${nf(sy)} m ${nf(ex-ux*ah)} ${nf(ey-uy*ah)} l S Q\n`);
+   pg.ops.push(`q ${hx(RED)} rg ${nf(ex)} ${nf(ey)} m ${nf(ex-ux*ah-uy*ah*.5)} ${nf(ey-uy*ah+ux*ah*.5)} l ${nf(ex-ux*ah+uy*ah*.5)} ${nf(ey-uy*ah-ux*ah*.5)} l f Q\n`)});
+  S.forEach(z=>{const{o}=z,x=z.cx,yy=z.cy,cw=z.cw||140;pRect(pg,x,yy,cw,ch,{fill:'#FFFFFF',stroke:'#D9C9A8',lw:1.2,r:8});const ps=86,ix=x+(cw-ps)/2,iy=yy+ch-10-ps;
+   if(o.ph){P.photos=P.photos||[];let k=P.photos.indexOf(o.ph);if(k<0){P.photos.push(o.ph);k=P.photos.length-1}const fl=z.q[0]>(ox+(cr.x+cr.w/2)*sc);pg.ops.push(fl?`q ${nf(-ps)} 0 0 ${nf(ps)} ${nf(ix+ps)} ${nf(iy)} cm /Ph${k} Do Q\n`:`q ${nf(ps)} 0 0 ${nf(ps)} ${nf(ix)} ${nf(iy)} cm /Ph${k} Do Q\n`)}
+   else{pRect(pg,ix,iy,ps,ps,{fill:'#FBF1E4',stroke:PC.dgo,lw:1,r:6});tWrap(o.warn||'',true,10,ps-8).forEach((t,q)=>pText(P,pg,t,x+cw/2,iy+ps/2+6-q*13,{size:10,bold:true,color:PC.dgo,align:'c'}))}
+   if(NUM){pg.ops.push(`q ${hx(RED)} rg ${circ(x+cw-14,yy+ch-14,10)} f Q\n`);pText(P,pg,String(z.n),x+cw-14,yy+ch-18.5,{size:12,bold:true,color:'#FFFFFF',align:'c',rtl:false})}
+   pText(P,pg,o.name,x+cw/2,yy+30,{size:12,bold:true,color:PC.g,align:'c'});pText(P,pg,o.w,x+cw/2,yy+12,{size:15,bold:true,color:PC.t,align:'c',rtl:false})})}finally{PMIR_OFF--}}}}
 function bWoodBox(lines){const z=20,h=24+lines.length*30;return{h,keep:false,draw:(P,pg,y)=>{pRect(pg,PMG,y-h+6,PCW,h-6,{fill:'#F3F3F1',stroke:PC.l,lw:.8,r:8});
   lines.forEach(([k,v],q)=>{const yy=y-26-q*30;pText(P,pg,k,PW/2+30,yy,{size:17,bold:true,color:PC.g,align:'l',rtl:true});pText(P,pg,v,PW/2-10,yy,{size:k==='عرض الخشب:'?24:16,bold:true,color:PC.g,align:'r',rtl:false})})}}}
 /* diagrams side by side (never split between pages) */

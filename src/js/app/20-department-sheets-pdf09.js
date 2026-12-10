@@ -47,12 +47,13 @@ function prodBlocks(o,i,aud,sh,secs){const it=o.items[i],on=k=>secs.includes(k),
     else{const g=triGeom(num(cn.a),num(it.depth)||75);if(!g.ok)return;cell={cap,w:300,h:270,mk:()=>strSvgEl(triSVG(g.S,g.d,300,270,cn.type==='cushion',sd==='r'))}}
     (sd==='r'?R:Lf).push(cell)});
    const rows=lrRows(R,Lf,1);if(rows.length){B.push(bHead('الزوايا'));rows.forEach(row=>B.push(bDiag(row,2),bGap(6)));B.push(bGap(4))}}
-  if(on('arms')){const R=[],Lf=[],put=(sd,cell)=>(sd==='r'?R:Lf).push(cell);(endsOf(it)||[]).forEach(([k,p])=>{const e=k+p,t=(it.etype||{})[e]||'arm';if(t==='none')return;const sd=sideAt(k,p==='s'?0:FR.L(k)),wh=(p==='s'?'بداية ':'نهاية ')+k+' · '+LR[sd],cap=wh+' · '+armName(it,e);
-    const shp=(it.eshape||{})[e];if(t==='arm'&&armPh(shp)){put(sd,{cap:wh+' · مسند',w:200,h:200,ph:armPh(shp),flip:sd==='r'});return}
-    if(t==='arm'){put(sd,{cap,w:200,h:200,text:'لم يتم اختيار شكل المسند',warn:true});return}
-    const bs=(it.bstyle||{})[e];put(sd,boxPh(bs)?{cap:wh+' · بوكس',w:200,h:200,ph:boxPh(bs),flip:sd==='r'}:{cap,w:200,h:200,text:'لم يتم اختيار نوع البوكس',warn:true})});
-   sidesOf(it).forEach(k=>(c[k].boxes||[]).forEach(([x,y],j)=>{const bs=(((it.mids||{})[k]||[])[j]||{}).style,sd=sideAt(k,(x+y)/2);put(sd,boxPh(bs)?{cap:'وسط '+k+' · بوكس',w:200,h:200,ph:boxPh(bs),flip:sd==='r'}:{cap:'وسط '+k+' · بوكس',w:200,h:200,text:'لم يتم اختيار نوع البوكس',warn:true})}));
-   const rows=lrRows(R,Lf,2);if(rows.length){B.push(bHead('المساند والبوكس — الرسم'));rows.forEach(row=>B.push(bDiag(row,4),bGap(6)))}}
+  /* decision of 10/12: arms and boxes on the seating plan — a circle on each piece, an arrow to its card (picture, kind, width), no place names;
+     the shape is shown by its picture only, not in words */
+  if(on('arms')){const I=[];(endsOf(it)||[]).forEach(([k,p])=>{const e=k+p,t=(it.etype||{})[e]||'arm';if(t==='none')return;const w=num(it.ends[e])||num(settings[t==='box'?'box':'arm'])||10,L=FR.L(k),pp=p==='s'?w/2:L-w/2;
+    if(t==='arm'){const shp=(it.eshape||{})[e];I.push({k,p:pp,ph:armPh(shp),name:'مسند',w:cm(w),warn:'لم يتم اختيار شكل المسند'});return}
+    const bs=(it.bstyle||{})[e];I.push({k,p:pp,ph:boxPh(bs),name:'بوكس',w:cm(w),warn:'لم يتم اختيار نوع البوكس'})});
+   sidesOf(it).forEach(k=>(c[k].boxes||[]).forEach(([x,y],j)=>{const bs=(((it.mids||{})[k]||[])[j]||{}).style;I.push({k,p:(x+y)/2,ph:boxPh(bs),name:'بوكس',w:cm(y-x),warn:'لم يتم اختيار نوع البوكس'})}));
+   if(I.length&&!FR.F[sidesOf(it)[0]].arc)B.push(BRK,bArmsPage('المساند والبوكس',()=>planSvgEl(it,'armsmap',I),I),BRK)}
   /* decision of 10/12: the back, for carpentry and sewing (departments set up earlier get it with their inner-wood or foam plan) */
   /* back pieces (10/12): drawn as rectangles to real scale (identical ones grouped ×N), then one line per size with its count */
   if(on('back')||on('iplan')||on('mplan')){const bk=it.back||{},h=num(bk.h),t=num(bk.t),grp=L=>{const m=new Map();L.forEach(x=>{const key=[x.len,x.h,x.t].join('|');const g=m.get(key)||{len:x.len,h:x.h,t:x.t,n:0,pl:[]};g.n+=x.n||1;if(x.place&&!g.pl.includes(x.place))g.pl.push(x.place);m.set(key,g)});return[...m.values()].sort((a,b)=>b.len-a.len)};
