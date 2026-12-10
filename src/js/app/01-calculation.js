@@ -82,7 +82,9 @@ function frames(it){syncR(it);const d=num(it.depth)||75,L=k=>woodEff(it,k)||(k==
  const W=L('A');let H=sh==='I'?d*2.2:sh==='L'?L('B'):sh==='U'?Math.max(L('B'),L('C')):Math.max(L('B'),L('D'));
  const F={A:{o:[0,0],u:[1,0],n:[0,1]},B:{o:[W,0],u:[0,1],n:[-1,0]}};
  if(sh==='U')F.C={o:[0,L('C')],u:[0,-1],n:[1,0]};
- if(sh==='O'){F.C=it.cjoin==='D'?{o:[L('C'),H],u:[-1,0],n:[0,-1]}:{o:[W,H],u:[-1,0],n:[0,-1]};F.D={o:[0,H],u:[0,-1],n:[1,0]}}
+ /* entrance variants (10/12): a wall that meets a corner starts at that corner, so D always reaches the A corner and C sits at the end
+of the wall it joins (D or B); only the open end takes the difference in length */
+if(sh==='O'){F.D={o:[0,L('D')],u:[0,-1],n:[1,0]};F.C=cjoin(it)==='D'?{o:[L('C'),L('D')],u:[-1,0],n:[0,-1]}:{o:[W,L('B')],u:[-1,0],n:[0,-1]}}
  return{d,W,H,L,F}}
 const SHEET=244,rnd5=x=>x-Math.floor(x)>0.5?Math.ceil(x):Math.floor(x);
 function innerWood(it){const d=num(it.depth)||75,{L}=frames(it),sides=sidesOf(it),st={},en={};sides.forEach(k=>{st[k]=0;en[k]=0});
