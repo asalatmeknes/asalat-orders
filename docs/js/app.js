@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261210160923 from src/js/app (34 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261210161515 from src/js/app (34 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -339,11 +339,12 @@ if(two&&!F[k].arc){const lq=at(k,len/2,off-G2);labels.push({x:lq[0],y:lq[1],t:'�
    if(wood)LN(k,0,len,-14-bx);else if((mode==='plan'||mode==='arms'||mode==='back')){LN(k,0,len,-9-bx,'w');lines.push([at(k,0,0),at(k,0,-15-bx),'t']);lines.push([at(k,len,0),at(k,len,-15-bx),'t'])}}});
  if(!mini&&it.shape==='R'){const len=L('A'),p1=at('A',0,0),p2=at('A',len,0),g=rGeo(it);lines.push([p1,p2,'e']);const m=[(p1[0]+p2[0])/2,(p1[1]+p2[1])/2+22];pts.push([m[0],m[1]+14]);labels.push({x:m[0],y:m[1],t:'المدخل '+f1(g.c)+'‎ cm',cls:'edim'})}
  if(!inner)(endsOf(it)||[]).forEach(([k,p])=>{const t=(it.etype||{})[k+p]||'arm',v=t==='none'?0:num(it.ends[k+p]);const len=L(k),tap=mode==='arms'?` data-esel="${k}${p}" style="cursor:pointer"`:'',w=Math.max(v,mini?8:0);if(!w){if(tap){const g=Math.min(25,len/4);P(p==='s'?quad(k,0,g,0,d):quad(k,len-g,len,0,d),`fill="${hi==='e'+k+p?HOT:'#888'}" fill-opacity="${hi==='e'+k+p?.6:.15}" stroke="${DARK}" stroke-dasharray="4 3"${tap}`)}return}P(p==='s'?quad(k,0,w,0,d):quad(k,len-w,len,0,d),`fill="${hi==='e'+k+p?HOT:t==='box'?BOX:DARK}"${tap}`)});
- if(!inner&&!mini){const BP=backPanels(it),bt=Math.max(backT(it),mode==='back'?10:6);Object.keys(BP).forEach(k=>P(quad(k,BP[k].a,BP[k].b,-bt,0),`fill="${BACKC}" stroke="#6b4a2b" stroke-width="1"`));
+ if(!inner&&!mini){const BP=backPanels(it),bt=Math.max(backT(it),svg.dataset&&svg.dataset.bpieces?24:mode==='back'?10:6);Object.keys(BP).forEach(k=>P(quad(k,BP[k].a,BP[k].b,-bt,0),`fill="${BACKC}" stroke="#6b4a2b" stroke-width="1"`));
   /* sheet (10/12): the back plan — each back piece with its length outside the wall and its name inside */
   if(svg.dataset&&svg.dataset.bpieces){const PC=backPieces(it);Object.keys(BP).forEach(k=>{if(F[k].arc)return;let p=BP[k].a;const e1=at(k,0,0),e2=at(k,1,0);let ang=Math.atan2(e2[1]-e1[1],e2[0]-e1[0])*180/Math.PI;if(ang>90)ang-=180;if(ang<=-90)ang+=180;
-   PC.filter(q=>q.k===k).forEach(q=>{const a=p,b=Math.min(BP[k].b,p+q.len);P(quad(k,a,b,-bt,0),`fill="${q.corner?'#E39B5B':BACKC}" stroke="#6b4a2b" stroke-width="1.2"`);lines.push([at(k,a,-bt-18),at(k,b,-bt-18),'w',1]);lines.push([at(k,a,-bt),at(k,a,-bt-26),'t',1]);lines.push([at(k,b,-bt),at(k,b,-bt-26),'t',1]);
-    const m=at(k,(a+b)/2,-bt-34),n=at(k,(a+b)/2,22);labels.push({x:m[0],y:m[1],t:f1(q.len)+'‎ cm',short:String(q.len),plen:b-a,cls:'bplen',deg:ang,bp:1});if(!q.corner&&q.place.replace(/ ÷ \d+$/,'')!==k)labels.push({x:n[0],y:n[1],t:q.place.replace(/ ÷ \d+$/,''),cls:'bpid',deg:ang});p=b})})}}
+   PC.filter(q=>q.k===k).forEach(q=>{const a=p,b=Math.min(BP[k].b,p+q.len);P(quad(k,a,b,-bt,0),`fill="${q.corner?'#E39B5B':BACKC}" stroke="#6b4a2b" stroke-width="1.2"`);/* decision of 10/12: the back strip is drawn wider and each piece's name is written on it, in the middle of the piece */
+const G=0;lines.push([at(k,a,-bt-18-G),at(k,b,-bt-18-G),'w',1]);lines.push([at(k,a,-bt),at(k,a,-bt-26-G),'t',1]);lines.push([at(k,b,-bt),at(k,b,-bt-26-G),'t',1]);pts.push(at(k,(a+b)/2,-bt-60-G));
+    const m=at(k,(a+b)/2,-bt-34-G),n=at(k,(a+b)/2,-bt/2);labels.push({x:m[0],y:m[1],t:f1(q.len)+'‎ cm',short:String(q.len),plen:b-a,cls:'bplen',deg:ang,bp:1});if(!q.corner&&q.place.replace(/ ÷ \d+$/,'')!==k)labels.push({x:n[0],y:n[1],t:q.place.replace(/ ÷ \d+$/,''),cls:'bpid',deg:ang});p=b})})}}
  if(mode==='back'&&!(svg.dataset&&svg.dataset.bpieces))sidesOf(it).forEach(k=>{const len=L(k);P(quad(k,0,len,-24,d),`fill="${hasBack(it,k)?BACKC:'#000'}" fill-opacity="${hasBack(it,k)?.18:0}" data-bside="${k}" style="cursor:pointer"`)});
  if(mode==='arms')(endsOf(it)||[]).forEach(([k,p])=>{const len=L(k),g=Math.min(45,len/3);P(p==='s'?quad(k,0,g,-20,d+10):quad(k,len-g,len,-20,d+10),`fill="#000" fill-opacity="0" data-esel="${k}${p}" style="cursor:pointer"`)});
  (cornersOf(it)||[]).forEach(([p,n],i)=>{const cn=it.corners[i]||{},C=at(n,0,0),up=F[p].u,un=F[n].u,a=num(cn.a)||d,b=num(cn.b)||d;
@@ -377,7 +378,7 @@ if(mode==='back'){for(let i=lines.length-1;i>=0;i--)if(!lines[i][3])lines.splice
  s+=labels.map(l=>{const[x,y]=X([l.x,l.y]);
   if(l.cls==='bplen')return `<text x="${x}" y="${y+4}" transform="rotate(${l.deg} ${x} ${y})" text-anchor="middle" font-size="15" font-weight="700" fill="currentColor" paint-order="stroke" stroke="var(--soft)" stroke-width="4">${esc(l.plen*sc<46?l.short:l.t)}</text>`;
   if(l.cls==='wallg')return `<text x="${x}" y="${y+4}" transform="rotate(${l.deg} ${x} ${y})" text-anchor="middle" font-size="13" fill="#6b7472" paint-order="stroke" stroke="var(--soft)" stroke-width="4">${esc(l.t)}</text>`;
-if(l.cls==='bpid')return `<text x="${x}" y="${y+4}" transform="rotate(${l.deg} ${x} ${y})" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor" paint-order="stroke" stroke="#fff" stroke-width="3">${esc(l.t)}</text>`;
+if(l.cls==='bpid')return `<text x="${x}" y="${y+4}" transform="rotate(${l.deg} ${x} ${y})" text-anchor="middle" font-size="13" font-weight="700" fill="#000000">${esc(l.t)}</text>`;
   if(l.cls==='side')return `<text x="${x}" y="${y+6}" text-anchor="middle" font-size="16" font-weight="700" fill="#fff">${l.t}</text>`;
   if(l.cls==='edim')return `<text x="${x}" y="${y+5}" text-anchor="middle" font-size="15" font-weight="700" fill="${HOT}" paint-order="stroke" stroke="var(--soft)" stroke-width="4">${esc(l.t)}</text>`;
   if(l.cls==='wdim')return `<text x="${x}" y="${y+5}" transform="rotate(${l.deg} ${x} ${y})" text-anchor="middle" font-size="15" font-weight="700" fill="#6b4a2b" paint-order="stroke" stroke="var(--soft)" stroke-width="4">${esc(l.t)}</text>`;
