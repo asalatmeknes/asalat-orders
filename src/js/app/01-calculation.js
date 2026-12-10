@@ -1,4 +1,17 @@
 /* ---------- calculation ---------- */
+/* back panel (الظهر) — decision of 10/12: on the walls the manager chooses, one thickness (default 4) and height (default 78) for the order.
+   Lengths are wall lengths: a back on wall n shortens the side that meets it (wood, foam, cushions…) by its thickness.
+   A panel runs 20 cm behind a corner piece, and behind an armrest/box up to the end of the wall. Extra pieces (it.back.extra) are separate. */
+const BACK_OVER=20,BACKC='#C9A46A';
+const backOK=it=>['I','L','U','O'].includes(it.shape);
+const hasBack=(it,k)=>backOK(it)&&!!(it.back&&Array.isArray(it.back.sides)&&it.back.sides.includes(k)&&sidesOf(it).includes(k));
+const backT=it=>backOK(it)&&it.back&&Array.isArray(it.back.sides)&&it.back.sides.some(k=>sidesOf(it).includes(k))?(num(it.back.t)||0):0;
+function backCut(it,k){const t=backT(it);let s=0,e=0;if(t)(cornersOf(it)||[]).forEach(([p,n])=>{if(p===k&&hasBack(it,n))e+=t;if(n===k&&hasBack(it,p))s+=t});return{s,e}}
+function woodEff(it,k){const w=num((it.wood||{})[k]);if(!w)return w;const c=backCut(it,k);return Math.max(0,w-c.s-c.e)}
+function backPanels(it){const P={};if(!backT(it))return P;const d=num(it.depth)||75,cd={};sidesOf(it).forEach(k=>cd[k]={s:null,e:null});
+ (cornersOf(it)||[]).forEach(([p,n],i)=>{const c=it.corners[i]||{};if(c.type==='pass'){cd[p].e=c.over===n?d:0;cd[n].s=c.over===n?0:d}else{cd[p].e=num(c.a);cd[n].s=num(c.b)}});
+ sidesOf(it).forEach(k=>{if(!hasBack(it,k))return;const len=woodEff(it,k);if(!len)return;const a=cd[k].s==null?0:Math.max(0,cd[k].s-BACK_OVER),b=cd[k].e==null?len:Math.max(a,Math.min(len,len-cd[k].e+BACK_OVER));P[k]={a,b,len:b-a}});return P}
+const backExtra=it=>((it.back||{}).extra||[]).filter(x=>x&&(num(x.len)||num(x.h)));
 function triGeom(S,d){const r2=Math.SQRT2,c=S+d-d*r2;return{S,d,c,ok:S>d&&c>0,side:d,back:d*(r2-1),diag:c*r2,chamfer:(S-d)*r2}}
 function triSVG(S,d,W=340,H=300,full){const g=triGeom(S,d);if(!g.ok)return'';const pad=56,R=Math.max(S,130),sc=Math.min((W-pad*2)/R,(H-pad*2)/R),X=x=>pad+x*sc,Y=y=>pad+y*sc,pt=(x,y)=>`${X(x).toFixed(1)},${Y(y).toFixed(1)}`;
  const hex=full?[[0,0],[S,0],[S,d],[d,S],[0,S]]:[[g.c,0],[S,0],[S,d],[d,S],[0,S],[0,g.c]],lab=(x1,y1,x2,y2,t,ox,oy)=>{const mx=(X(x1)+X(x2))/2+ox,my=(Y(y1)+Y(y2))/2+oy;return `<text x="${mx}" y="${my}" text-anchor="middle" dominant-baseline="middle" font-size="14" font-weight="700" fill="#d9603b" paint-order="stroke" stroke="#ffffff" stroke-width="4">${t}</text>`};
@@ -7,7 +20,7 @@ function triSVG(S,d,W=340,H=300,full){const g=triGeom(S,d);if(!g.ok)return'';con
  ${full?lab(0,0,S,0,fU(S),0,-14)+lab(0,S,0,0,fU(S),-24,0):lab(g.c,0,S,0,fU(g.back),0,-14)+lab(0,S,0,g.c,fU(g.back),-24,0)+lab(0,g.c,g.c,0,fU(g.diag),14,14)+`<text x="${X(g.c/3)}" y="${Y(g.c/3)+4}" text-anchor="middle" font-size="11" fill="#ffffff">بوكس مثلث</text>`}${lab(S,0,S,d,fU(g.side),24,0)}${lab(S,d,d,S,fU(g.chamfer),18,18)}${lab(d,S,0,S,fU(g.side),0,16)}
  <text x="${W/2}" y="${Y(S)+38}" text-anchor="middle" font-size="14" fill="#5d6680">الزاوية ${fU(S)}</text></svg>`}
 function calc(it){syncR(it);const sh=SHAPES[it.shape];if(!sh)return null;const d=num(it.depth)||75,out={};
- sidesOf(it).forEach(k=>{out[k]={wood:num(it.wood[k]),s:0,e:0,ded:[]}});
+ sidesOf(it).forEach(k=>{out[k]={wood:woodEff(it,k),s:0,e:0,ded:[]}});
  const ded=(k,pos,v,lab)=>{out[k][pos]+=v;if(v)out[k].ded.push(`${f1(v)} (${lab})`)};
  (cornersOf(it)||[]).forEach(([p,n],i)=>{const c=it.corners[i]||{};
   if(c.type==='pass'){if(c.over===n)ded(p,'e',d,'يمر عليه '+n);else ded(n,'s',d,'يمر عليه '+p)}
@@ -36,7 +49,7 @@ function issues(it){if(isSimple(it))return issuesSimple(it);const out=[];
  return out}
 
 /* ---------- 2D plan ---------- */
-function frames(it){syncR(it);const d=num(it.depth)||75,L=k=>num(it.wood[k])||(k==='A'?400:/\d/.test(k)?150:300),sh=it.shape,gv=sh==='O'?cjoin(it):'';
+function frames(it){syncR(it);const d=num(it.depth)||75,L=k=>woodEff(it,k)||(k==='A'?400:/\d/.test(k)?150:300),sh=it.shape,gv=sh==='O'?cjoin(it):'';
  if(sh==='R'){const g=rGeo(it);return{d,W:0,H:0,L,F:{A:{arc:1,R:g.R,c:[g.R,g.R],a0:Math.PI/2+g.al/2,o:[0,0],u:[1,0],n:[0,1]}}}}
  if(sh==='P'){const n=pN(it),ext=360/n,F={};let ph=ext-180,x=0,y=0,xs=[0],ys=[0];sidesOf(it).forEach(k=>{const r=ph*Math.PI/180,u=[Math.cos(r),Math.sin(r)];F[k]={o:[x,y],u,n:[-u[1],u[0]]};x+=u[0]*L(k);y+=u[1]*L(k);xs.push(x);ys.push(y);ph+=ext});
   return{d,W:Math.max(...xs),H:Math.max(...ys),L,F}}
@@ -81,12 +94,14 @@ function drawPlan(svg,it,hi,mode){
    if(!mini&&g.cn&&g.cs){let p=g.a;for(let i=0;i<g.cn&&p<g.b-1;i++){const q=Math.min(p+g.cs,g.b);P(quad(k,p+3,q-3,3,d*.3),'fill="#ffffff" fill-opacity=".85"');p=q}}
    if(!mini){const m=at(k,(g.a+g.b)/2,d*.65);labels.push({x:m[0],y:m[1],t:g.name,cls:'side'});if(mode==='mat'&&o.wood){const e1=at(k,0,0),e2=at(k,len,0);let ang=Math.atan2(e2[1]-e1[1],e2[0]-e1[0])*180/Math.PI;if(ang>90)ang-=180;if(ang<=-90)ang+=180;const mp=at(k,(g.a+g.b)/2,-26);labels.push({x:mp[0],y:mp[1],t:f1(g.len)+'‎ cm',cls:'mdim',deg:F[k].arc?tang(k,(g.a+g.b)/2):ang});LN(k,g.a,g.b,-9,'m');lines.push([at(k,g.a,-2),at(k,g.a,-15),'t']);lines.push([at(k,g.b,-2),at(k,g.b,-15),'t'])}}});
   (o.boxes||[]).forEach(([x,y])=>P(quad(k,x,y,0,d),`fill="${BOX}"`));
-  if(!mini){const off=wood?-30:(mode==='plan'||mode==='arms')?-26:-24,e1=at(k,0,0),e2=at(k,len,0);let ang=Math.atan2(e2[1]-e1[1],e2[0]-e1[0])*180/Math.PI;if(ang>90)ang-=180;if(ang<=-90)ang+=180;
+  if(!mini){const off=wood?-30:(mode==='plan'||mode==='arms'||mode==='back')?-26:-24,e1=at(k,0,0),e2=at(k,len,0);let ang=Math.atan2(e2[1]-e1[1],e2[0]-e1[0])*180/Math.PI;if(ang>90)ang-=180;if(ang<=-90)ang+=180;
    const vert=Math.abs(e2[0]-e1[0])<1,lp=at(k,len/2,off);if(!wood)pts.push(at(k,len/2,-44));
-   if(mode!=='mat')labels.push({x:lp[0],y:lp[1],t:num(it.wood[k])?f1(num(it.wood[k]))+'‎ cm':'',cls:'dim',deg:F[k].arc?tang(k,len/2):ang,key:k,mid:at(k,len/2,0),n:F[k].n,vert});
-   if(wood)LN(k,0,len,-14);else if((mode==='plan'||mode==='arms')){LN(k,0,len,-9,'w');lines.push([at(k,0,0),at(k,0,-15),'t']);lines.push([at(k,len,0),at(k,len,-15),'t'])}}});
+   if(mode!=='mat')labels.push({x:lp[0],y:lp[1],t:num(it.wood[k])?f1(wood?num(it.wood[k]):woodEff(it,k))+'‎ cm':'',cls:'dim',deg:F[k].arc?tang(k,len/2):ang,key:k,mid:at(k,len/2,0),n:F[k].n,vert});
+   if(wood)LN(k,0,len,-14);else if((mode==='plan'||mode==='arms'||mode==='back')){LN(k,0,len,-9,'w');lines.push([at(k,0,0),at(k,0,-15),'t']);lines.push([at(k,len,0),at(k,len,-15),'t'])}}});
  if(!mini&&it.shape==='R'){const len=L('A'),p1=at('A',0,0),p2=at('A',len,0),g=rGeo(it);lines.push([p1,p2,'e']);const m=[(p1[0]+p2[0])/2,(p1[1]+p2[1])/2+22];pts.push([m[0],m[1]+14]);labels.push({x:m[0],y:m[1],t:'المدخل '+f1(g.c)+'‎ cm',cls:'edim'})}
  if(!inner)(endsOf(it)||[]).forEach(([k,p])=>{const t=(it.etype||{})[k+p]||'arm',v=t==='none'?0:num(it.ends[k+p]);const len=L(k),tap=mode==='arms'?` data-esel="${k}${p}" style="cursor:pointer"`:'',w=Math.max(v,mini?8:0);if(!w){if(tap){const g=Math.min(25,len/4);P(p==='s'?quad(k,0,g,0,d):quad(k,len-g,len,0,d),`fill="${hi==='e'+k+p?HOT:'#888'}" fill-opacity="${hi==='e'+k+p?.6:.15}" stroke="${DARK}" stroke-dasharray="4 3"${tap}`)}return}P(p==='s'?quad(k,0,w,0,d):quad(k,len-w,len,0,d),`fill="${hi==='e'+k+p?HOT:t==='box'?BOX:DARK}"${tap}`)});
+ if(!inner&&!mini){const BP=backPanels(it),bt=Math.max(backT(it),mode==='back'?10:6);Object.keys(BP).forEach(k=>P(quad(k,BP[k].a,BP[k].b,-bt,0),`fill="${BACKC}" stroke="#6b4a2b" stroke-width="1"`))}
+ if(mode==='back')sidesOf(it).forEach(k=>{const len=L(k);P(quad(k,0,len,-24,d),`fill="${hasBack(it,k)?BACKC:'#000'}" fill-opacity="${hasBack(it,k)?.18:0}" data-bside="${k}" style="cursor:pointer"`)});
  if(mode==='arms')(endsOf(it)||[]).forEach(([k,p])=>{const len=L(k),g=Math.min(45,len/3);P(p==='s'?quad(k,0,g,-20,d+10):quad(k,len-g,len,-20,d+10),`fill="#000" fill-opacity="0" data-esel="${k}${p}" style="cursor:pointer"`)});
  (cornersOf(it)||[]).forEach(([p,n],i)=>{const cn=it.corners[i]||{},C=at(n,0,0),up=F[p].u,un=F[n].u,a=num(cn.a)||d,b=num(cn.b)||d;
   const on=hi==='c'+i,fillOn=on&&mini,q=[C,[C[0]+un[0]*b,C[1]+un[1]*b],[C[0]+un[0]*b-up[0]*a,C[1]+un[1]*b-up[1]*a],[C[0]-up[0]*a,C[1]-up[1]*a]];
@@ -119,5 +134,6 @@ function drawPlan(svg,it,hi,mode){
  if(wood){const ov=svg.parentElement.querySelector('.ov');if(ov)ov.querySelectorAll('.dimin').forEach(el=>{const p=dims[el.dataset.k];if(p){el.style.left=p[0]+'px';el.style.top=p[1]+'px'}})}}
 function drawAll(){const it=edit!=null&&order.items[edit];if(!it||it.type!=='salon')return;document.querySelectorAll('svg[data-plan]').forEach(s=>drawPlan(s,it,s.dataset.hi||null,s.dataset.plan))}
 const LEGEND=`<div class="legend"><span><i style="background:#8b6b4a;opacity:.7"></i>الخشب</span><span><i style="background:#5a6fd6"></i>الإسفنج</span><span><i style="background:#262b3d"></i>مسند / زاوية خشبية</span><span><i style="background:#6b4a2b"></i>بوكس</span></div>`;
+const legendFor=it=>backT(it)?LEGEND.replace(/<\/div>$/,`<span><i style="background:${BACKC}"></i>الظهر</span></div>`):LEGEND;
 const mini=(hi)=>`<div class="mini"><svg data-plan="mini" data-hi="${hi}" aria-hidden="true"></svg></div>`;
 

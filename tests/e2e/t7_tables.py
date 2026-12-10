@@ -5,7 +5,7 @@ with sync_playwright() as p:
     b = launch(p)
     ca, A = device(b, fs, w=390, h=844)
     register(A, 'المدير', '0501111111', 'secret1'); ok('in', home(A))
-    E(A, """(()=>{order=blank();order.client={nick:'ام زغعطوط',name:'',phone:'0509998877',emirate:'دبي'};const it=newSalon();it.shape='U';it.wood=Object.assign(it.wood,{A:'500',B:'400',C:'400'});ensure(it);order.items.push(it);edit=0;step=1;view='new';sstep=8;render();return 1})()""")
+    E(A, """(()=>{order=blank();order.client={nick:'ام زغعطوط',name:'',phone:'0509998877',emirate:'دبي'};const it=newSalon();it.shape='U';it.wood=Object.assign(it.wood,{A:'500',B:'400',C:'400'});ensure(it);order.items.push(it);edit=0;step=1;view='new';sstep=9;render();return 1})()""")
     A.wait_for_timeout(400)
     ok('tables stage (before the review)', A.query_selector('[data-tbadd=tbig]') is not None)
     A.click('[data-tbadd=tbig]'); A.wait_for_timeout(200); A.click('[data-tbadd=tsmall]'); A.wait_for_timeout(200)
