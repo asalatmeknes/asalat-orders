@@ -9,7 +9,7 @@ with sync_playwright() as p:
     print('— the delivery page is the last page of the manufacturing sheet')
     r = E(A, "(async()=>{const o=orders.find(x=>x.id===curOrder);const _p=pText,T=[];let pg=0;pText=(P,g,s,...a)=>{T.push([P.pages.indexOf(g),String(s)]);return _p(P,g,s,...a)};let r;try{r=await sheetPDF(o,[0],'all',{})}finally{pText=_p}const last=Math.max(...T.map(x=>x[0]));return {n:r.pages,last:T.filter(x=>x[0]===last).map(x=>x[1]).join('|'),before:T.filter(x=>x[0]<last).map(x=>x[1]).join('|')}})()")
     ok('last page: «ورقة التوصيل #77»', 'ورقة التوصيل' in r['last'] and 'ورقة التوصيل' not in r['before'], r['last'][:200])
-    ok('last page lists wood, corner, arms, foam and back pieces with counts', all(x in r['last'] for x in ['خشب A-1', 'زاوية 1', 'مسند', 'إسفنج', 'ظهر', 'العدد']), r['last'][:400])
+    ok('last page lists wood, corner, arms, foam and back pieces with counts, grouped by kind (10/12)', all(x in r['last'] for x in ['الخشب', 'A-1', 'زاوية 1', 'مسند', 'الإسفنج', 'الظهر', 'العدد']), r['last'][:400])
     ok('signatures at the end', 'المحمِّل' in r['last'] and 'المستلم' in r['last'])
     print('— in the app: the manager ticks the pieces')
     A.click('[data-dttab=sheets]'); A.wait_for_timeout(300)

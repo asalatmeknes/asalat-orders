@@ -40,7 +40,7 @@ with sync_playwright() as p:
     txt = E(A, "(async()=>{const o=JSON.parse(JSON.stringify(order));const _p=pText,T=[];pText=(...a)=>{T.push(String(a[2]));return _p(...a)};try{await sheetPDF(o,[0],'all',{},TPLS.all)}finally{pText=_p}return T.join(' | ')})()")
     ok('sheet: back pieces drawn and listed', 'قطع الظهر' in txt and 'A-1' in txt and 'العدد' in txt)
     ok('sheet (10/12): title once, on the first page only; a footer on every page', txt.count('ورقة تصنيع') == 1 and 'صفحة 1 من' in txt and 'الزبون: زبون الظهر' in txt)
-    ok('sheet (10/12): no colour legend, «مقاسات تفصيل الخشب» label', 'الإسفنج' not in [x.strip() for x in txt.split('|')] and 'مقاسات تفصيل الخشب' in txt and 'قياسات الخشب الداخلية' not in txt)
+    ok('sheet (10/12): no colour legend, «مقاسات تفصيل الخشب» label', 'مقاسات تفصيل الخشب' in txt and 'مسند / زاوية خشبية' not in txt and 'قياسات الخشب الداخلية' not in txt)
     ok('sheet (10/12): one general sheet for every department', E(A, "secsFor('d:x')===TPLS.all"))
     ok('sheet (10/12): back plan with each piece', 'مخطط قطع الظهر' in txt)
     ok('back plan: one length label and one name per piece', E(A, "(()=>{const it=JSON.parse(JSON.stringify(order.items[0])),m=planSvgEl(it,'bpieces');try{const t=[...m.sv.querySelectorAll('text')].map(x=>x.textContent);return backPieces(it).every(p=>t.some(x=>x.includes(String(p.len))))&&t.filter(x=>/^[A-C]-\\d$/.test(x)).length===backPieces(it).filter(p=>!p.corner).length}finally{m.done()}})()"))
