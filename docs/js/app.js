@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261210161625 from src/js/app (34 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261210161830 from src/js/app (34 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -395,6 +395,8 @@ if(l.cls==='bpid')return `<text x="${x}" y="${y+4}" transform="rotate(${l.deg} $
  /* sheet plans (10/12): measures, piece names and measuring lines get fixed sizes on paper (data-pt / data-ptw, read by svgDraw) */
  if(svg.dataset&&svg.dataset.fixpt){const FP=JSON.parse(svg.dataset.fixpt);s=s.replace(/<text ([^>]*?)font-size="(\d+(?:\.\d+)?)"/g,(m,a,z)=>{const pt=z==='16'?FP.c:z==='13'?(/6b7472/.test(a)?FP.d*.85:FP.c):z==='15'?FP.d:null;return pt?`<text data-pt="${pt}" ${a}font-size="${z}"`:m});
   s=s.replace(/<text ([^>]*)>([^<]*\u200e cm)<\/text>/g,(m,a,t)=>`<text data-unit="1" ${a}>${t}</text>`);
+  /* decision of 10/12: corner pieces without the black outline in the sheet plans */
+  s=s.replace(/(<polygon [^>]*?) stroke="#16203a" stroke-width="1(?:\.5)?"/g,'$1');
   s=s.replace(/<line /g,`<line data-ptw="${FP.l}" `).replace(/<path d=/g,`<path data-ptw="${FP.l}" d=`).replace(/data-ptw="[\d.]+"( x1="[^"]*" y1="[^"]*" x2="[^"]*" y2="[^"]*" stroke="#9aa0b4")/g,`data-ptw="${FP.l/2}"$1`)}
  if(svg.__items)svg.__marks=svg.__items.map(o=>X(at(o.k,o.p,d/2)));
  svg.innerHTML=s;
