@@ -22,7 +22,7 @@ function prodBlocks(o,i,aud,sh,secs){const it=o.items[i],on=k=>secs.includes(k),
   /* decision of 08/12: round and polygon salons — one page per diagram */
   const own=it.shape==='R'||it.shape==='P',BRK={brk:true};
   /* decision of 10/12: the wood plan alone — its lengths on the drawing, no side letters, no table, no wall − back lines */
-  if(on('wplan'))B.push(...(own?[BRK]:[]),bPlanSec('قياسات الخشب',()=>planSvgEl(it,'plan'),[],'العرض '+cm(num(it.depth)||75),true),bGap(12));
+  if(on('wplan'))B.push(...(own?[BRK]:[]),bPlanSec('قياسات الصالة',()=>planSvgEl(it,'plan'),[],'العرض '+cm(num(it.depth)||75),true),bGap(12));
   /* decision of 10/12: each of these diagrams on its own page, as large as the page allows */
   const PLP=[];
   if(on('iplan'))PLP.push(BRK,bPlanPage('مقاسات تفصيل الخشب',()=>planSvgEl(it,'inner'),innRows()),BRK);

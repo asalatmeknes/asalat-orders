@@ -83,7 +83,9 @@ function svgDraw0(P,pg,svg,bx,by,bw,bh,cr){const W=parseFloat(svg.getAttribute('
    if(fo<1)pg.ops.push(`q /${pGS(P,fo,1)} gs\n`);const bo=(parseInt(cs.fontWeight)||400)>=600;
    /* decision of 10/12: in the sheet plans the unit «cm» is written at half the size of the number */
    if(c.dataset&&c.dataset.unit&&/\scm$/.test(txt)){const n=txt.replace(/\s*cm$/,'').trim(),s2=size/2,w1=tW(n,bo,size),gp=size*.14,w2=tW('cm',bo,s2),tot=w1+gp+w2,off=al==='c'?-tot/2:al==='r'?-tot:0,sx=p[0]+u[0]*off,sy=p[1]+u[1]*off;
-    pText(P,pg,n,sx,sy,{size,bold:bo,color:fill,align:'l',rtl:false,mat:[u[0],u[1],up[0],up[1]],halo,hw,hop});pText(P,pg,'cm',sx+u[0]*(w1+gp),sy+u[1]*(w1+gp),{size:s2,bold:bo,color:fill,align:'l',rtl:false,mat:[u[0],u[1],up[0],up[1]],halo,hw:hw/2,hop})}
+    pText(P,pg,n,sx,sy,{size,bold:bo,color:fill,align:'l',rtl:false,mat:[u[0],u[1],up[0],up[1]],halo,hw,hop});pText(P,pg,'cm',sx+u[0]*(w1+gp),sy+u[1]*(w1+gp),{size:s2,bold:bo,color:fill,align:'l',rtl:false,mat:[u[0],u[1],up[0],up[1]],halo,hw:hw/2,hop});
+    /* decision of 10/12: a small word («قياس الخشب» / «قياس الجدار») next to the number, on the side away from the plan */
+    if(c.dataset.word){const ws=+c.dataset.ws||1,wz=8.5,dd=ws>0?size*.95:-(wz*1.15),cx=p[0]+up[0]*dd,cy=p[1]+up[1]*dd;pText(P,pg,c.dataset.word,cx,cy,{size:wz,bold:true,color:fill,align:'c',mat:[u[0],u[1],up[0],up[1]],halo,hw:Math.min(hw,1.5),hop})}}
    else pText(P,pg,txt,p[0],p[1],{size,bold:bo,color:fill,align:al,rtl,mat:[u[0],u[1],up[0],up[1]],halo,hw,hop});if(fo<1)pg.ops.push('Q\n');continue}
   const S=svgSegs(c);if(!S||!S.length)continue;const fillRaw=cs.fill&&cs.fill!=='none'?rgbHex(cs.fill):null,strokeRaw=cs.stroke&&cs.stroke!=='none'?rgbHex(cs.stroke):null,fo=(+cs.fillOpacity)*op,so=(+cs.strokeOpacity)*op,sw=c.dataset&&c.dataset.ptw?+c.dataset.ptw/sc(M):(parseFloat(cs.strokeWidth)||1);
   const closed=!/^(line|polyline)$/.test(t),isWood=fillRaw==='#8b6b4a',isBox=fillRaw==='#6b4a2b',fill=fillRaw&&(isWood?'#F2E8D5':isBox?'#C9AE86':fillRaw==='#ffffff'&&closed?'#F4F7F5':(PMAP[fillRaw]||fillRaw)),stroke=strokeRaw&&(closed&&WOODLINE[strokeRaw]?'#ffffff':(PMAP[strokeRaw]||strokeRaw));
