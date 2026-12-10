@@ -288,6 +288,7 @@ body:has(.wnav) .syncb{bottom:calc(140px + env(safe-area-inset-bottom))}html[dir
 .earm .srow{margin:4px 0 10px}.earm h3{margin-bottom:6px}
 .armpics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:4px 0 10px}.armpic{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px;border:1.5px solid var(--line);border-radius:12px;background:#fff;font:inherit;color:#222;cursor:pointer}.armpic img{width:100%;aspect-ratio:1;object-fit:contain;border-radius:8px}.armpic.on{border-color:var(--pri);box-shadow:0 0 0 2px var(--pri)}.armpic span{font-size:calc(14px*var(--fs,1))}
 .armpics.bx{grid-template-columns:repeat(2,minmax(0,1fr));max-width:240px}
+.ntgate h2{margin:6px 0 10px}.ntgic{display:inline-grid;place-items:center;width:64px;height:64px;border-radius:50%;background:var(--pri);color:#fff;margin-top:6px}.ntgic svg{width:32px;height:32px}.btn.big{min-height:52px;font-size:calc(17px*var(--fs,1))}
 
 /* follow-ups (المتابعات) — same cards, colours and type as the rest of the app */
 .fcard{cursor:pointer;align-items:flex-start}.fcard .grow{min-width:0}

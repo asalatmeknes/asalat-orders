@@ -107,6 +107,7 @@ function vStaff(){const S=STV.sel;
   <div class="stct">المعلومات</div><div class="stcard"><label class="stit"><span>الاسم</span><input data-stwf="name" value="${esc(w.name||'')}" placeholder="اسم العامل"></label>
   <label class="stit"><span>القسم</span><select data-stwf="dept"><option value="">بدون قسم</option>${staff.depts.map(d=>`<option value="${esc(d.id)}" ${w.dept===d.id?'selected':''}>${esc(d.name||'قسم بدون اسم')}</option>`).join('')}</select></label></div>
   <div class="stct">الصلاحيات</div><div class="stcard"><div class="stit"><span>تحصيل المبالغ من الزبائن<small>يمكن اختياره مسؤولاً عن التحصيل</small></span>${stSw(w.collect,'col','تحصيل المبالغ')}</div></div>
+  <div class="stct">الإشعارات على هاتفه</div><div class="stcard"><div class="stit"><span>معفى من الإشعارات<small>${w.pushExempt?'يدخل التطبيق دون تفعيل الإشعارات':'لا يدخل التطبيق إلا بعد تفعيل الإشعارات على هاتفه'}</small></span>${stSw(!!w.pushExempt,'ex','معفى من الإشعارات')}</div></div>
   <div class="stct">الإشعارات التي تصله على هاتفه</div><div class="stcard">${NT_WRK.map(k=>`<div class="stit"><span>${esc(NK[k]||k)}</span>${stSw(!off.includes(k),'nt:'+k,NK[k]||k)}</div>`).join('')}</div>
   <p class="note">تبقى كل الإشعارات ظاهرة له في الجرس داخل التطبيق.</p>
   <div class="stct">ما يراه عن الزبون: حسب قسمه${w.dept?' ('+esc(dName(w.dept))+')':''}</div>
@@ -129,7 +130,7 @@ window.addEventListener('click',e=>{const b=e.target.closest('[data-sttab],[data
  if(d.stback!=null){const S=STV.sel;if(S&&STV.orig==null&&!stDirty()){stDiscard()}stLeave(()=>render());return}
  if(d.stnew){const id=rid(8);if(d.stnew==='w')staff.workers.push({id,name:'',dept:''});else staff.depts.push({id,name:''});STV.sel=[d.stnew,id];STV.orig=null;render();setTimeout(()=>{const f=document.querySelector('[data-stwf=name],[data-stdf=name]');f&&f.focus()},80);return}
  if(d.stsw){const S=STV.sel;if(!S)return;const[g,k]=d.stsw.split(':');
-  if(S[0]==='w'){const w=staff.workers.find(x=>x.id===S[1]);if(!w)return;if(g==='col')w.collect=!w.collect;else{const off=new Set(Array.isArray(w.pushOff)?w.pushOff:[]);off.has(k)?off.delete(k):off.add(k);w.pushOff=[...off]}}
+  if(S[0]==='w'){const w=staff.workers.find(x=>x.id===S[1]);if(!w)return;if(g==='col')w.collect=!w.collect;else if(g==='ex')w.pushExempt=!w.pushExempt;else{const off=new Set(Array.isArray(w.pushOff)?w.pushOff:[]);off.has(k)?off.delete(k):off.add(k);w.pushOff=[...off]}}
   else{const x=staff.depts.find(y=>y.id===S[1]);if(!x)return;x.cinfo=Object.assign({},x.cinfo);x.cinfo[k]=x.cinfo[k]===false;}
   b.setAttribute('aria-checked',b.getAttribute('aria-checked')!=='true');stMark();return}});
 function stMark(){const b=document.querySelector('[data-stsave2]');if(b)b.disabled=!stDirty()}

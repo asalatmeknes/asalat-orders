@@ -22,9 +22,10 @@ class FakeSupa:
     def reset(s):
         root = os.path.abspath(HERE + '/../..')
         subprocess.run(['psql', '-h', '/tmp/pg', '-p', '5499', '-U', 'postgres', '-q', '-c', 'drop database if exists t', '-c', 'create database t'], capture_output=True)
-        for f in [root + '/tests/sql/mock_supabase.sql', root + '/supabase/schema.sql', root + '/supabase/followups.sql', root + '/supabase/push.sql', root + '/supabase/ireports.sql', root + '/supabase/chat.sql']:
+        for f in [root + '/tests/sql/mock_supabase.sql', root + '/supabase/schema.sql', root + '/supabase/followups.sql', root + '/supabase/push.sql', root + '/supabase/ireports.sql', root + '/supabase/chat.sql', root + '/supabase/pushgate.sql']:
             r = subprocess.run(PSQL + ['-f', f], capture_output=True, text=True)
             if r.returncode: raise RuntimeError(r.stderr)
+        subprocess.run(PSQL + ['-c', "update public.push_cfg set vapid_public='BEl62iUYgUivxIkv69yViEuiBIa', vapid_private='test' where id=1"], capture_output=True)   # keys as on the live server (t14 makes its own)
     def sql(s, q, uid=None, role=None):
         pre = ''
         if role:
@@ -72,7 +73,7 @@ class FakeSupa:
         if op == 'query': return s.query(r, tok, role)
         if op == 'rpc':
             args = ','.join(f"{k} => {lit(v)}" for k, v in r['args'].items())
-            fol = r['fn'].startswith(('follow', 'fnotes', 'order_notify', 'notify_me', 'item_', 'chat_'))
+            fol = r['fn'].startswith(('follow', 'fnotes', 'order_notify', 'notify_me', 'item_', 'chat_', 'push_lost'))
             if fol:
                 t0, _ = s.sql("select extract(epoch from clock_timestamp())")
                 before, _ = s.j("select path from public.docs where col in ('follows','follow_fin','fnotes','ireps','chats')")
@@ -149,10 +150,19 @@ class FakeSupa:
         return {'data': out, 'now': max([x[0] for x in s.log] + [since])}
 
 SUPA_JS = open(os.path.join(HERE, 'supa_mock.js'), encoding='utf-8').read()
-def phone(b, fs, name, url, w=390, h=844, **kw):
+# test stand-in for the phone's push service (no real push server here): granted + subscribed unless push_on=False
+PUSH_JS = r'''(()=>{const on=%s;let perm=on?'granted':'default',sub=null;
+ const mk=()=>({endpoint:'https://push.test/'+Math.random().toString(36).slice(2),options:{},toJSON(){return{endpoint:this.endpoint,keys:{p256dh:'k',auth:'a'}}},unsubscribe:async function(){sub=null;return true}});
+ if(on)sub=mk();
+ window.__push={deny(){perm='denied';sub=null},revoke(){perm='default';sub=null}};
+ Object.defineProperty(Notification,'permission',{get:()=>perm,configurable:true});
+ Notification.requestPermission=async()=>{if(perm==='default')perm='granted';return perm};
+ if(window.PushManager){PushManager.prototype.getSubscription=async function(){return sub};PushManager.prototype.subscribe=async function(){sub=sub||mk();return sub}}})()'''
+def phone(b, fs, name, url, w=390, h=844, push_on=True, **kw):
     ctx = b.new_context(viewport={'width': w, 'height': h}, **kw)
     ctx.expose_binding('__sb', lambda source, req: fs.handle(source, req))
     ctx.add_init_script(f"window.__DEVNAME={json.dumps(name)};" + SUPA_JS)
+    ctx.add_init_script(PUSH_JS % ('true' if push_on else 'false'))
     pg = ctx.new_page(); pg.errs = []
     pg.on('pageerror', lambda e: pg.errs.append(str(e)))
     pg.on('console', lambda m: pg.errs.append('console: ' + m.text) if m.type == 'error' else None)
