@@ -68,12 +68,12 @@ function bPlanSec(title,mk,rows){rows=rows.slice().sort((p,q)=>String(p[0]).loca
 function bWoodBox(lines){const z=20,h=24+lines.length*30;return{h,keep:false,draw:(P,pg,y)=>{pRect(pg,PMG,y-h+6,PCW,h-6,{fill:'#F3F3F1',stroke:PC.l,lw:.8,r:8});
   lines.forEach(([k,v],q)=>{const yy=y-26-q*30;pText(P,pg,k,PW/2+30,yy,{size:17,bold:true,color:PC.g,align:'l',rtl:true});pText(P,pg,v,PW/2-10,yy,{size:k==='عرض الخشب:'?24:16,bold:true,color:PC.g,align:'r',rtl:false})})}}}
 /* diagrams side by side (never split between pages) */
-function bDiag(items,cols){const n=cols||items.length,gap=12,w=(PCW-gap*(n-1))/n,hs=items.map(d=>d.text?52:w*(d.h/d.w)),capH=items.some(d=>d.cap)?20:0,h=capH+Math.max(...hs)+10;
- return{h,diag:true,draw:(P,pg,y,sc=1)=>{items.forEach((d,i)=>{const x1=XR-i*(w+gap),x0=x1-w;
-  if(d.cap){const ls=tWrap(d.cap,true,PFS.cap,w-4);pText(P,pg,ls[0],x1-2,y-13,{size:PFS.cap,bold:true,color:PC.g,align:'r'})}
+function bDiag(items,cols){const n=cols||items.length,gap=12,w=(PCW-gap*(n-1))/n,hs=items.map(d=>d.blank?0:d.text?(n>3?40:52):w*(d.h/d.w)),capH=items.some(d=>d.cap)?20:0,h=capH+Math.max(...hs)+10;
+ return{h,diag:true,draw:(P,pg,y,sc=1)=>{items.forEach((d,i)=>{const x1=XR-i*(w+gap),x0=x1-w;if(d.blank)return;
+  if(d.cap){const fs=n>3?PFS.cap-1.5:PFS.cap,ls=tWrap(d.cap,true,fs,w-4);pText(P,pg,ls[0],x1-2,y-13,{size:fs,bold:true,color:PC.g,align:'r'})}
   const top=y-capH,bh=(h-capH-10)*sc;pRect(pg,x0,top-bh-6,w,bh+6,{stroke:PC.l,lw:.8,r:6});
-  if(d.text){if(d.warn)pRect(pg,x0,top-bh-6,w,bh+6,{fill:'#FBF1E4',stroke:PC.dgo,lw:1,r:6});pText(P,pg,d.text,(x0+x1)/2,top-bh/2-8,{size:PFS.body,bold:true,color:d.warn?PC.dgo:PC.t,align:'c'});return}
-  if(d.ph){P.photos=P.photos||[];let k=P.photos.indexOf(d.ph);if(k<0){P.photos.push(d.ph);k=P.photos.length-1}const s=Math.min(w-16,bh-30),ix=(x0+x1)/2-s/2,xx=MIR()?PW-ix-s:ix;pg.ops.push(`q ${nf(s)} 0 0 ${nf(s)} ${nf(xx)} ${nf(top-6-s)} cm /Ph${k} Do Q\n`);if(d.sub)pText(P,pg,d.sub,(x0+x1)/2,top-bh+4,{size:PFS.body,bold:true,color:PC.t,align:'c'});return}
+  if(d.text){const fz=n>3?PFS.sm:PFS.body;if(d.warn)pRect(pg,x0,top-bh-6,w,bh+6,{fill:'#FBF1E4',stroke:PC.dgo,lw:1,r:6});const tl=tWrap(d.text,true,fz,w-12);tl.forEach((l,j)=>pText(P,pg,l,(x0+x1)/2,top-bh/2-8+(tl.length-1)*fz*.65-j*fz*1.3,{size:fz,bold:true,color:d.warn?PC.dgo:PC.t,align:'c'}));return}
+  if(d.ph){P.photos=P.photos||[];let k=P.photos.indexOf(d.ph);if(k<0){P.photos.push(d.ph);k=P.photos.length-1}const s=Math.min(w-16,bh-30),ix=(x0+x1)/2-s/2,xx=MIR()?PW-ix-s:ix;pg.ops.push(d.flip?`q ${nf(-s)} 0 0 ${nf(s)} ${nf(xx+s)} ${nf(top-6-s)} cm /Ph${k} Do Q\n`:`q ${nf(s)} 0 0 ${nf(s)} ${nf(xx)} ${nf(top-6-s)} cm /Ph${k} Do Q\n`);if(d.sub)pText(P,pg,d.sub,(x0+x1)/2,top-bh+4,{size:PFS.body,bold:true,color:PC.t,align:'c'});return}
   const m=d.mk();try{svgDraw(P,pg,m.sv,x0+3,top-3,w-6,bh)}finally{m.done()}})}}}
 function bLegend(bk){const it=[['wood','الخشب'],['sponge','الإسفنج'],['arm','مسند / زاوية خشبية'],['box','بوكس']];if(bk)it.push(['back','الظهر']);return{h:24,draw:(P,pg,y)=>{let x=XR;it.forEach(([k,t])=>{const yy=y-17;
   if(k==='wood'){pRect(pg,x-14,yy-2,14,12,{fill:'#e6d1b0'});hatch(pg,[['M',x-14,yy-2],['L',x,yy-2],['L',x,yy+10],['L',x-14,yy+10],['Z']],[1,0,0,1,0,0],'#9c7a45')}
@@ -84,3 +84,9 @@ function bPara(t,o={}){const z=o.size||PFS.body;return tWrap(t,o.b,z,PCW-8).map(
 /* decision of 08/12: no access code on the sheet — the link opens the recordings directly */
 function bLinkBox(url){const h=30;return{h,draw:(P,pg,y)=>{pRect(pg,PMG,y-h,PCW,h-4,{stroke:PC.go,lw:1.5,r:6});
   const r=pText(P,pg,'عرض جميع تسجيلات المنتج',XR-10,y-20,{size:13,bold:true,color:PC.g,align:'r',link:url});pLine(pg,r.x,y-22,r.x+r.w,y-22,PC.g,.6)}}}
+
+/* back pieces drawn to real scale (10/12): a rectangle per size, «الطول × الارتفاع» inside and «×N» under it, right to left in rows */
+function bBackDraw(G){const ok=G.filter(g=>g.len&&g.h);if(!ok.length)return{h:0,draw:()=>{}};const maxL=Math.max(...ok.map(g=>g.len)),sc=Math.min(PCW*.46/maxL,70/Math.max(...ok.map(g=>g.h))),gap=14,rows=[];let row=[],w=0;
+ ok.forEach(g=>{const gw=Math.max(56,g.len*sc);if(row.length&&w+gw>PCW){rows.push(row);row=[];w=0}row.push({g,gw,gh:g.h*sc});w+=gw+gap});if(row.length)rows.push(row);
+ const rh=r=>Math.max(...r.map(x=>x.gh))+18,h=rows.reduce((t,r)=>t+rh(r)+6,0);
+ return{h,keep:true,draw:(P,pg,y)=>{let yy=y;rows.forEach(r=>{let x=XR;const H=rh(r);r.forEach(({g,gw,gh})=>{const top=yy-2;pRect(pg,x-gw,top-gh,gw,gh,{fill:'#F3E6CC',stroke:'#B08A4E',lw:1});pText(P,pg,`${g.len} × ${g.h}`,x-gw/2,top-gh/2-4,{size:Math.min(10,gh*.45+3),bold:true,color:PC.t,align:'c'});pText(P,pg,'العدد '+g.n,x-gw/2,top-gh-13,{size:10,bold:true,color:PC.g,align:'c'});x-=gw+gap});yy-=H+6})}}}

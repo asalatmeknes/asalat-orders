@@ -18,7 +18,7 @@ with sync_playwright() as p:
     ok('name under the picture', E(A, "(()=>{const f=document.querySelector('.dtc .dtfig'),m=f.querySelector('.mini').getBoundingClientRect(),t=f.querySelector('b').getBoundingClientRect();return t.top>=m.bottom-1})()"))
     A.screenshot(path='/tmp/orderview.png', full_page=True)
     E(A, "(()=>{document.querySelector('[data-dtmiss$=\":2\"]').click();return 1})()"); A.wait_for_timeout(300)
-    ok('missing chip shows the list', 'طول الخشب ناقص' in A.inner_text('#v6dlg') and not A.query_selector('#v6dlg').is_hidden())
+    ok('missing chip shows the list', 'قياس الجدار ناقص' in A.inner_text('#v6dlg') and not A.query_selector('#v6dlg').is_hidden())
     A.click('#v6dlg [data-v6ok]'); A.wait_for_timeout(500)
     ok('«استكمال الآن» opens the wood step of that product', E(A, "view==='new'&&edit===2&&sstep===4"))
     E(A, f"(()=>{{goOrder('{oid}');return 1}})()"); A.wait_for_timeout(400)
