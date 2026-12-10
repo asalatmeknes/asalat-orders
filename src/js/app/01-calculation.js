@@ -56,7 +56,7 @@ function calc(it){syncR(it);const sh=SHAPES[it.shape];if(!sh)return null;const d
  (cornersOf(it)||[]).forEach(([p,n],i)=>{const c=it.corners[i]||{};
   if(c.type==='pass'){if(c.over===n)ded(p,'e',d,'يمر عليه '+n);else ded(n,'s',d,'يمر عليه '+p)}
   else{ded(p,'e',num(c.a),'زاوية');ded(n,'s',num(c.b),'زاوية')}});
- (endsOf(it)||[]).forEach(([k,p])=>{const e=k+p,t=eKind(it,e);ded(k,p,eDecor(it,e),'مساحة ديكور');if(t!=='none')ded(k,p,num(it.ends[e]),t==='box'?'بوكس':'مسند')});
+ (endsOf(it)||[]).forEach(([k,p])=>{const e=k+p,t=eKind(it,e);ded(k,p,eDecor(it,e),'قطعة ديكور');if(t!=='none')ded(k,p,num(it.ends[e]),t==='box'?'بوكس':'مسند')});
  sidesOf(it).forEach(k=>{const o=out[k],A=o.s,B=Math.max(A,o.wood-o.e);let segs=[[A,B]];o.boxes=[];
   ((it.mids||{})[k]||[]).forEach(m=>{const w=num(m.w)||40,p0=m.pos===''||m.pos==null?A+(B-A-w)/2:num(m.pos);o.boxes.push([p0,p0+w]);o.ded.push(`${f1(w)} (بوكس وسط)`);
    segs=segs.flatMap(([x,y])=>p0+w<=x||p0>=y?[[x,y]]:[[x,Math.min(p0,y)],[Math.max(p0+w,x),y]].filter(([u,v])=>v-u>0.5))});
@@ -71,7 +71,7 @@ function issues(it){if(isSimple(it))return issuesSimple(it);const out=[];
  if(it.type!=='salon'){ensureC(it);if(cshape(it)==='R'&&!arcCheck(it).ok)out.push(arcCheck(it).msg);if(!cTotal(it)||!num(it.height))out.push('أدخل العرض والارتفاع.');for(let i=0;i<Math.min(3,+it.layers||1);i++)if(!it.fabrics[i])out.push(`قماش ${layerName(i)} غير محدد.`);return out}
  const sh=SHAPES[it.shape];if(!sh)return['اختر شكل الجلسة.'];const c=calc(it);
  if(!String(it.color||'').trim())out.push('لون الخشب غير محدد.');
- (endsOf(it)||[]).forEach(([k,p])=>{const t=eKind(it,k+p);if((it.etype||{})[k+p]==='decor'&&!eDecor(it,k+p))out.push(`طول مساحة الديكور (${p==='s'?'بداية':'نهاية'} ${k}) غير محدد.`);if(t==='arm'&&!(it.eshape||{})[k+p])out.push(`شكل المسند (${p==='s'?'بداية':'نهاية'} ${k}) غير محدد.`);if(t==='box'&&!(it.bstyle||{})[k+p])out.push(`نوع البوكس (${p==='s'?'بداية':'نهاية'} ${k}) غير محدد.`)});
+ (endsOf(it)||[]).forEach(([k,p])=>{const t=eKind(it,k+p);if((it.etype||{})[k+p]==='decor'&&!eDecor(it,k+p))out.push(`طول قطعة الديكور (${p==='s'?'بداية':'نهاية'} ${k}) غير محدد.`);if(t==='arm'&&!(it.eshape||{})[k+p])out.push(`شكل المسند (${p==='s'?'بداية':'نهاية'} ${k}) غير محدد.`);if(t==='box'&&!(it.bstyle||{})[k+p])out.push(`نوع البوكس (${p==='s'?'بداية':'نهاية'} ${k}) غير محدد.`)});
  sidesOf(it).forEach(k=>((it.mids||{})[k]||[]).forEach(m=>{if(!m.style)out.push(`نوع البوكس (وسط ${k}) غير محدد.`)}));
  sidesOf(it).forEach(k=>{const w=num(it.wood[k]);if(!w){out.push(`الضلع ${k}: قياس الجدار ناقص.`);return}
   if(w<20)out.push(`الضلع ${k}: ${w} صغير جداً، هل هو بالمتر؟`);else if(w<60||w>2000)out.push(`الضلع ${k}: ${w}‎ cm غير معتاد.`);
