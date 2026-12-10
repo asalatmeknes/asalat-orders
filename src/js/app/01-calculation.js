@@ -178,6 +178,9 @@ if(l.cls==='bpid')return `<text x="${x}" y="${y+4}" transform="rotate(${l.deg} $
   const A=X([x0,y0]),Bq=X([x1,y1]),R=36;let best=null;
   for(let gx=0;gx<=24;gx++)for(let gy=0;gy<=24;gy++){const p=[A[0]+(Bq[0]-A[0])*gx/24,A[1]+(Bq[1]-A[1])*gy/24];if(polys.some(q=>inP(p,q)))continue;let m=Math.min(p[0]-6,bw-6-p[0],p[1]-6,bh-6-p[1]);polys.forEach(q=>q.forEach((v,i)=>{m=Math.min(m,dSeg(p,v,q[(i+1)%q.length]))}));lp.forEach(v=>{m=Math.min(m,Math.hypot(p[0]-v[0],p[1]-v[1])-14)});if(!best||m>best.m)best={p,m}}
   if(best){const r=Math.max(24,Math.min(R,best.m-2)),[cx,cy]=best.p;s+=`<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r.toFixed(1)}" fill="#FAF3E3" stroke="#D1AF82" stroke-width="2"/><text x="${cx.toFixed(1)}" y="${(cy-r*.18).toFixed(1)}" text-anchor="middle" font-size="${(r*.3).toFixed(1)}" fill="#6b5a3a">عرض الخشب</text><text x="${cx.toFixed(1)}" y="${(cy+r*.38).toFixed(1)}" text-anchor="middle" font-size="${(r*.48).toFixed(1)}" font-weight="700" fill="#0A4040">${f1(d)} cm</text>`}}
+ /* sheet plans (10/12): measures, piece names and measuring lines get fixed sizes on paper (data-pt / data-ptw, read by svgDraw) */
+ if(svg.dataset&&svg.dataset.fixpt){const FP=JSON.parse(svg.dataset.fixpt);s=s.replace(/<text ([^>]*?)font-size="(\d+(?:\.\d+)?)"/g,(m,a,z)=>{const pt=z==='16'?FP.c:z==='13'?(/6b7472/.test(a)?FP.d*.85:FP.c):z==='15'?FP.d:null;return pt?`<text data-pt="${pt}" ${a}font-size="${z}"`:m});
+  s=s.replace(/<line /g,`<line data-ptw="${FP.l}" `).replace(/<path d=/g,`<path data-ptw="${FP.l}" d=`).replace(/data-ptw="[\d.]+"( x1="[^"]*" y1="[^"]*" x2="[^"]*" y2="[^"]*" stroke="#9aa0b4")/g,`data-ptw="${FP.l/2}"$1`)}
  if(svg.__items)svg.__marks=svg.__items.map(o=>X(at(o.k,o.p,d/2)));
  svg.innerHTML=s;
  if(wood){const ov=svg.parentElement.querySelector('.ov');if(ov)ov.querySelectorAll('.dimin').forEach(el=>{const p=dims[el.dataset.k];if(p){el.style.left=p[0]+'px';el.style.top=p[1]+'px'}})}}
