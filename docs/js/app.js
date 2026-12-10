@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261210083717 from src/js/app (32 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261210084749 from src/js/app (32 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -320,7 +320,7 @@ function drawPlan(svg,it,hi,mode){
   /* sheet (10/12): the back plan — each back piece with its length outside the wall and its name inside */
   if(svg.dataset&&svg.dataset.bpieces){const PC=backPieces(it);Object.keys(BP).forEach(k=>{if(F[k].arc)return;let p=BP[k].a;const e1=at(k,0,0),e2=at(k,1,0);let ang=Math.atan2(e2[1]-e1[1],e2[0]-e1[0])*180/Math.PI;if(ang>90)ang-=180;if(ang<=-90)ang+=180;
    PC.filter(q=>q.k===k).forEach(q=>{const a=p,b=Math.min(BP[k].b,p+q.len);P(quad(k,a,b,-bt,0),`fill="${BACKC}" stroke="#6b4a2b" stroke-width="1.2"`);lines.push([at(k,a,-bt-18),at(k,b,-bt-18),'w',1]);lines.push([at(k,a,-bt),at(k,a,-bt-26),'t',1]);lines.push([at(k,b,-bt),at(k,b,-bt-26),'t',1]);
-    const m=at(k,(a+b)/2,-bt-38),n=at(k,(a+b)/2,22);labels.push({x:m[0],y:m[1],t:String(q.len),cls:'wdim',deg:ang,bp:1});labels.push({x:n[0],y:n[1],t:q.place.replace(/ ÷ \d+$/,''),cls:'bpid',deg:ang});p=b})})}}
+    const m=at(k,(a+b)/2,-bt-34),n=at(k,(a+b)/2,22);labels.push({x:m[0],y:m[1],t:String(q.len),cls:'bplen',deg:ang,bp:1});labels.push({x:n[0],y:n[1],t:q.place.replace(/ ÷ \d+$/,''),cls:'bpid',deg:ang});p=b})})}}
  if(mode==='back'&&!(svg.dataset&&svg.dataset.bpieces))sidesOf(it).forEach(k=>{const len=L(k);P(quad(k,0,len,-24,d),`fill="${hasBack(it,k)?BACKC:'#000'}" fill-opacity="${hasBack(it,k)?.18:0}" data-bside="${k}" style="cursor:pointer"`)});
  if(mode==='arms')(endsOf(it)||[]).forEach(([k,p])=>{const len=L(k),g=Math.min(45,len/3);P(p==='s'?quad(k,0,g,-20,d+10):quad(k,len-g,len,-20,d+10),`fill="#000" fill-opacity="0" data-esel="${k}${p}" style="cursor:pointer"`)});
  (cornersOf(it)||[]).forEach(([p,n],i)=>{const cn=it.corners[i]||{},C=at(n,0,0),up=F[p].u,un=F[n].u,a=num(cn.a)||d,b=num(cn.b)||d;
@@ -346,6 +346,7 @@ function drawPlan(svg,it,hi,mode){
  s+=paths.map(z=>{const d='M'+z.pts.map(p=>X(p).map(v=>v.toFixed(1)).join(' ')).join('L');return z.t?`<path d="${d}" fill="none" stroke="${z.t==='w'?'#6b4a2b':'#3e4fb8'}" stroke-width="1.3" marker-start="url(#ar${z.t})" marker-end="url(#ar${z.t})"/>`:`<path d="${d}" fill="none" stroke="${HOT}" stroke-width="3" marker-start="url(#ar)" marker-end="url(#ar)"/>`}).join('');
  const dims={};
  s+=labels.map(l=>{const[x,y]=X([l.x,l.y]);
+  if(l.cls==='bplen')return `<text x="${x}" y="${y+4}" transform="rotate(${l.deg} ${x} ${y})" text-anchor="middle" font-size="11" font-weight="700" fill="#6b4a2b" paint-order="stroke" stroke="#fff" stroke-width="4">${esc(l.t)}</text>`;
   if(l.cls==='bpid')return `<text x="${x}" y="${y+4}" transform="rotate(${l.deg} ${x} ${y})" text-anchor="middle" font-size="10" font-weight="700" fill="#6b4a2b" paint-order="stroke" stroke="#fff" stroke-width="3">${esc(l.t)}</text>`;
   if(l.cls==='side')return `<text x="${x}" y="${y+6}" text-anchor="middle" font-size="16" font-weight="700" fill="#fff">${l.t}</text>`;
   if(l.cls==='edim')return `<text x="${x}" y="${y+5}" text-anchor="middle" font-size="15" font-weight="700" fill="${HOT}" paint-order="stroke" stroke="var(--soft)" stroke-width="4">${esc(l.t)}</text>`;
