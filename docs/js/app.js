@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261210080045 from src/js/app (32 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261210081330 from src/js/app (32 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -210,20 +210,21 @@ const hasBack=(it,k)=>backOK(it)&&!!(it.back&&Array.isArray(it.back.sides)&&it.b
 const backT=it=>backOK(it)&&it.back&&Array.isArray(it.back.sides)&&it.back.sides.some(k=>sidesOf(it).includes(k))?(num(it.back.t)||0):0;
 function backCut(it,k){const t=backT(it);let s=0,e=0;if(t)(cornersOf(it)||[]).forEach(([p,n])=>{if(p===k&&hasBack(it,n))e+=t;if(n===k&&hasBack(it,p))s+=t});return{s,e}}
 function woodEff(it,k){const w=num((it.wood||{})[k]);if(!w)return w;const c=backCut(it,k);return Math.max(0,w-c.s-c.e)}
-function backPanels(it){const P={};if(!backT(it))return P;const d=num(it.depth)||75,cd={};sidesOf(it).forEach(k=>cd[k]={s:null,e:null});
- (cornersOf(it)||[]).forEach(([p,n],i)=>{const c=it.corners[i]||{};if(c.type==='pass'){cd[p].e=c.over===n?d:0;cd[n].s=c.over===n?0:d}else{cd[p].e=num(c.a);cd[n].s=num(c.b)}});
- sidesOf(it).forEach(k=>{if(!hasBack(it,k))return;const len=woodEff(it,k);if(!len)return;const a=cd[k].s==null?0:Math.max(0,cd[k].s-BACK_OVER),b=cd[k].e==null?len:Math.max(a,Math.min(len,len-cd[k].e+BACK_OVER));P[k]={a,b,len:b-a}});return P}
+/* the back strip of each wall, as drawn in the plans: the same extents as backPieces (10/12) */
+function backPanels(it){const P={};if(!backT(it))return P;const{IW,ext}=backExt(it);sidesOf(it).forEach(k=>{const pc=IW[k]||[];if(!hasBack(it,k)||!num(it.wood[k])||!pc.length)return;const a=pc[0].a-ext[k].s,b=pc[pc.length-1].b+ext[k].e;P[k]={a,b,len:b-a}});return P}
 const backExtra=it=>((it.back||{}).extra||[]).filter(x=>x&&(num(x.len)||num(x.h)));
 /* back pieces — decision of 10/12: one back piece per inner-wood piece (مقاسات تفصيل الخشب); the piece at a corner gets longer:
    triangular corner + its adjacent side d(√2−1) + 20; wood box + 20; cushion corner: up to the wall end (with backs on both walls the
    longer one runs to the end, the other stops at its thickness); pass: the side next to the entering piece + the seat depth.
    At an armrest/box end the back runs to the wall end. Whole cm; any piece over 244 is split in equal parts. */
-function backPieces(it){const out=[];if(!backT(it))return out;const d=num(it.depth)||75,t=backT(it),IW=innerWood(it),{L}=frames(it),ext={};sidesOf(it).forEach(k=>ext[k]={s:0,e:0});
+function backExt(it){const d=num(it.depth)||75,t=backT(it),IW=innerWood(it),ext={};sidesOf(it).forEach(k=>ext[k]={s:0,e:0});
  (cornersOf(it)||[]).forEach(([p,n],i)=>{const c=it.corners[i]||{},a=num(c.a)||d,b=num(c.b)||d,both=hasBack(it,p)&&hasBack(it,n);
   const add=(k,pos,cut,typ)=>{let v=0;if(typ==='tri'){const g=triGeom(pos==='e'?a:b,d);v=Math.min(cut,(g.ok?g.back:0)+BACK_OVER)}else if(typ==='table')v=Math.min(cut,BACK_OVER);else v=cut;ext[k][pos]=v};
   if(c.type==='pass'){if(c.over===n)add(p,'e',d,'pass');else add(n,'s',d,'pass')}
   else if(c.type==='cushion'){add(p,'e',a,'c');add(n,'s',b,'c');if(both){const lp=num(it.wood[p]),ln=num(it.wood[n]);if(lp>=ln)ext[p].e+=t;else ext[n].s+=t}}
   else{add(p,'e',a,c.type==='table'?'table':'tri');add(n,'s',b,c.type==='table'?'table':'tri')}});
+ return{IW,ext}}
+function backPieces(it){const out=[];if(!backT(it))return out;const{IW,ext}=backExt(it);
  sidesOf(it).forEach(k=>{if(!hasBack(it,k)||!num(it.wood[k]))return;const pc=IW[k]||[];pc.forEach((q,j)=>{let len=q.len;if(j===0)len+=ext[k].s;if(j===pc.length-1)len+=ext[k].e;len=Math.round(len);
   const n=Math.ceil(len/SHEET);for(let r=0;r<n;r++)out.push({k,place:`${k}-${j+1}`+(n>1?' ÷ '+n:''),len:Math.round(len/n)})})});return out}
 function triGeom(S,d){const r2=Math.SQRT2,c=S+d-d*r2;return{S,d,c,ok:S>d&&c>0,side:d,back:d*(r2-1),diag:c*r2,chamfer:(S-d)*r2}}

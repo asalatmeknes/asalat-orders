@@ -14,7 +14,7 @@ with sync_playwright() as p:
     ok('wall chosen from the plan too', E(A, "order.items[0].back.sides.join()") == 'A,B')
     A.fill('#bkt', '10'); A.wait_for_timeout(300)
     ok('backs on A and B (10): A 390, B 290, C 290', E(A, "['A','B','C'].map(k=>woodEff(order.items[0],k)).join()") == '390,290,290')
-    ok('panel A: 20 behind each corner → 270; B: 20 behind the corner, to the wall end → 230', E(A, "(()=>{const P=backPanels(order.items[0]);return P.A.len+','+P.B.len+','+(P.C?1:0)})()") == '270,230,0')
+    ok('the drawn back strip = the sum of its pieces (A 400, B 290)', E(A, "(()=>{const P=backPanels(order.items[0]);return Math.round(P.A.len)+','+Math.round(P.B.len)+','+(P.C?1:0)})()") == '400,290,0')
     ok('foam follows the shorter wood', E(A, "(()=>{const c=calc(order.items[0]);return c.B.wood+','+c.A.wood})()") == '290,390')
     SUM = "(()=>{const s={};backPieces(order.items[0]).forEach(p=>s[p.k]=(s[p.k]||0)+p.len);return JSON.stringify(s)})()"
     ok('back pieces (10/12): cushion corners — the longer wall A runs to its end (400), B stops at A\'s back (290)', E(A, SUM) == '{"A":400,"B":290}', E(A, SUM))
@@ -22,6 +22,7 @@ with sync_playwright() as p:
     ok('back pieces shown on the stage', 'A-1' in A.inner_text('.bktbl') and 'B-1' in A.inner_text('.bktbl'))
     E(A, "(()=>{const it=JSON.parse(JSON.stringify(order.items[0]));it.shape='L';it.wood={A:'400',B:'300'};ensure(it);it.corners[0].type='tri';it.corners[0].a='100';it.corners[0].b='100';it.back={sides:['A','B'],t:'4',h:'78'};window.__L=it;return 1})()")
     ok('triangular corner: the piece at the corner gets + d(√2−1) + 20', E(A, "(()=>{const it=__L,P=backPieces(it),I=innerWood(it),a=I.A[I.A.length-1].len,g=triGeom(100,75);const last=P.filter(p=>p.k==='A');return Math.abs(last.reduce((t,p)=>t+p.len,0)-I.A.reduce((t,p)=>t+p.len,0)-Math.round(g.back+20))<=1})()"))
+    ok('tri: the drawn strip on A ends 20 past the triangle box', E(A, "(()=>{const it=__L,P=backPanels(it),I=innerWood(it),g=triGeom(100,75);return Math.round(P.A.b-I.A[I.A.length-1].b-g.back)})()") == 20)
     E(A, "(()=>{__L.corners[0].type='table';return 1})()")
     ok('wood box corner: + 20', E(A, "(()=>{const it=__L,I=innerWood(it);return backPieces(it).filter(p=>p.k==='B').reduce((t,p)=>t+p.len,0)-I.B.reduce((t,p)=>t+p.len,0)})()") == 20)
     E(A, "(()=>{__L.corners[0].type='pass';__L.corners[0].over='B';return 1})()")
