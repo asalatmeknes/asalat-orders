@@ -12,10 +12,22 @@ function backPanels(it){const P={};if(!backT(it))return P;const d=num(it.depth)|
  (cornersOf(it)||[]).forEach(([p,n],i)=>{const c=it.corners[i]||{};if(c.type==='pass'){cd[p].e=c.over===n?d:0;cd[n].s=c.over===n?0:d}else{cd[p].e=num(c.a);cd[n].s=num(c.b)}});
  sidesOf(it).forEach(k=>{if(!hasBack(it,k))return;const len=woodEff(it,k);if(!len)return;const a=cd[k].s==null?0:Math.max(0,cd[k].s-BACK_OVER),b=cd[k].e==null?len:Math.max(a,Math.min(len,len-cd[k].e+BACK_OVER));P[k]={a,b,len:b-a}});return P}
 const backExtra=it=>((it.back||{}).extra||[]).filter(x=>x&&(num(x.len)||num(x.h)));
+/* back pieces — decision of 10/12: one back piece per inner-wood piece (مقاسات تفصيل الخشب); the piece at a corner gets longer:
+   triangular corner + its adjacent side d(√2−1) + 20; wood box + 20; cushion corner: up to the wall end (with backs on both walls the
+   longer one runs to the end, the other stops at its thickness); pass: the side next to the entering piece + the seat depth.
+   At an armrest/box end the back runs to the wall end. Whole cm; any piece over 244 is split in equal parts. */
+function backPieces(it){const out=[];if(!backT(it))return out;const d=num(it.depth)||75,t=backT(it),IW=innerWood(it),{L}=frames(it),ext={};sidesOf(it).forEach(k=>ext[k]={s:0,e:0});
+ (cornersOf(it)||[]).forEach(([p,n],i)=>{const c=it.corners[i]||{},a=num(c.a)||d,b=num(c.b)||d,both=hasBack(it,p)&&hasBack(it,n);
+  const add=(k,pos,cut,typ)=>{let v=0;if(typ==='tri'){const g=triGeom(pos==='e'?a:b,d);v=Math.min(cut,(g.ok?g.back:0)+BACK_OVER)}else if(typ==='table')v=Math.min(cut,BACK_OVER);else v=cut;ext[k][pos]=v};
+  if(c.type==='pass'){if(c.over===n)add(p,'e',d,'pass');else add(n,'s',d,'pass')}
+  else if(c.type==='cushion'){add(p,'e',a,'c');add(n,'s',b,'c');if(both){const lp=num(it.wood[p]),ln=num(it.wood[n]);if(lp>=ln)ext[p].e+=t;else ext[n].s+=t}}
+  else{add(p,'e',a,c.type==='table'?'table':'tri');add(n,'s',b,c.type==='table'?'table':'tri')}});
+ sidesOf(it).forEach(k=>{if(!hasBack(it,k)||!num(it.wood[k]))return;const pc=IW[k]||[];pc.forEach((q,j)=>{let len=q.len;if(j===0)len+=ext[k].s;if(j===pc.length-1)len+=ext[k].e;len=Math.round(len);
+  const n=Math.ceil(len/SHEET);for(let r=0;r<n;r++)out.push({k,place:`${k}-${j+1}`+(n>1?' ÷ '+n:''),len:Math.round(len/n)})})});return out}
 function triGeom(S,d){const r2=Math.SQRT2,c=S+d-d*r2;return{S,d,c,ok:S>d&&c>0,side:d,back:d*(r2-1),diag:c*r2,chamfer:(S-d)*r2}}
-function triSVG(S,d,W=340,H=300,full){const g=triGeom(S,d);if(!g.ok)return'';const pad=56,R=Math.max(S,130),sc=Math.min((W-pad*2)/R,(H-pad*2)/R),X=x=>pad+x*sc,Y=y=>pad+y*sc,pt=(x,y)=>`${X(x).toFixed(1)},${Y(y).toFixed(1)}`;
- const hex=full?[[0,0],[S,0],[S,d],[d,S],[0,S]]:[[g.c,0],[S,0],[S,d],[d,S],[0,S],[0,g.c]],lab=(x1,y1,x2,y2,t,ox,oy)=>{const mx=(X(x1)+X(x2))/2+ox,my=(Y(y1)+Y(y2))/2+oy;return `<text x="${mx}" y="${my}" text-anchor="middle" dominant-baseline="middle" font-size="14" font-weight="700" fill="#d9603b" paint-order="stroke" stroke="#ffffff" stroke-width="4">${t}</text>`};
- return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Tajawal, Arial, sans-serif"><rect x="${X(0)}" y="${Y(0)}" width="${S*sc}" height="${S*sc}" fill="none" stroke="#9aa0b4" stroke-dasharray="5 4"/>
+function triSVG(S,d,W=340,H=300,full,flip){const g=triGeom(S,d);if(!g.ok)return'';const pad=56,R=Math.max(S,130),sc=Math.min((W-pad*2)/R,(H-pad*2)/R),fx=flip?-1:1,X=x=>flip?W-pad-x*sc:pad+x*sc,Y=y=>pad+y*sc,pt=(x,y)=>`${X(x).toFixed(1)},${Y(y).toFixed(1)}`;
+ const hex=full?[[0,0],[S,0],[S,d],[d,S],[0,S]]:[[g.c,0],[S,0],[S,d],[d,S],[0,S],[0,g.c]],lab=(x1,y1,x2,y2,t,ox,oy)=>{const mx=(X(x1)+X(x2))/2+ox*fx,my=(Y(y1)+Y(y2))/2+oy;return `<text x="${mx}" y="${my}" text-anchor="middle" dominant-baseline="middle" font-size="14" font-weight="700" fill="#d9603b" paint-order="stroke" stroke="#ffffff" stroke-width="4">${t}</text>`};
+ return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Tajawal, Arial, sans-serif"><rect x="${Math.min(X(0),X(S))}" y="${Y(0)}" width="${S*sc}" height="${S*sc}" fill="none" stroke="#9aa0b4" stroke-dasharray="5 4"/>
  ${full?'':`<polygon points="${pt(0,0)} ${pt(g.c,0)} ${pt(0,g.c)}" fill="#6b4a2b"/>`}<polygon points="${hex.map(p=>pt(...p)).join(' ')}" fill="#5a6fd6" fill-opacity=".85" stroke="#16203a" stroke-width="1.5"/>
  ${full?lab(0,0,S,0,fU(S),0,-14)+lab(0,S,0,0,fU(S),-24,0):lab(g.c,0,S,0,fU(g.back),0,-14)+lab(0,S,0,g.c,fU(g.back),-24,0)+lab(0,g.c,g.c,0,fU(g.diag),14,14)+`<text x="${X(g.c/3)}" y="${Y(g.c/3)+4}" text-anchor="middle" font-size="11" fill="#ffffff">بوكس مثلث</text>`}${lab(S,0,S,d,fU(g.side),24,0)}${lab(S,d,d,S,fU(g.chamfer),18,18)}${lab(d,S,0,S,fU(g.side),0,16)}
  <text x="${W/2}" y="${Y(S)+38}" text-anchor="middle" font-size="14" fill="#5d6680">الزاوية ${fU(S)}</text></svg>`}
@@ -34,12 +46,13 @@ function calc(it){syncR(it);const sh=SHAPES[it.shape];if(!sh)return null;const d
  return out}
 function options(L){if(L<40)return[];const r=[];for(let n=1;n<=20;n++){const sz=L/n;if(sz>=70&&sz<=110)r.push({n,s:rc(sz)})}return r}
 function issues(it){if(isSimple(it))return issuesSimple(it);const out=[];
+ if(backOK(it)&&it.back&&(it.back.sides||[]).some(k=>sidesOf(it).includes(k))){if(!num(it.back.t))out.push('الظهر: السمك ناقص.');if(!num(it.back.h))out.push('الظهر: الارتفاع ناقص.')}
  if(it.type!=='salon'){ensureC(it);if(cshape(it)==='R'&&!arcCheck(it).ok)out.push(arcCheck(it).msg);if(!cTotal(it)||!num(it.height))out.push('أدخل العرض والارتفاع.');for(let i=0;i<Math.min(3,+it.layers||1);i++)if(!it.fabrics[i])out.push(`قماش ${layerName(i)} غير محدد.`);return out}
  const sh=SHAPES[it.shape];if(!sh)return['اختر شكل الجلسة.'];const c=calc(it);
  if(!String(it.color||'').trim())out.push('لون الخشب غير محدد.');
  (endsOf(it)||[]).forEach(([k,p])=>{const t=(it.etype||{})[k+p]||'arm';if(t==='arm'&&!(it.eshape||{})[k+p])out.push(`شكل المسند (${p==='s'?'بداية':'نهاية'} ${k}) غير محدد.`);if(t==='box'&&!(it.bstyle||{})[k+p])out.push(`نوع البوكس (${p==='s'?'بداية':'نهاية'} ${k}) غير محدد.`)});
  sidesOf(it).forEach(k=>((it.mids||{})[k]||[]).forEach(m=>{if(!m.style)out.push(`نوع البوكس (وسط ${k}) غير محدد.`)}));
- sidesOf(it).forEach(k=>{const w=num(it.wood[k]);if(!w){out.push(`الضلع ${k}: طول الخشب ناقص.`);return}
+ sidesOf(it).forEach(k=>{const w=num(it.wood[k]);if(!w){out.push(`الضلع ${k}: قياس الجدار ناقص.`);return}
   if(w<20)out.push(`الضلع ${k}: ${w} صغير جداً، هل هو بالمتر؟`);else if(w<60||w>2000)out.push(`الضلع ${k}: ${w}‎ cm غير معتاد.`);
   if(c[k].mat<=0)out.push(`الضلع ${k}: لا يبقى طول للإسفنج بعد الزوايا والمساند.`);
   else c[k].segs.forEach(g=>{if(!g.cn)out.push(`الإسفنج ${g.name}: اختر عدد الوسائد (${f1(g.len)}‎ cm).`);else if(g.cs<70||g.cs>110)out.push(`الإسفنج ${g.name}: مقاس الوسادة ${g.cs}‎ cm غير معتاد.`)});
@@ -94,10 +107,10 @@ function drawPlan(svg,it,hi,mode){
    if(!mini&&g.cn&&g.cs){let p=g.a;for(let i=0;i<g.cn&&p<g.b-1;i++){const q=Math.min(p+g.cs,g.b);P(quad(k,p+3,q-3,3,d*.3),'fill="#ffffff" fill-opacity=".85"');p=q}}
    if(!mini){const m=at(k,(g.a+g.b)/2,d*.65);labels.push({x:m[0],y:m[1],t:g.name,cls:'side'});if(mode==='mat'&&o.wood){const e1=at(k,0,0),e2=at(k,len,0);let ang=Math.atan2(e2[1]-e1[1],e2[0]-e1[0])*180/Math.PI;if(ang>90)ang-=180;if(ang<=-90)ang+=180;const mp=at(k,(g.a+g.b)/2,-26);labels.push({x:mp[0],y:mp[1],t:f1(g.len)+'‎ cm',cls:'mdim',deg:F[k].arc?tang(k,(g.a+g.b)/2):ang});LN(k,g.a,g.b,-9,'m');lines.push([at(k,g.a,-2),at(k,g.a,-15),'t']);lines.push([at(k,g.b,-2),at(k,g.b,-15),'t'])}}});
   (o.boxes||[]).forEach(([x,y])=>P(quad(k,x,y,0,d),`fill="${BOX}"`));
-  if(!mini){const off=wood?-30:(mode==='plan'||mode==='arms'||mode==='back')?-26:-24,e1=at(k,0,0),e2=at(k,len,0);let ang=Math.atan2(e2[1]-e1[1],e2[0]-e1[0])*180/Math.PI;if(ang>90)ang-=180;if(ang<=-90)ang+=180;
-   const vert=Math.abs(e2[0]-e1[0])<1,lp=at(k,len/2,off);if(!wood)pts.push(at(k,len/2,-44));
+  if(!mini){const bx=hasBack(it,k)?14:0,off=(wood?-30:(mode==='plan'||mode==='arms'||mode==='back')?-26:-24)-bx,e1=at(k,0,0),e2=at(k,len,0);let ang=Math.atan2(e2[1]-e1[1],e2[0]-e1[0])*180/Math.PI;if(ang>90)ang-=180;if(ang<=-90)ang+=180;
+   const vert=Math.abs(e2[0]-e1[0])<1,lp=at(k,len/2,off);if(!wood)pts.push(at(k,len/2,-44-bx));
    if(mode!=='mat')labels.push({x:lp[0],y:lp[1],t:num(it.wood[k])?f1(wood?num(it.wood[k]):woodEff(it,k))+'‎ cm':'',cls:'dim',deg:F[k].arc?tang(k,len/2):ang,key:k,mid:at(k,len/2,0),n:F[k].n,vert});
-   if(wood)LN(k,0,len,-14);else if((mode==='plan'||mode==='arms'||mode==='back')){LN(k,0,len,-9,'w');lines.push([at(k,0,0),at(k,0,-15),'t']);lines.push([at(k,len,0),at(k,len,-15),'t'])}}});
+   if(wood)LN(k,0,len,-14-bx);else if((mode==='plan'||mode==='arms'||mode==='back')){LN(k,0,len,-9-bx,'w');lines.push([at(k,0,0),at(k,0,-15-bx),'t']);lines.push([at(k,len,0),at(k,len,-15-bx),'t'])}}});
  if(!mini&&it.shape==='R'){const len=L('A'),p1=at('A',0,0),p2=at('A',len,0),g=rGeo(it);lines.push([p1,p2,'e']);const m=[(p1[0]+p2[0])/2,(p1[1]+p2[1])/2+22];pts.push([m[0],m[1]+14]);labels.push({x:m[0],y:m[1],t:'المدخل '+f1(g.c)+'‎ cm',cls:'edim'})}
  if(!inner)(endsOf(it)||[]).forEach(([k,p])=>{const t=(it.etype||{})[k+p]||'arm',v=t==='none'?0:num(it.ends[k+p]);const len=L(k),tap=mode==='arms'?` data-esel="${k}${p}" style="cursor:pointer"`:'',w=Math.max(v,mini?8:0);if(!w){if(tap){const g=Math.min(25,len/4);P(p==='s'?quad(k,0,g,0,d):quad(k,len-g,len,0,d),`fill="${hi==='e'+k+p?HOT:'#888'}" fill-opacity="${hi==='e'+k+p?.6:.15}" stroke="${DARK}" stroke-dasharray="4 3"${tap}`)}return}P(p==='s'?quad(k,0,w,0,d):quad(k,len-w,len,0,d),`fill="${hi==='e'+k+p?HOT:t==='box'?BOX:DARK}"${tap}`)});
  if(!inner&&!mini){const BP=backPanels(it),bt=Math.max(backT(it),mode==='back'?10:6);Object.keys(BP).forEach(k=>P(quad(k,BP[k].a,BP[k].b,-bt,0),`fill="${BACKC}" stroke="#6b4a2b" stroke-width="1"`))}
@@ -132,6 +145,12 @@ function drawPlan(svg,it,hi,mode){
   if(l.cls==='mdim')return l.t?`<text x="${x}" y="${y+5}" transform="rotate(${l.deg} ${x} ${y})" text-anchor="middle" font-size="15" font-weight="700" fill="#3e4fb8" paint-order="stroke" stroke="var(--soft)" stroke-width="4">${esc(l.t)}</text>`:'';
   if(l.cls==='dim'){const m=X(l.mid),o=l.vert?62:30;dims[l.key]=[m[0]-l.n[0]*o,m[1]-l.n[1]*o];if(wood||!l.t)return'';return `<text x="${x}" y="${y+5}" transform="rotate(${l.deg} ${x} ${y})" text-anchor="middle" font-size="15" font-weight="700" fill="currentColor" paint-order="stroke" stroke="var(--soft)" stroke-width="4">${esc(l.t)}</text>`}
   return `<text x="${x}" y="${y+5}" text-anchor="middle" font-size="13" fill="currentColor" paint-order="stroke" stroke="var(--soft)" stroke-width="4">${esc(l.t)}</text>`}).join('');
+ /* decision of 10/12 (sheet): the seat depth in a note circle, in the emptiest place of the plan */
+ if(svg.dataset&&svg.dataset.wnote&&!mini){const polys=shapes.map(z=>z.arr.map(X)),lp=labels.map(l=>X([l.x,l.y])),inP=(p,q)=>{let c=false;for(let i=0,j=q.length-1;i<q.length;j=i++){const[a,b]=q[i],[e,f]=q[j];if((b>p[1])!==(f>p[1])&&p[0]<(e-a)*(p[1]-b)/(f-b)+a)c=!c}return c},
+   dSeg=(p,a,b)=>{const vx=b[0]-a[0],vy=b[1]-a[1],t=Math.max(0,Math.min(1,((p[0]-a[0])*vx+(p[1]-a[1])*vy)/((vx*vx+vy*vy)||1)));return Math.hypot(p[0]-a[0]-t*vx,p[1]-a[1]-t*vy)};
+  const A=X([x0,y0]),Bq=X([x1,y1]),R=36;let best=null;
+  for(let gx=0;gx<=24;gx++)for(let gy=0;gy<=24;gy++){const p=[A[0]+(Bq[0]-A[0])*gx/24,A[1]+(Bq[1]-A[1])*gy/24];if(polys.some(q=>inP(p,q)))continue;let m=Math.min(p[0]-6,bw-6-p[0],p[1]-6,bh-6-p[1]);polys.forEach(q=>q.forEach((v,i)=>{m=Math.min(m,dSeg(p,v,q[(i+1)%q.length]))}));lp.forEach(v=>{m=Math.min(m,Math.hypot(p[0]-v[0],p[1]-v[1])-14)});if(!best||m>best.m)best={p,m}}
+  if(best){const r=Math.max(24,Math.min(R,best.m-2)),[cx,cy]=best.p;s+=`<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r.toFixed(1)}" fill="#FAF3E3" stroke="#D1AF82" stroke-width="2"/><text x="${cx.toFixed(1)}" y="${(cy-r*.18).toFixed(1)}" text-anchor="middle" font-size="${(r*.3).toFixed(1)}" fill="#6b5a3a">عرض الخشب</text><text x="${cx.toFixed(1)}" y="${(cy+r*.38).toFixed(1)}" text-anchor="middle" font-size="${(r*.48).toFixed(1)}" font-weight="700" fill="#0A4040">${f1(d)} cm</text>`}}
  svg.innerHTML=s;
  if(wood){const ov=svg.parentElement.querySelector('.ov');if(ov)ov.querySelectorAll('.dimin').forEach(el=>{const p=dims[el.dataset.k];if(p){el.style.left=p[0]+'px';el.style.top=p[1]+'px'}})}}
 function drawAll(){const it=edit!=null&&order.items[edit];if(!it||it.type!=='salon')return;document.querySelectorAll('svg[data-plan]').forEach(s=>drawPlan(s,it,s.dataset.hi||null,s.dataset.plan))}

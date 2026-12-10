@@ -1,17 +1,30 @@
 /* ---- pagination: A4, no forced shrinking, header + page numbers on every page (PDF02/03/05/06) ---- */
-function paginate(P,prods){const avail=PTOP-PBOT;let pg=null,y=0;
- const np=hd=>{pg={ops:[],links:[],hd};P.pages.push(pg);y=PTOP};
+/* decision of 10/12: the header only on the first page (its height: P.h1); the other pages start at the top; a footer on every page */
+function paginate(P,prods){let pg=null,y=0,T=PTOP,avail=PTOP-PBOT;
+ const np=hd=>{const first=!P.pages.length;T=!P.head?PTOP:first?PH-PMG-P.h1:PH-PMG-6;avail=T-PBOT;pg={ops:[],links:[],hd};P.pages.push(pg);y=T};
  for(const pr of prods){np(pr.hd);const B=pr.blocks.slice();
   for(let i=0;i<B.length;i++){const b=B[i];
-   if(b.gap!=null){if(y<PTOP)y-=b.gap;continue}
-   if(b.brk){if(y<PTOP-140)np(pr.hd);continue}
-   {const hOf=x=>x.group?x.items.reduce((t,z)=>t+(z.gap!=null?z.gap:z.h),0):x.h;let nk=hOf(b);if(b.keep){let j=i+1;while(j<B.length&&B[j].gap!=null)j++;if(B[j])nk+=Math.min(hOf(B[j]),B[j].group?120:hOf(B[j]))}if(y<PTOP&&y-nk<PBOT){let mv=-1;for(let k=i+1;k<B.length;k++){const f=B[k];if(f.float&&y-hOf(f)>=PBOT){mv=k;break}}if(mv>0){const f=B.splice(mv,1)[0];B.splice(i,0,f);i--;continue}}}
-   if(b.group){const H=b.items.reduce((t,x)=>t+(x.gap!=null?x.gap:x.h),0);if(H<=avail&&y-H<PBOT&&y<PTOP)np(pr.hd);B.splice(i,1,...b.items.filter((x,k)=>!(k===0&&x.gap!=null&&y===PTOP)));i--;continue}
+   if(b.gap!=null){if(y<T)y-=b.gap;continue}
+   if(b.brk){if(y<T-140)np(pr.hd);continue}
+   {const hOf=x=>x.group?x.items.reduce((t,z)=>t+(z.gap!=null?z.gap:z.h),0):x.h;let nk=hOf(b);if(b.keep){let j=i+1;while(j<B.length&&B[j].gap!=null)j++;if(B[j])nk+=Math.min(hOf(B[j]),B[j].group?120:hOf(B[j]))}if(y<T&&y-nk<PBOT){let mv=-1;for(let k=i+1;k<B.length;k++){const f=B[k];if(f.float&&y-hOf(f)>=PBOT){mv=k;break}}if(mv>0){const f=B.splice(mv,1)[0];B.splice(i,0,f);i--;continue}}}
+   if(b.group){const H=b.items.reduce((t,x)=>t+(x.gap!=null?x.gap:x.h),0);if(H<=avail&&y-H<PBOT&&y<T)np(pr.hd);B.splice(i,1,...b.items.filter((x,k)=>!(k===0&&x.gap!=null&&y===T)));i--;continue}
    let need=b.h;if(b.keep){let j=i+1;while(j<B.length&&B[j].gap!=null)j++;const nx=B[j];if(nx)need+=nx.group?Math.min(nx.items.filter(x=>x.gap==null).slice(0,3).reduce((t,x)=>t+x.h,0),avail-b.h):nx.keep?nx.h+((B[j+1]&&B[j+1].h)||0)+((B[j+1]&&B[j+1].tbl&&B[j+2]&&B[j+2].tbl&&B[j+2].h)||0):nx.h}
-   if(y-need<PBOT&&y<PTOP){np(pr.hd);if(b.tbl){if(b.tbl.title){const c=bCont(b.tbl.title);c.draw(P,pg,y);y-=c.h}if(b.tbl.head){b.tbl.head.draw(P,pg,y);y-=b.tbl.head.h}}}
-   if(b.diag)(P.dbg=P.dbg||[]).push({pg:P.pages.length,top:y,bot:y-Math.min(b.h,avail),bt:PBOT,tp:PTOP});
+   if(y-need<PBOT&&y<T){np(pr.hd);if(b.tbl){if(b.tbl.title){const c=bCont(b.tbl.title);c.draw(P,pg,y);y-=c.h}if(b.tbl.head){b.tbl.head.draw(P,pg,y);y-=b.tbl.head.h}}}
+   if(b.diag)(P.dbg=P.dbg||[]).push({pg:P.pages.length,top:y,bot:y-Math.min(b.h,avail),bt:PBOT,tp:T});
    if(b.diag&&b.h>avail){b.draw(P,pg,y,(avail-30)/(b.h-30));y-=avail;continue}
    b.draw(P,pg,y);y-=b.h}}}
+/* first-page header: logo on the right, «ورقة تصنيع #no» in the middle; under it the client (right) and the date (left); then the numbered product list */
+function sheetHeadH(H){return 50+22+(H.list||[]).length*17+12}
+function sheetHeaderFooter(P){const n=P.pages.length,d=new Date(),date=`${d.getDate()}/${d.getMonth()+1}/${d.getFullYear()}`,H=P.head||{};
+ P.pages.forEach((pg,k)=>{const o=[];const sav=pg.ops;pg.ops=o;const top=PH-PMG;
+  if(k===0){
+   if(P.img){const lh=40,lw=lh*P.img.w/P.img.h,lx=MIR()?PMG:XR-lw;o.push(`q ${nf(lw)} 0 0 ${nf(lh)} ${nf(lx)} ${nf(top-lh)} cm /Im1 Do Q\n`)}
+   pText(P,pg,'ورقة تصنيع '+(H.no||'رقم مؤقت'),PW/2,top-26,{size:19,bold:true,color:PC.g,align:'c'});
+   const y2=top-50;pText(P,pg,'الزبون: '+(H.client||''),XR,y2-12,{size:12.5,bold:true,color:PC.t,align:'r'});pText(P,pg,'تاريخ الإصدار: '+date,PMG,y2-12,{size:11.5,color:PC.m,align:'l'});
+   let y3=y2-22;(H.list||[]).forEach(([t,q],j)=>{const yy=y3-13-j*17;pText(P,pg,t,XR,yy,{size:11.5,color:PC.t,align:'r'});pText(P,pg,'العدد '+q,PMG,yy,{size:10.5,color:PC.m,align:'l'});pLine(pg,PMG,yy-4,XR,yy-4,PC.l,.4)});
+   const yl=top-sheetHeadH(H)+4;pLine(pg,PMG,yl,XR,yl,PC.go,1.3)}
+  pLine(pg,PMG,PMG+16,XR,PMG+16,PC.l,.6);pText(P,pg,`صفحة ${k+1} من ${n}`,PW/2,PMG+4,{size:9.5,color:PC.m,align:'c'});pText(P,pg,[H.no,H.client].filter(Boolean).join(' · '),XR,PMG+4,{size:8.5,color:PC.m,align:'r'});
+  pg.ops=o.concat(sav)})}
 function pHeaderFooter(P,title){const n=P.pages.length,d=new Date(),date=`${d.getDate()}/${d.getMonth()+1}/${d.getFullYear()}`;
  if(P.img&&!('gold' in P)){let t=0;for(let i=0;i<P.img.a.length;i+=7)if(P.img.a[i]<200)t++;P.gold=t>P.img.a.length/7*.2}
  P.pages.forEach((pg,k)=>{const h=pg.hd,o=[];const sav=pg.ops;pg.ops=o;const top=PH-PMG,bh=42;
@@ -25,10 +38,12 @@ function pHeaderFooter(P,title){const n=P.pages.length,d=new Date(),date=`${d.ge
   pg.ops=o.concat(sav)})}
 /* build the manufacturing sheet PDF for an order (all products or one) for one audience */
 async function sheetPDF(o,idxs,aud,shares,secs){const P=pdfNew(),prods=[];secs=secs||secsFor(aud);
- const audT=!aud||aud==='all'?'جميع الأقسام':(()=>{const w=aud.startsWith('w:')&&staff.workers.find(x=>'w:'+x.id===aud),d=deptOf(aud);return w?w.name+(d?' ('+d.name+')':''):audName(aud)})();
- for(const i of idxs){const b=prodBlocks(o,i,aud,shares[i],secs);if(b&&b.length)prods.push({hd:{no:oNo(o),client:dn(o.client),product:itemName(o.items[i],i),kind:o.items[i].type==='salon'?'صالون':o.items[i].type==='curtain'?'ستارة':itemTitle(o.items[i]),aud:audT},blocks:b})}
+ for(const i of idxs){const b=prodBlocks(o,i,aud,shares[i],secs);if(b&&b.length){if(idxs.length>1)b.unshift(bHead(itemName(o.items[i],i),{big:true}),bGap(4));prods.push({hd:{},blocks:b})}}
  if(!prods.length)return null;try{P.img=await pImg(logoDoc())}catch(e){P.img=null}
- paginate(P,prods);pHeaderFooter(P);const bytes=await pdfBytes(P,{title:'ورقة تصنيع · '+dn(o.client)});return{bytes,pages:P.pages.length,dbg:P.dbg||[]}}
+ /* the numbered product list of the header (a salon's tables are listed after it) */
+ const list=[];idxs.forEach(i=>{const it=o.items[i];list.push([itemName(it,i),String(isSimple(it)?qtyOf(it):1)]);if(it.type==='salon')tbList(it).forEach(t=>list.push(['    '+(TBT[t.type]||'طاولة')+(tbModelName(t)?' · '+tbModelName(t):''),String(Math.max(1,+t.qty||1))]))});
+ P.head={no:oNo(o),client:dn(o.client),list};P.h1=sheetHeadH(P.head);
+ paginate(P,prods);sheetHeaderFooter(P);const bytes=await pdfBytes(P,{title:'ورقة تصنيع · '+dn(o.client)});return{bytes,pages:P.pages.length,dbg:P.dbg||[]}}
 
 async function makeSheet(o,only,aud,opt={}){const idxs=o.items.map((_,i)=>i).filter(i=>only==null||i===only);const shares={},secs=opt.secs||secsFor(aud);
  if(!opt.noShare&&secs.includes('recs'))for(const i of idxs){const it=o.items[i],{mine,gen}=shareRecs(o,it,aud);if([...mine,...gen].some(mDone)){try{shares[i]=await ensureShare(o,i,aud)}catch(e){shares[i]=null}}}
