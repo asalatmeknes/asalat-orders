@@ -7,7 +7,7 @@ with sync_playwright() as p:
     E(A, NEW); A.wait_for_timeout(300)
     ok('two columns, one card per side, with its icon', A.query_selector('.grid2 .side .mini') is not None)
     ok('no calculation lines under the icon', 'زاوية' not in A.inner_text('.grid2') and '(الخشب' not in A.inner_text('.grid2'))
-    ok('foam name and length on one line', A.inner_text('#csegC .cline').replace('\n',' ').strip() in ('الإسفنج C 390', 'الإسفنج C\t390'), A.inner_text('#csegC .cline'))
+    ok('foam name and length on one line', A.inner_text('#csegC .cline').replace('\n',' ').strip() in ('الإسفنج C 388', 'الإسفنج C\t388'), A.inner_text('#csegC .cline'))
     ok('only counts within 70–110: 390 → 4 and 5', [b.inner_text().split()[0] for b in A.query_selector_all('#csegC .cops button')] == ['4', '5'])
     ok('126 has none: write it by hand', A.query_selector('#csegA1 .cops') is None and 'اكتب العدد يدوياً' in A.inner_text('#csegA1'))
     ok('nothing chosen automatically', not E(A, "Object.keys(order.items[0].cush).length"))

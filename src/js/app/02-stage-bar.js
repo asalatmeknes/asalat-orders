@@ -49,7 +49,7 @@ function sDims(it){const sh=SHAPES[it.shape],c=calc(it),cs=cornersOf(it)||[],end
 /* decision of 09/12 (B): the wood colour is its own stage, after the arms */
 /* decision of 10/12: the back (الظهر) — walls with a back, one thickness and height; plus separate back pieces */
 function bkInfo(it){const PN=backPieces(it),eff=sidesOf(it).filter(k=>num(it.wood[k])&&woodEff(it,k)!==num(it.wood[k]));return `${PN.length?`<table class="bktbl"><tr><th>قطعة الظهر</th><th>الطول</th></tr>${PN.map(p=>`<tr><td>${esc(p.place)}</td><td class="n">${p.len}‎ cm</td></tr>`).join('')}</table>`:'<p class="note">أدخل قياس الجدران في مرحلة «قياس الجدار» ليظهر طول كل قطعة.</p>'}
- ${eff.length?`<p class="note">الخشب بعد الظهر: ${eff.map(k=>`${k} ${f1(num(it.wood[k]))} ← <b>${f1(woodEff(it,k))}</b>`).join(' · ')}</p>`:''}`}
+ ${eff.length?`<p class="note">الخشب بعد الخصم: ${eff.map(k=>`${k} ${f1(num(it.wood[k]))} ← <b>${f1(woodEff(it,k))}</b>`).join(' · ')}</p>`:''}`}
 function sBack(it){const b=it.back=it.back||{},ok=backOK(it),sd=sidesOf(it),on=k=>Array.isArray(b.sides)&&b.sides.includes(k),PN=backPanels(it),X=b.extra||[];
   return `<h2>الظهر</h2>${ok?`<p class="note">اختر الجدران التي فيها ظهر، من المخطط أو من الأزرار. ${it.shape==='P'?'في الصالون المضلع: قطعة الظهر بطول الجلسة من جهة الجدار، بقص مستقيم، ولا يتغير الخشب.':'القياسات التي تُدخلها هي أطوال الجدران، وسمك الظهر يُنقص تلقائياً من الخشب والإسفنج.'}</p>
  <div class="plan" style="height:280px"><svg data-plan="back" role="img" aria-label="مخطط الظهر"></svg></div>

@@ -7,7 +7,11 @@ const backOK=it=>['I','L','U','O','P'].includes(it.shape);
 const hasBack=(it,k)=>backOK(it)&&!!(it.back&&Array.isArray(it.back.sides)&&it.back.sides.includes(k)&&sidesOf(it).includes(k));
 const backT=it=>backOK(it)&&it.back&&Array.isArray(it.back.sides)&&it.back.sides.some(k=>sidesOf(it).includes(k))?(num(it.back.t)||0):0;
 function backCut(it,k){const t=backT(it);let s=0,e=0;if(t&&it.shape!=='P')(cornersOf(it)||[]).forEach(([p,n])=>{if(p===k&&hasBack(it,n))e+=t;if(n===k&&hasBack(it,p))s+=t});return{s,e}}
-function woodEff(it,k){const w=num((it.wood||{})[k]);if(!w)return w;const c=backCut(it,k);return Math.max(0,w-c.s-c.e)}
+/* front panel (لوح الواجهة) — decision of 10/12: an open end with an armrest or a box has a 2 cm panel on its face; its thickness comes off
+   the side (wood, foam, cushions). An end with nothing ("بدون") loses nothing. The panel is not listed as a piece. */
+const ENDP=2;
+function endCut(it,k){let s=0,e=0;(endsOf(it)||[]).forEach(([q,p])=>{if(q!==k)return;const t=(it.etype||{})[q+p]||'arm';if(t==='none')return;if(p==='s')s+=ENDP;else e+=ENDP});return{s,e}}
+function woodEff(it,k){const w=num((it.wood||{})[k]);if(!w)return w;const c=backCut(it,k),f=endCut(it,k);return Math.max(0,w-c.s-c.e-f.s-f.e)}
 /* the back strip of each wall, as drawn in the plans: the same extents as backPieces (10/12) */
 /* polygon salon (10/12): each back piece = the seat length on the wall side (the wall length), straight cuts, no mitre,
    no overlap; the wood keeps its length */
@@ -24,6 +28,8 @@ function backExt(it){const d=num(it.depth)||75,t=backT(it),IW=innerWood(it),ext=
   /* cushion corner (10/12): a separate back piece of the corner's own size on each wall (with backs on both walls a t×t square stays open) */
   else if(c.type==='cushion'){cp[p].e=a;cp[n].s=b}
   else{add(p,'e',a,c.type==='table'?'table':'tri');add(n,'s',b,c.type==='table'?'table':'tri')}});
+ /* the back runs to the wall end: over the front panel too */
+ sidesOf(it).forEach(k=>{const f=endCut(it,k);ext[k].s+=f.s;ext[k].e+=f.e});
  return{IW,ext,cp}}
 function backPieces(it){const out=[];if(!backT(it))return out;if(it.shape==='P'){sidesOf(it).forEach(k=>{const w=Math.round(num(it.wood[k]));if(!hasBack(it,k)||!w)return;const n=Math.ceil(w/SHEET);for(let r=0;r<n;r++)out.push({k,place:n>1?k+'-'+(r+1):k,len:Math.round(w/n)})});return out}const{IW,ext,cp}=backExt(it);
  /* decision of 10/12: pieces split over 244 get their own numbers along the side (D-1, D-2 …), never the same name twice */
