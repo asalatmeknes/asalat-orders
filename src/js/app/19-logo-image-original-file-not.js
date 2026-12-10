@@ -65,6 +65,15 @@ function bPlanSec(title,mk,rows){rows=rows.slice().sort((p,q)=>String(p[0]).loca
    const cs=r[0].length>4?12:cz;code.forEach((t,q)=>pText(P,pg,t,t1-cw/2,yy-rh/2-cs*.35+(code.length-1)*8-q*16,{size:cs,bold:true,color:'#FFFFFF',align:'c',rtl:!/^[A-Z0-9-]+$/.test(r[0])}));
    const vx=t0+(tw-cw)/2;pText(P,pg,r[1],vx,yy-(sub.length?vz+4:rh/2+vz*.35),{size:vz,bold:true,color:PC.t,align:'c',rtl:false});
    sub.forEach((t,q)=>pText(P,pg,t,vx,yy-vz-8-sz*1.3*(q+1),{size:sz,color:PC.m,align:'c'}));yy-=rh+rg})}}}
+/* decision of 10/12: one diagram per page — the plan as large as the page allows, its table under it in rows of three */
+function bPlanPage(title,mk,rows){rows=rows.slice().sort((p,q)=>String(p[0]).localeCompare(String(q[0]),'en',{numeric:true}));const m0=mk();let cr=null;try{cr=svgCrop(m0.sv,10)}finally{m0.done()}
+ const barH=30,cols=3,gx=8,gy=6,cw=(PCW-16-gx*(cols-1))/cols,kw=Math.min(64,cw*.36),vz=15,sz=9,R=rows.map(r=>{const code=tWrap(r[0],true,r[0].length>4?11:14,kw-6),sub=r[2]?tWrap(r[2],false,sz,cw-kw-10):[];return{r,code,sub,h:Math.max(30,code.length*14+10,vz*1.25+12+sub.length*sz*1.3)}}),
+  lines=[];for(let k=0;k<R.length;k+=cols)lines.push(R.slice(k,k+cols));const tH=lines.reduce((t,l)=>t+Math.max(...l.map(x=>x.h))+gy,0),avail=PH-PMG-6-PBOT,dw=PCW-16,dh=Math.max(200,Math.min(dw*(cr?cr.h/cr.w:290/360),avail-barH-tH-36)),h=barH+dh+tH+30;
+ return{h,diag:true,draw:(P,pg,y,sc=1)=>{const H=(h-barH)*sc;pRect(pg,PMG,y-barH-H,PCW,barH+H,{stroke:PC.l,lw:1,r:8});pRect(pg,PMG,y-barH,PCW,barH,{fill:PC.g,r:8});pRect(pg,PMG,y-barH,PCW,10,{fill:PC.g});
+  pText(P,pg,title,PW/2,y-20,{size:16,bold:true,color:'#FFFFFF',align:'c'});const dhh=dh*sc,top=y-barH-10,m=mk();try{svgDraw(P,pg,m.sv,PMG+8,top,dw,dhh,cr)}finally{m.done()}
+  let yy=top-dhh-12;lines.forEach(l=>{const lh=Math.max(...l.map(x=>x.h));l.forEach(({r,code,sub},i)=>{const x1=XR-8-i*(cw+gx),x0=x1-cw;pRect(pg,x0,yy-lh,cw,lh,{fill:'#F1E9DA',stroke:'#E2D6BF',lw:.6,r:7});pRect(pg,x1-kw,yy-lh,kw,lh,{fill:PC.g,r:7});
+   const cs=r[0].length>4?11:14;code.forEach((t,q)=>pText(P,pg,t,x1-kw/2,yy-lh/2-cs*.35+(code.length-1)*7-q*14,{size:cs,bold:true,color:'#FFFFFF',align:'c',rtl:!/^[A-Z0-9-]+$/.test(r[0])}));
+   const vx=x0+(cw-kw)/2;pText(P,pg,r[1],vx,yy-(sub.length?vz+4:lh/2+vz*.35),{size:vz,bold:true,color:PC.t,align:'c',rtl:false});sub.forEach((t,q)=>pText(P,pg,t,vx,yy-vz-8-sz*1.3*(q+1),{size:sz,color:PC.m,align:'c'}))});yy-=lh+gy})}}}
 function bWoodBox(lines){const z=20,h=24+lines.length*30;return{h,keep:false,draw:(P,pg,y)=>{pRect(pg,PMG,y-h+6,PCW,h-6,{fill:'#F3F3F1',stroke:PC.l,lw:.8,r:8});
   lines.forEach(([k,v],q)=>{const yy=y-26-q*30;pText(P,pg,k,PW/2+30,yy,{size:17,bold:true,color:PC.g,align:'l',rtl:true});pText(P,pg,v,PW/2-10,yy,{size:k==='عرض الخشب:'?24:16,bold:true,color:PC.g,align:'r',rtl:false})})}}}
 /* diagrams side by side (never split between pages) */

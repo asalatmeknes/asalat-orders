@@ -23,8 +23,10 @@ function prodBlocks(o,i,aud,sh,secs){const it=o.items[i],on=k=>secs.includes(k),
   const own=it.shape==='R'||it.shape==='P',BRK={brk:true};
   /* decision of 10/12: the wood plan alone — its lengths on the drawing, no side letters, no table, no wall − back lines */
   if(on('wplan'))B.push(...(own?[BRK]:[]),bPlanSec('قياسات الخشب',()=>planSvgEl(it,'plan'),[]),bGap(12));
-  if(on('iplan'))B.push(...(own?[BRK]:[]),bPlanSec('مقاسات تفصيل الخشب',()=>planSvgEl(it,'inner'),innRows()),bGap(12));
-  if(on('mplan'))B.push(...(own?[BRK]:[]),bPlanSec('قياسات الإسفنج',()=>planSvgEl(it,'mat'),matRows()),bGap(12));
+  /* decision of 10/12: each of these diagrams on its own page, as large as the page allows */
+  const PLP=[];
+  if(on('iplan'))PLP.push(BRK,bPlanPage('مقاسات تفصيل الخشب',()=>planSvgEl(it,'inner'),innRows()),BRK);
+  if(on('mplan'))PLP.push(BRK,bPlanPage('قياسات الإسفنج',()=>planSvgEl(it,'mat'),matRows()),BRK);
   if(on('wplan')||on('iplan')){const L=on('wplan')?[]:[['عرض الخشب:',cm(num(it.depth)||75)]];if(it.shape==='R')L.push(['المدخل · القطر:',cm(rGeo(it).c)+' · '+cm(rGeo(it).D)]);if(it.shape==='P')L.push(['القطع المائل:',f1(180/pN(it))+'° · '+cm((num(it.depth)||75)*Math.tan(Math.PI/pN(it)))]);if(L.length)B.push(Object.assign(bWoodBox(L),{float:true}),bGap(8))}
   /* decision of 10/12: no colour legend */
   /* decision of 08/12: one wood colour for every wooden piece */
@@ -32,6 +34,10 @@ function prodBlocks(o,i,aud,sh,secs){const it=o.items[i],on=k=>secs.includes(k),
   if(it.color&&['wplan','wtbl','corners','arms','tables'].some(on)){const col=String(it.color),h=44;B.push({group:true,float:true,items:[bHead('لون الخشب'),{h,draw:(P,pg,y)=>{pRect(pg,PMG,y-h+2,PCW,h-6,{fill:'#F6F1E7',stroke:'#E9E0CF',lw:.6,r:7});
    const r=pText(P,pg,'لون كل القطع الخشبية',XR-12,y-27,{size:PFS.body,color:PC.t,align:'r'});pText(P,pg,col,XR-12-r.w-20,y-29,{size:21,bold:true,color:PC.t,align:'r'})}}]},bGap(10))}
   if(on('wtbl')&&!on('wplan')){const rows=sidesOf(it).map(k=>[k,num(it.wood[k])?cm(woodEff(it,k)):'ناقص']);rows.push(['عرض الخشب',cm(num(it.depth))]);if(it.shape==='R')rows.push(['عرض المدخل · القطر',cm(rGeo(it).c)+' · '+cm(rGeo(it).D)]);if(it.shape==='P')rows.push(['القطع المائل في الأطراف المتصلة',f1(180/pN(it))+'° · ينقص من الأمام '+cm((num(it.depth)||75)*Math.tan(Math.PI/pN(it)))]);T('الخشب',[.5,.5],['الضلع','الطول'],rows)}
+  /* page 1 keeps the wood plan, the wood colour and the arms/box table; the full-page diagrams follow */
+  if(on('arms')){const rows=(endsOf(it)||[]).map(([k,p])=>{const t=(it.etype||{})[k+p]||'arm';return[(p==='s'?'بداية':'نهاية')+' '+k,t==='arm'?'مسند':armName(it,k+p),t!=='none'&&num(it.ends[k+p])?cm(num(it.ends[k+p])):'—']});
+   sidesOf(it).forEach(k=>(c[k].boxes||[]).forEach(([x,y])=>rows.push(['وسط '+k,'بوكس',cm(y-x)+' (من '+f1(x)+')'])));T('المساند والبوكس',[.36,.28,.36],['المكان','النوع','العرض'],rows)}
+  B.push(...PLP);
   const icons=(title,cells,per=2)=>{if(!cells.length)return;B.push(bHead(title));for(let k=0;k<cells.length;k+=per)B.push(bDiag(cells.slice(k,k+per),per),bGap(6))};
   /* decision of 10/12: left/right by the place in the plan; a right-side drawing is mirrored; arms and boxes at half size */
   const FR=frames(it),midX=(FR.W||0)/2,sideAt=(k,pos)=>{const f=FR.F[k];if(!f||f.arc)return 'r';const x=f.o[0]+f.u[0]*pos;return x>midX+1?'r':x<midX-1?'l':(f.u[0]>0?(pos?'r':'l'):(pos?'l':'r'))},LR={r:'يمين',l:'يسار'};
@@ -47,13 +53,11 @@ function prodBlocks(o,i,aud,sh,secs){const it=o.items[i],on=k=>secs.includes(k),
     const bs=(it.bstyle||{})[e];put(sd,boxPh(bs)?{cap:wh+' · بوكس',w:200,h:200,ph:boxPh(bs),flip:sd==='r'}:{cap,w:200,h:200,text:'لم يتم اختيار نوع البوكس',warn:true})});
    sidesOf(it).forEach(k=>(c[k].boxes||[]).forEach(([x,y],j)=>{const bs=(((it.mids||{})[k]||[])[j]||{}).style,sd=sideAt(k,(x+y)/2);put(sd,boxPh(bs)?{cap:'وسط '+k+' · بوكس',w:200,h:200,ph:boxPh(bs),flip:sd==='r'}:{cap:'وسط '+k+' · بوكس',w:200,h:200,text:'لم يتم اختيار نوع البوكس',warn:true})}));
    const rows=lrRows(R,Lf,2);if(rows.length){B.push(bHead('المساند والبوكس — الرسم'));rows.forEach(row=>B.push(bDiag(row,4),bGap(6)))}}
-  if(on('arms')){const rows=(endsOf(it)||[]).map(([k,p])=>{const t=(it.etype||{})[k+p]||'arm';return[(p==='s'?'بداية':'نهاية')+' '+k,t==='arm'?'مسند':armName(it,k+p),t!=='none'&&num(it.ends[k+p])?cm(num(it.ends[k+p])):'—']});
-   sidesOf(it).forEach(k=>(c[k].boxes||[]).forEach(([x,y])=>rows.push(['وسط '+k,'بوكس',cm(y-x)+' (من '+f1(x)+')'])));T('المساند والبوكس',[.36,.28,.36],['المكان','النوع','العرض'],rows)}
   /* decision of 10/12: the back, for carpentry and sewing (departments set up earlier get it with their inner-wood or foam plan) */
   /* back pieces (10/12): drawn as rectangles to real scale (identical ones grouped ×N), then one line per size with its count */
   if(on('back')||on('iplan')||on('mplan')){const bk=it.back||{},h=num(bk.h),t=num(bk.t),grp=L=>{const m=new Map();L.forEach(x=>{const key=[x.len,x.h,x.t].join('|');const g=m.get(key)||{len:x.len,h:x.h,t:x.t,n:0,pl:[]};g.n+=x.n||1;if(x.place&&!g.pl.includes(x.place))g.pl.push(x.place);m.set(key,g)});return[...m.values()].sort((a,b)=>b.len-a.len)};
    const sec=(title,G)=>{if(!G.length)return;const bl=tblBlocks('',[.22,.18,.14,.12,.34],['الطول','الارتفاع','السمك','العدد','المكان'],G.map(g=>[g.len?cm(g.len):'ناقص',g.h?cm(g.h):'ناقص',g.t?cm(g.t):'—',String(g.n),g.pl.join(' · ')]));B.push({group:true,items:[bHead(title),bGap(4),bBackDraw(G),bGap(6),...bl]},bGap(10))};
-   if(backPieces(it).length){const m=new Map();backPieces(it).forEach(p=>{const c=p.place.replace(/ ÷ \d+$/,''),g=m.get(c)||{len:p.len,n:0};g.n++;m.set(c,g)});B.push(bPlanSec('مخطط قطع الظهر',()=>planSvgEl(it,'bpieces'),[...m].map(([c,g])=>[c,cm(g.len)+(g.n>1?' × '+g.n:'')])),bGap(10))}
+   if(backPieces(it).length){const m=new Map();backPieces(it).forEach(p=>{const c=p.place.replace(/ ÷ \d+$/,''),g=m.get(c)||{len:p.len,n:0};g.n++;m.set(c,g)});B.push(BRK,bPlanPage('مخطط قطع الظهر',()=>planSvgEl(it,'bpieces'),[...m].map(([c,g])=>[c,cm(g.len)+(g.n>1?' × '+g.n:'')])),bGap(10))}
    sec('قطع الظهر',grp(backPieces(it).map(x=>({len:x.len,h,t,place:x.place}))));
    sec('قطع ظهر منفصلة',grp(backExtra(it).flatMap((x,j)=>{const len=Math.round(num(x.len)),n=len>SHEET?Math.ceil(len/SHEET):1,c=Math.max(1,Math.round(num(x.n))||1);return[{len:len?Math.round(len/n):0,h:Math.round(num(x.h)),t:num(x.t)||t,n:c*n,place:(x.note?String(x.note):'قطعة '+(j+1))+(n>1?' ÷ '+n:'')}]})))}
   if(on('mtbl')&&!on('mplan'))T('الإسفنج والوسائد',[.3,.32,.38],['الضلع','الإسفنج','الوسائد'],sidesOf(it).flatMap(k=>c[k].wood?[...c[k].segs.map(g=>[g.name,cm(g.len),g.cn?g.cn+' × '+cm(g.cs):'لم تُحدَّد']),...(c[k].ccush||[]).map(g=>[g.name,'—','1 × '+cm(g.len)])]:[[k,'—','—']]))
