@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261210135515 from src/js/app (34 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261210140958 from src/js/app (34 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -321,7 +321,10 @@ function drawPlan(svg,it,hi,mode){
   (o.boxes||[]).forEach(([x,y])=>P(quad(k,x,y,0,d),`fill="${BOX}"`));
   if(!mini){const bx=hasBack(it,k)?14:0,off=(wood?-30:(mode==='plan'||mode==='arms'||mode==='back')?-26:-24)-bx,e1=at(k,0,0),e2=at(k,len,0);let ang=Math.atan2(e2[1]-e1[1],e2[0]-e1[0])*180/Math.PI;if(ang>90)ang-=180;if(ang<=-90)ang+=180;
    const vert=Math.abs(e2[0]-e1[0])<1,lp=at(k,len/2,off);if(!wood)pts.push(at(k,len/2,-44-bx));
-   if(mode!=='mat')labels.push({x:lp[0],y:lp[1],t:num(it.wood[k])?f1(wood?num(it.wood[k]):woodEff(it,k))+'‎ cm':'',cls:'dim',deg:F[k].arc?tang(k,len/2):ang,key:k,mid:at(k,len/2,0),n:F[k].n,vert});
+   /* decision of 10/12 (sheet wood plan): where the back shortens a wall, two lines — «خشب» inside, «جدار» thin and grey outside it */
+const two=!wood&&mode==='plan'&&svg.dataset&&svg.dataset.noside&&num(it.wood[k])&&woodEff(it,k)!==num(it.wood[k]),G2=52;
+if(mode!=='mat')labels.push({x:lp[0],y:lp[1],t:num(it.wood[k])?(two?'خشب ':'')+f1(wood?num(it.wood[k]):woodEff(it,k))+'‎ cm':'',cls:'dim',deg:F[k].arc?tang(k,len/2):ang,key:k,mid:at(k,len/2,0),n:F[k].n,vert});
+if(two&&!F[k].arc){const lq=at(k,len/2,off-G2);labels.push({x:lq[0],y:lq[1],t:'جدار '+f1(num(it.wood[k]))+'‎ cm',cls:'wallg',deg:ang});LN(k,0,len,-9-bx-G2,'g');lines.push([at(k,0,-15-bx),at(k,0,-15-bx-G2),'t']);lines.push([at(k,len,-15-bx),at(k,len,-15-bx-G2),'t']);pts.push(at(k,len/2,-44-bx-G2))}
    if(wood)LN(k,0,len,-14-bx);else if((mode==='plan'||mode==='arms'||mode==='back')){LN(k,0,len,-9-bx,'w');lines.push([at(k,0,0),at(k,0,-15-bx),'t']);lines.push([at(k,len,0),at(k,len,-15-bx),'t'])}}});
  if(!mini&&it.shape==='R'){const len=L('A'),p1=at('A',0,0),p2=at('A',len,0),g=rGeo(it);lines.push([p1,p2,'e']);const m=[(p1[0]+p2[0])/2,(p1[1]+p2[1])/2+22];pts.push([m[0],m[1]+14]);labels.push({x:m[0],y:m[1],t:'المدخل '+f1(g.c)+'‎ cm',cls:'edim'})}
  if(!inner)(endsOf(it)||[]).forEach(([k,p])=>{const t=(it.etype||{})[k+p]||'arm',v=t==='none'?0:num(it.ends[k+p]);const len=L(k),tap=mode==='arms'?` data-esel="${k}${p}" style="cursor:pointer"`:'',w=Math.max(v,mini?8:0);if(!w){if(tap){const g=Math.min(25,len/4);P(p==='s'?quad(k,0,g,0,d):quad(k,len-g,len,0,d),`fill="${hi==='e'+k+p?HOT:'#888'}" fill-opacity="${hi==='e'+k+p?.6:.15}" stroke="${DARK}" stroke-dasharray="4 3"${tap}`)}return}P(p==='s'?quad(k,0,w,0,d):quad(k,len-w,len,0,d),`fill="${hi==='e'+k+p?HOT:t==='box'?BOX:DARK}"${tap}`)});
@@ -346,17 +349,20 @@ function drawPlan(svg,it,hi,mode){
  const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),x0=Math.min(...xs),y0=Math.min(...ys),x1=Math.max(...xs),y1=Math.max(...ys);
  const bw=svg.clientWidth||600,bh=svg.clientHeight||300,hasV=sides.some(k=>F[k].u[0]===0),px=mini?10:wood?(hasV?112:24):22,py=mini?10:wood?46:22,sc=Math.min((bw-px*2)/(x1-x0||1),(bh-py*2)/(y1-y0||1));
  const ox=(bw-(x1-x0)*sc)/2-x0*sc,oy=(bh-(y1-y0)*sc)/2-y0*sc,X=p=>[p[0]*sc+ox,p[1]*sc+oy],T=p=>X(p).map(v=>v.toFixed(1)).join(',');
- let s=`<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="${HOT}"/></marker><marker id="arw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6b4a2b"/></marker><marker id="arm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#3e4fb8"/></marker></defs>`;
+ let s=`<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="${HOT}"/></marker><marker id="arw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6b4a2b"/></marker><marker id="arg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8d9391"/></marker><marker id="arm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#3e4fb8"/></marker></defs>`;
  s+=shapes.map(z=>`<polygon points="${z.arr.map(T).join(' ')}" ${z.attr}/>`).join('');
  s+=rings.map(r=>{const c=r.map(X),cx=c.reduce((t,p)=>t+p[0],0)/4,cy=c.reduce((t,p)=>t+p[1],0)/4,g=c.map(([x,y])=>[x+(x-cx)*.25,y+(y-cy)*.25]);return `<polygon points="${g.map(p=>p.map(v=>v.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="${HOT}" stroke-width="3" stroke-dasharray="6 4"/>`}).join('');
  /* decision of 10/12: no measuring arrows or numbers on the back stage */
- if(mode==='back'){for(let i=lines.length-1;i>=0;i--)if(!lines[i][3])lines.splice(i,1);for(let i=labels.length-1;i>=0;i--)if(labels[i].cls!=='side'&&labels[i].cls!=='bpid'&&!labels[i].bp)labels.splice(i,1)}
- s+=lines.map(([a,b,t])=>{const A=X(a),B=X(b);if(t==='e')return `<line x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}" stroke="${HOT}" stroke-width="2" stroke-dasharray="6 4" marker-start="url(#ar)" marker-end="url(#ar)"/>`;if(t==='t')return `<line x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}" stroke="#9aa0b4" stroke-width="1"/>`;if(t)return `<line x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}" stroke="${t==='w'?'#6b4a2b':'#3e4fb8'}" stroke-width="1.3" marker-start="url(#ar${t})" marker-end="url(#ar${t})"/>`;return `<line x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}" stroke="${HOT}" stroke-width="3" marker-start="url(#ar)" marker-end="url(#ar)"/>`}).join('');
+ /* decision of 10/12 (sheet): the wood plan without side letters */
+if(svg.dataset&&svg.dataset.noside)for(let i=labels.length-1;i>=0;i--)if(labels[i].cls==='side')labels.splice(i,1);
+if(mode==='back'){for(let i=lines.length-1;i>=0;i--)if(!lines[i][3])lines.splice(i,1);for(let i=labels.length-1;i>=0;i--)if(labels[i].cls!=='side'&&labels[i].cls!=='bpid'&&!labels[i].bp)labels.splice(i,1)}
+ s+=lines.map(([a,b,t])=>{const A=X(a),B=X(b);if(t==='e')return `<line x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}" stroke="${HOT}" stroke-width="2" stroke-dasharray="6 4" marker-start="url(#ar)" marker-end="url(#ar)"/>`;if(t==='t')return `<line x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}" stroke="#9aa0b4" stroke-width="1"/>`;if(t==='g')return `<line x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}" stroke="#8d9391" stroke-width="1" marker-start="url(#arg)" marker-end="url(#arg)"/>`;if(t)return `<line x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}" stroke="${t==='w'?'#6b4a2b':'#3e4fb8'}" stroke-width="1.3" marker-start="url(#ar${t})" marker-end="url(#ar${t})"/>`;return `<line x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}" stroke="${HOT}" stroke-width="3" marker-start="url(#ar)" marker-end="url(#ar)"/>`}).join('');
  s+=paths.map(z=>{const d='M'+z.pts.map(p=>X(p).map(v=>v.toFixed(1)).join(' ')).join('L');return z.t?`<path d="${d}" fill="none" stroke="${z.t==='w'?'#6b4a2b':'#3e4fb8'}" stroke-width="1.3" marker-start="url(#ar${z.t})" marker-end="url(#ar${z.t})"/>`:`<path d="${d}" fill="none" stroke="${HOT}" stroke-width="3" marker-start="url(#ar)" marker-end="url(#ar)"/>`}).join('');
  const dims={};
  s+=labels.map(l=>{const[x,y]=X([l.x,l.y]);
   if(l.cls==='bplen')return `<text x="${x}" y="${y+4}" transform="rotate(${l.deg} ${x} ${y})" text-anchor="middle" font-size="15" font-weight="700" fill="currentColor" paint-order="stroke" stroke="var(--soft)" stroke-width="4">${esc(l.plen*sc<66?l.short:l.t)}</text>`;
-  if(l.cls==='bpid')return `<text x="${x}" y="${y+4}" transform="rotate(${l.deg} ${x} ${y})" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor" paint-order="stroke" stroke="#fff" stroke-width="3">${esc(l.t)}</text>`;
+  if(l.cls==='wallg')return `<text x="${x}" y="${y+4}" transform="rotate(${l.deg} ${x} ${y})" text-anchor="middle" font-size="13" fill="#6b7472" paint-order="stroke" stroke="var(--soft)" stroke-width="4">${esc(l.t)}</text>`;
+if(l.cls==='bpid')return `<text x="${x}" y="${y+4}" transform="rotate(${l.deg} ${x} ${y})" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor" paint-order="stroke" stroke="#fff" stroke-width="3">${esc(l.t)}</text>`;
   if(l.cls==='side')return `<text x="${x}" y="${y+6}" text-anchor="middle" font-size="16" font-weight="700" fill="#fff">${l.t}</text>`;
   if(l.cls==='edim')return `<text x="${x}" y="${y+5}" text-anchor="middle" font-size="15" font-weight="700" fill="${HOT}" paint-order="stroke" stroke="var(--soft)" stroke-width="4">${esc(l.t)}</text>`;
   if(l.cls==='wdim')return `<text x="${x}" y="${y+5}" transform="rotate(${l.deg} ${x} ${y})" text-anchor="middle" font-size="15" font-weight="700" fill="#6b4a2b" paint-order="stroke" stroke="var(--soft)" stroke-width="4">${esc(l.t)}</text>`;
@@ -2624,7 +2630,7 @@ function svgDraw0(P,pg,svg,bx,by,bw,bh,cr){const W=parseFloat(svg.getAttribute('
  walk(svg)}
 /* mount an SVG string/element offscreen so styles & transforms resolve like in the app (rtl, light colours) */
 function svgMount(fill){const box=document.createElement('div');box.dir='rtl';box.style.cssText='position:absolute;left:0;top:0;direction:rtl;color:#16203a;--soft:#ffffff;--line:#dde1ee;--bad:#b3261e;--pri:#0A4040';$('#pdfwork').appendChild(box);const sv=fill(box);return{sv,done:()=>box.remove()}}
-function planSvgEl(it,mode){return svgMount(box=>{const W=360,H=290,sv=document.createElementNS('http://www.w3.org/2000/svg','svg');sv.setAttribute('width',W);sv.setAttribute('height',H);sv.style.cssText=`width:${W}px;height:${H}px;display:block`;if(mode==='plan')sv.dataset.wnote='1';if(mode==='bpieces'){mode='back';sv.dataset.bpieces='1'}box.appendChild(sv);drawPlan(sv,it,null,mode);return sv})}
+function planSvgEl(it,mode){return svgMount(box=>{const W=360,H=290,sv=document.createElementNS('http://www.w3.org/2000/svg','svg');sv.setAttribute('width',W);sv.setAttribute('height',H);sv.style.cssText=`width:${W}px;height:${H}px;display:block`;if(mode==='plan'){sv.dataset.wnote='1';sv.dataset.noside='1'}if(mode==='bpieces'){mode='back';sv.dataset.bpieces='1'}box.appendChild(sv);drawPlan(sv,it,null,mode);return sv})}
 function strSvgEl(s){return svgMount(box=>{box.innerHTML=s;return box.querySelector('svg')})}
 /* ---- logo image (original file, not redrawn) ---- */
 async function pImg(src){const im=new Image();im.src=src;await (im.decode?im.decode().catch(()=>new Promise(r=>{im.onload=im.onerror=r})):new Promise(r=>{im.onload=im.onerror=r}));const w=im.naturalWidth,h=im.naturalHeight;if(!w)return null;
@@ -2741,15 +2747,16 @@ function prodBlocks(o,i,aud,sh,secs){const it=o.items[i],on=k=>secs.includes(k),
   const innRows=()=>{const IW=innerWood(it);return sidesOf(it).flatMap(k=>(IW[k]||[]).length?IW[k].map((g,j)=>[IW[k].length>1?k+'-'+(j+1):k,cm(g.len)]):[[k,'—']])};
   /* decision of 08/12: round and polygon salons — one page per diagram */
   const own=it.shape==='R'||it.shape==='P',BRK={brk:true};
-  if(on('wplan')){B.push(...(own?[BRK]:[]),bPlanSec('قياسات الخشب',()=>planSvgEl(it,'plan'),woodRows()),bGap(4));
-   /* decision of 10/12: with a back, the wall and the wood lengths side by side */
-   if(backT(it)){const t=backT(it),L=sidesOf(it).filter(k=>num(it.wood[k])&&woodEff(it,k)!==num(it.wood[k])).map(k=>{const c=backCut(it,k),nb=[];(cornersOf(it)||[]).forEach(([p,n])=>{if(p===k&&hasBack(it,n))nb.push(n);if(n===k&&hasBack(it,p))nb.push(p)});return `الجدار ${k} ${f1(num(it.wood[k]))}${nb.map(x=>' − ظهر '+x+' '+f1(t)).join('')} = خشب ${f1(woodEff(it,k))}`});if(L.length)B.push(...L.flatMap(x=>bPara(x,{size:PFS.sm,c:PC.dgo})),bGap(10))}else B.push(bGap(8))}
+  /* decision of 10/12: the wood plan alone — its lengths on the drawing, no side letters, no table, no wall − back lines */
+  if(on('wplan'))B.push(...(own?[BRK]:[]),bPlanSec('قياسات الخشب',()=>planSvgEl(it,'plan'),[]),bGap(12));
   if(on('iplan'))B.push(...(own?[BRK]:[]),bPlanSec('مقاسات تفصيل الخشب',()=>planSvgEl(it,'inner'),innRows()),bGap(12));
   if(on('mplan'))B.push(...(own?[BRK]:[]),bPlanSec('قياسات الإسفنج',()=>planSvgEl(it,'mat'),matRows()),bGap(12));
   if(on('wplan')||on('iplan')){const L=on('wplan')?[]:[['عرض الخشب:',cm(num(it.depth)||75)]];if(it.shape==='R')L.push(['المدخل · القطر:',cm(rGeo(it).c)+' · '+cm(rGeo(it).D)]);if(it.shape==='P')L.push(['القطع المائل:',f1(180/pN(it))+'° · '+cm((num(it.depth)||75)*Math.tan(Math.PI/pN(it)))]);if(L.length)B.push(Object.assign(bWoodBox(L),{float:true}),bGap(8))}
   /* decision of 10/12: no colour legend */
   /* decision of 08/12: one wood colour for every wooden piece */
-  if(it.color&&['wplan','wtbl','corners','arms','tables'].some(on))T('لون الخشب',[.5,.5],null,[['لون كل القطع الخشبية',String(it.color)]]);
+  /* decision of 10/12: the wood colour as a clear item — label and colour side by side in a tinted row, colour in large type */
+  if(it.color&&['wplan','wtbl','corners','arms','tables'].some(on)){const col=String(it.color),h=44;B.push({group:true,float:true,items:[bHead('لون الخشب'),{h,draw:(P,pg,y)=>{pRect(pg,PMG,y-h+2,PCW,h-6,{fill:'#F1E9DA',stroke:'#E2D6BF',lw:.6,r:7});
+   const r=pText(P,pg,'لون كل القطع الخشبية',XR-12,y-27,{size:PFS.body,color:PC.t,align:'r'});pText(P,pg,col,XR-12-r.w-20,y-29,{size:21,bold:true,color:PC.t,align:'r'})}}]},bGap(10))}
   if(on('wtbl')&&!on('wplan')){const rows=sidesOf(it).map(k=>[k,num(it.wood[k])?cm(woodEff(it,k)):'ناقص']);rows.push(['عرض الخشب',cm(num(it.depth))]);if(it.shape==='R')rows.push(['عرض المدخل · القطر',cm(rGeo(it).c)+' · '+cm(rGeo(it).D)]);if(it.shape==='P')rows.push(['القطع المائل في الأطراف المتصلة',f1(180/pN(it))+'° · ينقص من الأمام '+cm((num(it.depth)||75)*Math.tan(Math.PI/pN(it)))]);T('الخشب',[.5,.5],['الضلع','الطول'],rows)}
   const icons=(title,cells,per=2)=>{if(!cells.length)return;B.push(bHead(title));for(let k=0;k<cells.length;k+=per)B.push(bDiag(cells.slice(k,k+per),per),bGap(6))};
   /* decision of 10/12: left/right by the place in the plan; a right-side drawing is mirrored; arms and boxes at half size */
