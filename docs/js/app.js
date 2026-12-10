@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261210081330 from src/js/app (32 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261210085430 from src/js/app (32 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -211,22 +211,23 @@ const backT=it=>backOK(it)&&it.back&&Array.isArray(it.back.sides)&&it.back.sides
 function backCut(it,k){const t=backT(it);let s=0,e=0;if(t)(cornersOf(it)||[]).forEach(([p,n])=>{if(p===k&&hasBack(it,n))e+=t;if(n===k&&hasBack(it,p))s+=t});return{s,e}}
 function woodEff(it,k){const w=num((it.wood||{})[k]);if(!w)return w;const c=backCut(it,k);return Math.max(0,w-c.s-c.e)}
 /* the back strip of each wall, as drawn in the plans: the same extents as backPieces (10/12) */
-function backPanels(it){const P={};if(!backT(it))return P;const{IW,ext}=backExt(it);sidesOf(it).forEach(k=>{const pc=IW[k]||[];if(!hasBack(it,k)||!num(it.wood[k])||!pc.length)return;const a=pc[0].a-ext[k].s,b=pc[pc.length-1].b+ext[k].e;P[k]={a,b,len:b-a}});return P}
+function backPanels(it){const P={};if(!backT(it))return P;const{IW,ext,cp}=backExt(it);sidesOf(it).forEach(k=>{const pc=IW[k]||[];if(!hasBack(it,k)||!num(it.wood[k])||!pc.length)return;const a=pc[0].a-ext[k].s-cp[k].s,b=pc[pc.length-1].b+ext[k].e+cp[k].e;P[k]={a,b,len:b-a}});return P}
 const backExtra=it=>((it.back||{}).extra||[]).filter(x=>x&&(num(x.len)||num(x.h)));
 /* back pieces — decision of 10/12: one back piece per inner-wood piece (مقاسات تفصيل الخشب); the piece at a corner gets longer:
    triangular corner + its adjacent side d(√2−1) + 20; wood box + 20; cushion corner: up to the wall end (with backs on both walls the
    longer one runs to the end, the other stops at its thickness); pass: the side next to the entering piece + the seat depth.
    At an armrest/box end the back runs to the wall end. Whole cm; any piece over 244 is split in equal parts. */
-function backExt(it){const d=num(it.depth)||75,t=backT(it),IW=innerWood(it),ext={};sidesOf(it).forEach(k=>ext[k]={s:0,e:0});
+function backExt(it){const d=num(it.depth)||75,t=backT(it),IW=innerWood(it),ext={},cp={};sidesOf(it).forEach(k=>{ext[k]={s:0,e:0};cp[k]={s:0,e:0}});
  (cornersOf(it)||[]).forEach(([p,n],i)=>{const c=it.corners[i]||{},a=num(c.a)||d,b=num(c.b)||d,both=hasBack(it,p)&&hasBack(it,n);
   const add=(k,pos,cut,typ)=>{let v=0;if(typ==='tri'){const g=triGeom(pos==='e'?a:b,d);v=Math.min(cut,(g.ok?g.back:0)+BACK_OVER)}else if(typ==='table')v=Math.min(cut,BACK_OVER);else v=cut;ext[k][pos]=v};
   if(c.type==='pass'){if(c.over===n)add(p,'e',d,'pass');else add(n,'s',d,'pass')}
-  else if(c.type==='cushion'){add(p,'e',a,'c');add(n,'s',b,'c');if(both){const lp=num(it.wood[p]),ln=num(it.wood[n]);if(lp>=ln)ext[p].e+=t;else ext[n].s+=t}}
+  /* cushion corner (10/12): a separate back piece of the corner's own size on each wall (with backs on both walls a t×t square stays open) */
+  else if(c.type==='cushion'){cp[p].e=a;cp[n].s=b}
   else{add(p,'e',a,c.type==='table'?'table':'tri');add(n,'s',b,c.type==='table'?'table':'tri')}});
- return{IW,ext}}
-function backPieces(it){const out=[];if(!backT(it))return out;const{IW,ext}=backExt(it);
- sidesOf(it).forEach(k=>{if(!hasBack(it,k)||!num(it.wood[k]))return;const pc=IW[k]||[];pc.forEach((q,j)=>{let len=q.len;if(j===0)len+=ext[k].s;if(j===pc.length-1)len+=ext[k].e;len=Math.round(len);
-  const n=Math.ceil(len/SHEET);for(let r=0;r<n;r++)out.push({k,place:`${k}-${j+1}`+(n>1?' ÷ '+n:''),len:Math.round(len/n)})})});return out}
+ return{IW,ext,cp}}
+function backPieces(it){const out=[];if(!backT(it))return out;const{IW,ext,cp}=backExt(it);
+ sidesOf(it).forEach(k=>{if(!hasBack(it,k)||!num(it.wood[k]))return;const pc=IW[k]||[],corner=v=>{if(v)out.push({k,place:'زاوية '+k,len:Math.round(v),corner:true})};corner(cp[k].s);pc.forEach((q,j)=>{let len=q.len;if(j===0)len+=ext[k].s;if(j===pc.length-1)len+=ext[k].e;len=Math.round(len);
+  const n=Math.ceil(len/SHEET);for(let r=0;r<n;r++)out.push({k,place:`${k}-${j+1}`+(n>1?' ÷ '+n:''),len:Math.round(len/n)})});corner(cp[k].e)});return out}
 function triGeom(S,d){const r2=Math.SQRT2,c=S+d-d*r2;return{S,d,c,ok:S>d&&c>0,side:d,back:d*(r2-1),diag:c*r2,chamfer:(S-d)*r2}}
 function triSVG(S,d,W=340,H=300,full,flip){const g=triGeom(S,d);if(!g.ok)return'';const pad=56,R=Math.max(S,130),sc=Math.min((W-pad*2)/R,(H-pad*2)/R),fx=flip?-1:1,X=x=>flip?W-pad-x*sc:pad+x*sc,Y=y=>pad+y*sc,pt=(x,y)=>`${X(x).toFixed(1)},${Y(y).toFixed(1)}`;
  const hex=full?[[0,0],[S,0],[S,d],[d,S],[0,S]]:[[g.c,0],[S,0],[S,d],[d,S],[0,S],[0,g.c]],lab=(x1,y1,x2,y2,t,ox,oy)=>{const mx=(X(x1)+X(x2))/2+ox*fx,my=(Y(y1)+Y(y2))/2+oy;return `<text x="${mx}" y="${my}" text-anchor="middle" dominant-baseline="middle" font-size="14" font-weight="700" fill="#d9603b" paint-order="stroke" stroke="#ffffff" stroke-width="4">${t}</text>`};
@@ -316,8 +317,12 @@ function drawPlan(svg,it,hi,mode){
    if(wood)LN(k,0,len,-14-bx);else if((mode==='plan'||mode==='arms'||mode==='back')){LN(k,0,len,-9-bx,'w');lines.push([at(k,0,0),at(k,0,-15-bx),'t']);lines.push([at(k,len,0),at(k,len,-15-bx),'t'])}}});
  if(!mini&&it.shape==='R'){const len=L('A'),p1=at('A',0,0),p2=at('A',len,0),g=rGeo(it);lines.push([p1,p2,'e']);const m=[(p1[0]+p2[0])/2,(p1[1]+p2[1])/2+22];pts.push([m[0],m[1]+14]);labels.push({x:m[0],y:m[1],t:'المدخل '+f1(g.c)+'‎ cm',cls:'edim'})}
  if(!inner)(endsOf(it)||[]).forEach(([k,p])=>{const t=(it.etype||{})[k+p]||'arm',v=t==='none'?0:num(it.ends[k+p]);const len=L(k),tap=mode==='arms'?` data-esel="${k}${p}" style="cursor:pointer"`:'',w=Math.max(v,mini?8:0);if(!w){if(tap){const g=Math.min(25,len/4);P(p==='s'?quad(k,0,g,0,d):quad(k,len-g,len,0,d),`fill="${hi==='e'+k+p?HOT:'#888'}" fill-opacity="${hi==='e'+k+p?.6:.15}" stroke="${DARK}" stroke-dasharray="4 3"${tap}`)}return}P(p==='s'?quad(k,0,w,0,d):quad(k,len-w,len,0,d),`fill="${hi==='e'+k+p?HOT:t==='box'?BOX:DARK}"${tap}`)});
- if(!inner&&!mini){const BP=backPanels(it),bt=Math.max(backT(it),mode==='back'?10:6);Object.keys(BP).forEach(k=>P(quad(k,BP[k].a,BP[k].b,-bt,0),`fill="${BACKC}" stroke="#6b4a2b" stroke-width="1"`))}
- if(mode==='back')sidesOf(it).forEach(k=>{const len=L(k);P(quad(k,0,len,-24,d),`fill="${hasBack(it,k)?BACKC:'#000'}" fill-opacity="${hasBack(it,k)?.18:0}" data-bside="${k}" style="cursor:pointer"`)});
+ if(!inner&&!mini){const BP=backPanels(it),bt=Math.max(backT(it),mode==='back'?10:6);Object.keys(BP).forEach(k=>P(quad(k,BP[k].a,BP[k].b,-bt,0),`fill="${BACKC}" stroke="#6b4a2b" stroke-width="1"`));
+  /* sheet (10/12): the back plan — each back piece with its length outside the wall and its name inside */
+  if(svg.dataset&&svg.dataset.bpieces){const PC=backPieces(it);Object.keys(BP).forEach(k=>{if(F[k].arc)return;let p=BP[k].a;const e1=at(k,0,0),e2=at(k,1,0);let ang=Math.atan2(e2[1]-e1[1],e2[0]-e1[0])*180/Math.PI;if(ang>90)ang-=180;if(ang<=-90)ang+=180;
+   PC.filter(q=>q.k===k).forEach(q=>{const a=p,b=Math.min(BP[k].b,p+q.len);P(quad(k,a,b,-bt,0),`fill="${q.corner?'#E39B5B':BACKC}" stroke="#6b4a2b" stroke-width="1.2"`);lines.push([at(k,a,-bt-18),at(k,b,-bt-18),'w',1]);lines.push([at(k,a,-bt),at(k,a,-bt-26),'t',1]);lines.push([at(k,b,-bt),at(k,b,-bt-26),'t',1]);
+    const m=at(k,(a+b)/2,-bt-34),n=at(k,(a+b)/2,22);labels.push({x:m[0],y:m[1],t:f1(q.len)+'‎ cm',short:String(q.len),plen:b-a,cls:'bplen',deg:ang,bp:1});if(!q.corner)labels.push({x:n[0],y:n[1],t:q.place.replace(/ ÷ \d+$/,''),cls:'bpid',deg:ang});p=b})})}}
+ if(mode==='back'&&!(svg.dataset&&svg.dataset.bpieces))sidesOf(it).forEach(k=>{const len=L(k);P(quad(k,0,len,-24,d),`fill="${hasBack(it,k)?BACKC:'#000'}" fill-opacity="${hasBack(it,k)?.18:0}" data-bside="${k}" style="cursor:pointer"`)});
  if(mode==='arms')(endsOf(it)||[]).forEach(([k,p])=>{const len=L(k),g=Math.min(45,len/3);P(p==='s'?quad(k,0,g,-20,d+10):quad(k,len-g,len,-20,d+10),`fill="#000" fill-opacity="0" data-esel="${k}${p}" style="cursor:pointer"`)});
  (cornersOf(it)||[]).forEach(([p,n],i)=>{const cn=it.corners[i]||{},C=at(n,0,0),up=F[p].u,un=F[n].u,a=num(cn.a)||d,b=num(cn.b)||d;
   const on=hi==='c'+i,fillOn=on&&mini,q=[C,[C[0]+un[0]*b,C[1]+un[1]*b],[C[0]+un[0]*b-up[0]*a,C[1]+un[1]*b-up[1]*a],[C[0]-up[0]*a,C[1]-up[1]*a]];
@@ -337,11 +342,13 @@ function drawPlan(svg,it,hi,mode){
  s+=shapes.map(z=>`<polygon points="${z.arr.map(T).join(' ')}" ${z.attr}/>`).join('');
  s+=rings.map(r=>{const c=r.map(X),cx=c.reduce((t,p)=>t+p[0],0)/4,cy=c.reduce((t,p)=>t+p[1],0)/4,g=c.map(([x,y])=>[x+(x-cx)*.25,y+(y-cy)*.25]);return `<polygon points="${g.map(p=>p.map(v=>v.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="${HOT}" stroke-width="3" stroke-dasharray="6 4"/>`}).join('');
  /* decision of 10/12: no measuring arrows or numbers on the back stage */
- if(mode==='back'){lines.length=0;for(let i=labels.length-1;i>=0;i--)if(labels[i].cls!=='side')labels.splice(i,1)}
+ if(mode==='back'){for(let i=lines.length-1;i>=0;i--)if(!lines[i][3])lines.splice(i,1);for(let i=labels.length-1;i>=0;i--)if(labels[i].cls!=='side'&&labels[i].cls!=='bpid'&&!labels[i].bp)labels.splice(i,1)}
  s+=lines.map(([a,b,t])=>{const A=X(a),B=X(b);if(t==='e')return `<line x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}" stroke="${HOT}" stroke-width="2" stroke-dasharray="6 4" marker-start="url(#ar)" marker-end="url(#ar)"/>`;if(t==='t')return `<line x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}" stroke="#9aa0b4" stroke-width="1"/>`;if(t)return `<line x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}" stroke="${t==='w'?'#6b4a2b':'#3e4fb8'}" stroke-width="1.3" marker-start="url(#ar${t})" marker-end="url(#ar${t})"/>`;return `<line x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}" stroke="${HOT}" stroke-width="3" marker-start="url(#ar)" marker-end="url(#ar)"/>`}).join('');
  s+=paths.map(z=>{const d='M'+z.pts.map(p=>X(p).map(v=>v.toFixed(1)).join(' ')).join('L');return z.t?`<path d="${d}" fill="none" stroke="${z.t==='w'?'#6b4a2b':'#3e4fb8'}" stroke-width="1.3" marker-start="url(#ar${z.t})" marker-end="url(#ar${z.t})"/>`:`<path d="${d}" fill="none" stroke="${HOT}" stroke-width="3" marker-start="url(#ar)" marker-end="url(#ar)"/>`}).join('');
  const dims={};
  s+=labels.map(l=>{const[x,y]=X([l.x,l.y]);
+  if(l.cls==='bplen')return `<text x="${x}" y="${y+4}" transform="rotate(${l.deg} ${x} ${y})" text-anchor="middle" font-size="15" font-weight="700" fill="currentColor" paint-order="stroke" stroke="var(--soft)" stroke-width="4">${esc(l.plen*sc<66?l.short:l.t)}</text>`;
+  if(l.cls==='bpid')return `<text x="${x}" y="${y+4}" transform="rotate(${l.deg} ${x} ${y})" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor" paint-order="stroke" stroke="#fff" stroke-width="3">${esc(l.t)}</text>`;
   if(l.cls==='side')return `<text x="${x}" y="${y+6}" text-anchor="middle" font-size="16" font-weight="700" fill="#fff">${l.t}</text>`;
   if(l.cls==='edim')return `<text x="${x}" y="${y+5}" text-anchor="middle" font-size="15" font-weight="700" fill="${HOT}" paint-order="stroke" stroke="var(--soft)" stroke-width="4">${esc(l.t)}</text>`;
   if(l.cls==='wdim')return `<text x="${x}" y="${y+5}" transform="rotate(${l.deg} ${x} ${y})" text-anchor="middle" font-size="15" font-weight="700" fill="#6b4a2b" paint-order="stroke" stroke="var(--soft)" stroke-width="4">${esc(l.t)}</text>`;
@@ -2541,7 +2548,7 @@ function pText(P,pg,str,x,y,o={}){str=unitText(trText(str,pdfLang()));if(MIR()){
  s+=`BT ${tf} ${hx(o.color||PC.t)} rg ${tm} <${hex}> Tj ET\n`;pg.ops.push(s);
  if(o.link)pg.links.push({x1:Math.min(X,X+r.w),y1:Y-r.size*.3,x2:Math.max(X,X+r.w),y2:Y+r.size*.95,url:o.link});return{...r,x:X}}
 function pRect(pg,x,y,w,h,o={}){if(MIR())x=PW-x-w;const r=o.r||0;let p;if(r){const k=r*.5523;p=`${nf(x+r)} ${nf(y)} m ${nf(x+w-r)} ${nf(y)} l ${nf(x+w-r+k)} ${nf(y)} ${nf(x+w)} ${nf(y+r-k)} ${nf(x+w)} ${nf(y+r)} c ${nf(x+w)} ${nf(y+h-r)} l ${nf(x+w)} ${nf(y+h-r+k)} ${nf(x+w-r+k)} ${nf(y+h)} ${nf(x+w-r)} ${nf(y+h)} c ${nf(x+r)} ${nf(y+h)} l ${nf(x+r-k)} ${nf(y+h)} ${nf(x)} ${nf(y+h-r+k)} ${nf(x)} ${nf(y+h-r)} c ${nf(x)} ${nf(y+r)} l ${nf(x)} ${nf(y+r-k)} ${nf(x+r-k)} ${nf(y)} ${nf(x+r)} ${nf(y)} c h`}else p=`${nf(x)} ${nf(y)} ${nf(w)} ${nf(h)} re`;
- pg.ops.push(`q ${o.fill?hx(o.fill)+' rg ':''}${o.stroke?hx(o.stroke)+' RG '+nf(o.lw||.8)+' w ':''}${p} ${o.fill&&o.stroke?'B':o.fill?'f':'S'} Q\n`)}
+ pg.ops.push(`q ${o.fill?hx(o.fill)+' rg ':''}${o.stroke?hx(o.stroke)+' RG '+nf(o.lw||.8)+' w ':''}${o.dash?'['+o.dash.join(' ')+'] 0 d ':''}${p} ${o.fill&&o.stroke?'B':o.fill?'f':'S'} Q\n`)}
 const pLine=(pg,x1,y1,x2,y2,c,w=.8)=>(MIR()&&(x1=PW-x1,x2=PW-x2),pg.ops).push(`q ${hx(c)} RG ${nf(w)} w ${nf(x1)} ${nf(y1)} m ${nf(x2)} ${nf(y2)} l S Q\n`);
 function pGS(P,ca,CA){const k=nf(ca)+'_'+nf(CA);if(!P.gs.has(k))P.gs.set(k,'G'+P.gs.size);return P.gs.get(k)}
 /* ---- SVG (DOM) → vector PDF ---- */
@@ -2609,7 +2616,7 @@ function svgDraw0(P,pg,svg,bx,by,bw,bh,cr){const W=parseFloat(svg.getAttribute('
  walk(svg)}
 /* mount an SVG string/element offscreen so styles & transforms resolve like in the app (rtl, light colours) */
 function svgMount(fill){const box=document.createElement('div');box.dir='rtl';box.style.cssText='position:absolute;left:0;top:0;direction:rtl;color:#16203a;--soft:#ffffff;--line:#dde1ee;--bad:#b3261e;--pri:#0A4040';$('#pdfwork').appendChild(box);const sv=fill(box);return{sv,done:()=>box.remove()}}
-function planSvgEl(it,mode){return svgMount(box=>{const W=360,H=290,sv=document.createElementNS('http://www.w3.org/2000/svg','svg');sv.setAttribute('width',W);sv.setAttribute('height',H);sv.style.cssText=`width:${W}px;height:${H}px;display:block`;if(mode==='plan')sv.dataset.wnote='1';box.appendChild(sv);drawPlan(sv,it,null,mode);return sv})}
+function planSvgEl(it,mode){return svgMount(box=>{const W=360,H=290,sv=document.createElementNS('http://www.w3.org/2000/svg','svg');sv.setAttribute('width',W);sv.setAttribute('height',H);sv.style.cssText=`width:${W}px;height:${H}px;display:block`;if(mode==='plan')sv.dataset.wnote='1';if(mode==='bpieces'){mode='back';sv.dataset.bpieces='1'}box.appendChild(sv);drawPlan(sv,it,null,mode);return sv})}
 function strSvgEl(s){return svgMount(box=>{box.innerHTML=s;return box.querySelector('svg')})}
 /* ---- logo image (original file, not redrawn) ---- */
 async function pImg(src){const im=new Image();im.src=src;await (im.decode?im.decode().catch(()=>new Promise(r=>{im.onload=im.onerror=r})):new Promise(r=>{im.onload=im.onerror=r}));const w=im.naturalWidth,h=im.naturalHeight;if(!w)return null;
@@ -2667,7 +2674,7 @@ function tblBlocks(title,cols,head,rows,o={}){const xs=[];let x=XR;cols.forEach(
  rows.forEach(r=>{const b=mk(r,false);b.tbl={head:hb,title};out.push(b)});return out}
 /* PDF19: each salon diagram on its own full-width row — dark-green title bar, diagram on the left,
    measurement table on the right; never split between pages, never shrunk to fit */
-function bPlanSec(title,mk,rows){rows=rows.slice().sort((p,q)=>String(p[0]).localeCompare(String(q[0]),'en',{numeric:true}));const m0=mk();let cr=null;try{cr=svgCrop(m0.sv,10)}finally{m0.done()}const barH=30,gap=12,dw=PCW*.58,tw=PCW-dw-gap-14,dh=Math.min(dw*(cr?cr.h/cr.w:290/360),330),cz=16,vz=17,sz=10,rg=7,cw=Math.max(46,tw*.28);
+function bPlanSec(title,mk,rows){rows=rows.slice().sort((p,q)=>String(p[0]).localeCompare(String(q[0]),'en',{numeric:true}));const m0=mk();let cr=null;try{cr=svgCrop(m0.sv,10)}finally{m0.done()}const barH=30,gap=12,dw=rows.length?PCW*.58:PCW-16,tw=PCW-dw-gap-14,dh=Math.min(dw*(cr?cr.h/cr.w:290/360),330),cz=16,vz=17,sz=10,rg=7,cw=Math.max(46,tw*.28);
  const R=rows.map(r=>{const sub=r[2]?tWrap(r[2],false,sz,tw-cw-16):[],code=tWrap(r[0],true,r[0].length>4?12:cz,cw-8);return{r,sub,code,h:Math.max(32,Math.max(code.length,1)*16+10,vz*1.25+12+sub.length*sz*1.3)}});
  const th=R.reduce((t,r)=>t+r.h+rg,0)-rg,bodyH=Math.max(dh,th)+16,h=barH+bodyH+4;
  return{h,diag:true,draw:(P,pg,y,sc=1)=>{const bh=bodyH*sc;pRect(pg,PMG,y-barH-bh,PCW,barH+bh,{stroke:PC.l,lw:1,r:8});pRect(pg,PMG,y-barH,PCW,barH,{fill:PC.g,r:8});pRect(pg,PMG,y-barH,PCW,10,{fill:PC.g});
@@ -2699,10 +2706,10 @@ function bLinkBox(url){const h=30;return{h,draw:(P,pg,y)=>{pRect(pg,PMG,y-h,PCW,
   const r=pText(P,pg,'عرض جميع تسجيلات المنتج',XR-10,y-20,{size:13,bold:true,color:PC.g,align:'r',link:url});pLine(pg,r.x,y-22,r.x+r.w,y-22,PC.g,.6)}}}
 
 /* back pieces drawn to real scale (10/12): a rectangle per size, «الطول × الارتفاع» inside and «×N» under it, right to left in rows */
-function bBackDraw(G){const ok=G.filter(g=>g.len&&g.h);if(!ok.length)return{h:0,draw:()=>{}};const maxL=Math.max(...ok.map(g=>g.len)),sc=Math.min(PCW*.46/maxL,70/Math.max(...ok.map(g=>g.h))),gap=14,rows=[];let row=[],w=0;
- ok.forEach(g=>{const gw=Math.max(56,g.len*sc);if(row.length&&w+gw>PCW){rows.push(row);row=[];w=0}row.push({g,gw,gh:g.h*sc});w+=gw+gap});if(row.length)rows.push(row);
+function bBackDraw(G){const ok=G;if(!ok.length)return{h:0,draw:()=>{}};const maxL=Math.max(100,...ok.map(g=>g.len||0)),maxH=Math.max(40,...ok.map(g=>g.h||0)),sc=Math.min(PCW*.46/maxL,70/maxH),gap=14,rows=[];let row=[],w=0;
+ ok.forEach(g=>{const gw=Math.max(g.len?56:110,(g.len||100)*sc);if(row.length&&w+gw>PCW){rows.push(row);row=[];w=0}row.push({g,gw,gh:Math.max(26,(g.h||40)*sc)});w+=gw+gap});if(row.length)rows.push(row);
  const rh=r=>Math.max(...r.map(x=>x.gh))+18,h=rows.reduce((t,r)=>t+rh(r)+6,0);
- return{h,keep:true,draw:(P,pg,y)=>{let yy=y;rows.forEach(r=>{let x=XR;const H=rh(r);r.forEach(({g,gw,gh})=>{const top=yy-2;pRect(pg,x-gw,top-gh,gw,gh,{fill:'#F3E6CC',stroke:'#B08A4E',lw:1});pText(P,pg,`${g.len} × ${g.h}`,x-gw/2,top-gh/2-4,{size:Math.min(10,gh*.45+3),bold:true,color:PC.t,align:'c'});pText(P,pg,'العدد '+g.n,x-gw/2,top-gh-13,{size:10,bold:true,color:PC.g,align:'c'});x-=gw+gap});yy-=H+6})}}}
+ return{h,keep:true,draw:(P,pg,y)=>{let yy=y;rows.forEach(r=>{let x=XR;const H=rh(r);r.forEach(({g,gw,gh})=>{const top=yy-2;const miss=!g.len||!g.h;pRect(pg,x-gw,top-gh,gw,gh,miss?{fill:'#FFFFFF',stroke:'#B08A4E',lw:1,dash:[4,3]}:{fill:'#F3E6CC',stroke:'#B08A4E',lw:1});pText(P,pg,`${g.len||'الطول ناقص'} × ${g.h||'الارتفاع ناقص'}`,x-gw/2,top-gh/2-4,{size:Math.min(10,gh*.45+3),bold:true,color:miss?PC.dgo:PC.t,align:'c'});pText(P,pg,'العدد '+g.n,x-gw/2,top-gh-13,{size:10,bold:true,color:PC.g,align:'c'});x-=gw+gap});yy-=H+6})}}}
 /* ---- department sheets (PDF09) ---- */
 const SECS=[['salon','wplan','مخطط قياسات الخشب'],['salon','mplan','مخطط قياسات الإسفنج'],['salon','iplan','مخطط مقاسات تفصيل الخشب'],['salon','wtbl','جدول الخشب'],['salon','corners','الزوايا'],['salon','arms','المساند والبوكس'],['salon','back','الظهر'],['salon','mtbl','الإسفنج والوسائد'],['salon','tables','طاولات الصالون'],
  ['curtain','cfront','رسم الستارة'],['curtain','cplan','منظر الستارة من الأعلى'],['curtain','cdims','المقاسات والتركيب'],['curtain','cfab','قماش كل طبقة'],
@@ -2757,6 +2764,7 @@ function prodBlocks(o,i,aud,sh,secs){const it=o.items[i],on=k=>secs.includes(k),
   /* back pieces (10/12): drawn as rectangles to real scale (identical ones grouped ×N), then one line per size with its count */
   if(on('back')||on('iplan')||on('mplan')){const bk=it.back||{},h=num(bk.h),t=num(bk.t),grp=L=>{const m=new Map();L.forEach(x=>{const key=[x.len,x.h,x.t].join('|');const g=m.get(key)||{len:x.len,h:x.h,t:x.t,n:0,pl:[]};g.n+=x.n||1;if(x.place&&!g.pl.includes(x.place))g.pl.push(x.place);m.set(key,g)});return[...m.values()].sort((a,b)=>b.len-a.len)};
    const sec=(title,G)=>{if(!G.length)return;const bl=tblBlocks('',[.22,.18,.14,.12,.34],['الطول','الارتفاع','السمك','العدد','المكان'],G.map(g=>[g.len?cm(g.len):'ناقص',g.h?cm(g.h):'ناقص',g.t?cm(g.t):'—',String(g.n),g.pl.join(' · ')]));B.push({group:true,items:[bHead(title),bGap(4),bBackDraw(G),bGap(6),...bl]},bGap(10))};
+   if(backPieces(it).length){const m=new Map();backPieces(it).forEach(p=>{const c=p.place.replace(/ ÷ \d+$/,''),g=m.get(c)||{len:p.len,n:0};g.n++;m.set(c,g)});B.push(bPlanSec('مخطط قطع الظهر',()=>planSvgEl(it,'bpieces'),[...m].map(([c,g])=>[c,cm(g.len)+(g.n>1?' × '+g.n:'')])),bGap(10))}
    sec('قطع الظهر',grp(backPieces(it).map(x=>({len:x.len,h,t,place:x.place}))));
    sec('قطع ظهر منفصلة',grp(backExtra(it).flatMap((x,j)=>{const len=Math.round(num(x.len)),n=len>SHEET?Math.ceil(len/SHEET):1,c=Math.max(1,Math.round(num(x.n))||1);return[{len:len?Math.round(len/n):0,h:Math.round(num(x.h)),t:num(x.t)||t,n:c*n,place:(x.note?String(x.note):'قطعة '+(j+1))+(n>1?' ÷ '+n:'')}]})))}
   if(on('mtbl')&&!on('mplan'))T('الإسفنج والوسائد',[.3,.32,.38],['الضلع','الإسفنج','الوسائد'],sidesOf(it).flatMap(k=>c[k].wood?c[k].segs.map(g=>[g.name,cm(g.len),g.cn?g.cn+' × '+cm(g.cs):'لم تُحدَّد']):[[k,'—','—']]))
