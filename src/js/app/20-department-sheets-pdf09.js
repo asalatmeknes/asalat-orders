@@ -56,7 +56,8 @@ function prodBlocks(o,i,aud,sh,secs){const it=o.items[i],on=k=>secs.includes(k),
     else if(cn.type!=='tri'&&cn.type!=='cushion')cell={cap,text:cn.type==='poly'?String(f1(num(cn.a))):cm(num(cn.a))+' × '+cm(num(cn.b))};
     else{const g=triGeom(num(cn.a),num(it.depth)||75);if(!g.ok)return;cell={cap,w:300,h:270,mk:()=>strSvgEl(triSVG(g.S,g.d,300,270,cn.type==='cushion',sd==='r'))}}
     (sd==='r'?R:Lf).push(cell)});
-   const rows=lrRows(R,Lf,1);if(rows.length){B.push(bHead('الزوايا'));rows.forEach(row=>B.push(bDiag(row,2),bGap(6)));B.push(bGap(4))}}
+   /* decision of 10/12: all the corners together on one page (the section moves to the next page rather than being split) */
+   const rows=lrRows(R,Lf,1);if(rows.length){const items=[bHead('الزوايا')];rows.forEach(row=>items.push(bDiag(row,2),bGap(6)));items.push(bGap(4));B.push({group:true,items})}}
   /* decision of 10/12: arms and boxes on the seating plan — a circle on each piece, an arrow to its card (picture, kind, width), no place names;
      the arm shape is shown by its picture only; a box says with or without a drawer (10/12) */
   if(on('arms')){const I=[];(endsOf(it)||[]).forEach(([k,p])=>{const e=k+p,t=(it.etype||{})[e]||'arm';if(t==='none')return;const w=num(it.ends[e])||num(settings[t==='box'?'box':'arm'])||10,L=FR.L(k),pp=p==='s'?w/2:L-w/2;
