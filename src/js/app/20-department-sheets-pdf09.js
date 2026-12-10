@@ -62,10 +62,11 @@ function prodBlocks(o,i,aud,sh,secs){const it=o.items[i],on=k=>secs.includes(k),
      the arm shape is shown by its picture only; a box says with or without a drawer (10/12) */
   if(on('arms')){const I=[];(endsOf(it)||[]).forEach(([k,p])=>{const e=k+p,t=eKind(it,e),dc=eDecor(it,e),L=FR.L(k);
     /* decision of 10/12: the decoration space gets its own card: length × seat width */
-    if(dc)I.push({k,p:p==='s'?dc/2:L-dc/2,decor:true,name:'قطعة ديكور',w:cm(dc)+' × '+cm(num(it.depth)||75)});
-    if(t==='none')return;const w=num(it.ends[e])||num(settings[t==='box'?'box':'arm'])||10,pp=p==='s'?dc+w/2:L-dc-w/2;
-    if(t==='arm'){const shp=(it.eshape||{})[e];I.push({k,p:pp,ph:armPh(shp),name:'مسند',w:cm(w),warn:'لم يتم اختيار شكل المسند'});return}
-    const bs=(it.bstyle||{})[e];I.push({k,p:pp,ph:boxPh(bs),name:'بوكس'+(bs==='drawer'?' · بدرج':bs==='closed'?' · بدون درج':''),w:cm(w),warn:'لم يتم اختيار نوع البوكس'})});
+    if(dc&&t==='none'){I.push({k,p:p==='s'?dc/2:L-dc/2,decor:true,name:'قطعة ديكور',w:cm(dc)+' × '+cm(num(it.depth)||75)});return}
+    if(t==='none')return;const w=num(it.ends[e])||num(settings[t==='box'?'box':'arm'])||10,pp=dc?(p==='s'?(dc+w)/2:L-(dc+w)/2):(p==='s'?w/2:L-w/2),ws=dc?f1(dc)+' + '+cm(w):cm(w),pre=dc?'قطعة ديكور + ':'';
+    /* decision of 10/12: a decoration piece with an armrest/box is one card with one combined icon (one circle on the plan) */
+    if(t==='arm'){const shp=(it.eshape||{})[e];I.push({k,p:pp,ph:(dc&&decPh(shp))||armPh(shp),name:pre+'مسند',w:ws,warn:'لم يتم اختيار شكل المسند'});return}
+    const bs=(it.bstyle||{})[e];I.push({k,p:pp,ph:boxPh(bs),name:pre+'بوكس'+(bs==='drawer'?' · بدرج':bs==='closed'?' · بدون درج':''),w:ws,warn:'لم يتم اختيار نوع البوكس'})});
    sidesOf(it).forEach(k=>(c[k].boxes||[]).forEach(([x,y],j)=>{const bs=(((it.mids||{})[k]||[])[j]||{}).style;I.push({k,p:(x+y)/2,ph:boxPh(bs),name:'بوكس'+(bs==='drawer'?' · بدرج':bs==='closed'?' · بدون درج':''),w:cm(y-x),warn:'لم يتم اختيار نوع البوكس'})}));
    if(I.length&&!FR.F[sidesOf(it)[0]].arc)B.push(BRK,bArmsPage('المساند والبوكس',()=>planSvgEl(it,'armsmap',I),I))}
   if(on('mtbl')&&!on('mplan'))T('الإسفنج والوسائد',[.3,.32,.38],['الضلع','الإسفنج','الوسائد'],sidesOf(it).flatMap(k=>c[k].wood?c[k].segs.map((g,j,A)=>[g.name,cm(g.len),(g.cn?g.cn+' × '+cm(g.cs):'لم تُحدَّد')+ccNote(k,j,A.length)]):[[k,'—','—']]))

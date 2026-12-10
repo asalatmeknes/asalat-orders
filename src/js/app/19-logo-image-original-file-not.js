@@ -102,7 +102,7 @@ function bArmsPage(title,mk,items){const NUM=ARMSLAY==='num';const m0=mk();let c
    else if(o.decor){pRect(pg,ix,iy+ps*.3,ps,ps*.4,{fill:'#F2E8D5',stroke:'#B39B76',lw:1.2,r:3});pText(P,pg,'فارغ',x+cw/2,iy+ps/2-4,{size:11,bold:true,color:'#8a6f45',align:'c'})}
    else{pRect(pg,ix,iy,ps,ps,{fill:'#FBF1E4',stroke:PC.dgo,lw:1,r:6});tWrap(o.warn||'',true,10,ps-8).forEach((t,q)=>pText(P,pg,t,x+cw/2,iy+ps/2+6-q*13,{size:10,bold:true,color:PC.dgo,align:'c'}))}
    if(NUM){pg.ops.push(`q ${hx(RED)} rg ${circ(x+cw-14,yy+ch-14,10)} f Q\n`);pText(P,pg,String(z.n),x+cw-14,yy+ch-18.5,{size:12,bold:true,color:'#FFFFFF',align:'c',rtl:false})}
-   pText(P,pg,o.name,x+cw/2,yy+30,{size:12,bold:true,color:PC.g,align:'c'});pText(P,pg,o.w,x+cw/2,yy+12,{size:15,bold:true,color:PC.t,align:'c',rtl:false})})}finally{PMIR_OFF--}}}}
+   {const nl=o.name.startsWith('قطعة ديكور + ')&&o.name.includes(' · ')?o.name.split(' · '):[o.name];nl.forEach((t,q)=>pText(P,pg,t,x+cw/2,yy+30+(nl.length-1-q)*13,{size:12,bold:true,color:PC.g,align:'c'}))}pText(P,pg,o.w,x+cw/2,yy+12,{size:15,bold:true,color:PC.t,align:'c',rtl:false})})}finally{PMIR_OFF--}}}}
 function bWoodBox(lines){const z=20,h=24+lines.length*30;return{h,keep:false,draw:(P,pg,y)=>{pRect(pg,PMG,y-h+6,PCW,h-6,{fill:'#F3F3F1',stroke:PC.l,lw:.8,r:8});
   lines.forEach(([k,v],q)=>{const yy=y-26-q*30;pText(P,pg,k,PW/2+30,yy,{size:17,bold:true,color:PC.g,align:'l',rtl:true});pText(P,pg,v,PW/2-10,yy,{size:k==='عرض الخشب:'?24:16,bold:true,color:PC.g,align:'r',rtl:false})})}}}
 /* diagrams side by side (never split between pages) */
