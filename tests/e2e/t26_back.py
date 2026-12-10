@@ -6,6 +6,7 @@ with sync_playwright() as p:
     b = launch(p); ca, A = device(b, fs); register(A, 'المدير', '0501111111', 'secret1'); home(A)
     E(A, NEW); A.wait_for_timeout(300)
     ok('back stage right after the shape', A.inner_text('h2') == 'الظهر')
+    ok('no measuring arrows or numbers on the back plan', A.evaluate("document.querySelectorAll('svg[data-plan=back] line').length") == 0 and 'cm' not in A.inner_text('.plan'))
     ok('no back yet: lengths unchanged', E(A, "['A','B','C'].map(k=>woodEff(order.items[0],k)).join()") == '400,300,300')
     A.click('.srow [data-bside=A]'); A.wait_for_timeout(200)
     ok('default thickness 4 and height 78', E(A, "order.items[0].back.t+'/'+order.items[0].back.h") == '4/78')

@@ -280,10 +280,10 @@ body.chatv .tabbar,body.chatv #syncb{display:none!important}
 .wst.on{color:var(--pri);font-weight:700}.wst.on .wn{background:var(--pri);color:#fff;border-color:var(--pri)}
 .wst.dn .wn{background:light-dark(#eaf3de,#1c3008);color:light-dark(#27500a,#c0dd97);border-color:#97c459}
 .wln{flex:1 1 14px;min-width:10px;height:2px;background:var(--line);margin-top:15px}.wln.dn{background:#97c459}
-.wnav{position:fixed;inset-inline:0;bottom:calc(70px + env(safe-area-inset-bottom));z-index:4;display:flex;gap:8px;padding:8px 12px;background:var(--bg);border-top:1px solid var(--line);max-width:760px;margin:0 auto}
+.wnav{position:fixed;inset-inline:0;bottom:var(--tbh,calc(70px + env(safe-area-inset-bottom)));z-index:5;display:flex;gap:8px;padding:8px 12px;background:var(--bg);border-top:1px solid var(--line);max-width:760px;margin:0 auto}
 .wnav .btn{min-height:44px;justify-content:center;font-size:calc(16px*var(--fs,1))}.wnav .wprev{flex:1}.wnav .wnext{flex:2}.wnav .wnext.wait{opacity:.55}
-.wrap:has(.wnav){padding-bottom:calc(150px + env(safe-area-inset-bottom))}
-body:has(.wnav) .syncb{bottom:calc(140px + env(safe-area-inset-bottom))}html[dir=ltr] .wnav svg{transform:scaleX(-1)}
+.wrap:has(.wnav){padding-bottom:calc(var(--tbh,calc(70px + env(safe-area-inset-bottom))) + 80px)}
+body:has(.wnav) .syncb{bottom:calc(var(--tbh,calc(70px + env(safe-area-inset-bottom))) + 70px)}html[dir=ltr] .wnav svg{transform:scaleX(-1)}
 .wclrs{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 12px}
 .earm .srow{margin:4px 0 10px}.earm h3{margin-bottom:6px}
 .armpics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:4px 0 10px}.armpic{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px;border:1.5px solid var(--line);border-radius:12px;background:#fff;font:inherit;color:#222;cursor:pointer}.armpic img{width:100%;aspect-ratio:1;object-fit:contain;border-radius:8px}.armpic.on{border-color:var(--pri);box-shadow:0 0 0 2px var(--pri)}.armpic span{font-size:calc(14px*var(--fs,1))}
@@ -294,6 +294,7 @@ body:has(.wnav) .syncb{bottom:calc(140px + env(safe-area-inset-bottom))}html[dir
 .cops{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-bottom:6px}.cops button{min-height:46px;border-radius:10px;background:transparent;color:var(--gold,#b08a55);border:1px solid var(--line);font:inherit;font-size:calc(12.5px*var(--fs,1));line-height:1.25;padding:3px 2px;cursor:pointer}
 .cops button[aria-pressed=true]{background:var(--gold,#D1AF82);color:#0c2424;border:2px solid var(--gold,#D1AF82);font-weight:700}
 .cman{text-align:center}.cman.on{border:2px solid var(--gold,#D1AF82)!important}
+.cnone{font-size:calc(12.5px*var(--fs,1));color:#854f0b;background:#faeeda;border-radius:8px;padding:8px;margin:0 0 6px}
 
 /* follow-ups (المتابعات) — same cards, colours and type as the rest of the app */
 .fcard{cursor:pointer;align-items:flex-start}.fcard .grow{min-width:0}
