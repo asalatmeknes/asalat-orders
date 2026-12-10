@@ -38,7 +38,7 @@ function goPrev(){const it=edit!=null?order.items[edit]:null;
  else if(step>0)step--;else{view='home'}
  render()}
 function goNext(){const it=edit!=null?order.items[edit]:null;
- if(it&&it.type==='salon'){if(!it.shape){toast('اختر الشكل أولاً');return}if(sstep<SLAST){sstep++;const sk=sskip(it);while(sstep<SLAST&&sk.includes(sstep))sstep++}else{edit=null;step=1;save();toast('تم حفظ الصالون')}}
+ if(it&&it.type==='salon'){if(!it.shape){toast('اختر الشكل أولاً');return}if((sstep===8||sstep===SLAST)&&!goNext.ok){const m=cushMissing(it);if(m.length){askDlg({title:'عدد الوسائد ناقص',msg:'لم يُحدَّد عدد الوسائد في: '+m.join('، '),ok:'أكمل الآن',cancel:'لاحقاً'}).then(y=>{if(y){sstep=8;render();setTimeout(()=>{const f=document.getElementById('cn'+m[0]);f&&f.scrollIntoView({block:'center'})},80)}else{goNext.ok=1;try{goNext()}finally{goNext.ok=0}}});return}}if(sstep<SLAST){sstep++;const sk=sskip(it);while(sstep<SLAST&&sk.includes(sstep))sstep++}else{edit=null;step=1;save();toast('تم حفظ الصالون')}}
  else if(it){if(it.type==='curtain'&&cshape(it)==='R'&&!arcCheck(it).ok){toast('صحّح مقاسات القوس أولاً');const w=$('#carcw');w&&w.scrollIntoView({block:'center'});return}edit=null;step=1;save();toast('تم الحفظ')}
  else if(step===1&&!order.items.length){toast('أضف منتجاً أولاً');return}
  else if(step<2){if(step===0)linkClient();step++}
@@ -67,7 +67,7 @@ $('#app').addEventListener('input',e=>{const t=e.target,d=t.dataset;
  else if(d.mid){const[k,j,f]=d.mid.split(':');it.mids[k][+j][f]=t.value}
  else if(d.bk){(it.back=it.back||{})[d.bk]=t.value;const x=document.getElementById('bkinfo');if(x)x.innerHTML=bkInfo(it)}
  else if(d.bpx){const[j,f]=d.bpx.split(':'),x=((it.back||{}).extra||[])[+j];if(x)x[f]=t.value}
- else if(d.cush){const[k,f]=d.cush.split(':');(it.cush[k]=it.cush[k]||{})[f]=t.value;document.querySelectorAll(`[data-opt^="${k}:"]`).forEach(b=>{const[,n]=b.dataset.opt.split(':');b.setAttribute('aria-pressed',Math.round(num(it.cush[k].n))===+n)})}
+ else if(d.cush){const[k,f]=d.cush.split(':');(it.cush[k]=it.cush[k]||{})[f]=t.value;delete it.cush[k].auto;document.querySelectorAll(`[data-opt^="${k}:"]`).forEach(b=>{const[,n]=b.dataset.opt.split(':');b.setAttribute('aria-pressed',Math.round(num(it.cush[k].n))===+n)})}
  else if(d.fab!=null){ensureC(it);it.fabrics[+d.fab]=t.value}
  else if(d.cs){it.cs=it.cs||{};it.cs[d.cs]=t.value}
  else if(d.f)it[d.f]=t.value;

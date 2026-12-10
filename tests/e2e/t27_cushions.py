@@ -1,0 +1,30 @@
+from base import *
+build(); srv = serve(); fs = FakeSupa()
+NEW = """(()=>{order=blank();order.client={nick:'زبون',name:'',phone:'0501231234',emirate:'دبي'};const it=newSalon();it.shape='U';ensure(it);
+ Object.assign(it.wood,{A:'492',B:'500',C:'500'});it.corners.forEach(c=>{c.type='cushion';c.a='100';c.b='100'});it.mids={A:[{pos:'',w:'40',style:'closed'}]};order.items.push(it);edit=0;step=1;sstep=8;view='new';render();return 1})()"""
+with sync_playwright() as p:
+    b = launch(p); ca, A = device(b, fs); register(A, 'المدير', '0501111111', 'secret1'); home(A)
+    E(A, NEW); A.wait_for_timeout(300)
+    ok('cards one under the other', A.evaluate("getComputedStyle(document.querySelector('.matlist')).flexDirection") == 'column')
+    ok('calculation lines hidden behind «طريقة الحساب»', A.query_selector('details.mathow:not([open])') is not None)
+    ok('390 cm gets 4 cushions automatically (97.5, nearest 90)', E(A, "order.items[0].cush.C.n+'/'+order.items[0].cush.C.auto") == '4/1')
+    ok('«تلقائي» shown on the chosen option', 'تلقائي' in A.inner_text('[data-opt="C:4"]'))
+    A.click('[data-opt="C:5"]'); A.wait_for_timeout(200)
+    ok('manager choice kept, not automatic any more', E(A, "String(order.items[0].cush.C.n)+'/'+!!order.items[0].cush.C.auto") == '5/false', E(A, "JSON.stringify(order.items[0].cush.C)"))
+    ok('126 cm has no valid option: left empty', not E(A, "!!(order.items[0].cush.A1&&order.items[0].cush.A1.n)"))
+    A.click('[data-next]'); A.wait_for_timeout(300)
+    ok('next: asks about the missing counts', 'A1' in A.inner_text('#v6dlg') and 'عدد الوسائد ناقص' in A.inner_text('#v6dlg'))
+    A.click('#v6dlg [data-v6ok]'); A.wait_for_timeout(300)
+    ok('«أكمل الآن» stays on the cushions stage', E(A, "sstep") == 8)
+    A.fill('#cnA1', '1'); A.fill('#cnA2', '1'); A.wait_for_timeout(300)
+    ok('typed count kept (not replaced automatically)', E(A, "JSON.stringify(order.items[0].cush.A1)") == '{"n":"1"}')
+    A.click('[data-next]'); A.wait_for_timeout(300)
+    ok('nothing missing → goes on', E(A, "sstep") == 9)
+    E(A, "(()=>{order.items[0].cush={};sstep=8;render();order.items[0].cush.C={n:''};return 1})()"); A.wait_for_timeout(200)
+    E(A, "(()=>{sstep=9;render();return 1})()"); A.click('[data-next]'); A.click('[data-next]'); A.wait_for_timeout(300)
+    if A.query_selector('#v6dlg [data-v6no]') and A.is_visible('#v6dlg'):
+        A.click('#v6dlg [data-v6no]'); A.wait_for_timeout(300)
+    ok('«لاحقاً» lets the salon be saved', E(A, "edit") is None or E(A, "sstep") == 10, E(A, "[edit,sstep]"))
+    ok('no page errors', not A.errs, A.errs[:3])
+    b.close()
+summary()

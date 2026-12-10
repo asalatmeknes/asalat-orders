@@ -38,11 +38,11 @@ function sDims(it){const sh=SHAPES[it.shape],c=calc(it),cs=cornersOf(it)||[],end
  <div class="side earm"><h3>${nm(selE)}</h3><span class="lbl">النوع</span><div class="srow">${[['arm','مسند'],['box','بوكس'],['none','بدون']].map(([v,n])=>`<button class="pill ${t===v?'on':''}" data-etype="${selE}:${v}">${n}</button>`).join('')}</div>${t==='arm'?`<span class="lbl">شكل المسند</span><div class="armpics">${Object.entries(ARMSH).map(([v,n])=>`<button class="armpic ${(it.eshape||{})[selE]===v?'on':''}" data-eshape="${selE}:${v}" aria-pressed="${(it.eshape||{})[selE]===v}" aria-label="${n}">${armImgSrc(v)?`<img src="${armImgSrc(v)}" alt="">`:`<span>${n}</span>`}</button>`).join('')}</div>`:''}${t==='box'?`<span class="lbl">نوع البوكس</span>${boxPick((it.bstyle||{})[selE],v=>`data-bstyle="${selE}:${v}"`)}`:''}${t==='none'?'':`<label class="lbl" for="endw">${t==='box'?'عرض البوكس':'عرض المسند'}</label><div class="unit"><input id="endw" data-end="${selE}" inputmode="decimal" lang="en" dir="ltr" value="${esc(it.ends[selE])}"><span>cm</span></div>`}</div>`})():''}
  <span class="lbl">بوكس وسط الإسفنج</span>${sidesOf(it).map(k=>`${(it.mids[k]||[]).map((m,j)=>`<div class="crow"><b class="cnum" style="background:${'#6b4a2b'}">${k}</b><span class="cname">بوكس<small>وسط ${k}</small></span><span class="cval"><label><small>من</small><input data-mid="${k}:${j}:pos" inputmode="decimal" lang="en" dir="ltr" value="${esc(m.pos)}" placeholder="وسط" aria-label="يبدأ من"></label><label><small>عرض</small><input data-mid="${k}:${j}:w" inputmode="decimal" lang="en" dir="ltr" value="${esc(m.w)}" aria-label="العرض"></label><button class="pill sm" data-delmid="${k}:${j}" aria-label="حذف">×</button></span></div>${boxPick(m.style,v=>`data-mbs="${k}:${j}:${v}"`)}`).join('')}`).join('')}
  <div class="srow" style="margin-top:8px">${sidesOf(it).map(k=>`<button class="pill" data-addmid="${k}">+ بوكس في ${k}</button>`).join('')}</div><p class="note" style="margin-top:6px">"من" = البعد من بداية خشب الضلع. اتركه فارغاً ليكون البوكس في الوسط تماماً.</p>`;
- if(tab==='mat')body+=`<div class="grid2">${sidesOf(it).map(k=>{const o=c[k];
-  return `<div class="side">${mini(k)}<label class="lbl">الضلع ${k} <small>(الخشب ${o.wood?f1(o.wood):'—'})</small></label>
-  <p class="note">${o.wood?`${f1(o.wood)}${o.ded.map(x=>' − '+x).join('')} = ${f1(o.mat)}`:'أدخل الخشب أولاً.'}</p>
+ if(tab==='mat')body+=`<div class="matlist">${sidesOf(it).map(k=>{const o=c[k];
+  return `<div class="side"><label class="lbl">الضلع ${k} <small>(الخشب ${o.wood?f1(o.wood):'—'})</small></label>
+  ${o.wood?`<details class="mathow"><summary>طريقة الحساب</summary><p class="note">${f1(o.wood)}${o.ded.map(x=>' − '+x).join('')} = ${f1(o.mat)}</p></details>`:'<p class="note">أدخل الخشب أولاً.</p>'}
   ${o.wood?o.segs.map(g=>{const opts=options(g.len),cu=it.cush[g.key]||{};return `<div style="border-top:1px solid var(--line);padding-top:8px;margin-top:8px"><label class="lbl" style="margin-top:0">الإسفنج ${g.name}</label><input readonly value="${f1(g.len)}" aria-label="طول الإسفنج ${g.name}">
-  ${opts.length?`<div class="chips">${opts.map(op=>`<button class="chip" data-opt="${g.key}:${op.n}" aria-pressed="${g.cn===op.n}">${op.n} × ${op.s}‎ cm</button>`).join('')}</div>`:''}
+  ${opts.length?`<div class="chips">${opts.map(op=>`<button class="chip" data-opt="${g.key}:${op.n}" aria-pressed="${g.cn===op.n}">${op.n} × ${op.s}‎ cm${g.cn===op.n&&cu.auto?' <em class="cauto">تلقائي</em>':''}</button>`).join('')}</div>`:''}
   <label class="lbl" for="cn${g.key}">أو اكتب العدد</label><input id="cn${g.key}" data-cush="${g.key}:n" inputmode="numeric" pattern="[0-9]*" lang="en" dir="ltr" value="${esc(cu.n||'')}" placeholder="—">
   <p class="fit ${g.cn?'ok':''}" id="fit${g.key}">${fitTxt(g)}</p></div>`}).join(''):''}</div>`}).join('')}</div>`;
  return `<h2>${SST[sstep]||''}</h2>${body}`}
@@ -62,6 +62,11 @@ function sBack(it){const b=it.back=it.back||{},ok=backOK(it),sd=sidesOf(it),on=k
   <div class="grid2">${[['len','الطول'],['h','الارتفاع'],['t','السمك'],['n','العدد']].map(([f,l])=>`<div><label class="lbl" for="bpx${j}${f}">${l}</label><div class="unit"><input id="bpx${j}${f}" data-bpx="${j}:${f}" inputmode="decimal" lang="en" dir="ltr" value="${esc(x[f]==null?'':x[f])}">${f==='n'?'':'<span>cm</span>'}</div></div>`).join('')}</div>
   <label class="lbl" for="bpx${j}note">ملاحظة</label><input id="bpx${j}note" data-bpx="${j}:note" value="${esc(x.note||'')}" placeholder="مثال: للمدخل"></div>`).join('')}
  <button class="btn" data-bpadd><i data-lucide="plus"></i>إضافة قطعة ظهر</button>`}
+/* decision of 10/12: each foam part gets a cushion count chosen automatically (width nearest 90 cm, within 70–110) until the manager picks one */
+function cushAuto(it){if(it.type!=='salon'||!SHAPES[it.shape])return;const c=calc(it);if(!c)return;it.cush=it.cush||{};
+ sidesOf(it).forEach(k=>(c[k]&&c[k].wood?c[k].segs:[]).forEach(g=>{const cu=it.cush[g.key]||{};if(num(cu.n)&&!cu.auto)return;const op=options(g.len);
+  if(!op.length){if(cu.auto){delete it.cush[g.key]}return}const b=op.reduce((a,o)=>Math.abs(o.s-90)<Math.abs(a.s-90)?o:a);it.cush[g.key]=Object.assign({},cu,{n:String(b.n),auto:1})}))}
+const cushMissing=it=>{const c=calc(it);return c?sidesOf(it).flatMap(k=>c[k]&&c[k].wood?c[k].segs.filter(g=>!g.cn).map(g=>g.name):[]):[]};
 function sColor(it){const cur=String(it.color||'').trim(),used=woodColors();return `<h2>لون الخشب</h2><p class="note">لون واحد لكل القطع الخشبية: خشب الصالون والزوايا والمساند والبوكسات والطاولات. يظهر في أوراق التصنيع.</p>
  <div class="side">${used.length?`<h3>ألوان مستعملة سابقاً</h3><div class="wclrs">${used.map(x=>`<button class="pill ${x===cur?'on':''}" data-wclr="${esc(x)}">${esc(x)}</button>`).join('')}</div>`:''}
  <label class="lbl" for="wclr">${used.length?'أو اكتب لوناً آخر':'اكتب اللون'}</label><input id="wclr" data-f="color" value="${esc(it.color||'')}" placeholder="مثال: بني جوزي" aria-label="لون الخشب"></div>`}
@@ -84,7 +89,7 @@ function sReview(it){const is=issues(it);
  <span class="lbl">ملاحظات صوتية وفيديو لهذا الصالون</span>${mediaBlock(edit)}
  <span class="lbl">إضافة منتج آخر لنفس الزبون</span><div class="tiles"><button class="tile" style="min-height:96px" data-add="curtain">${ICON.curtain}+ ستائر</button><button class="tile" style="min-height:96px" data-add="salon">${ICON.salon}+ صالون آخر</button></div>
  <div class="row"><button class="btn" data-delitem><i data-lucide="trash-2"></i>حذف هذا الصالون</button></div>`}
-function vSalon(it){ensure(it);const skip=sskip(it);if(!(sstep>=0&&sstep<=SLAST))sstep=0;while(skip.includes(sstep)&&sstep<SLAST)sstep++;
+function vSalon(it){ensure(it);cushAuto(it);const skip=sskip(it);if(!(sstep>=0&&sstep<=SLAST))sstep=0;while(skip.includes(sstep)&&sstep<SLAST)sstep++;
  return stageBar(SST,sstep,skip,sstep===SLAST?'حفظ الصالون':'التالي',!!it.shape)+[sShape,it=>it.shape==='P'?sPType(it):sGType(it),sBack,sCorners,sDims,sDims,sDims,sColor,sDims,sTables,sReview][sstep](it)}
 function vCurtain(it){ensureC(it);const n=Math.min(3,+it.layers||1);
  return stageBar(['الستارة'],0,[],'حفظ والعودة',true)+`<h2>ستارة</h2>
