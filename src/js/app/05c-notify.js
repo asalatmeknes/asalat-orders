@@ -9,10 +9,10 @@
    ===================================================================== */
 const NK={oassign:'طلبية جديدة مسندة إليك',osheet:'تحديث ورقة التصنيع',oedit:'تعديل على طلبية مسندة إليك',orec:'تعليمات أو تسجيل جديد',opause:'إيقاف طلبية',oresume:'استئناف طلبية',ocancel:'إلغاء طلبية',
  assign:'متابعة جديدة مسندة إليك',edit:'تعديل متابعة',reply:'رد المدير على متابعة',note:'رد العامل على متابعة',problem:'إبلاغ عن مشكلة',postpone:'طلب تأجيل متابعة',done:'اكتمال تنفيذ متابعة',
- ready:'متابعة جاهزة للتوصيل',delivered:'تم تسليم متابعة',proposed:'متابعة جديدة سجّلها عامل',reopen:'إعادة فتح متابعة',late:'متابعة متأخرة عن موعدها',collect:'مبلغ للتحصيل قبل التسليم',collected:'تم تحصيل مبلغ متابعة',payok:'يمكن تسليم المتابعة',debt:'مبلغ متابعة لم يُحصَّل بعد',irep:'قسم أنهى عمله على منتج',iready:'منتج جاهز للاعتماد',irepx:'ألغى المدير إبلاغك',chat:'رسائل المحادثة',backup:'فشل النسخ الاحتياطي',test:'إشعار تجريبي'};
-const NT_MGR=['irep','iready','problem','note','postpone','done','ready','delivered','collected','debt','proposed','late','backup'];
+ ready:'متابعة جاهزة للتوصيل',delivered:'تم تسليم متابعة',proposed:'متابعة جديدة سجّلها عامل',reopen:'إعادة فتح متابعة',late:'متابعة متأخرة عن موعدها',collect:'مبلغ للتحصيل قبل التسليم',collected:'تم تحصيل مبلغ متابعة',payok:'يمكن تسليم المتابعة',debt:'مبلغ متابعة لم يُحصَّل بعد',irep:'قسم أنهى عمله على منتج',iready:'منتج جاهز للاعتماد',irepx:'ألغى المدير إبلاغك',chat:'رسائل المحادثة',backup:'فشل النسخ الاحتياطي',test:'إشعار تجريبي',pushoff:'عامل أوقف الإشعارات'};
+const NT_MGR=['pushoff','irep','iready','problem','note','postpone','done','ready','delivered','collected','debt','proposed','late','backup'];
 const NT_WRK=['oassign','oedit','osheet','orec','opause','oresume','ocancel','irepx','chat','assign','edit','reply','ready','collect','payok','reopen','late'];
-const NT_ICON=k=>k[0]==='o'?'clipboard-list':k==='backup'?'archive':k==='test'?'bell':k==='late'?'clock':k==='problem'?'triangle-alert':'list-checks';
+const NT_ICON=k=>k==='pushoff'?'bell-off':k[0]==='o'?'clipboard-list':k==='backup'?'archive':k==='test'?'bell':k==='late'?'clock':k==='problem'?'triangle-alert':'list-checks';
 const ntUnread=()=>fnotes.filter(n=>!n.read).length;
 const ntWhat=n=>n.fid?`${fNo(n)}${n.title?' · '+n.title:''}`:n.oid?`${n.dept?n.dept+' · ':''}${n.ono?'طلبية #'+String(n.ono).padStart(3,'0'):'طلبية'}${n.title?' · '+n.title:''}`:(n.title||'');
 let NT={busy:false,dev:null};
@@ -49,16 +49,16 @@ async function ntKey(){let r=await AUTH.sb.rpc('push_public_key',{});if(r.data)r
  /* first device ever: the server makes its VAPID keys once */
  try{await fetch(ASALAT_CFG.url.replace(/\/$/,'')+'/functions/v1/'+(ASALAT_CFG.pushFn||'push-send'),{method:'POST',headers:{'Content-Type':'application/json',apikey:ASALAT_CFG.key,Authorization:'Bearer '+ASALAT_CFG.key},body:'{"setup":1}'})}catch(e){}
  r=await AUTH.sb.rpc('push_public_key',{});return r.data||null}
-async function ntOn(){if(NT.busy)return;NT.busy=true;try{
+async function ntOn(quiet){if(NT.busy)return;if(quiet&&!(ntCan()&&Notification.permission==='granted'))return;NT.busy=true;try{
   if(!ntCan()){toast(ntIOS()?'على iPhone: أضف التطبيق إلى الشاشة الرئيسية وافتحه من أيقونته أولاً':'هذا المتصفح لا يدعم الإشعارات');return}
   const p=await Notification.requestPermission();if(p!=='granted'){toast('لم يُسمح بالإشعارات. يمكن السماح بها من إعدادات الهاتف');return}
-  const key=await ntKey();if(!key){toast('الإشعارات غير مُعدّة في الخادم بعد');return}
+  const key=await ntKey();if(!key){if(!quiet)toast('الإشعارات غير مُعدّة في الخادم بعد');return}
   const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();
   if(sub&&sub.options&&sub.options.applicationServerKey&&new Uint8Array(sub.options.applicationServerKey).join()!==ub64(key).join()){await sub.unsubscribe();sub=null}
   sub=sub||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:ub64(key)});const j=sub.toJSON();
   const r=await AUTH.sb.rpc('push_sub',{p_endpoint:j.endpoint,p_p256dh:j.keys.p256dh,p_auth:j.keys.auth,p_ua:navigator.userAgent.slice(0,200)});
-  if(r.error)throw r.error;store('asalat-push',1);toast('تم تفعيل الإشعارات على هذا الجهاز')}
- catch(e){console.warn(e);toast('تعذّر تفعيل الإشعارات الآن')}finally{NT.busy=false;await ntDevice();render(true)}}
+  if(r.error)throw r.error;store('asalat-push',1);if(!quiet)toast('تم تفعيل الإشعارات على هذا الجهاز')}
+ catch(e){console.warn(e);if(!quiet)toast('تعذّر تفعيل الإشعارات الآن')}finally{NT.busy=false;await ntDevice();render(true)}}
 async function ntOff(quiet){try{const s=await ntSub();if(s){const ep=s.endpoint;await s.unsubscribe().catch(()=>{});if(AUTH.sb)await AUTH.sb.rpc('push_unsub',{p_endpoint:ep})}store('asalat-push',0);if(!quiet)toast('أُوقفت الإشعارات على هذا الجهاز')}catch(e){}if(!quiet){await ntDevice();render(true)}}
 async function ntTest(){const r=await AUTH.sb.rpc('notify_me',{p_kind:'test',p_text:'',p_eid:'t'+Date.now().toString(36)+rid(4)});toast(r.error?'تعذّر الإرسال الآن':'أُرسل إشعار تجريبي إلى أجهزتك')}
 /* kinds this account does not want on its devices (kept in users/<uid>, read by the server) */
@@ -76,7 +76,7 @@ function vNotes(){const L=fnotes.filter(ntShown).sort((a,b)=>(b.at||0)-(a.at||0)
 function ntDeviceHtml(){if(NT.dev==null)ntDevice().then(()=>{if(['account','settings'].includes(view))render(true)});const st=NT.dev;
  const txt={on:'مفعّلة على هذا الجهاز',off:'غير مفعّلة على هذا الجهاز',denied:'ممنوعة من إعدادات الهاتف أو المتصفح','ios-install':'على iPhone تعمل فقط من أيقونة التطبيق على الشاشة الرئيسية',unsupported:'هذا المتصفح لا يدعم الإشعارات'}[st]||'جارٍ التحقق…';
  return `<div class="side"><h3>الإشعارات على هذا الجهاز</h3><div class="frow"><span>الحالة</span><b>${txt}</b></div>
- <div class="row">${st==='on'?'<button class="btn" data-ntoff><i data-lucide="bell-off"></i>إيقاف على هذا الجهاز</button><button class="btn" data-nttest><i data-lucide="send"></i>إشعار تجريبي</button>':st==='off'?'<button class="btn main" data-nton><i data-lucide="bell-ring"></i>تفعيل الإشعارات</button>':''}</div>
+ <div class="row">${st==='on'?(CANW()?'<button class="btn" data-ntoff><i data-lucide="bell-off"></i>إيقاف على هذا الجهاز</button>':'')+'<button class="btn" data-nttest><i data-lucide="send"></i>إشعار تجريبي</button>':st==='off'?'<button class="btn main" data-nton><i data-lucide="bell-ring"></i>تفعيل الإشعارات</button>':''}</div>
  ${st==='denied'?'<p class="note">اسمح بالإشعارات لهذا التطبيق من إعدادات الهاتف، ثم ارجع هنا.</p>':''}<p class="note">يُفعَّل لكل جهاز على حدة، ويُوقَف تلقائياً عند تسجيل الخروج.</p></div>`}
 function ntPrefsHtml(){const off=ntPrefsOff(),L=CANW()?NT_MGR:NT_WRK;
  return `<div class="side"><h3>أنواع الإشعارات التي تصل إلى أجهزتي</h3>${L.map(k=>`<label class="aopt"><input type="checkbox" data-ntpref="${k}" data-ffree ${off.includes(k)?'':'checked'}><span><b>${esc(NK[k])}</b></span></label>`).join('')}<p class="note">تبقى كل الإشعارات ظاهرة في الجرس داخل التطبيق.</p></div>`}
@@ -87,3 +87,25 @@ window.addEventListener('click',async e=>{const b=e.target.closest('[data-ntopen
  if(d.ntall!=null){ntRead(fnotes.map(n=>n.id));render(true);return}
  if(d.nton!=null){ntOn();return}if(d.ntoff!=null){ntOff();return}if(d.nttest!=null){ntTest();return}});
 window.addEventListener('change',e=>{const t=e.target;if(t.matches&&t.matches('[data-ntpref]'))ntPrefSet(t.dataset.ntpref,t.checked)});
+
+/* ---------- decision of 10/12: a worker's app opens only with notifications on; the manager can exempt a worker ---------- */
+const ntExempt=()=>{const id=typeof fMe==='function'&&fMe(),w=id&&staff.workers.find(x=>x.id===id);return !!(w&&w.pushExempt)};
+const ntGateOn=()=>!CANW()&&!!(window.AUTH&&AUTH.active())&&!ntExempt()&&NT.dev!=null&&NT.dev!=='on';
+async function ntCheck(){if(CANW()||!(window.AUTH&&AUTH.active())||NT.checking)return;NT.checking=true;const was=NT.dev;try{
+  await ntDevice();
+  if(NT.dev==='on'){try{const s=await ntSub(),r=await AUTH.sb.rpc('push_has_sub',{p_endpoint:s.endpoint});
+    if(r&&r.data===false){await s.unsubscribe().catch(()=>{});NT.busy=false;await ntOn(true)}}catch(e){}}   /* the server dropped this device: subscribe again, no question asked */
+  if(NT.dev!=='on'&&load('asalat-push',0)==1&&!ntExempt()){store('asalat-push',0);AUTH.sb.rpc('push_lost',{}).then(()=>{},()=>{})}}
+ finally{NT.checking=false}if(was!==NT.dev)render(true)}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)ntCheck()});
+const NT_GATE={
+ off:['فعّل الإشعارات للدخول','لتصلك الطلبيات والتعديلات والرسائل في وقتها، يجب تفعيل الإشعارات على هذا الهاتف. اضغط الزر ثم اختر «السماح».',true],
+ denied:['الإشعارات ممنوعة على هذا الهاتف','فعّلها من إعدادات الهاتف ثم ارجع هنا:<br><b>iPhone:</b> الإعدادات ← الإشعارات ← أصالة ← السماح بالإشعارات.<br><b>Android:</b> اضغط مطولاً على أيقونة التطبيق ← معلومات التطبيق ← الإشعارات ← تشغيل.',false],
+ 'ios-install':['أضف التطبيق إلى الشاشة الرئيسية','على iPhone تعمل الإشعارات فقط من أيقونة التطبيق:<br>1. افتح هذا الرابط في Safari.<br>2. اضغط زر المشاركة <b>⬆</b>.<br>3. اختر «إضافة إلى الشاشة الرئيسية».<br>4. افتح التطبيق من الأيقونة الجديدة.',false],
+ unsupported:['هذا الهاتف لا يدعم الإشعارات','حدّث نظام الهاتف أو استعمل متصفحاً آخر (Chrome أو Safari). إن تعذّر ذلك، اطلب من المدير إعفاءك من الإشعارات.',false]};
+function vNtGate(){const g=NT_GATE[NT.dev]||NT_GATE.off;
+ return `<div class="login ntgate"><div class="logo"><img src="icons/icon-192.png" alt="" width="72" height="72"></div><div class="side" style="text-align:center"><span class="ntgic"><i data-lucide="bell-ring"></i></span><h2>${g[0]}</h2><p class="note" style="text-align:start;line-height:1.9">${g[1]}</p>
+ ${g[2]?'<button class="btn main big" data-nton style="width:100%;justify-content:center"><i data-lucide="bell"></i>تفعيل الإشعارات</button>':'<button class="btn main big" data-ntrecheck style="width:100%;justify-content:center"><i data-lucide="refresh-cw"></i>تحقّق مرة أخرى</button>'}
+ <p class="note" style="margin-top:14px">إيقاف الإشعارات بعد تفعيلها يكون بموافقة المدير.</p></div>
+ <div class="row" style="justify-content:center"><button class="btn" data-aclogout><i data-lucide="log-out"></i>تسجيل الخروج</button></div></div>`}
+window.addEventListener('click',e=>{const b=e.target.closest('[data-ntrecheck]');if(!b)return;e.stopPropagation();ntCheck().then(()=>{if(ntGateOn())toast(NT.dev==='denied'?'ما زالت الإشعارات ممنوعة في إعدادات الهاتف':'لم تُفعَّل الإشعارات بعد')})});

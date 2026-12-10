@@ -43,12 +43,15 @@ def block_cdn(ctx):
 def summary():
     print(f"\n{R['ok']} passed, {len(R['fail'])} failed", R['fail'])
 
-from fakesupa import SUPA_JS
-def device(b, fs, w=390, h=844, **kw):
+from fakesupa import SUPA_JS, PUSH_JS
+
+def device(b, fs, w=390, h=844, push_on=True, **kw):
+    kw_push = {'on': push_on}
     ctx = b.new_context(viewport={'width': w, 'height': h}, **kw)
     block_cdn(ctx)
     ctx.expose_binding('__sb', lambda s, r: fs.handle(s, r))
     ctx.add_init_script(SUPA_JS)
+    ctx.add_init_script(PUSH_JS % ('true' if kw_push.get('on', True) else 'false'))
     pg = ctx.new_page(); pg.errs = []
     pg.on('pageerror', lambda e: pg.errs.append(str(e)))
     pg.goto(URL); pg.wait_for_timeout(1500); return ctx, pg
