@@ -1,15 +1,17 @@
 /* ---------- delivery sheet (10/12) ----------
    The last page of the manufacturing sheet: every piece of the chosen products, by product, with an empty square
    ticked when the piece is loaded, and signatures. In the app (tab «الأوراق») the manager ticks the same list (o.loaded). */
-function delivRows(it){const rows=[],uid=itemUid(it),add=(code,name,n)=>{if(n>0)rows.push({key:uid+':'+code,name,n})};
+/* decision of 10/12: each row knows its kind (for the sheet's grouping) and a short name used under the kind's heading */
+const DLVK={w:'الخشب',c:'الزوايا',e:'المساند والبوكسات',m:'المساند والبوكسات',s:'الإسفنج',p:'الوسائد',q:'الوسائد',b:'الظهر',x:'الظهر',t:'الطاولات'};
+function delivRows(it){const rows=[],uid=itemUid(it),add=(code,name,n,short)=>{if(n>0)rows.push({key:uid+':'+code,name,n,kind:DLVK[String(code).replace(/[^a-z].*$/,'')]||'',short:short||name})};
  if(isSimple(it)){add('item',itemTitle(it),qtyOf(it)||1);return rows}
  if(it.type!=='salon'){add('item',itemTitle(it),1);return rows}
- const IW=innerWood(it);sidesOf(it).forEach(k=>(IW[k]||[]).forEach((g,j)=>add('w'+k+j,`خشب ${(IW[k].length>1?k+'-'+(j+1):k)} · ${Math.round(g.len)} cm`,1)));
+ const IW=innerWood(it);sidesOf(it).forEach(k=>(IW[k]||[]).forEach((g,j)=>add('w'+k+j,`خشب ${(IW[k].length>1?k+'-'+(j+1):k)} · ${Math.round(g.len)} cm`,1,`${(IW[k].length>1?k+'-'+(j+1):k)} · ${Math.round(g.len)} cm`)));
  (cornersOf(it)||[]).forEach(([p,n],j)=>{const cn=it.corners[j]||{};if(cn.type==='pass')return;add('c'+j,`زاوية ${j+1} (${p}-${n}) · ${(CTYPE[cn.type]||{}).n||''}`,1)});
  (endsOf(it)||[]).forEach(([k,p])=>{const e=k+p,t=(it.etype||{})[e]||'arm';if(t==='none')return;add('e'+e,`${t==='box'?'بوكس':'مسند'} · ${p==='s'?'بداية':'نهاية'} ${k}`,1)});
  const c=calc(it)||{};sidesOf(it).forEach(k=>{(c[k]&&c[k].boxes||[]).forEach((b,j)=>add('m'+k+j,`بوكس · وسط ${k}`,1))});
- sidesOf(it).forEach(k=>{if(!c[k]||!c[k].wood)return;c[k].segs.forEach((g,j)=>{add('s'+k+j,`إسفنج ${g.name} · ${Math.round(g.len)} cm`,1);add('p'+k+j,`وسائد ${g.name}`,+g.cn||0)});(c[k].ccush||[]).forEach((g,j)=>add('q'+k+j,`وسادة ${g.name} · ${Math.round(g.len)} cm`,1))});
- const bp=new Map();backPieces(it).forEach(q=>{const nm=q.place.replace(/ ÷ \d+$/,''),g=bp.get(nm)||{len:q.len,n:0};g.n++;bp.set(nm,g)});bp.forEach((g,nm)=>add('b'+nm,`ظهر ${nm} · ${g.len} cm`,g.n));
+ sidesOf(it).forEach(k=>{if(!c[k]||!c[k].wood)return;c[k].segs.forEach((g,j)=>{add('s'+k+j,`إسفنج ${g.name} · ${Math.round(g.len)} cm`,1,`${g.name} · ${Math.round(g.len)} cm`);add('p'+k+j,`وسائد ${g.name}`,+g.cn||0)});(c[k].ccush||[]).forEach((g,j)=>add('q'+k+j,`وسادة ${g.name} · ${Math.round(g.len)} cm`,1))});
+ const bp=new Map();backPieces(it).forEach(q=>{const nm=q.place.replace(/ ÷ \d+$/,''),g=bp.get(nm)||{len:q.len,n:0};g.n++;bp.set(nm,g)});bp.forEach((g,nm)=>add('b'+nm,`ظهر ${nm} · ${g.len} cm`,g.n,`${nm} · ${g.len} cm`));
  backExtra(it).forEach((x,j)=>{const len=Math.round(num(x.len)),n=len>SHEET?Math.ceil(len/SHEET):1;add('x'+j,`ظهر منفصل · ${x.note?String(x.note):'قطعة '+(j+1)}`,Math.max(1,Math.round(num(x.n))||1)*n)});
  tbList(it).forEach((t,j)=>add('t'+j,(TBT[t.type]||'طاولة')+(tbModelName(t)?' · '+tbModelName(t):''),Math.max(1,+t.qty||1)));
  return rows}
@@ -17,8 +19,17 @@ function delivList(o,idxs){return idxs.filter(i=>o.items[i]&&itStage(o,o.items[i
 /* the PDF page: title, one heading per product, a row per piece with an empty square, then signatures */
 function delivBlocks(o,idxs){const L=delivList(o,idxs);if(!L.length)return[];const B=[];
  B.push({h:40,draw:(P,pg,y)=>{pText(P,pg,'ورقة التوصيل '+(oNo(o)||''),PW/2,y-22,{size:17,bold:true,color:PC.g,align:'c'});pLine(pg,PMG,y-34,XR,y-34,PC.go,1.2)}},bGap(6));
- L.forEach(g=>{B.push(Object.assign(bHead(g.t),{keep:true}));g.rows.forEach(r=>B.push({h:22,draw:(P,pg,y)=>{pRect(pg,XR-14,y-17,13,13,{stroke:PC.t,lw:1.1});pText(P,pg,r.name,XR-22,y-14,{size:PFS.body,color:PC.t,align:'r'});pText(P,pg,'العدد '+r.n,PMG,y-14,{size:PFS.sm,color:PC.m,align:'l'});pLine(pg,PMG,y-21,XR,y-21,PC.l,.4)}}));B.push(bGap(8))});
- B.push(bGap(14),{h:40,draw:(P,pg,y)=>{pText(P,pg,'المحمِّل: ........................',XR,y-20,{size:PFS.body,color:PC.t,align:'r'});pText(P,pg,'المستلم: ........................',PMG,y-20,{size:PFS.body,color:PC.t,align:'l'})}});
+ /* decision of 10/12: the pieces grouped by kind under small headings, in two columns, so the list and the signatures share a page */
+ const ORD=['الخشب','الزوايا','المساند والبوكسات','الإسفنج','الوسائد','الظهر','الطاولات',''],RH=18,HH=20,GP=8,CW=(PCW-18)/2,CAP=600;
+ L.forEach(g=>{B.push(Object.assign(bHead(g.t),{keep:true}));const S=ORD.map(k=>({k,rows:g.rows.filter(r=>(r.kind||'')===k)})).filter(x=>x.rows.length).map(x=>Object.assign(x,{h:(x.k?HH:0)+x.rows.length*RH+GP}));
+  while(S.length){const tot=S.reduce((t,x)=>t+x.h,0),half=Math.min(CAP,Math.max(tot/2,S[0].h)),A=[],Bc=[];let ha=0,hb=0;
+   while(S.length&&(ha+S[0].h<=half+RH||!A.length)&&ha+S[0].h<=CAP){ha+=S[0].h;A.push(S.shift())}
+   while(S.length&&hb+S[0].h<=Math.max(CAP,S[0].h)&&(hb+S[0].h<=CAP||!Bc.length)){hb+=S[0].h;Bc.push(S.shift())}
+   const h=Math.max(ha,hb)+4,col=(P,pg,y,x1,secs)=>{let yy=y;secs.forEach(sec=>{if(sec.k){pRect(pg,x1-CW,yy-HH+3,CW,HH-4,{fill:'#F4F1EA',r:3});pText(P,pg,sec.k,x1-6,yy-13,{size:10.5,bold:true,color:PC.m,align:'r'});yy-=HH}
+     sec.rows.forEach(r=>{pRect(pg,x1-13,yy-14,11,11,{stroke:PC.t,lw:1});pText(P,pg,r.short||r.name,x1-19,yy-12,{size:11.5,color:PC.t,align:'r'});pText(P,pg,'العدد '+r.n,x1-CW,yy-12,{size:9.5,color:PC.m,align:'l'});pLine(pg,x1-CW,yy-RH+1,x1,yy-RH+1,PC.l,.4);yy-=RH});yy-=GP})};
+   B.push({h,draw:(P,pg,y)=>{col(P,pg,y,XR,A);col(P,pg,y,XR-CW-18,Bc)}})}
+  B.push(bGap(6))});
+ B.push(bGap(10),{h:40,draw:(P,pg,y)=>{pText(P,pg,'المحمِّل: ........................',XR,y-20,{size:PFS.body,color:PC.t,align:'r'});pText(P,pg,'المستلم: ........................',PMG,y-20,{size:PFS.body,color:PC.t,align:'l'})}});
  return B}
 /* in the app: the manager ticks each piece when it is loaded (o.loaded = {key:1}) */
 function dtDeliv(o){if(o.status!=='saved')return'';const L=delivList(o,o.items.map((_,i)=>i));if(!L.length)return'';const ld=o.loaded||{},all=L.flatMap(g=>g.rows),on=all.filter(r=>ld[r.key]).length,can=CANW();
