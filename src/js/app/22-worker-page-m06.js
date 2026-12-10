@@ -64,6 +64,7 @@ $('#app').addEventListener('input',e=>{const t=e.target,d=t.dataset;
  if(d.wood)it.wood[d.wood]=t.value;
  else if(d.corner){const[i,k]=d.corner.split(':');if(k==='s'){it.corners[i].a=t.value;it.corners[i].b=t.value}else it.corners[i][k]=t.value}
  else if(d.end)it.ends[d.end]=t.value;
+ else if(d.dlen)(it.dlen=it.dlen||{})[d.dlen]=t.value;
  else if(d.mid){const[k,j,f]=d.mid.split(':');it.mids[k][+j][f]=t.value}
  else if(d.bk){(it.back=it.back||{})[d.bk]=t.value;const x=document.getElementById('bkinfo');if(x)x.innerHTML=bkInfo(it)}
  else if(d.bpx){const[j,f]=d.bpx.split(':'),x=((it.back||{}).extra||[])[+j];if(x)x[f]=t.value}
@@ -105,7 +106,8 @@ $('#app').addEventListener('click',async e=>{const row=e.target.closest('.crow')
  else if(d.layers){it.layers=d.layers;save();render(true)}
  else if(d.hw){it.hw=d.hw;save();render(true)}
  else if(d.eshape){const[e,v]=d.eshape.split(':');it.eshape=it.eshape||{};it.eshape[e]=it.eshape[e]===v?'':v;save();render(true)}
- else if(d.etype){const[e,v]=d.etype.split(':');it.etype[e]=v;if(v==='box')it.ends[e]=settings.box||'40';if(v==='arm')it.ends[e]=settings.arm;save();render(true)}
+ else if(d.etype){const[e,v]=d.etype.split(':');it.etype[e]=v;if(v==='box')it.ends[e]=settings.box||'40';if(v==='arm')it.ends[e]=settings.arm;if(v==='decor'){(it.dafter=it.dafter||{})[e]=it.dafter[e]||'none';it.dlen=it.dlen||{}}save();render(true)}
+ else if(d.dafter){const[e,v]=d.dafter.split(':');(it.dafter=it.dafter||{})[e]=v;if(v==='box')it.ends[e]=settings.box||'40';if(v==='arm')it.ends[e]=settings.arm;save();render(true)}
  else if(d.bstyle){const[e,v]=d.bstyle.split(':');(it.bstyle=it.bstyle||{})[e]=v;save();render(true)}
  else if(d.mbs){const[k,j,v]=d.mbs.split(':');it.mids[k][+j].style=v;save();render(true)}
  else if(d.bside)bkToggle(it,d.bside);

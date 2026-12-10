@@ -99,6 +99,7 @@ function bArmsPage(title,mk,items){const NUM=ARMSLAY==='num';const m0=mk();let c
    pg.ops.push(`q ${hx(RED)} rg ${nf(ex)} ${nf(ey)} m ${nf(ex-ux*ah-uy*ah*.5)} ${nf(ey-uy*ah+ux*ah*.5)} l ${nf(ex-ux*ah+uy*ah*.5)} ${nf(ey-uy*ah-ux*ah*.5)} l f Q\n`)});
   S.forEach(z=>{const{o}=z,x=z.cx,yy=z.cy,cw=z.cw||140;pRect(pg,x,yy,cw,ch,{fill:'#FFFFFF',stroke:'#D9C9A8',lw:1.2,r:8});const ps=86,ix=x+(cw-ps)/2,iy=yy+ch-10-ps;
    if(o.ph){P.photos=P.photos||[];let k=P.photos.indexOf(o.ph);if(k<0){P.photos.push(o.ph);k=P.photos.length-1}const fl=z.q[0]>(ox+(cr.x+cr.w/2)*sc);pg.ops.push(fl?`q ${nf(-ps)} 0 0 ${nf(ps)} ${nf(ix+ps)} ${nf(iy)} cm /Ph${k} Do Q\n`:`q ${nf(ps)} 0 0 ${nf(ps)} ${nf(ix)} ${nf(iy)} cm /Ph${k} Do Q\n`)}
+   else if(o.decor){pRect(pg,ix,iy+ps*.3,ps,ps*.4,{fill:'#F2E8D5',stroke:'#B39B76',lw:1.2,r:3});pText(P,pg,'فارغ',x+cw/2,iy+ps/2-4,{size:11,bold:true,color:'#8a6f45',align:'c'})}
    else{pRect(pg,ix,iy,ps,ps,{fill:'#FBF1E4',stroke:PC.dgo,lw:1,r:6});tWrap(o.warn||'',true,10,ps-8).forEach((t,q)=>pText(P,pg,t,x+cw/2,iy+ps/2+6-q*13,{size:10,bold:true,color:PC.dgo,align:'c'}))}
    if(NUM){pg.ops.push(`q ${hx(RED)} rg ${circ(x+cw-14,yy+ch-14,10)} f Q\n`);pText(P,pg,String(z.n),x+cw-14,yy+ch-18.5,{size:12,bold:true,color:'#FFFFFF',align:'c',rtl:false})}
    pText(P,pg,o.name,x+cw/2,yy+30,{size:12,bold:true,color:PC.g,align:'c'});pText(P,pg,o.w,x+cw/2,yy+12,{size:15,bold:true,color:PC.t,align:'c',rtl:false})})}finally{PMIR_OFF--}}}}

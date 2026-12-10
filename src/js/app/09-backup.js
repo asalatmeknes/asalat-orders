@@ -62,7 +62,7 @@ const cnt=(m,k,q=1)=>{if(k){m[k]=(m[k]||0)+q}};
 function measure(list,st,rg){const R={orders:list.length,salons:0,salonCm:0,curtains:0,curtainCm:0,boxes:0,arms:0,bigTables:0,smallTables:0,sShapes:{},cShapes:{},fabrics:{},hw:{},mount:{},corners:{},others:{},clientIds:new Set()};
  list.forEach(o=>{R.clientIds.add(o.clientId||(dn(o.client)+digits(o.client.phone)));o.items.forEach(it=>{if(st&&!itemOk(o,it,st))return;if(rg&&ITST.includes(st)&&!within(stDate(o,it,st),rg))return;
   const q=qtyOf(it);if(it.type==='salon'){if(!SHAPES[it.shape])return;R.salons+=q;R.salonCm+=q*seatLen(it);cnt(R.sShapes,SHAPES[it.shape].n);
-   (endsOf(it)||[]).forEach(([k,p])=>{const t=(it.etype||{})[k+p]||'arm';if(t==='box')R.boxes++;else if(t==='arm')R.arms++});
+   (endsOf(it)||[]).forEach(([k,p])=>{const t=eKind(it,k+p);if(t==='box')R.boxes++;else if(t==='arm')R.arms++});
    const c=calc(it);sidesOf(it).forEach(k=>R.boxes+=((c&&c[k]&&c[k].boxes)||[]).length);
    (cornersOf(it)||[]).forEach((_,i)=>{const cn=it.corners[i]||{};cnt(R.corners,CTYPE[cn.type]?CTYPE[cn.type].n:'');if(cn.type==='table'||cn.type==='tri')R.boxes++})}
   else if(it.type==='curtain'){ensureC(it);R.curtains+=q;R.curtainCm+=q*(cTotal(it)||0);cnt(R.cShapes,CSH[cshape(it)]);const n=Math.min(3,+it.layers||1);it.fabrics.slice(0,n).forEach(f=>cnt(R.fabrics,String(f||'').trim()));cnt(R.hw,hwName(it));cnt(R.mount,it.mount==='rod'?'عمود':'سكة')}
