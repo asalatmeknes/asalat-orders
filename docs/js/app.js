@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261210164906 from src/js/app (34 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261210165423 from src/js/app (34 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -2826,7 +2826,9 @@ function prodBlocks(o,i,aud,sh,secs){const it=o.items[i],on=k=>secs.includes(k),
   const dg=[];if(on('wplan'))dg.push({cap:'قياسات الخشب',w:360,h:290,mk:()=>planSvgEl(it,'plan')});if(on('mplan'))dg.push({cap:'قياسات الإسفنج',w:360,h:290,mk:()=>planSvgEl(it,'mat')});if(on('iplan'))dg.push({cap:'مقاسات تفصيل الخشب',w:360,h:290,mk:()=>planSvgEl(it,'inner')});
   /* PDF19: wood, foam, inner wood — one per row, each with its own table */
   const woodRows=()=>sidesOf(it).map(k=>[k,num(it.wood[k])?cm(woodEff(it,k)):'ناقص']);
-  const matRows=()=>sidesOf(it).flatMap(k=>c[k].wood?[...c[k].segs.map(g=>[g.name,cm(g.len),g.cn?'الوسائد: '+g.cn+' × '+cm(g.cs):'']),...(c[k].ccush||[]).map(g=>[g.name,'1 × '+cm(g.len),'وسادة زاوية'])]:[[k,'—']]);
+  /* decision of 10/12: a corner cushion is not a foam piece — it is added to the cushions line of its side (the piece nearest the corner) */
+  const ccNote=(k,j,n)=>(c[k].ccush||[]).filter(g=>(g.a<1?0:n-1)===j).map(g=>' + وسادة زاوية '+cm(g.len)).join('');
+  const matRows=()=>sidesOf(it).flatMap(k=>c[k].wood?c[k].segs.map((g,j,A)=>[g.name,cm(g.len),(g.cn?'الوسائد: '+g.cn+' × '+cm(g.cs):'')+ccNote(k,j,A.length)]):[[k,'—']]);
   const innRows=()=>{const IW=innerWood(it);return sidesOf(it).flatMap(k=>(IW[k]||[]).length?IW[k].map((g,j)=>[IW[k].length>1?k+'-'+(j+1):k,cm(g.len)]):[[k,'—']])};
   /* decision of 08/12: round and polygon salons — one page per diagram */
   const own=it.shape==='R'||it.shape==='P',BRK={brk:true};
@@ -2871,7 +2873,7 @@ function prodBlocks(o,i,aud,sh,secs){const it=o.items[i],on=k=>secs.includes(k),
     const bs=(it.bstyle||{})[e];I.push({k,p:pp,ph:boxPh(bs),name:'بوكس'+(bs==='drawer'?' · بدرج':bs==='closed'?' · بدون درج':''),w:cm(w),warn:'لم يتم اختيار نوع البوكس'})});
    sidesOf(it).forEach(k=>(c[k].boxes||[]).forEach(([x,y],j)=>{const bs=(((it.mids||{})[k]||[])[j]||{}).style;I.push({k,p:(x+y)/2,ph:boxPh(bs),name:'بوكس'+(bs==='drawer'?' · بدرج':bs==='closed'?' · بدون درج':''),w:cm(y-x),warn:'لم يتم اختيار نوع البوكس'})}));
    if(I.length&&!FR.F[sidesOf(it)[0]].arc)B.push(BRK,bArmsPage('المساند والبوكس',()=>planSvgEl(it,'armsmap',I),I))}
-  if(on('mtbl')&&!on('mplan'))T('الإسفنج والوسائد',[.3,.32,.38],['الضلع','الإسفنج','الوسائد'],sidesOf(it).flatMap(k=>c[k].wood?[...c[k].segs.map(g=>[g.name,cm(g.len),g.cn?g.cn+' × '+cm(g.cs):'لم تُحدَّد']),...(c[k].ccush||[]).map(g=>[g.name,'—','1 × '+cm(g.len)])]:[[k,'—','—']]))
+  if(on('mtbl')&&!on('mplan'))T('الإسفنج والوسائد',[.3,.32,.38],['الضلع','الإسفنج','الوسائد'],sidesOf(it).flatMap(k=>c[k].wood?c[k].segs.map((g,j,A)=>[g.name,cm(g.len),(g.cn?g.cn+' × '+cm(g.cs):'لم تُحدَّد')+ccNote(k,j,A.length)]):[[k,'—','—']]))
   /* decision of 08/12: tables belong to the salon (departments set up earlier get them with «المساند والبوكس») */
   if((on('tables')||on('arms'))&&tbList(it).length)icons('طاولات الصالون — الرسم',tbList(it).map(t=>({cap:(TBT[t.type]||'طاولة')+(TBS[t.shape]?' · '+TBS[t.shape]:'')+(tbModelName(t)?' · '+tbModelName(t):''),w:260,h:220,mk:()=>strSvgEl(tableIconSVG(t))})));
   if((on('tables')||on('arms'))&&tbList(it).length)T('طاولات الصالون',[.2,.18,.09,.15,.18,.2],['النوع','الموديل','العدد','الشكل','المقاسات','ملاحظة'],tbList(it).map(t=>[TBT[t.type]||'طاولة',tbModelName(t)||'—',String(+t.qty||1),TBS[t.shape]||'—',tbDimsTxt(t)||'—',(t.note||'')+(t.img?(t.note?' · ':'')+'صورة في التطبيق':'')||'—']))}
