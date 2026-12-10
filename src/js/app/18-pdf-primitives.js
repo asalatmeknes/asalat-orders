@@ -1,6 +1,7 @@
 /* ---- PDF primitives ---- */
 const PW=595.28,PH=841.89,PMG=28,PCW=PW-2*PMG,PHDR=98,PFTR=26,PTOP=PH-PMG-PHDR,PBOT=PMG+PFTR;
-const PC={g:'#0A4040',go:'#D1AF82',iv:'#F7F6F2',t:'#1E2B2B',m:'#5C6B69',l:'#E3DCCB',dgo:'#8A6420'};
+/* decision of 10/12: sheet colours chosen by the manager — calm green headings, black text */
+const PC={g:'#3E5C55',go:'#D1AF82',iv:'#F7F6F2',t:'#000000',m:'#5C6B69',l:'#E3DCCB',dgo:'#8A6420'};
 const PFS={body:13.5,th:10.5,h:15,sm:10.5,cap:11.5};
 const nf=v=>{const s=(Math.round(v*100)/100).toString();return s==='-0'?'0':s};
 const hx=c=>{c=String(c).replace('#','');if(c.length===3)c=c.split('').map(x=>x+x).join('');return[0,2,4].map(i=>nf(parseInt(c.substr(i,2),16)/255)).join(' ')};
@@ -26,7 +27,11 @@ const mMul=(A,B)=>[A[0]*B[0]+A[2]*B[1],A[1]*B[0]+A[3]*B[1],A[0]*B[2]+A[2]*B[3],A
 const mAp=(M,x,y)=>[M[0]*x+M[2]*y+M[4],M[1]*x+M[3]*y+M[5]];
 const mOf=m=>m?[m.a,m.b,m.c,m.d,m.e,m.f]:[1,0,0,1,0,0];
 /* brand palette for diagrams (PDF04): wood → gold + hatching, sponge → green, others neutral */
-const PMAP={'#8b6b4a':'#d1af82','#4a3520':'#8a6a3a','#6b4a2b':'#8a6420','#5a6fd6':'#2e6b66','#3e4fb8':'#0a4040','#d9603b':'#0a4040','#16203a':'#1e2b2b','#262b3d':'#1b1f1f','#b9a27a':'#d1af82','#e6dfcc':'#efe4cf','#9fb3c8':'#9dbdb8','#5d6680':'#5c6b69','#1f2d96':'#0a4040','#7a6a50':'#6f5a35'};
+/* decision of 10/12 (sheet colours): foam #A8C3B6, cushions #F4F7F5, wood #F2E8D5 flat with no coloured outline, box #C9AE86,
+arms #6E7B78, back #E3CFA6, measuring lines and text black */
+const PMAP={'#8b6b4a':'#F2E8D5','#4a3520':'#ffffff','#6b4a2b':'#000000','#5a6fd6':'#A8C3B6','#3e4fb8':'#000000','#d9603b':'#000000','#16203a':'#000000','#262b3d':'#6E7B78','#c9a46a':'#E3CFA6','#e39b5b':'#D9B98A','#b9a27a':'#d1af82','#e6dfcc':'#efe4cf','#9fb3c8':'#9dbdb8','#5d6680':'#5c6b69','#1f2d96':'#000000','#7a6a50':'#6f5a35','#0a4040':'#3E5C55'};
+/* wood and back outlines become a thin white gap (pieces stay apart, no coloured frame) */
+const WOODLINE={'#4a3520':1,'#6b4a2b':1};
 const rgbHex=s=>{const m=String(s).match(/rgba?\(([^)]+)\)/);if(!m)return null;const p=m[1].split(/[ ,/]+/).filter(Boolean).map(Number);if(p.length>3&&p[3]===0)return null;return'#'+p.slice(0,3).map(v=>Math.round(v).toString(16).padStart(2,'0')).join('')};
 function svgPath(d){const tk=String(d).match(/[a-zA-Z]|-?(?:\d*\.\d+|\d+\.?)(?:e[-+]?\d+)?/gi)||[];let i=0,cmd='',x=0,y=0,sx=0,sy=0,cx=0,cy=0,pc='';const S=[],N=()=>+tk[i++];
  const arc=(x1,y1,rx,ry,ph,fa,fs,x2,y2)=>{if(!rx||!ry){S.push(['L',x2,y2]);return}rx=Math.abs(rx);ry=Math.abs(ry);const r=ph*Math.PI/180,co=Math.cos(r),si=Math.sin(r),dx=(x1-x2)/2,dy=(y1-y2)/2,xp=co*dx+si*dy,yp=-si*dx+co*dy;let L=xp*xp/(rx*rx)+yp*yp/(ry*ry);if(L>1){rx*=Math.sqrt(L);ry*=Math.sqrt(L)}
@@ -77,8 +82,8 @@ function svgDraw0(P,pg,svg,bx,by,bw,bh,cr){const W=parseFloat(svg.getAttribute('
    const st=rgbHex(cs.stroke),halo=/stroke/.test(cs.paintOrder||'')&&st&&cs.stroke!=='none'?(PMAP[st]||st):(fill==='#ffffff'?PC.g:null),hw=halo?(fill==='#ffffff'?1.8:Math.max(1.2,(parseFloat(cs.strokeWidth)||1)*k*.5)):0,hop=fill==='#ffffff'?.85:1;
    if(fo<1)pg.ops.push(`q /${pGS(P,fo,1)} gs\n`);pText(P,pg,txt,p[0],p[1],{size,bold:(parseInt(cs.fontWeight)||400)>=600,color:fill,align:al,rtl,mat:[u[0],u[1],up[0],up[1]],halo,hw,hop});if(fo<1)pg.ops.push('Q\n');continue}
   const S=svgSegs(c);if(!S||!S.length)continue;const fillRaw=cs.fill&&cs.fill!=='none'?rgbHex(cs.fill):null,strokeRaw=cs.stroke&&cs.stroke!=='none'?rgbHex(cs.stroke):null,fo=(+cs.fillOpacity)*op,so=(+cs.strokeOpacity)*op,sw=parseFloat(cs.strokeWidth)||1;
-  const isWood=fillRaw==='#8b6b4a',isBox=fillRaw==='#6b4a2b',fill=fillRaw&&(isWood?'#d1af82':isBox?'#a88552':(PMAP[fillRaw]||fillRaw)),stroke=strokeRaw&&(PMAP[strokeRaw]||strokeRaw),closed=!/^(line|polyline)$/.test(t);
-  if(fill&&closed){const g=fo<1?`/${pGS(P,fo,1)} gs `:'';pg.ops.push(`q ${g}${hx(fill)} rg ${segOps(S,M)} f Q\n`);if((isWood&&fo>=.5)||isBox)hatch(pg,S,M,isBox?'#5e4520':'#9c7a45',isBox)}
+  const closed=!/^(line|polyline)$/.test(t),isWood=fillRaw==='#8b6b4a',isBox=fillRaw==='#6b4a2b',fill=fillRaw&&(isWood?'#F2E8D5':isBox?'#C9AE86':fillRaw==='#ffffff'&&closed?'#F4F7F5':(PMAP[fillRaw]||fillRaw)),stroke=strokeRaw&&(closed&&WOODLINE[strokeRaw]?'#ffffff':(PMAP[strokeRaw]||strokeRaw));
+  if(fill&&closed){const fw=isWood&&fo>=.5?1:fo,g=fw<1?`/${pGS(P,fw,1)} gs `:'';pg.ops.push(`q ${g}${hx(fill)} rg ${segOps(S,M)} f Q\n`)}
   if(stroke){const da=cs.strokeDasharray&&cs.strokeDasharray!=='none'?'['+cs.strokeDasharray.split(/[ ,]+/).map(v=>nf(parseFloat(v)*sc(M))).join(' ')+'] 0 d ':'',g=so<1?`/${pGS(P,1,so)} gs `:'';
    pg.ops.push(`q ${g}${hx(stroke)} RG ${nf(sw*sc(M))} w ${da}${cs.strokeLinecap==='round'?'1 J ':''}${cs.strokeLinejoin==='round'?'1 j ':''}${segOps(S,M)} S Q\n`)}
   const ms=cs.markerStart&&cs.markerStart!=='none'?cs.markerStart:c.getAttribute('marker-start'),me=cs.markerEnd&&cs.markerEnd!=='none'?cs.markerEnd:c.getAttribute('marker-end');
