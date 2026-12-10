@@ -131,3 +131,11 @@ body:has(.wnav) .syncb{bottom:calc(var(--tbh,calc(70px + env(safe-area-inset-bot
 .cops button[aria-pressed=true]{background:var(--gold,#D1AF82);color:#0c2424;border:2px solid var(--gold,#D1AF82);font-weight:700}
 .cman{text-align:center}.cman.on{border:2px solid var(--gold,#D1AF82)!important}
 .cnone{font-size:calc(12.5px*var(--fs,1));color:#854f0b;background:#faeeda;border-radius:8px;padding:8px;margin:0 0 6px}
+
+/* delivery loading list (10/12) */
+.dlvh{display:block;margin:12px 0 4px;font-size:.92em}
+.dlvr{display:flex;align-items:center;gap:10px;width:100%;text-align:start;background:var(--card,transparent);border:1px solid var(--line);border-radius:10px;padding:9px 10px;margin-top:6px;color:inherit;font:inherit}
+.dlvr .dlvc{inline-size:24px;block-size:24px;border-radius:50%;border:1.5px solid var(--line);display:flex;align-items:center;justify-content:center;flex:none}
+.dlvr .dlvc svg{inline-size:15px;block-size:15px;opacity:0}
+.dlvr.on{border-color:var(--gold)}.dlvr.on .dlvc{background:var(--gold);border-color:var(--gold);color:#fff}.dlvr.on .dlvc svg{opacity:1}
+.dlvr[disabled]{opacity:1;cursor:default}

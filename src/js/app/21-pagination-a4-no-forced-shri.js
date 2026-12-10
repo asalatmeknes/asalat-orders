@@ -39,7 +39,7 @@ function pHeaderFooter(P,title){const n=P.pages.length,d=new Date(),date=`${d.ge
 /* build the manufacturing sheet PDF for an order (all products or one) for one audience */
 async function sheetPDF(o,idxs,aud,shares,secs){const P=pdfNew(),prods=[];secs=secs||secsFor(aud);
  for(const i of idxs){const b=prodBlocks(o,i,aud,shares[i],secs);if(b&&b.length){if(idxs.length>1)b.unshift(bHead(itemName(o.items[i],i),{big:true}),bGap(4));prods.push({hd:{},blocks:b})}}
- if(!prods.length)return null;try{P.img=await pImg(logoDoc())}catch(e){P.img=null}
+ if(!prods.length)return null;{const dv=delivBlocks(o,idxs);if(dv.length)prods.push({hd:{},blocks:dv})}try{P.img=await pImg(logoDoc())}catch(e){P.img=null}
  /* the numbered product list of the header (a salon's tables are listed after it) */
  const list=[];idxs.forEach(i=>{const it=o.items[i];list.push([itemName(it,i),String(isSimple(it)?qtyOf(it):1)]);if(it.type==='salon')tbList(it).forEach(t=>list.push(['    '+(TBT[t.type]||'طاولة')+(tbModelName(t)?' · '+tbModelName(t):''),String(Math.max(1,+t.qty||1))]))});
  P.head={no:oNo(o),client:dn(o.client),list};P.h1=sheetHeadH(P.head);
