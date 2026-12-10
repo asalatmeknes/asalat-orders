@@ -1,0 +1,32 @@
+from base import *
+build(); srv = serve(); fs = FakeSupa()
+NEW = """(()=>{const o=blank();o.client={nick:'زبون الملصقات',name:'',phone:'0501231288',emirate:'دبي'};const it=newSalon();it.shape='L';ensure(it);
+ Object.assign(it.wood,{A:'400',B:'300'});it.corners[0].type='tri';it.corners[0].a='100';it.corners[0].b='100';it.back={sides:['A'],t:'4',h:'78'};ensure(it);it.cush={A:{n:'5'},B:{n:'3'}};ensure(it);
+ o.items.push(it);o.status='saved';o.no=78;o.noFinal=true;orders.push(o);dirty[o.id]=1;curOrder=o.id;backView='home';view='order';render();return o.id})()"""
+with sync_playwright() as p:
+    b = launch(p); ca, A = device(b, fs); register(A, 'المدير', '0501111111', 'secret1'); home(A)
+    E(A, NEW); A.wait_for_timeout(800)
+    n = E(A, "lblList(orders.find(x=>x.id===curOrder),[0],null).length")
+    ok('one label per piece, one per cushion (5 + 3)', E(A, "lblList(orders.find(x=>x.id===curOrder),[0],['p']).length") == 8 and n > 12, n)
+    r = E(A, "(async()=>{settings.lblW='60';settings.lblH='40';settings.lblO='h';const r=await labelsPDF(orders.find(x=>x.id===curOrder),[0],null);const t=new TextDecoder('latin1').decode(r.bytes);return {n:r.n,box:(t.match(/MediaBox \\[0 0 ([\\d.]+) ([\\d.]+)\\]/)||[]).slice(1)}})()")
+    ok('PDF: one page per label, page = 60×40 mm', r['n'] == n and abs(float(r['box'][0]) - 170.08) < .5 and abs(float(r['box'][1]) - 113.39) < .5, r)
+    r = E(A, "(async()=>{settings.lblO='v';const r=await labelsPDF(orders.find(x=>x.id===curOrder),[0],['w']);const t=new TextDecoder('latin1').decode(r.bytes);settings.lblO='h';return (t.match(/MediaBox \\[0 0 ([\\d.]+) ([\\d.]+)\\]/)||[]).slice(1)})()")
+    ok('vertical: the page turns', abs(float(r[0]) - 113.39) < .5)
+    A.click('[data-dttab=sheets]'); A.wait_for_timeout(300)
+    ok('«ملصقات القطع» button in the sheets tab', A.locator('[data-labels]').count() == 1)
+    A.click('[data-labels]'); A.wait_for_timeout(400)
+    ok('dialog: kinds of pieces with counts', A.locator('[data-lblg]').count() >= 5)
+    A.locator('[data-lblg]').nth(0).uncheck()
+    E(A, "(()=>{document.querySelector('#v6dlg .main,#v6dlg [data-ok]')&&document.querySelector('#v6dlg .main,#v6dlg [data-ok]').click();return 1})()"); A.wait_for_timeout(1500)
+    ok('the viewer opens with the labels', E(A, "!!(PV&&PV.bytes)") or E(A, "!!document.querySelector('.pvbox,#pv:not([hidden])')"))
+    print('— settings card')
+    E(A, "(()=>{try{pvClose()}catch(e){}view='settings';render();return 1})()"); A.wait_for_timeout(400)
+    E(A, "(()=>{const d=document.querySelector('[data-acwork]');if(d)d.open=true;return 1})()")
+    ok('settings: «ملصقات القطع» card', A.locator('[data-lblsz]').count() == 4)
+    A.click('[data-lblsz="100x50"]'); A.wait_for_timeout(200)
+    ok('preset size saved', E(A, "settings.lblW+'x'+settings.lblH") == '100x50')
+    A.click('[data-lblo=v]'); A.wait_for_timeout(200)
+    ok('direction saved', E(A, "settings.lblO") == 'v')
+    ok('no page errors', not A.errs, A.errs)
+    b.close()
+summary()

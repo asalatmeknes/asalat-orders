@@ -24,7 +24,7 @@ async function pdfBytes(P,meta={}){const enc=new TextEncoder(),objs=[null],add=o
  const res=`<< /Font << ${Object.entries(fontRef).map(([k,r])=>`/F${k} ${r} 0 R`).join(' ')} >>${imRef||phR.length?` /XObject << ${imRef?`/Im1 ${imRef} 0 R`:''}${im2?` /Im2 ${im2} 0 R`:''}${phR.map((r,i)=>` /Ph${i} ${r} 0 R`).join('')} >>`:''}${gsD?` /ExtGState << ${gsD} >>`:''} >>`,resRef=add(res);
  const pagesRef=add(null),kids=[];
  for(const pg of P.pages){const ct=add(await stream('',pg.ops.join('')));const an=pg.links.map(l=>add(`<< /Type /Annot /Subtype /Link /Rect [${[l.x1,l.y1,l.x2,l.y2].map(nf).join(' ')}] /Border [0 0 0] /A << /Type /Action /S /URI /URI (${String(l.url).replace(/[\\()]/g,'\\$&').replace(/[^\x20-\x7e]/g,'')}) >> >>`));
-  kids.push(add(`<< /Type /Page /Parent ${pagesRef} 0 R /MediaBox [0 0 ${PW} ${PH}] /Resources ${resRef} 0 R /Contents ${ct} 0 R${an.length?` /Annots [${an.map(a=>a+' 0 R').join(' ')}]`:''} >>`))}
+  kids.push(add(`<< /Type /Page /Parent ${pagesRef} 0 R /MediaBox [0 0 ${nf(P.pw||PW)} ${nf(P.ph||PH)}] /Resources ${resRef} 0 R /Contents ${ct} 0 R${an.length?` /Annots [${an.map(a=>a+' 0 R').join(' ')}]`:''} >>`))}
  objs[pagesRef]=`<< /Type /Pages /Kids [${kids.map(k=>k+' 0 R').join(' ')}] /Count ${kids.length} >>`;
  const info=add(`<< /Title <FEFF${u16(meta.title||'')}> /Author <FEFF${u16('أصالة مكناس')}> /Producer (Asalat orders V5) >>`);
  const cat=add(`<< /Type /Catalog /Pages ${pagesRef} 0 R /Lang (ar) /ViewerPreferences << /Direction /R2L /DisplayDocTitle true >> >>`);
