@@ -152,7 +152,12 @@ const G=0;lines.push([at(k,a,-bt-18-G),at(k,b,-bt-18-G),'w',1]);lines.push([at(k
   if(on&&!mini)rings.push(box);
   if(cn.type==='poly'){const u1=[-up[0],-up[1]],u2=un,n1=F[p].n,n2=F[n].n,cs=u1[0]*u2[0]+u1[1]*u2[1],ct=Math.sqrt((1+cs)/(1-cs)),S=a,V=C,pt=(o,u,t,nn,dd)=>[o[0]+u[0]*t+nn[0]*dd,o[1]+u[1]*t+nn[1]*dd];
    const poly=[V,pt(V,u1,S,n1,0),pt(V,u1,S,n1,d),pt(V,u1,d*ct,n1,d),pt(V,u2,S,n2,d),pt(V,u2,S,n2,0)];P(poly,inner?'fill="#dfe2ec" stroke="#b8bdcf" stroke-dasharray="4 3"':`fill="${fillOn?HOT:MAT}" fill-opacity="${mini?1:.9}" stroke="#16203a" stroke-width="1"`);return}
-  if(inner){if(cn.type!=='pass')P(q,'fill="#dfe2ec" stroke="#b8bdcf" stroke-dasharray="4 3"');return}
+  /* decision of 10/12 (inner wood plan): each corner in its real shape, very light wood, with its number as on the corners page;
+   a pass corner is not drawn (the passing piece runs to the wall, separated from the other side by the usual gap) */
+if(inner){if(cn.type==='pass')return;const LW='#faf6ee',LS='#d9c9a8',L2=(u,v)=>[C[0]+un[0]*u-up[0]*v,C[1]+un[1]*u-up[1]*v];let cen;
+ if(cn.type==='tri'||cn.type==='cushion'){const g=triGeom(a,d);if(g.ok){if(cn.type==='tri')P([L2(0,0),L2(g.c,0),L2(0,g.c)],'fill="#efe4cf"');P((cn.type==='tri'?[[g.c,0],[a,0],[a,d],[d,a],[0,a],[0,g.c]]:[[0,0],[a,0],[a,d],[d,a],[0,a]]).map(([u,v])=>L2(u,v)),`fill="${LW}" stroke="${LS}" stroke-width="1"`);cen=L2(a*.6,a*.6)}}
+ if(!cen){P(q,`fill="${LW}" stroke="${LS}" stroke-width="1"`);cen=L2(b/2,a/2)}
+ labels.push({x:cen[0],y:cen[1],t:'زاوية '+(i+1),cls:'cnr'});return}
   if(cn.type==='pass'){if(fillOn)P(box,`fill="${HOT}"`);return}
   if(cn.type==='tri'){const g=triGeom(a,d),L2=(u,v)=>[C[0]+un[0]*u-up[0]*v,C[1]+un[1]*u-up[1]*v];if(g.ok){P([L2(0,0),L2(g.c,0),L2(0,g.c)],`fill="${fillOn?HOT:BOX}"`);P([[g.c,0],[a,0],[a,d],[d,a],[0,a],[0,g.c]].map(([u,v])=>L2(u,v)),`fill="${fillOn?HOT:MAT}" fill-opacity="${mini?1:.9}" stroke="#16203a" stroke-width="1"`)}else P(q,`fill="${DARK}"`)}
   else if(cn.type==='cushion'&&a>d){const L2=(u,v)=>[C[0]+un[0]*u-up[0]*v,C[1]+un[1]*u-up[1]*v];P([[0,0],[a,0],[a,d],[d,a],[0,a]].map(([u,v])=>L2(u,v)),`fill="${fillOn?HOT:MAT}" fill-opacity="${mini?1:.9}" stroke="#16203a" stroke-width="1"`)}
@@ -177,6 +182,7 @@ if(mode==='back'){for(let i=lines.length-1;i>=0;i--)if(!lines[i][3])lines.splice
  s+=labels.map(l=>{const[x,y]=X([l.x,l.y]);
   if(l.cls==='bplen')return `<text x="${x}" y="${y+4}" transform="rotate(${l.deg} ${x} ${y})" text-anchor="middle" font-size="15" font-weight="700" fill="currentColor" paint-order="stroke" stroke="var(--soft)" stroke-width="4">${esc(l.plen*sc<46?l.short:l.t)}</text>`;
   if(l.cls==='wallg')return `<text x="${x}" y="${y+4}" transform="rotate(${l.deg} ${x} ${y})" text-anchor="middle" font-size="13" fill="#6b7472" paint-order="stroke" stroke="var(--soft)" stroke-width="4">${esc(l.t)}</text>`;
+if(l.cls==='cnr')return `<text x="${x}" y="${y+4}" text-anchor="middle" font-size="13" font-weight="700" fill="#8a6a3a">${esc(l.t)}</text>`;
 if(l.cls==='bpid')return `<text x="${x}" y="${y+4}" transform="rotate(${l.deg} ${x} ${y})" text-anchor="middle" font-size="13" font-weight="700" fill="#000000">${esc(l.t)}</text>`;
   if(l.cls==='side')return `<text x="${x}" y="${y+6}" text-anchor="middle" font-size="16" font-weight="700" fill="#fff">${l.t}</text>`;
   if(l.cls==='edim')return `<text x="${x}" y="${y+5}" text-anchor="middle" font-size="15" font-weight="700" fill="${HOT}" paint-order="stroke" stroke="var(--soft)" stroke-width="4">${esc(l.t)}</text>`;
