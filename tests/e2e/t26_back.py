@@ -52,7 +52,7 @@ with sync_playwright() as p:
     print('— removing the back')
     E(A, "(()=>{sstep=2;render();return 1})()"); A.click('.srow [data-bside=A]'); A.click('.srow [data-bside=B]'); A.wait_for_timeout(200)
     ok('lengths back to the walls', E(A, "['A','B','C'].map(k=>woodEff(order.items[0],k)).join()") == '400,300,300')
-    ok('polygon: separate pieces only', E(A, "(()=>{const it=newSalon();it.shape='P';it.pn=6;ensure(it);it.back={sides:['A'],t:'4'};return backT(it)===0&&woodEff(it,'A')===num(it.wood.A)})()"))
+    ok('polygon (10/12): back piece = the wall-side seat length, the wood keeps its length, over 244 split', E(A, "(()=>{const it=newSalon();it.shape='P';it.pn=6;ensure(it);Object.keys(it.wood).forEach(k=>it.wood[k]='200');it.wood.A='300';it.back={sides:['A','B'],t:'4',h:'78'};return backT(it)===4&&woodEff(it,'A')===300&&woodEff(it,'B')===200&&backPieces(it).map(p=>p.place+' '+p.len).join()==='A ÷ 2 150,A ÷ 2 150,B 200'})()"))
     ok('no page errors', not A.errs, A.errs[:3])
     b.close()
 summary()

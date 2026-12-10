@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261210093047 from src/js/app (34 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261210100259 from src/js/app (34 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -205,13 +205,15 @@ function ensure(it){const cs=cornersOf(it)||[];if(it.shape==='P'){while(it.corne
    Lengths are wall lengths: a back on wall n shortens the side that meets it (wood, foam, cushions…) by its thickness.
    A panel runs 20 cm behind a corner piece, and behind an armrest/box up to the end of the wall. Extra pieces (it.back.extra) are separate. */
 const BACK_OVER=20,BACKC='#C9A46A';
-const backOK=it=>['I','L','U','O'].includes(it.shape);
+const backOK=it=>['I','L','U','O','P'].includes(it.shape);
 const hasBack=(it,k)=>backOK(it)&&!!(it.back&&Array.isArray(it.back.sides)&&it.back.sides.includes(k)&&sidesOf(it).includes(k));
 const backT=it=>backOK(it)&&it.back&&Array.isArray(it.back.sides)&&it.back.sides.some(k=>sidesOf(it).includes(k))?(num(it.back.t)||0):0;
-function backCut(it,k){const t=backT(it);let s=0,e=0;if(t)(cornersOf(it)||[]).forEach(([p,n])=>{if(p===k&&hasBack(it,n))e+=t;if(n===k&&hasBack(it,p))s+=t});return{s,e}}
+function backCut(it,k){const t=backT(it);let s=0,e=0;if(t&&it.shape!=='P')(cornersOf(it)||[]).forEach(([p,n])=>{if(p===k&&hasBack(it,n))e+=t;if(n===k&&hasBack(it,p))s+=t});return{s,e}}
 function woodEff(it,k){const w=num((it.wood||{})[k]);if(!w)return w;const c=backCut(it,k);return Math.max(0,w-c.s-c.e)}
 /* the back strip of each wall, as drawn in the plans: the same extents as backPieces (10/12) */
-function backPanels(it){const P={};if(!backT(it))return P;const{IW,ext,cp}=backExt(it);sidesOf(it).forEach(k=>{const pc=IW[k]||[];if(!hasBack(it,k)||!num(it.wood[k])||!pc.length)return;const a=pc[0].a-ext[k].s-cp[k].s,b=pc[pc.length-1].b+ext[k].e+cp[k].e;P[k]={a,b,len:b-a}});return P}
+/* polygon salon (10/12): each back piece = the seat length on the wall side (the wall length), straight cuts, no mitre,
+   no overlap; the wood keeps its length */
+function backPanels(it){const P={};if(!backT(it))return P;if(it.shape==='P'){sidesOf(it).forEach(k=>{const w=num(it.wood[k]);if(hasBack(it,k)&&w)P[k]={a:0,b:w,len:w}});return P}const{IW,ext,cp}=backExt(it);sidesOf(it).forEach(k=>{const pc=IW[k]||[];if(!hasBack(it,k)||!num(it.wood[k])||!pc.length)return;const a=pc[0].a-ext[k].s-cp[k].s,b=pc[pc.length-1].b+ext[k].e+cp[k].e;P[k]={a,b,len:b-a}});return P}
 const backExtra=it=>((it.back||{}).extra||[]).filter(x=>x&&(num(x.len)||num(x.h)));
 /* back pieces — decision of 10/12: one back piece per inner-wood piece (مقاسات تفصيل الخشب); the piece at a corner gets longer:
    triangular corner + its adjacent side d(√2−1) + 20; wood box + 20; cushion corner: up to the wall end (with backs on both walls the
@@ -225,7 +227,7 @@ function backExt(it){const d=num(it.depth)||75,t=backT(it),IW=innerWood(it),ext=
   else if(c.type==='cushion'){cp[p].e=a;cp[n].s=b}
   else{add(p,'e',a,c.type==='table'?'table':'tri');add(n,'s',b,c.type==='table'?'table':'tri')}});
  return{IW,ext,cp}}
-function backPieces(it){const out=[];if(!backT(it))return out;const{IW,ext,cp}=backExt(it);
+function backPieces(it){const out=[];if(!backT(it))return out;if(it.shape==='P'){sidesOf(it).forEach(k=>{const w=Math.round(num(it.wood[k]));if(!hasBack(it,k)||!w)return;const n=Math.ceil(w/SHEET);for(let r=0;r<n;r++)out.push({k,place:k+(n>1?' ÷ '+n:''),len:Math.round(w/n)})});return out}const{IW,ext,cp}=backExt(it);
  sidesOf(it).forEach(k=>{if(!hasBack(it,k)||!num(it.wood[k]))return;const pc=IW[k]||[],corner=v=>{if(v)out.push({k,place:'زاوية '+k,len:Math.round(v),corner:true})};corner(cp[k].s);pc.forEach((q,j)=>{let len=q.len;if(j===0)len+=ext[k].s;if(j===pc.length-1)len+=ext[k].e;len=Math.round(len);
   const n=Math.ceil(len/SHEET);for(let r=0;r<n;r++)out.push({k,place:`${k}-${j+1}`+(n>1?' ÷ '+n:''),len:Math.round(len/n)})});corner(cp[k].e)});return out}
 function triGeom(S,d){const r2=Math.SQRT2,c=S+d-d*r2;return{S,d,c,ok:S>d&&c>0,side:d,back:d*(r2-1),diag:c*r2,chamfer:(S-d)*r2}}
@@ -321,7 +323,7 @@ function drawPlan(svg,it,hi,mode){
   /* sheet (10/12): the back plan — each back piece with its length outside the wall and its name inside */
   if(svg.dataset&&svg.dataset.bpieces){const PC=backPieces(it);Object.keys(BP).forEach(k=>{if(F[k].arc)return;let p=BP[k].a;const e1=at(k,0,0),e2=at(k,1,0);let ang=Math.atan2(e2[1]-e1[1],e2[0]-e1[0])*180/Math.PI;if(ang>90)ang-=180;if(ang<=-90)ang+=180;
    PC.filter(q=>q.k===k).forEach(q=>{const a=p,b=Math.min(BP[k].b,p+q.len);P(quad(k,a,b,-bt,0),`fill="${q.corner?'#E39B5B':BACKC}" stroke="#6b4a2b" stroke-width="1.2"`);lines.push([at(k,a,-bt-18),at(k,b,-bt-18),'w',1]);lines.push([at(k,a,-bt),at(k,a,-bt-26),'t',1]);lines.push([at(k,b,-bt),at(k,b,-bt-26),'t',1]);
-    const m=at(k,(a+b)/2,-bt-34),n=at(k,(a+b)/2,22);labels.push({x:m[0],y:m[1],t:f1(q.len)+'‎ cm',short:String(q.len),plen:b-a,cls:'bplen',deg:ang,bp:1});if(!q.corner)labels.push({x:n[0],y:n[1],t:q.place.replace(/ ÷ \d+$/,''),cls:'bpid',deg:ang});p=b})})}}
+    const m=at(k,(a+b)/2,-bt-34),n=at(k,(a+b)/2,22);labels.push({x:m[0],y:m[1],t:f1(q.len)+'‎ cm',short:String(q.len),plen:b-a,cls:'bplen',deg:ang,bp:1});if(!q.corner&&q.place.replace(/ ÷ \d+$/,'')!==k)labels.push({x:n[0],y:n[1],t:q.place.replace(/ ÷ \d+$/,''),cls:'bpid',deg:ang});p=b})})}}
  if(mode==='back'&&!(svg.dataset&&svg.dataset.bpieces))sidesOf(it).forEach(k=>{const len=L(k);P(quad(k,0,len,-24,d),`fill="${hasBack(it,k)?BACKC:'#000'}" fill-opacity="${hasBack(it,k)?.18:0}" data-bside="${k}" style="cursor:pointer"`)});
  if(mode==='arms')(endsOf(it)||[]).forEach(([k,p])=>{const len=L(k),g=Math.min(45,len/3);P(p==='s'?quad(k,0,g,-20,d+10):quad(k,len-g,len,-20,d+10),`fill="#000" fill-opacity="0" data-esel="${k}${p}" style="cursor:pointer"`)});
  (cornersOf(it)||[]).forEach(([p,n],i)=>{const cn=it.corners[i]||{},C=at(n,0,0),up=F[p].u,un=F[n].u,a=num(cn.a)||d,b=num(cn.b)||d;
@@ -421,7 +423,7 @@ function sDims(it){const sh=SHAPES[it.shape],c=calc(it),cs=cornersOf(it)||[],end
 function bkInfo(it){const PN=backPieces(it),eff=sidesOf(it).filter(k=>num(it.wood[k])&&woodEff(it,k)!==num(it.wood[k]));return `${PN.length?`<table class="bktbl"><tr><th>قطعة الظهر</th><th>الطول</th></tr>${PN.map(p=>`<tr><td>${esc(p.place)}</td><td class="n">${p.len}‎ cm</td></tr>`).join('')}</table>`:'<p class="note">أدخل قياس الجدران في مرحلة «قياس الجدار» ليظهر طول كل قطعة.</p>'}
  ${eff.length?`<p class="note">الخشب بعد الظهر: ${eff.map(k=>`${k} ${f1(num(it.wood[k]))} ← <b>${f1(woodEff(it,k))}</b>`).join(' · ')}</p>`:''}`}
 function sBack(it){const b=it.back=it.back||{},ok=backOK(it),sd=sidesOf(it),on=k=>Array.isArray(b.sides)&&b.sides.includes(k),PN=backPanels(it),X=b.extra||[];
-  return `<h2>الظهر</h2>${ok?`<p class="note">اختر الجدران التي فيها ظهر، من المخطط أو من الأزرار. القياسات التي تُدخلها هي أطوال الجدران، وسمك الظهر يُنقص تلقائياً من الخشب والإسفنج.</p>
+  return `<h2>الظهر</h2>${ok?`<p class="note">اختر الجدران التي فيها ظهر، من المخطط أو من الأزرار. ${it.shape==='P'?'في الصالون المضلع: قطعة الظهر بطول الجلسة من جهة الجدار، بقص مستقيم، ولا يتغير الخشب.':'القياسات التي تُدخلها هي أطوال الجدران، وسمك الظهر يُنقص تلقائياً من الخشب والإسفنج.'}</p>
  <div class="plan" style="height:280px"><svg data-plan="back" role="img" aria-label="مخطط الظهر"></svg></div>
  <div class="srow" style="justify-content:center;margin:6px 0 12px">${sd.map(k=>`<button class="pill ${on(k)?'on':''}" data-bside="${k}" aria-pressed="${on(k)}">${on(k)?'✓ ':''}ظهر ${k}</button>`).join('')}</div>
  ${(b.sides||[]).length?`<div class="side"><div class="grid2"><div><label class="lbl" for="bkt">سمك الظهر</label><div class="unit"><input id="bkt" data-bk="t" inputmode="decimal" lang="en" dir="ltr" value="${esc(b.t)}"><span>cm</span></div></div>
