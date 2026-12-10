@@ -1,5 +1,5 @@
 /* Asalat Orders — service worker: the app opens without a connection; updates arrive on the next open. */
-const V = '20261210174517';
+const V = '20261210181118';
 const CACHE = 'asalat-' + V;
 const CORE = ['./', './index.html', './css/app.css', './js/config.js', './js/backend.js', './js/access.js', './js/app.js', './js/update.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 const CDN = /^https:\/\/(cdn\.jsdelivr\.net|fonts\.googleapis\.com|fonts\.gstatic\.com)\//;

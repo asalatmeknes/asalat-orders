@@ -56,7 +56,7 @@ with sync_playwright() as p:
     nxt(A); ok('foam and cushions stage', title(A) == 'الإسفنج والوسائد', title(A))
     A.click('[data-next]'); A.wait_for_timeout(300)
     ok('cushion counts missing → asked before going on', 'عدد الوسائد ناقص' in A.inner_text('#v6dlg')); A.click('#v6dlg [data-v6ok]'); A.wait_for_timeout(300)
-    for cid in [e.get_attribute('id') for e in A.query_selector_all('.cseg')]: A.click('#%s .cops button >> nth=1' % cid); A.wait_for_timeout(150)
+    for cid in [e.get_attribute('id') for e in A.query_selector_all('.cseg')]: A.click('#%s .cops button >> nth=%d' % (cid, 1 if len(A.query_selector_all('#%s .cops button' % cid))>1 else 0)); A.wait_for_timeout(150)
     nxt(A); ok('tables stage before the review', title(A) == 'الطاولات', title(A))
     A.click('[data-tbadd=tbig]'); A.wait_for_timeout(200); A.select_option('[data-tbmodel="0"]', index=1); A.wait_for_timeout(300)
     ok('model default sizes shown', '120' in A.inner_text('#app') and '80' in A.inner_text('#app') and '45' in A.inner_text('#app'))
