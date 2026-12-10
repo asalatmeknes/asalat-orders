@@ -41,6 +41,8 @@ with sync_playwright() as p:
     ok('sheet (10/12): title once, on the first page only; a footer on every page', txt.count('ورقة تصنيع') == 1 and 'صفحة 1 من' in txt and 'الزبون: زبون الظهر' in txt)
     ok('sheet (10/12): no colour legend, «مقاسات تفصيل الخشب» label', 'الإسفنج' not in [x.strip() for x in txt.split('|')] and 'مقاسات تفصيل الخشب' in txt and 'قياسات الخشب الداخلية' not in txt)
     ok('sheet (10/12): one general sheet for every department', E(A, "secsFor('d:x')===TPLS.all"))
+    ok('sheet (10/12): back plan with each piece', 'مخطط قطع الظهر' in txt)
+    ok('back plan: one length label and one name per piece', E(A, "(()=>{const it=JSON.parse(JSON.stringify(order.items[0])),m=planSvgEl(it,'bpieces');try{const t=[...m.sv.querySelectorAll('text')].map(x=>x.textContent);return backPieces(it).every(p=>t.includes(String(p.len)))&&t.filter(x=>/^[A-C]-\\d$/.test(x)).length===backPieces(it).length}finally{m.done()}})()"))
     ok('sheet: separate pieces table', 'قطع ظهر منفصلة' in txt and 'للمدخل' in txt and '150' in txt)
     ok('sheet: wall and wood lengths side by side', 'الجدار A 400' in txt and 'خشب 390' in txt, txt[:300])
     r = E(A, "(async()=>{const r=await sheetPDF(JSON.parse(JSON.stringify(order)),[0],'all',{},TPLS.all);return Array.from(r.bytes)})()")

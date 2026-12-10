@@ -54,7 +54,7 @@ function tblBlocks(title,cols,head,rows,o={}){const xs=[];let x=XR;cols.forEach(
  rows.forEach(r=>{const b=mk(r,false);b.tbl={head:hb,title};out.push(b)});return out}
 /* PDF19: each salon diagram on its own full-width row — dark-green title bar, diagram on the left,
    measurement table on the right; never split between pages, never shrunk to fit */
-function bPlanSec(title,mk,rows){rows=rows.slice().sort((p,q)=>String(p[0]).localeCompare(String(q[0]),'en',{numeric:true}));const m0=mk();let cr=null;try{cr=svgCrop(m0.sv,10)}finally{m0.done()}const barH=30,gap=12,dw=PCW*.58,tw=PCW-dw-gap-14,dh=Math.min(dw*(cr?cr.h/cr.w:290/360),330),cz=16,vz=17,sz=10,rg=7,cw=Math.max(46,tw*.28);
+function bPlanSec(title,mk,rows){rows=rows.slice().sort((p,q)=>String(p[0]).localeCompare(String(q[0]),'en',{numeric:true}));const m0=mk();let cr=null;try{cr=svgCrop(m0.sv,10)}finally{m0.done()}const barH=30,gap=12,dw=rows.length?PCW*.58:PCW-16,tw=PCW-dw-gap-14,dh=Math.min(dw*(cr?cr.h/cr.w:290/360),330),cz=16,vz=17,sz=10,rg=7,cw=Math.max(46,tw*.28);
  const R=rows.map(r=>{const sub=r[2]?tWrap(r[2],false,sz,tw-cw-16):[],code=tWrap(r[0],true,r[0].length>4?12:cz,cw-8);return{r,sub,code,h:Math.max(32,Math.max(code.length,1)*16+10,vz*1.25+12+sub.length*sz*1.3)}});
  const th=R.reduce((t,r)=>t+r.h+rg,0)-rg,bodyH=Math.max(dh,th)+16,h=barH+bodyH+4;
  return{h,diag:true,draw:(P,pg,y,sc=1)=>{const bh=bodyH*sc;pRect(pg,PMG,y-barH-bh,PCW,barH+bh,{stroke:PC.l,lw:1,r:8});pRect(pg,PMG,y-barH,PCW,barH,{fill:PC.g,r:8});pRect(pg,PMG,y-barH,PCW,10,{fill:PC.g});
@@ -86,7 +86,7 @@ function bLinkBox(url){const h=30;return{h,draw:(P,pg,y)=>{pRect(pg,PMG,y-h,PCW,
   const r=pText(P,pg,'عرض جميع تسجيلات المنتج',XR-10,y-20,{size:13,bold:true,color:PC.g,align:'r',link:url});pLine(pg,r.x,y-22,r.x+r.w,y-22,PC.g,.6)}}}
 
 /* back pieces drawn to real scale (10/12): a rectangle per size, «الطول × الارتفاع» inside and «×N» under it, right to left in rows */
-function bBackDraw(G){const ok=G.filter(g=>g.len&&g.h);if(!ok.length)return{h:0,draw:()=>{}};const maxL=Math.max(...ok.map(g=>g.len)),sc=Math.min(PCW*.46/maxL,70/Math.max(...ok.map(g=>g.h))),gap=14,rows=[];let row=[],w=0;
- ok.forEach(g=>{const gw=Math.max(56,g.len*sc);if(row.length&&w+gw>PCW){rows.push(row);row=[];w=0}row.push({g,gw,gh:g.h*sc});w+=gw+gap});if(row.length)rows.push(row);
+function bBackDraw(G){const ok=G;if(!ok.length)return{h:0,draw:()=>{}};const maxL=Math.max(100,...ok.map(g=>g.len||0)),maxH=Math.max(40,...ok.map(g=>g.h||0)),sc=Math.min(PCW*.46/maxL,70/maxH),gap=14,rows=[];let row=[],w=0;
+ ok.forEach(g=>{const gw=Math.max(g.len?56:110,(g.len||100)*sc);if(row.length&&w+gw>PCW){rows.push(row);row=[];w=0}row.push({g,gw,gh:Math.max(26,(g.h||40)*sc)});w+=gw+gap});if(row.length)rows.push(row);
  const rh=r=>Math.max(...r.map(x=>x.gh))+18,h=rows.reduce((t,r)=>t+rh(r)+6,0);
- return{h,keep:true,draw:(P,pg,y)=>{let yy=y;rows.forEach(r=>{let x=XR;const H=rh(r);r.forEach(({g,gw,gh})=>{const top=yy-2;pRect(pg,x-gw,top-gh,gw,gh,{fill:'#F3E6CC',stroke:'#B08A4E',lw:1});pText(P,pg,`${g.len} × ${g.h}`,x-gw/2,top-gh/2-4,{size:Math.min(10,gh*.45+3),bold:true,color:PC.t,align:'c'});pText(P,pg,'العدد '+g.n,x-gw/2,top-gh-13,{size:10,bold:true,color:PC.g,align:'c'});x-=gw+gap});yy-=H+6})}}}
+ return{h,keep:true,draw:(P,pg,y)=>{let yy=y;rows.forEach(r=>{let x=XR;const H=rh(r);r.forEach(({g,gw,gh})=>{const top=yy-2;const miss=!g.len||!g.h;pRect(pg,x-gw,top-gh,gw,gh,miss?{fill:'#FFFFFF',stroke:'#B08A4E',lw:1,dash:[4,3]}:{fill:'#F3E6CC',stroke:'#B08A4E',lw:1});pText(P,pg,`${g.len||'الطول ناقص'} × ${g.h||'الارتفاع ناقص'}`,x-gw/2,top-gh/2-4,{size:Math.min(10,gh*.45+3),bold:true,color:miss?PC.dgo:PC.t,align:'c'});pText(P,pg,'العدد '+g.n,x-gw/2,top-gh-13,{size:10,bold:true,color:PC.g,align:'c'});x-=gw+gap});yy-=H+6})}}}

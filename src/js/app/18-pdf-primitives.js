@@ -18,7 +18,7 @@ function pText(P,pg,str,x,y,o={}){str=unitText(trText(str,pdfLang()));if(MIR()){
  s+=`BT ${tf} ${hx(o.color||PC.t)} rg ${tm} <${hex}> Tj ET\n`;pg.ops.push(s);
  if(o.link)pg.links.push({x1:Math.min(X,X+r.w),y1:Y-r.size*.3,x2:Math.max(X,X+r.w),y2:Y+r.size*.95,url:o.link});return{...r,x:X}}
 function pRect(pg,x,y,w,h,o={}){if(MIR())x=PW-x-w;const r=o.r||0;let p;if(r){const k=r*.5523;p=`${nf(x+r)} ${nf(y)} m ${nf(x+w-r)} ${nf(y)} l ${nf(x+w-r+k)} ${nf(y)} ${nf(x+w)} ${nf(y+r-k)} ${nf(x+w)} ${nf(y+r)} c ${nf(x+w)} ${nf(y+h-r)} l ${nf(x+w)} ${nf(y+h-r+k)} ${nf(x+w-r+k)} ${nf(y+h)} ${nf(x+w-r)} ${nf(y+h)} c ${nf(x+r)} ${nf(y+h)} l ${nf(x+r-k)} ${nf(y+h)} ${nf(x)} ${nf(y+h-r+k)} ${nf(x)} ${nf(y+h-r)} c ${nf(x)} ${nf(y+r)} l ${nf(x)} ${nf(y+r-k)} ${nf(x+r-k)} ${nf(y)} ${nf(x+r)} ${nf(y)} c h`}else p=`${nf(x)} ${nf(y)} ${nf(w)} ${nf(h)} re`;
- pg.ops.push(`q ${o.fill?hx(o.fill)+' rg ':''}${o.stroke?hx(o.stroke)+' RG '+nf(o.lw||.8)+' w ':''}${p} ${o.fill&&o.stroke?'B':o.fill?'f':'S'} Q\n`)}
+ pg.ops.push(`q ${o.fill?hx(o.fill)+' rg ':''}${o.stroke?hx(o.stroke)+' RG '+nf(o.lw||.8)+' w ':''}${o.dash?'['+o.dash.join(' ')+'] 0 d ':''}${p} ${o.fill&&o.stroke?'B':o.fill?'f':'S'} Q\n`)}
 const pLine=(pg,x1,y1,x2,y2,c,w=.8)=>(MIR()&&(x1=PW-x1,x2=PW-x2),pg.ops).push(`q ${hx(c)} RG ${nf(w)} w ${nf(x1)} ${nf(y1)} m ${nf(x2)} ${nf(y2)} l S Q\n`);
 function pGS(P,ca,CA){const k=nf(ca)+'_'+nf(CA);if(!P.gs.has(k))P.gs.set(k,'G'+P.gs.size);return P.gs.get(k)}
 /* ---- SVG (DOM) → vector PDF ---- */
@@ -86,5 +86,5 @@ function svgDraw0(P,pg,svg,bx,by,bw,bh,cr){const W=parseFloat(svg.getAttribute('
  walk(svg)}
 /* mount an SVG string/element offscreen so styles & transforms resolve like in the app (rtl, light colours) */
 function svgMount(fill){const box=document.createElement('div');box.dir='rtl';box.style.cssText='position:absolute;left:0;top:0;direction:rtl;color:#16203a;--soft:#ffffff;--line:#dde1ee;--bad:#b3261e;--pri:#0A4040';$('#pdfwork').appendChild(box);const sv=fill(box);return{sv,done:()=>box.remove()}}
-function planSvgEl(it,mode){return svgMount(box=>{const W=360,H=290,sv=document.createElementNS('http://www.w3.org/2000/svg','svg');sv.setAttribute('width',W);sv.setAttribute('height',H);sv.style.cssText=`width:${W}px;height:${H}px;display:block`;if(mode==='plan')sv.dataset.wnote='1';box.appendChild(sv);drawPlan(sv,it,null,mode);return sv})}
+function planSvgEl(it,mode){return svgMount(box=>{const W=360,H=290,sv=document.createElementNS('http://www.w3.org/2000/svg','svg');sv.setAttribute('width',W);sv.setAttribute('height',H);sv.style.cssText=`width:${W}px;height:${H}px;display:block`;if(mode==='plan')sv.dataset.wnote='1';if(mode==='bpieces'){mode='back';sv.dataset.bpieces='1'}box.appendChild(sv);drawPlan(sv,it,null,mode);return sv})}
 function strSvgEl(s){return svgMount(box=>{box.innerHTML=s;return box.querySelector('svg')})}
