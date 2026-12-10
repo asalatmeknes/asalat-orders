@@ -46,7 +46,9 @@ function calc(it){syncR(it);const sh=SHAPES[it.shape];if(!sh)return null;const d
   ((it.mids||{})[k]||[]).forEach(m=>{const w=num(m.w)||40,p0=m.pos===''||m.pos==null?A+(B-A-w)/2:num(m.pos);o.boxes.push([p0,p0+w]);o.ded.push(`${f1(w)} (بوكس وسط)`);
    segs=segs.flatMap(([x,y])=>p0+w<=x||p0>=y?[[x,y]]:[[x,Math.min(p0,y)],[Math.max(p0+w,x),y]].filter(([u,v])=>v-u>0.5))});
   const multi=segs.length>1;o.segs=segs.map(([x,y],j)=>{const key=multi?k+(j+1):k,c=it.cush[key]||{},len=y-x,cn=Math.round(num(c.n)),cs=cn&&len?rc(len/cn):0;return{key,name:multi?k+(j+1):k,a:x,b:y,len,cn,cs,ctot:cn*cs}});
-  o.mat=o.segs.reduce((t,g)=>t+g.len,0)});
+  o.mat=o.segs.reduce((t,g)=>t+g.len,0);o.ccush=[]});
+/* decision of 10/12: where one side passes over the other, the side that stops gets one corner cushion across the seat width (depth − 10) */
+(cornersOf(it)||[]).forEach(([p,n],i)=>{const c=it.corners[i]||{};if(c.type!=='pass')return;const k=c.over===n?p:n,o=out[k];if(!o||!o.wood||d<=10)return;const len=d-10,a=k===p?o.wood-d:10;o.ccush.push({name:'زاوية '+k,a,b:a+len,len})});
  return out}
 function options(L){if(L<40)return[];const r=[];for(let n=1;n<=20;n++){const sz=L/n;if(sz>=70&&sz<=110)r.push({n,s:rc(sz)})}return r}
 function issues(it){if(isSimple(it))return issuesSimple(it);const out=[];
@@ -117,6 +119,7 @@ function drawPlan(svg,it,hi,mode){
    if(!mini&&g.cn&&g.cs){let p=g.a;for(let i=0;i<g.cn&&p<g.b-1;i++){const q=Math.min(p+g.cs,g.b);P(quad(k,p+3,q-3,3,d*.3),'fill="#ffffff" fill-opacity=".85"');p=q}}
    if(!mini){const m=at(k,(g.a+g.b)/2,d*.65);labels.push({x:m[0],y:m[1],t:g.name,cls:'side'});if(mode==='mat'&&o.wood){const e1=at(k,0,0),e2=at(k,len,0);let ang=Math.atan2(e2[1]-e1[1],e2[0]-e1[0])*180/Math.PI;if(ang>90)ang-=180;if(ang<=-90)ang+=180;const mp=at(k,(g.a+g.b)/2,-26);labels.push({x:mp[0],y:mp[1],t:f1(g.len)+'‎ cm',cls:'mdim',deg:F[k].arc?tang(k,(g.a+g.b)/2):ang});LN(k,g.a,g.b,-9,'m');lines.push([at(k,g.a,-2),at(k,g.a,-15),'t']);lines.push([at(k,g.b,-2),at(k,g.b,-15),'t'])}}});
   (o.boxes||[]).forEach(([x,y])=>P(quad(k,x,y,0,d),`fill="${BOX}"`));
+if(!mini)(o.ccush||[]).forEach(g=>P(quad(k,g.a+3,g.b-3,3,d*.3),'fill="#ffffff" fill-opacity=".85"'));
   if(!mini){const bx=hasBack(it,k)?14:0,off=(wood?-30:(mode==='plan'||mode==='arms'||mode==='back')?-26:-24)-bx,e1=at(k,0,0),e2=at(k,len,0);let ang=Math.atan2(e2[1]-e1[1],e2[0]-e1[0])*180/Math.PI;if(ang>90)ang-=180;if(ang<=-90)ang+=180;
    const vert=Math.abs(e2[0]-e1[0])<1,lp=at(k,len/2,off);if(!wood)pts.push(at(k,len/2,-44-bx));
    /* decision of 10/12 (sheet wood plan): where the back shortens a wall, two lines — «خشب» inside, «جدار» thin and grey outside it */

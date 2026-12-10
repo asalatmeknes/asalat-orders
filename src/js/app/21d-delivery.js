@@ -8,7 +8,7 @@ function delivRows(it){const rows=[],uid=itemUid(it),add=(code,name,n)=>{if(n>0)
  (cornersOf(it)||[]).forEach(([p,n],j)=>{const cn=it.corners[j]||{};if(cn.type==='pass')return;add('c'+j,`زاوية ${j+1} (${p}-${n}) · ${(CTYPE[cn.type]||{}).n||''}`,1)});
  (endsOf(it)||[]).forEach(([k,p])=>{const e=k+p,t=(it.etype||{})[e]||'arm';if(t==='none')return;add('e'+e,`${t==='box'?'بوكس':'مسند'} · ${p==='s'?'بداية':'نهاية'} ${k}`,1)});
  const c=calc(it)||{};sidesOf(it).forEach(k=>{(c[k]&&c[k].boxes||[]).forEach((b,j)=>add('m'+k+j,`بوكس · وسط ${k}`,1))});
- sidesOf(it).forEach(k=>{if(!c[k]||!c[k].wood)return;c[k].segs.forEach((g,j)=>{add('s'+k+j,`إسفنج ${g.name} · ${Math.round(g.len)} cm`,1);add('p'+k+j,`وسائد ${g.name}`,+g.cn||0)})});
+ sidesOf(it).forEach(k=>{if(!c[k]||!c[k].wood)return;c[k].segs.forEach((g,j)=>{add('s'+k+j,`إسفنج ${g.name} · ${Math.round(g.len)} cm`,1);add('p'+k+j,`وسائد ${g.name}`,+g.cn||0)});(c[k].ccush||[]).forEach((g,j)=>add('q'+k+j,`وسادة ${g.name} · ${Math.round(g.len)} cm`,1))});
  const bp=new Map();backPieces(it).forEach(q=>{const nm=q.place.replace(/ ÷ \d+$/,''),g=bp.get(nm)||{len:q.len,n:0};g.n++;bp.set(nm,g)});bp.forEach((g,nm)=>add('b'+nm,`ظهر ${nm} · ${g.len} cm`,g.n));
  backExtra(it).forEach((x,j)=>{const len=Math.round(num(x.len)),n=len>SHEET?Math.ceil(len/SHEET):1;add('x'+j,`ظهر منفصل · ${x.note?String(x.note):'قطعة '+(j+1)}`,Math.max(1,Math.round(num(x.n))||1)*n)});
  tbList(it).forEach((t,j)=>add('t'+j,(TBT[t.type]||'طاولة')+(tbModelName(t)?' · '+tbModelName(t):''),Math.max(1,+t.qty||1)));

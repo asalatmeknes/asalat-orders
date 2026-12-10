@@ -13,7 +13,8 @@ function lblPieces(it){const out=[],put=(g,name,sub,reg,n=1)=>{for(let i=0;i<n;i
  (endsOf(it)||[]).forEach(([k,p])=>{const e=k+p,t=(it.etype||{})[e]||'arm';if(t==='none')return;const w=num(it.ends[e])||num(settings[t==='box'?'box':'arm'])||10;put('e',(t==='box'?'بوكس':'مسند')+' · '+(p==='s'?'بداية':'نهاية')+' '+k,Math.round(w)+'‎ cm',R(k,p==='s'?0:L(k)-w,p==='s'?w:L(k)))});
  const c=calc(it)||{};sidesOf(it).forEach(k=>(c[k]&&c[k].boxes||[]).forEach(([x,y])=>put('e','بوكس · وسط '+k,Math.round(y-x)+'‎ cm',R(k,x,y))));
  sidesOf(it).forEach(k=>{if(!c[k]||!c[k].wood)return;c[k].segs.forEach(g=>{put('s','إسفنج '+g.name,Math.round(g.len)+'‎ cm',R(k,g.a,g.b));
-  const n=+g.cn||0;for(let i=0;i<n;i++){const a=g.a+i*g.cs;put('p','وسادة '+g.name,`${i+1} من ${n} · ${Math.round(g.cs)}‎ cm`,R(k,a,Math.min(a+g.cs,g.b),d*.05,d*.45))}})});
+  const n=+g.cn||0;for(let i=0;i<n;i++){const a=g.a+i*g.cs;put('p','وسادة '+g.name,`${i+1} من ${n} · ${Math.round(g.cs)}‎ cm`,R(k,a,Math.min(a+g.cs,g.b),d*.05,d*.45))}});
+  (c[k].ccush||[]).forEach(g=>put('p','وسادة '+g.name,`1 من 1 · ${Math.round(g.len)}‎ cm`,R(k,g.a,g.b,d*.05,d*.45)))});
  const BP=backPanels(it),bt=Math.max(8,d*.16),pos={};backPieces(it).forEach(q=>{const st=pos[q.k]!=null?pos[q.k]:(BP[q.k]?BP[q.k].a:0);pos[q.k]=st+q.len;put('b',q.corner?q.place:'ظهر '+q.place.replace(/ ÷ \d+$/,''),q.len+'‎ cm',R(q.k,st,st+q.len,-bt,0))});
  backExtra(it).forEach((x,j)=>{const len=Math.round(num(x.len)),n=len>SHEET?Math.ceil(len/SHEET):1;put('b','ظهر منفصل · '+(x.note?String(x.note):'قطعة '+(j+1)),len?Math.round(len/n)+'‎ cm':'',null,Math.max(1,Math.round(num(x.n))||1)*n)});
  tbList(it).forEach(t=>put('t',(TBT[t.type]||'طاولة')+(tbModelName(t)?' · '+tbModelName(t):''),'',null,Math.max(1,+t.qty||1)));
