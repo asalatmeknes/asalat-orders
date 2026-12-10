@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261210085043 from src/js/app (32 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261210085430 from src/js/app (32 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -211,22 +211,23 @@ const backT=it=>backOK(it)&&it.back&&Array.isArray(it.back.sides)&&it.back.sides
 function backCut(it,k){const t=backT(it);let s=0,e=0;if(t)(cornersOf(it)||[]).forEach(([p,n])=>{if(p===k&&hasBack(it,n))e+=t;if(n===k&&hasBack(it,p))s+=t});return{s,e}}
 function woodEff(it,k){const w=num((it.wood||{})[k]);if(!w)return w;const c=backCut(it,k);return Math.max(0,w-c.s-c.e)}
 /* the back strip of each wall, as drawn in the plans: the same extents as backPieces (10/12) */
-function backPanels(it){const P={};if(!backT(it))return P;const{IW,ext}=backExt(it);sidesOf(it).forEach(k=>{const pc=IW[k]||[];if(!hasBack(it,k)||!num(it.wood[k])||!pc.length)return;const a=pc[0].a-ext[k].s,b=pc[pc.length-1].b+ext[k].e;P[k]={a,b,len:b-a}});return P}
+function backPanels(it){const P={};if(!backT(it))return P;const{IW,ext,cp}=backExt(it);sidesOf(it).forEach(k=>{const pc=IW[k]||[];if(!hasBack(it,k)||!num(it.wood[k])||!pc.length)return;const a=pc[0].a-ext[k].s-cp[k].s,b=pc[pc.length-1].b+ext[k].e+cp[k].e;P[k]={a,b,len:b-a}});return P}
 const backExtra=it=>((it.back||{}).extra||[]).filter(x=>x&&(num(x.len)||num(x.h)));
 /* back pieces — decision of 10/12: one back piece per inner-wood piece (مقاسات تفصيل الخشب); the piece at a corner gets longer:
    triangular corner + its adjacent side d(√2−1) + 20; wood box + 20; cushion corner: up to the wall end (with backs on both walls the
    longer one runs to the end, the other stops at its thickness); pass: the side next to the entering piece + the seat depth.
    At an armrest/box end the back runs to the wall end. Whole cm; any piece over 244 is split in equal parts. */
-function backExt(it){const d=num(it.depth)||75,t=backT(it),IW=innerWood(it),ext={};sidesOf(it).forEach(k=>ext[k]={s:0,e:0});
+function backExt(it){const d=num(it.depth)||75,t=backT(it),IW=innerWood(it),ext={},cp={};sidesOf(it).forEach(k=>{ext[k]={s:0,e:0};cp[k]={s:0,e:0}});
  (cornersOf(it)||[]).forEach(([p,n],i)=>{const c=it.corners[i]||{},a=num(c.a)||d,b=num(c.b)||d,both=hasBack(it,p)&&hasBack(it,n);
   const add=(k,pos,cut,typ)=>{let v=0;if(typ==='tri'){const g=triGeom(pos==='e'?a:b,d);v=Math.min(cut,(g.ok?g.back:0)+BACK_OVER)}else if(typ==='table')v=Math.min(cut,BACK_OVER);else v=cut;ext[k][pos]=v};
   if(c.type==='pass'){if(c.over===n)add(p,'e',d,'pass');else add(n,'s',d,'pass')}
-  else if(c.type==='cushion'){add(p,'e',a,'c');add(n,'s',b,'c');if(both){const lp=num(it.wood[p]),ln=num(it.wood[n]);if(lp>=ln)ext[p].e+=t;else ext[n].s+=t}}
+  /* cushion corner (10/12): a separate back piece of the corner's own size on each wall (with backs on both walls a t×t square stays open) */
+  else if(c.type==='cushion'){cp[p].e=a;cp[n].s=b}
   else{add(p,'e',a,c.type==='table'?'table':'tri');add(n,'s',b,c.type==='table'?'table':'tri')}});
- return{IW,ext}}
-function backPieces(it){const out=[];if(!backT(it))return out;const{IW,ext}=backExt(it);
- sidesOf(it).forEach(k=>{if(!hasBack(it,k)||!num(it.wood[k]))return;const pc=IW[k]||[];pc.forEach((q,j)=>{let len=q.len;if(j===0)len+=ext[k].s;if(j===pc.length-1)len+=ext[k].e;len=Math.round(len);
-  const n=Math.ceil(len/SHEET);for(let r=0;r<n;r++)out.push({k,place:`${k}-${j+1}`+(n>1?' ÷ '+n:''),len:Math.round(len/n)})})});return out}
+ return{IW,ext,cp}}
+function backPieces(it){const out=[];if(!backT(it))return out;const{IW,ext,cp}=backExt(it);
+ sidesOf(it).forEach(k=>{if(!hasBack(it,k)||!num(it.wood[k]))return;const pc=IW[k]||[],corner=v=>{if(v)out.push({k,place:'زاوية '+k,len:Math.round(v),corner:true})};corner(cp[k].s);pc.forEach((q,j)=>{let len=q.len;if(j===0)len+=ext[k].s;if(j===pc.length-1)len+=ext[k].e;len=Math.round(len);
+  const n=Math.ceil(len/SHEET);for(let r=0;r<n;r++)out.push({k,place:`${k}-${j+1}`+(n>1?' ÷ '+n:''),len:Math.round(len/n)})});corner(cp[k].e)});return out}
 function triGeom(S,d){const r2=Math.SQRT2,c=S+d-d*r2;return{S,d,c,ok:S>d&&c>0,side:d,back:d*(r2-1),diag:c*r2,chamfer:(S-d)*r2}}
 function triSVG(S,d,W=340,H=300,full,flip){const g=triGeom(S,d);if(!g.ok)return'';const pad=56,R=Math.max(S,130),sc=Math.min((W-pad*2)/R,(H-pad*2)/R),fx=flip?-1:1,X=x=>flip?W-pad-x*sc:pad+x*sc,Y=y=>pad+y*sc,pt=(x,y)=>`${X(x).toFixed(1)},${Y(y).toFixed(1)}`;
  const hex=full?[[0,0],[S,0],[S,d],[d,S],[0,S]]:[[g.c,0],[S,0],[S,d],[d,S],[0,S],[0,g.c]],lab=(x1,y1,x2,y2,t,ox,oy)=>{const mx=(X(x1)+X(x2))/2+ox*fx,my=(Y(y1)+Y(y2))/2+oy;return `<text x="${mx}" y="${my}" text-anchor="middle" dominant-baseline="middle" font-size="14" font-weight="700" fill="#d9603b" paint-order="stroke" stroke="#ffffff" stroke-width="4">${t}</text>`};
@@ -319,8 +320,8 @@ function drawPlan(svg,it,hi,mode){
  if(!inner&&!mini){const BP=backPanels(it),bt=Math.max(backT(it),mode==='back'?10:6);Object.keys(BP).forEach(k=>P(quad(k,BP[k].a,BP[k].b,-bt,0),`fill="${BACKC}" stroke="#6b4a2b" stroke-width="1"`));
   /* sheet (10/12): the back plan — each back piece with its length outside the wall and its name inside */
   if(svg.dataset&&svg.dataset.bpieces){const PC=backPieces(it);Object.keys(BP).forEach(k=>{if(F[k].arc)return;let p=BP[k].a;const e1=at(k,0,0),e2=at(k,1,0);let ang=Math.atan2(e2[1]-e1[1],e2[0]-e1[0])*180/Math.PI;if(ang>90)ang-=180;if(ang<=-90)ang+=180;
-   PC.filter(q=>q.k===k).forEach(q=>{const a=p,b=Math.min(BP[k].b,p+q.len);P(quad(k,a,b,-bt,0),`fill="${BACKC}" stroke="#6b4a2b" stroke-width="1.2"`);lines.push([at(k,a,-bt-18),at(k,b,-bt-18),'w',1]);lines.push([at(k,a,-bt),at(k,a,-bt-26),'t',1]);lines.push([at(k,b,-bt),at(k,b,-bt-26),'t',1]);
-    const m=at(k,(a+b)/2,-bt-34),n=at(k,(a+b)/2,22);labels.push({x:m[0],y:m[1],t:f1(q.len)+'‎ cm',short:String(q.len),plen:b-a,cls:'bplen',deg:ang,bp:1});labels.push({x:n[0],y:n[1],t:q.place.replace(/ ÷ \d+$/,''),cls:'bpid',deg:ang});p=b})})}}
+   PC.filter(q=>q.k===k).forEach(q=>{const a=p,b=Math.min(BP[k].b,p+q.len);P(quad(k,a,b,-bt,0),`fill="${q.corner?'#E39B5B':BACKC}" stroke="#6b4a2b" stroke-width="1.2"`);lines.push([at(k,a,-bt-18),at(k,b,-bt-18),'w',1]);lines.push([at(k,a,-bt),at(k,a,-bt-26),'t',1]);lines.push([at(k,b,-bt),at(k,b,-bt-26),'t',1]);
+    const m=at(k,(a+b)/2,-bt-34),n=at(k,(a+b)/2,22);labels.push({x:m[0],y:m[1],t:f1(q.len)+'‎ cm',short:String(q.len),plen:b-a,cls:'bplen',deg:ang,bp:1});if(!q.corner)labels.push({x:n[0],y:n[1],t:q.place.replace(/ ÷ \d+$/,''),cls:'bpid',deg:ang});p=b})})}}
  if(mode==='back'&&!(svg.dataset&&svg.dataset.bpieces))sidesOf(it).forEach(k=>{const len=L(k);P(quad(k,0,len,-24,d),`fill="${hasBack(it,k)?BACKC:'#000'}" fill-opacity="${hasBack(it,k)?.18:0}" data-bside="${k}" style="cursor:pointer"`)});
  if(mode==='arms')(endsOf(it)||[]).forEach(([k,p])=>{const len=L(k),g=Math.min(45,len/3);P(p==='s'?quad(k,0,g,-20,d+10):quad(k,len-g,len,-20,d+10),`fill="#000" fill-opacity="0" data-esel="${k}${p}" style="cursor:pointer"`)});
  (cornersOf(it)||[]).forEach(([p,n],i)=>{const cn=it.corners[i]||{},C=at(n,0,0),up=F[p].u,un=F[n].u,a=num(cn.a)||d,b=num(cn.b)||d;
