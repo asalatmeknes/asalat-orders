@@ -139,3 +139,4 @@ body:has(.wnav) .syncb{bottom:calc(var(--tbh,calc(70px + env(safe-area-inset-bot
 .dlvr .dlvc svg{inline-size:15px;block-size:15px;opacity:0}
 .dlvr.on{border-color:var(--gold)}.dlvr.on .dlvc{background:var(--gold);border-color:var(--gold);color:#fff}.dlvr.on .dlvc svg{opacity:1}
 .dlvr[disabled]{opacity:1;cursor:default}
+.lblg{display:flex;flex-direction:column;gap:8px;margin-top:10px;text-align:start}.lblg .chk{display:flex;align-items:center;gap:8px}.lblg input{width:auto;min-height:0}
