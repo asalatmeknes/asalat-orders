@@ -45,6 +45,10 @@ with sync_playwright() as p:
     ok('tapping an end in the plan selects it', E(A, "selE") == ends[-1] and A.query_selector('svg [data-esel="%s"]' % ends[-1]) is not None, E(A, "selE"))
     ok('first end keeps its curved arm', E(A, "order.items[0].eshape['%s']" % ends[0]) == 'curve')
     E(A, "(()=>{selE='%s';render(true);return 1})()" % ends[0])
+    nxt(A); ok('arms: shape missing → must complete (no «later»)', 'اختيار ناقص' in A.inner_text('#v6dlg') and A.query_selector('#v6dlg [data-v6no]') is None, A.inner_text('#v6dlg'))
+    A.click('#v6dlg [data-v6ok]'); A.wait_for_timeout(300)
+    ok('…the end without a shape is opened', E(A, "selE") == ends[-1] and title(A) == 'المساند', E(A, "selE"))
+    A.click('[data-eshape="%s:straight"]' % ends[-1]); A.wait_for_timeout(200)
     nxt(A); ok('wood colour is its own stage after the arms', title(A) == 'لون الخشب', title(A))
     ok('colour missing is listed', 'لون الخشب غير محدد.' in E(A, "issues(order.items[0])"))
     A.fill('#wclr', 'بني جوزي'); A.wait_for_timeout(300)
@@ -90,12 +94,13 @@ with sync_playwright() as p:
         E(A, f"(()=>{{order={json.dumps(old)};order.status='draft';order.resume={{step:1,sstep:{olds},edit:0,tab:'{tabv}'}};store('asalat-draft',order);view='home';render();return 1}})()")
         E(A, "(()=>{const r=order.resume||{};step=Math.min(2,Math.max(0,+r.step||0));edit=r.edit!=null&&order.items[r.edit]?+r.edit:null;sstep=edit!=null?(r.sv===4?(+r.sstep||0):(v3=>v3>=2?v3+1:v3)(r.sv===3?(+r.sstep||0):r.sv===2?((+r.sstep||0)>=6?(+r.sstep)+1:(+r.sstep||0)):(+r.sstep===4?9:+r.sstep===3?({wood:3,corners:4,arms:5,mat:7}[r.tab]||3):(+r.sstep||0)))):0;tab=r.tab||'wood';view='new';render();return 1})()"); A.wait_for_timeout(200)
         ok(f'old draft resumed at the same place ({olds}/{tabv})', title(A) == expect, title(A))
-    E(A, "(()=>{const it=newSalon();it.shape='P';it.pn=6;ensure(it);order=blank();order.items=[it];edit=0;step=1;view='new';sstep=0;render();return 1})()"); A.wait_for_timeout(200)
+    E(A, "(()=>{const it=newSalon();it.shape='P';it.pn=6;ensure(it);it.eshape={};endsOf(it).forEach(([k,p])=>it.eshape[k+p]='straight');order=blank();order.items=[it];edit=0;step=1;view='new';sstep=0;render();return 1})()"); A.wait_for_timeout(200)
     seen = []
     for _ in range(12):
         seen.append(title(A)); 
         if 'حفظ' in A.inner_text('[data-next]'): break
         nxt(A)
+        if A.query_selector('#v6dlg [data-v6no]') and A.is_visible('#v6dlg [data-v6no]'): A.click('#v6dlg [data-v6no]'); A.wait_for_timeout(250)
     ok('polygon salon: corner stages skipped', 'مقاسات الزوايا' not in seen and 'نوع كل زاوية' not in seen and seen[-1] == 'مراجعة الصالون', seen)
     cw, W = device(b, fs)
     E(A, "(async()=>{await AUTH.createWorker({name:'حميد',phone:'0502222222',pw:'temp123'});return 1})()")
@@ -103,7 +108,7 @@ with sync_playwright() as p:
     ok('worker: no access to the model editor (read only)', E(W, "CANW()") is False)
     ok('no page errors', not A.errs and not B.errs, (A.errs[:3], B.errs[:3]))
     E(A, NEW); A.click('[data-shape=U]'); A.wait_for_timeout(200); nxt(A); nxt(A); nxt(A); nxt(A); A.screenshot(path='/tmp/s_arms.png', full_page=True)
-    nxt(A); nxt(A); nxt(A); A.click('[data-tbadd=tbig]'); A.wait_for_timeout(200); A.select_option('[data-tbmodel="0"]', index=1); A.wait_for_timeout(200); A.screenshot(path='/tmp/s_tables.png', full_page=True)
+    E(A, "(()=>{sstep=9;render();return 1})()"); A.wait_for_timeout(200); A.click('[data-tbadd=tbig]'); A.wait_for_timeout(200); A.select_option('[data-tbmodel="0"]', index=1); A.wait_for_timeout(200); A.screenshot(path='/tmp/s_tables.png', full_page=True)
     E(A, "(()=>{sstep=4;render();return 1})()"); A.wait_for_timeout(300); A.screenshot(path='/tmp/s_wood.png', full_page=True)
     b.close()
 summary()

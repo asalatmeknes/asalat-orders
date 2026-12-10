@@ -8,6 +8,8 @@ const GVARS=[{k:'B',n:'المدخل يسار',d:'3 زوايا · C متصل بـ
 const GI=f=>`<svg viewBox="0 0 72 56"><path d="${['M26 46H62V10H10V50','M46 46H10V10H62V50','M44 46H62V10H10V46H28','M44 10H62V46H44M28 46H10V10H28','M10 40V10H62V40M24 48H48','M14 10H62V36M14 48H58','M24 10H62V34M48 46H10V22'][f]}" fill="none" stroke="currentColor" stroke-width="9" opacity=".8"/></svg>`;
 function sPType(it){const n=pN(it);return `<h2>عدد أضلاع المضلع</h2><p class="note">ضلع واحد يبقى مفتوحاً للمدخل، والجلسة على ${n-1} أضلاع بدون زوايا: الأضلاع تلتقي بقطع مائل ${f1(180/n)}°.</p><div class="tiles" style="margin-top:12px;grid-template-columns:repeat(5,1fr)">${[3,4,5,6,7,8,9,10,11,12].map(k=>`<button class="tile" style="min-height:64px" data-pn="${k}" aria-pressed="${n===k}"><b style="font-size:calc(22px*var(--fs,1))">${k}</b><small>${k-1} للجلسة</small></button>`).join('')}</div>`}
 function sGType(it){return `<h2>نوع الصالة G</h2><div class="tiles" style="margin-top:12px">${GVARS.map((v,i)=>`<button class="tile" data-gvar="${v.k}" aria-pressed="${cjoin(it)===v.k}">${GI(i)}${v.n}<small>${v.d}</small></button>`).join('')}</div>`}
+/* decision of 10/12: the fixed «السابق / التالي» bar sits exactly on top of the real tab bar, whatever its height on the phone (large text, home bar) */
+(()=>{const tb=document.getElementById('tabbar');if(!tb)return;const set=()=>{const h=tb.getBoundingClientRect().height;if(h)document.documentElement.style.setProperty('--tbh',h+'px')};set();if(window.ResizeObserver)new ResizeObserver(set).observe(tb,{box:'border-box'});addEventListener('resize',set);setTimeout(set,500)})();
 /* decision of 09/12 (form A): numbered steps on top (tap to jump), «السابق» and «التالي» fixed at the bottom */
 function stageBar(labels,cur,skip,nextLbl,ready){
  const vis=labels.map((n,i)=>({n,i})).filter(o=>!skip.includes(o.i));
@@ -41,7 +43,7 @@ function sDims(it){const sh=SHAPES[it.shape],c=calc(it),cs=cornersOf(it)||[],end
  /* decision of 10/12: as before (two columns, icon of the side), no calculation lines; per foam part: name + length on one line, three suggestions, then the count by hand */
  if(tab==='mat')body+=`<div class="grid2">${sidesOf(it).map(k=>{const o=c[k];
   return `<div class="side">${mini(k)}${o.wood?o.segs.map(g=>{const sg=cushSug(g.len),cu=it.cush[g.key]||{},n=Math.round(num(cu.n)),man=n&&!sg.includes(n);return `<div class="cseg" id="cseg${g.key}"><div class="cline"><span>الإسفنج ${g.name}</span><b>${f1(g.len)}</b></div>
-  <div class="cops">${sg.map(x=>`<button data-opt="${g.key}:${x}" aria-pressed="${n===x}">${x} ×<br>${f1(rc(g.len/x))}‎ cm</button>`).join('')}</div>
+  ${sg.length?`<div class="cops" style="grid-template-columns:repeat(${sg.length},minmax(0,1fr))">${sg.map(x=>`<button data-opt="${g.key}:${x}" aria-pressed="${n===x}">${x} ×<br>${f1(rc(g.len/x))}‎ cm</button>`).join('')}</div>`:'<p class="cnone">لا يوجد عدد ضمن 70–110، اكتب العدد يدوياً</p>'}
   <input id="cn${g.key}" class="cman ${man?'on':''}" data-cush="${g.key}:n" inputmode="numeric" pattern="[0-9]*" lang="en" dir="ltr" value="${man?n:''}" placeholder="أو اكتب العدد" aria-label="عدد وسائد الإسفنج ${g.name}"></div>`}).join(''):'<p class="note">أدخل الخشب أولاً.</p>'}</div>`}).join('')}</div>`;
  return `<h2>${SST[sstep]||''}</h2>${body}`}
 /* decision of 09/12 (B): the wood colour is its own stage, after the arms */
@@ -60,8 +62,10 @@ function sBack(it){const b=it.back=it.back||{},ok=backOK(it),sd=sidesOf(it),on=k
   <div class="grid2">${[['len','الطول'],['h','الارتفاع'],['t','السمك'],['n','العدد']].map(([f,l])=>`<div><label class="lbl" for="bpx${j}${f}">${l}</label><div class="unit"><input id="bpx${j}${f}" data-bpx="${j}:${f}" inputmode="decimal" lang="en" dir="ltr" value="${esc(x[f]==null?'':x[f])}">${f==='n'?'':'<span>cm</span>'}</div></div>`).join('')}</div>
   <label class="lbl" for="bpx${j}note">ملاحظة</label><input id="bpx${j}note" data-bpx="${j}:note" value="${esc(x.note||'')}" placeholder="مثال: للمدخل"></div>`).join('')}
  <button class="btn" data-bpadd><i data-lucide="plus"></i>إضافة قطعة ظهر</button>`}
-/* three suggested cushion counts: those giving 70–110 cm, completed with the nearest counts around them */
-function cushSug(L){const o=[];for(let n=1;n<=20;n++){const w=L/n;if(w>=70&&w<=110)o.push(n)}if(!o.length)o.push(Math.max(1,Math.round(L/90)));const a=new Set(o);let lo=Math.min(...o),hi=Math.max(...o);while(a.size<3){if(lo>1)a.add(--lo);if(a.size<3)a.add(++hi)}return[...a].sort((x,y)=>x-y).slice(0,3)}
+/* decision of 10/12: only counts giving a cushion of 70–110 cm (at most three) */
+function cushSug(L){const o=[];for(let n=1;n<=20;n++){const w=L/n;if(w>=70&&w<=110)o.push(n)}return o.slice(0,3)}
+const armMissing=it=>{const c=calc(it),out=[];(endsOf(it)||[]).forEach(([k,p])=>{const e=k+p,t=(it.etype||{})[e]||'arm',nm=(p==='s'?'بداية ':'نهاية ')+k;if(t==='arm'&&!(it.eshape||{})[e])out.push({e,txt:'شكل مسند '+nm});if(t==='box'&&!(it.bstyle||{})[e])out.push({e,txt:'نوع بوكس '+nm})});
+ sidesOf(it).forEach(k=>((it.mids||{})[k]||[]).forEach((m,j)=>{if(!m.style)out.push({e:null,mid:k+':'+j,txt:'نوع بوكس وسط '+k}) }));return out};
 const cushMissingKeys=it=>{const c=calc(it);return c?sidesOf(it).flatMap(k=>c[k]&&c[k].wood?c[k].segs.filter(g=>!g.cn).map(g=>g.key):[]):[]};
 const cushMissing=it=>{const c=calc(it);return c?sidesOf(it).flatMap(k=>c[k]&&c[k].wood?c[k].segs.filter(g=>!g.cn).map(g=>g.name):[]):[]};
 function sColor(it){const cur=String(it.color||'').trim(),used=woodColors();return `<h2>لون الخشب</h2><p class="note">لون واحد لكل القطع الخشبية: خشب الصالون والزوايا والمساند والبوكسات والطاولات. يظهر في أوراق التصنيع.</p>
