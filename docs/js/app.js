@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261210134326 from src/js/app (34 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261210135515 from src/js/app (34 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -263,7 +263,11 @@ function issues(it){if(isSimple(it))return issuesSimple(it);const out=[];
   if(c[k].mat<=0)out.push(`الضلع ${k}: لا يبقى طول للإسفنج بعد الزوايا والمساند.`);
   else c[k].segs.forEach(g=>{if(!g.cn)out.push(`الإسفنج ${g.name}: اختر عدد الوسائد (${f1(g.len)}‎ cm).`);else if(g.cs<70||g.cs>110)out.push(`الإسفنج ${g.name}: مقاس الوسادة ${g.cs}‎ cm غير معتاد.`)});
   c[k].boxes.forEach(([x,y])=>{if(x<0||y>c[k].wood)out.push(`بوكس وسط ${k} يخرج عن طول الخشب.`)})});
- if(it.shape==='O'){const a=num(it.wood.A),cc=num(it.wood.C),b=num(it.wood.B),dd=num(it.wood.D);if(a&&cc&&Math.abs(a-cc)>5)out.push(`A و C متقابلان ويختلفان بـ ${f1(Math.abs(a-cc))}‎ cm.`);if(b&&dd&&Math.abs(b-dd)>5)out.push(`B و D متقابلان ويختلفان بـ ${f1(Math.abs(b-dd))}‎ cm.`)}
+ /* entrance right/left (10/12): C is shorter by nature (the entrance), so no A–C check; only warn when the open wall (B for right, D for left)
+is longer than the wall facing it */
+if(it.shape==='O'){const a=num(it.wood.A),cc=num(it.wood.C),b=num(it.wood.B),dd=num(it.wood.D),g=cjoin(it);
+if(g==='D'||g==='B'){const op=g==='D'?'B':'D',cl=g==='D'?'D':'B',vo=num(it.wood[op]),vc=num(it.wood[cl]);if(vo&&vc&&vo-vc>5)out.push(`${op} (طرف المدخل) أطول من ${cl} بـ ${f1(vo-vc)}‎ cm.`)}
+else{if(a&&cc&&Math.abs(a-cc)>5)out.push(`A و C متقابلان ويختلفان بـ ${f1(Math.abs(a-cc))}‎ cm.`);if(b&&dd&&Math.abs(b-dd)>5)out.push(`B و D متقابلان ويختلفان بـ ${f1(Math.abs(b-dd))}‎ cm.`)}}
  it.corners.forEach((cn,i)=>{if(cn.type!=='pass'&&(!num(cn.a)||!num(cn.b)))out.push(`الزاوية ${i+1}: المقاس ناقص.`);else if(cn.type==='poly'){const t=Math.tan(polyAng(it)/2*Math.PI/180),mn=(num(it.depth)||75)/t;if(num(cn.a)<=mn)out.push(`الزاوية ${i+1}: مقاس الزاوية يجب أن يكون أكبر من ${f1(mn)}.`)}else if((cn.type==='tri'||cn.type==='cushion')&&!triGeom(num(cn.a),num(it.depth)||75).ok)out.push(`الزاوية ${i+1}: مقاس الزاوية يجب أن يكون أكبر من عمق الإسفنج.`)});
  return out}
 
