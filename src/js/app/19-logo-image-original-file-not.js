@@ -54,11 +54,13 @@ function tblBlocks(title,cols,head,rows,o={}){const xs=[];let x=XR;cols.forEach(
  rows.forEach(r=>{const b=mk(r,false);b.tbl={head:hb,title};out.push(b)});return out}
 /* PDF19: each salon diagram on its own full-width row — dark-green title bar, diagram on the left,
    measurement table on the right; never split between pages, never shrunk to fit */
-function bPlanSec(title,mk,rows){rows=rows.slice().sort((p,q)=>String(p[0]).localeCompare(String(q[0]),'en',{numeric:true}));const m0=mk();let cr=null;try{cr=svgCrop(m0.sv,10)}finally{m0.done()}const barH=30,gap=12,dw=rows.length?PCW*.58:PCW-16,tw=PCW-dw-gap-14,dh=Math.min(dw*(cr?cr.h/cr.w:290/360),330),cz=16,vz=17,sz=10,rg=7,cw=Math.max(46,tw*.28);
+function bPlanSec(title,mk,rows,badge,big){rows=rows.slice().sort((p,q)=>String(p[0]).localeCompare(String(q[0]),'en',{numeric:true}));const m0=mk();let cr=null;try{cr=svgCrop(m0.sv,10)}finally{m0.done()}const barH=30,gap=12,dw=rows.length?PCW*.58:PCW-16,tw=PCW-dw-gap-14,dh=Math.min(dw*(cr?cr.h/cr.w:290/360),big?520:330),cz=16,vz=17,sz=10,rg=7,cw=Math.max(46,tw*.28);
  const R=rows.map(r=>{const sub=r[2]?tWrap(r[2],false,sz,tw-cw-16):[],code=tWrap(r[0],true,r[0].length>4?12:cz,cw-8);return{r,sub,code,h:Math.max(32,Math.max(code.length,1)*16+10,vz*1.25+12+sub.length*sz*1.3)}});
  const th=R.reduce((t,r)=>t+r.h+rg,0)-rg,bodyH=Math.max(dh,th)+16,h=barH+bodyH+4;
  return{h,diag:true,draw:(P,pg,y,sc=1)=>{const bh=bodyH*sc;pRect(pg,PMG,y-barH-bh,PCW,barH+bh,{stroke:PC.l,lw:1,r:8});pRect(pg,PMG,y-barH,PCW,barH,{fill:PC.g,r:8});pRect(pg,PMG,y-barH,PCW,10,{fill:PC.g});
   pText(P,pg,title,PW/2,y-20,{size:16,bold:true,color:'#FFFFFF',align:'c'});
+  /* decision of 10/12: the wood width as a badge in the title bar */
+  if(badge){const bw=tW(badge,true,12)+22;pRect(pg,PMG+10,y-barH+6,bw,barH-12,{fill:'#FAF3E3',r:9});pText(P,pg,badge,PMG+10+bw/2,y-19,{size:12,bold:true,color:'#4A3520',align:'c'})}
   const top=y-barH-8,dhh=Math.min(dh,bh-16),m=mk();try{svgDraw(P,pg,m.sv,PMG+8,top-Math.max(0,(bh-16-dhh)/2),dw,dhh,cr)}finally{m.done()}
   const t1=XR-10,t0=t1-tw;let yy=top-Math.max(0,(bh-16-th)/2);
   R.forEach(({r,sub,code,h:rh})=>{pRect(pg,t0,yy-rh,tw,rh,{fill:'#F1E9DA',stroke:'#E2D6BF',lw:.6,r:7});pRect(pg,t1-cw,yy-rh,cw,rh,{fill:PC.g,r:7});

@@ -29,6 +29,14 @@ function backPieces(it){const out=[];if(!backT(it))return out;if(it.shape==='P')
  sidesOf(it).forEach(k=>{if(!hasBack(it,k)||!num(it.wood[k]))return;const pc=IW[k]||[],corner=v=>{if(v)out.push({k,place:'زاوية '+k,len:Math.round(v),corner:true})};corner(cp[k].s);pc.forEach((q,j)=>{let len=q.len;if(j===0)len+=ext[k].s;if(j===pc.length-1)len+=ext[k].e;len=Math.round(len);
   const n=Math.ceil(len/SHEET);for(let r=0;r<n;r++)out.push({k,place:`${k}-${j+1}`+(n>1?' ÷ '+n:''),len:Math.round(len/n)})});corner(cp[k].e)});return out}
 function triGeom(S,d){const r2=Math.SQRT2,c=S+d-d*r2;return{S,d,c,ok:S>d&&c>0,side:d,back:d*(r2-1),diag:c*r2,chamfer:(S-d)*r2}}
+/* decision of 10/12: pass corner card — a simple top view: the passing side runs to the wall, the other stops at it, with a red arrow */
+function passSVG(ov,st,W=300,H=270,flip){const k=1.25,d=75*k,x0=40,y0=H-36,X=x=>flip?W-x:x,R=(x,y,w,h,f)=>`<rect x="${flip?W-x-w:x}" y="${y}" width="${w}" height="${h}" fill="${f}"/>`,FO='#5a6fd6',WO='#8b6b4a',CU='#ffffff';
+ const tag=(x,y,t)=>`<rect x="${X(x)-14}" y="${y-12}" width="28" height="24" rx="4" fill="#0a4040"/><text x="${X(x)}" y="${y+5}" text-anchor="middle" font-size="15" font-weight="700" fill="#ffffff">${esc(t)}</text>`;
+ let s=R(x0,30,d,y0-d-30,WO)+R(x0,y0-d,W-x0-40,d,WO)+R(x0+4,34,d-8,y0-d-38,FO)+R(x0+4,y0-d+4,W-x0-48,d-8,FO)+R(x0+6,38,20,y0-d-46,CU)+R(x0+6,y0-26,W-x0-52,20,CU);
+ s+=tag(x0+d/2+8,(y0-d+30)/2+10,st)+tag(x0+d+60,y0-d/2,ov);const ax1=X(W-50),ax2=X(x0+14),ay=y0-d/2;
+ s+=`<defs><marker id="pr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#c0392b"/></marker></defs><line x1="${ax1}" y1="${ay}" x2="${ax2}" y2="${ay}" stroke="#c0392b" stroke-width="3" stroke-dasharray="7 5" marker-end="url(#pr)"/>`;
+ s+=`<text x="${X(x0+d+(W-x0-d-40)/2)}" y="${y0-d-14}" text-anchor="middle" font-size="15" font-weight="700" fill="#c0392b">يمر ${esc(ov)} حتى الجدار</text>`;
+ return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Tajawal, Arial, sans-serif">${s}</svg>`}
 function triSVG(S,d,W=340,H=300,full,flip){const g=triGeom(S,d);if(!g.ok)return'';const pad=56,R=Math.max(S,130),sc=Math.min((W-pad*2)/R,(H-pad*2)/R),fx=flip?-1:1,X=x=>flip?W-pad-x*sc:pad+x*sc,Y=y=>pad+y*sc,pt=(x,y)=>`${X(x).toFixed(1)},${Y(y).toFixed(1)}`;
  const hex=full?[[0,0],[S,0],[S,d],[d,S],[0,S]]:[[g.c,0],[S,0],[S,d],[d,S],[0,S],[0,g.c]],lab=(x1,y1,x2,y2,t,ox,oy)=>{const mx=(X(x1)+X(x2))/2+ox*fx,my=(Y(y1)+Y(y2))/2+oy;return `<text x="${mx}" y="${my}" text-anchor="middle" dominant-baseline="middle" font-size="14" font-weight="700" fill="#d9603b" paint-order="stroke" stroke="#ffffff" stroke-width="4">${t}</text>`};
  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Tajawal, Arial, sans-serif"><rect x="${Math.min(X(0),X(S))}" y="${Y(0)}" width="${S*sc}" height="${S*sc}" fill="none" stroke="#9aa0b4" stroke-dasharray="5 4"/>
@@ -156,6 +164,8 @@ if(two&&!F[k].arc){const lq=at(k,len/2,off-G2);labels.push({x:lq[0],y:lq[1],t:'�
  /* decision of 10/12: no measuring arrows or numbers on the back stage */
  /* decision of 10/12 (sheet, arms page): a bare plan — no measuring lines or labels */
 if(svg.dataset&&svg.dataset.bare){lines.length=0;labels.length=0}
+/* decision of 10/12 (sheet, back plan): only the back pieces' names, not the foam names */
+if(svg.dataset&&svg.dataset.bpieces)for(let i=labels.length-1;i>=0;i--)if(labels[i].cls==='side')labels.splice(i,1);
 /* decision of 10/12 (sheet): the wood plan without side letters */
 if(svg.dataset&&svg.dataset.noside)for(let i=labels.length-1;i>=0;i--)if(labels[i].cls==='side')labels.splice(i,1);
 if(mode==='back'){for(let i=lines.length-1;i>=0;i--)if(!lines[i][3])lines.splice(i,1);for(let i=labels.length-1;i>=0;i--)if(labels[i].cls!=='side'&&labels[i].cls!=='bpid'&&!labels[i].bp)labels.splice(i,1)}
@@ -163,7 +173,7 @@ if(mode==='back'){for(let i=lines.length-1;i>=0;i--)if(!lines[i][3])lines.splice
  s+=paths.map(z=>{const d='M'+z.pts.map(p=>X(p).map(v=>v.toFixed(1)).join(' ')).join('L');return z.t?`<path d="${d}" fill="none" stroke="${z.t==='w'?'#6b4a2b':'#3e4fb8'}" stroke-width="1.3" marker-start="url(#ar${z.t})" marker-end="url(#ar${z.t})"/>`:`<path d="${d}" fill="none" stroke="${HOT}" stroke-width="3" marker-start="url(#ar)" marker-end="url(#ar)"/>`}).join('');
  const dims={};
  s+=labels.map(l=>{const[x,y]=X([l.x,l.y]);
-  if(l.cls==='bplen')return `<text x="${x}" y="${y+4}" transform="rotate(${l.deg} ${x} ${y})" text-anchor="middle" font-size="15" font-weight="700" fill="currentColor" paint-order="stroke" stroke="var(--soft)" stroke-width="4">${esc(l.plen*sc<66?l.short:l.t)}</text>`;
+  if(l.cls==='bplen')return `<text x="${x}" y="${y+4}" transform="rotate(${l.deg} ${x} ${y})" text-anchor="middle" font-size="15" font-weight="700" fill="currentColor" paint-order="stroke" stroke="var(--soft)" stroke-width="4">${esc(l.plen*sc<46?l.short:l.t)}</text>`;
   if(l.cls==='wallg')return `<text x="${x}" y="${y+4}" transform="rotate(${l.deg} ${x} ${y})" text-anchor="middle" font-size="13" fill="#6b7472" paint-order="stroke" stroke="var(--soft)" stroke-width="4">${esc(l.t)}</text>`;
 if(l.cls==='bpid')return `<text x="${x}" y="${y+4}" transform="rotate(${l.deg} ${x} ${y})" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor" paint-order="stroke" stroke="#fff" stroke-width="3">${esc(l.t)}</text>`;
   if(l.cls==='side')return `<text x="${x}" y="${y+6}" text-anchor="middle" font-size="16" font-weight="700" fill="#fff">${l.t}</text>`;
@@ -180,6 +190,7 @@ if(l.cls==='bpid')return `<text x="${x}" y="${y+4}" transform="rotate(${l.deg} $
   if(best){const r=Math.max(24,Math.min(R,best.m-2)),[cx,cy]=best.p;s+=`<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r.toFixed(1)}" fill="#FAF3E3" stroke="#D1AF82" stroke-width="2"/><text x="${cx.toFixed(1)}" y="${(cy-r*.18).toFixed(1)}" text-anchor="middle" font-size="${(r*.3).toFixed(1)}" fill="#6b5a3a">عرض الخشب</text><text x="${cx.toFixed(1)}" y="${(cy+r*.38).toFixed(1)}" text-anchor="middle" font-size="${(r*.48).toFixed(1)}" font-weight="700" fill="#0A4040">${f1(d)} cm</text>`}}
  /* sheet plans (10/12): measures, piece names and measuring lines get fixed sizes on paper (data-pt / data-ptw, read by svgDraw) */
  if(svg.dataset&&svg.dataset.fixpt){const FP=JSON.parse(svg.dataset.fixpt);s=s.replace(/<text ([^>]*?)font-size="(\d+(?:\.\d+)?)"/g,(m,a,z)=>{const pt=z==='16'?FP.c:z==='13'?(/6b7472/.test(a)?FP.d*.85:FP.c):z==='15'?FP.d:null;return pt?`<text data-pt="${pt}" ${a}font-size="${z}"`:m});
+  s=s.replace(/<text ([^>]*)>([^<]*\u200e cm)<\/text>/g,(m,a,t)=>`<text data-unit="1" ${a}>${t}</text>`);
   s=s.replace(/<line /g,`<line data-ptw="${FP.l}" `).replace(/<path d=/g,`<path data-ptw="${FP.l}" d=`).replace(/data-ptw="[\d.]+"( x1="[^"]*" y1="[^"]*" x2="[^"]*" y2="[^"]*" stroke="#9aa0b4")/g,`data-ptw="${FP.l/2}"$1`)}
  if(svg.__items)svg.__marks=svg.__items.map(o=>X(at(o.k,o.p,d/2)));
  svg.innerHTML=s;
