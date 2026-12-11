@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261211134056 from src/js/app (34 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261211135725 from src/js/app (34 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -234,7 +234,7 @@ function ensure(it){const cs=cornersOf(it)||[];if(it.shape==='P'){while(it.corne
  (endsOf(it)||[]).forEach(([s,p])=>{if(it.ends[s+p]==null)it.ends[s+p]=settings.arm;if(!it.etype[s+p])it.etype[s+p]=num(it.ends[s+p])?'arm':'none'})}
 
 /* decision of 11/12: cushions 78–90 cm; over 90 at an open end, a 28 cm side cushion; only if nothing fits, up to 100 with the side cushion */
-const SIDEC=28,CUSH_MIN=78,CUSH_MAX=90,CUSH_X=100;
+const SIDEC=28,CUSH_MIN=78,CUSH_MAX=90,CUSH_X=100,CUSH_MIN2=75;
 /* ---------- calculation ---------- */
 /* back panel (الظهر) — decision of 10/12: on the walls the manager chooses, one thickness (default 4) and height (default 78) for the order.
    Lengths are wall lengths: a back on wall n shortens the side that meets it (wood, foam, cushions…) by its thickness.
@@ -315,7 +315,7 @@ function issues(it){if(isSimple(it))return issuesSimple(it);const out=[];
  sidesOf(it).forEach(k=>{const w=num(it.wood[k]);if(!w){out.push(`الضلع ${k}: قياس الجدار ناقص.`);return}
   if(w<20)out.push(`الضلع ${k}: ${w} صغير جداً، هل هو بالمتر؟`);else if(w<60||w>2000)out.push(`الضلع ${k}: ${w}‎ cm غير معتاد.`);
   if(c[k].mat<=0)out.push(`الضلع ${k}: لا يبقى طول للإسفنج بعد الزوايا والمساند.`);
-  else c[k].segs.forEach(g=>{if(!g.cn)out.push(`الإسفنج ${g.name}: اختر عدد الوسائد (${f1(g.len)}‎ cm).`);else if(g.cs<CUSH_MIN||g.cs>(g.sd?CUSH_X:CUSH_MAX))out.push(`الإسفنج ${g.name}: مقاس الوسادة ${g.cs}‎ cm غير معتاد.`)});
+  else c[k].segs.forEach(g=>{if(!g.cn)out.push(`الإسفنج ${g.name}: اختر عدد الوسائد (${f1(g.len)}‎ cm).`);else if(g.cs<(g.ns?CUSH_MIN:CUSH_MIN2)||g.cs>(g.sd||!g.ns?CUSH_X:CUSH_MAX))out.push(`الإسفنج ${g.name}: مقاس الوسادة ${g.cs}‎ cm غير معتاد.`)});
   c[k].boxes.forEach(([x,y])=>{if(x<0||y>c[k].wood)out.push(`بوكس وسط ${k} يخرج عن طول الخشب.`)})});
  /* entrance right/left (10/12): C is shorter by nature (the entrance), so no A–C check; only warn when the open wall (B for right, D for left)
 is longer than the wall facing it */
@@ -515,7 +515,7 @@ function sDims(it){const sh=SHAPES[it.shape],c=calc(it),cs=cornersOf(it)||[],end
  /* decision of 10/12: as before (two columns, icon of the side), no calculation lines; per foam part: name + length on one line, three suggestions, then the count by hand */
  if(tab==='mat')body+=`<div class="grid2">${sidesOf(it).map(k=>{const o=c[k];
   return `<div class="side">${mini(k)}${o.wood?o.segs.map(g=>{const sg=cushSug(g),cu=it.cush[g.key]||{},n=Math.round(num(cu.n)),sd=g.sd,man=n&&!sg.some(x=>x.n===n&&x.s===sd);return `<div class="cseg" id="cseg${g.key}"><div class="cline"><span>الإسفنج ${g.name}</span><b>${f1(g.len)}</b></div>
-  ${sg.length?`<div class="copl">العدد · الطول</div><div class="cops" style="grid-template-columns:repeat(${sg.length},minmax(0,1fr))">${sg.map(x=>`<button data-opt="${g.key}:${x.n}:${x.s}" aria-pressed="${n===x.n&&sd===x.s}"><b>${x.n}</b><small>${f1(rc(x.w))}‎ cm</small>${x.x||x.s?`<span class="csd">${x.x?'<i>حتى 100</i> ':''}${x.s?'+ '+(x.s>1?'2 × ':'')+'جانبية 28':''}</span>`:''}</button>`).join('')}</div>`:'<p class="cnone">لا يوجد عدد ضمن 78–90، اكتب العدد يدوياً</p>'}
+  ${sg.length?`<div class="copl">العدد · الطول</div><div class="cops" style="grid-template-columns:repeat(${sg.length},minmax(0,1fr))">${sg.map(x=>`<button data-opt="${g.key}:${x.n}:${x.s}" aria-pressed="${n===x.n&&sd===x.s}"><b>${x.n}</b><small>${f1(rc(x.w))}‎ cm</small>${x.m?'<span class="csd"><i>75–100</i></span>':''}${x.x||x.s?`<span class="csd">${x.x?'<i>حتى 100</i> ':''}${x.s?'+ '+(x.s>1?'2 × ':'')+'جانبية 28':''}</span>`:''}</button>`).join('')}</div>`:`<p class="cnone">لا يوجد عدد ضمن ${g.ns?'78–90':'75–100'}، اكتب العدد يدوياً</p>`}
   <input id="cn${g.key}" class="cman ${man?'on':''}" data-cush="${g.key}:n" inputmode="numeric" pattern="[0-9]*" lang="en" dir="ltr" value="${man?n:''}" placeholder="أو اكتب العدد" aria-label="عدد وسائد الإسفنج ${g.name}">${man?`<div class="cmanl">كل وسادة <bdi dir="ltr">${f1(g.cs)} cm</bdi>${sd?' + '+(sd>1?'2 × ':'')+'جانبية 28':''}</div>`:''}</div>`}).join(''):'<p class="note">أدخل الخشب أولاً.</p>'}</div>`}).join('')}</div>`;
  return `<h2>${SST[sstep]||''}</h2>${body}`}
 /* decision of 09/12 (B): the wood colour is its own stage, after the arms */
@@ -538,6 +538,8 @@ function sBack(it){const b=it.back=it.back||{},ok=backOK(it),sd=sidesOf(it),on=k
 function cushSug(g){const L=g.len,ns=g.ns||0,o=[],x=[];for(let n=1;n<=20;n++){const w=L/n;
   if(w>=CUSH_MIN&&w<=CUSH_MAX)o.push({n,s:0,w});
   else if(w>CUSH_MAX&&ns){const w2=(L-SIDEC*ns)/n;if(w2>=CUSH_MIN&&w2<=CUSH_MAX)o.push({n,s:ns,w:w2});else if(w2>=CUSH_MIN&&w2<=CUSH_X)x.push({n,s:ns,w:w2,x:1})}}
+ /* decision of 11/12: foam between two corners (no side cushion possible): if nothing fits 78–90, accept 75–100 */
+ if(!o.length&&!ns)for(let n=1;n<=20;n++){const w=L/n;if(w>=CUSH_MIN2&&w<=CUSH_X)x.push({n,s:0,w,m:1})}
  return(o.length?o:x).slice(0,3)}
 const armMissing=it=>{const c=calc(it),out=[];(endsOf(it)||[]).forEach(([k,p])=>{const e=k+p,t=eKind(it,e),nm=(p==='s'?'بداية ':'نهاية ')+k;if((it.etype||{})[e]==='decor'&&!eDecor(it,e))out.push({e,txt:'طول قطعة الديكور '+nm});if(t==='arm'&&!(it.eshape||{})[e])out.push({e,txt:'شكل مسند '+nm});if(t==='box'&&!(it.bstyle||{})[e])out.push({e,txt:'نوع بوكس '+nm})});
  sidesOf(it).forEach(k=>((it.mids||{})[k]||[]).forEach((m,j)=>{if(!m.style)out.push({e:null,mid:k+':'+j,txt:'نوع بوكس وسط '+k}) }));return out};

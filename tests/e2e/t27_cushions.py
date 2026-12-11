@@ -39,6 +39,8 @@ with sync_playwright() as p:
     print('— the rule (11/12)')
     R = E(A, """(()=>{const mk=(L,ends)=>{const it=newSalon();it.shape='I';ensure(it);it.wood.A=String(L);return it};const it=newSalon();it.shape='I';ensure(it);const sg=L=>{const g={len:L,ns:2};return cushSug(g).map(x=>x.n+(x.s?'+'+x.s:'')+(x.x?'x':'')).join(',')},sg1=L=>cushSug({len:L,ns:1}).map(x=>x.n+(x.s?'+'+x.s:'')+(x.x?'x':'')).join(','),sg0=L=>cushSug({len:L,ns:0}).map(x=>x.n).join(',');return [sg1(115),sg1(120),sg1(300),sg0(400),sg(240),sg0(120)]})()""")
     ok('115 arm → 1+side; 120 → 1+side up to 100; 300 → 3+side up to 100; 400 → 5; 240 two ends → 3; 120 no end → none', R == ['1+1', '1+1x', '3+1x', '5', '3', ''], R)
+    M = E(A, "(()=>[cushSug({len:300,ns:0}),cushSug({len:150,ns:0}),cushSug({len:300,ns:1}),cushSug({len:255,ns:0})].map(a=>a.map(x=>x.n+(x.m?'m':'')).join(',')))()")
+    ok('foam between two corners (11/12): 300 → 3 or 4 (75–100); 150 → 2; with an open end 300 stays 3+side; 255 fits 78–90 → 3', M == ['3m,4m', '2m', '3', '3'], M)
     ok('no page errors', not A.errs, A.errs[:3])
     b.close()
 summary()
