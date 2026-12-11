@@ -70,6 +70,8 @@ $('#app').addEventListener('input',e=>{const t=e.target,d=t.dataset;
  else if(d.bpx){const[j,f]=d.bpx.split(':'),x=((it.back||{}).extra||[])[+j];if(x)x[f]=t.value}
  else if(d.cush){const[k,f]=d.cush.split(':');(it.cush[k]=it.cush[k]||{})[f]=t.value;document.querySelectorAll(`[data-opt^="${k}:"]`).forEach(b=>{const[,n]=b.dataset.opt.split(':');b.setAttribute('aria-pressed',Math.round(num(it.cush[k].n))===+n)});t.classList.toggle('on',!!Math.round(num(t.value))&&!document.querySelector(`[data-opt="${k}:${Math.round(num(t.value))}"]`));const cs=document.getElementById('cseg'+k);if(cs&&num(t.value))cs.classList.remove('bad')}
  else if(d.fab!=null){ensureC(it);it.fabrics[+d.fab]=t.value}
+ else if(d.fcode!=null){ensureC(it);it.fcode[+d.fcode]=t.value}
+ else if(d.lgap!=null){ensureC(it);it.lgap[+d.lgap]=t.value}
  else if(d.cs){it.cs=it.cs||{};it.cs[d.cs]=t.value}
  else if(d.f)it[d.f]=t.value;
  soft()});
@@ -105,6 +107,8 @@ $('#app').addEventListener('click',async e=>{const row=e.target.closest('.crow')
  else if(d.mount){it.mount=d.mount;save();render(true)}
  else if(d.layers){it.layers=d.layers;save();render(true)}
  else if(d.hw){it.hw=d.hw;save();render(true)}
+ else if(d.lend){const[j,k]=d.lend.split(':');ensureC(it);it.lend[+j]=k;if(k==='floor'&&!it.lgap[+j])it.lgap[+j]='1';save();render(true)}
+ else if(d.ldir){const[j,k]=d.ldir.split(':');ensureC(it);it.ldir[+j]=k;save();render(true)}
  else if(d.csplit){const[j,k]=d.csplit.split(':');cSplits(it)[+j]=k;save();render(true)}
  else if(d.eshape){const[e,v]=d.eshape.split(':');it.eshape=it.eshape||{};it.eshape[e]=it.eshape[e]===v?'':v;save();render(true)}
  else if(d.etype){const[e,v]=d.etype.split(':');it.etype[e]=v;if(v==='box')it.ends[e]=settings.box||'40';if(v==='arm')it.ends[e]=settings.arm;if(v==='decor'){(it.dafter=it.dafter||{})[e]=it.dafter[e]||'none';it.dlen=it.dlen||{}}save();render(true)}

@@ -44,7 +44,8 @@ async function sheetPDF(o,idxs,aud,shares,secs){const P=pdfNew(),prods=[];secs=s
  if(!prods.length)return null;{const dv=delivBlocks(o,idxs);if(dv.length)prods.push({hd:{},blocks:dv})}try{P.img=await pImg(logoDoc())}catch(e){P.img=null}
  /* the numbered product list of the header (a salon's tables are listed after it) */
  const list=[];idxs.forEach(i=>{const it=o.items[i];list.push([itemName(it,i),String(isSimple(it)?qtyOf(it):1)]);if(it.type==='salon')tbList(it).forEach(t=>list.push(['    '+(TBT[t.type]||'طاولة')+(tbModelName(t)?' · '+tbModelName(t):''),String(Math.max(1,+t.qty||1))]))});
- P.head={no:oNo(o),client:dn(o.client),list};P.h1=sheetHeadH(P.head);
+ /* decision of 11/12: a sheet for one curtain → no product line under the client (its place is in the details) */
+ P.head={no:oNo(o),client:dn(o.client),list:list.length===1&&o.items[idxs[0]]&&o.items[idxs[0]].type==='curtain'?[]:list};P.h1=sheetHeadH(P.head);
  paginate(P,prods);sheetHeaderFooter(P);const bytes=await pdfBytes(P,{title:'ورقة تصنيع · '+dn(o.client)});return{bytes,pages:P.pages.length,dbg:P.dbg||[]}}
 
 async function makeSheet(o,only,aud,opt={}){const idxs=o.items.map((_,i)=>i).filter(i=>only==null||i===only);const shares={},secs=opt.secs||secsFor(aud);

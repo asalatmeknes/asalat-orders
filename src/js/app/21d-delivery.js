@@ -8,7 +8,7 @@ function delivRows(it){const rows=[],uid=itemUid(it),add=(code,name,n,short)=>{i
 /* decision of 11/12 (curtains): fabric per layer; one rail per layer and per side; hook curtains: one bracket every 10 cm per layer and
     tie-backs (1 for one panel, 2 for two); wave curtains: no brackets, no tie-backs; screws & accessories as a reminder without a count */
  if(it.type==='curtain'){ensureC(it);const L=Math.min(3,+it.layers||1),hook=it.hw==='hook',segs=cshape(it)==='I'?[['',num(it.width)]]:cSegs(it).map(k=>[k,num((it.cs||{})[k])]),rail=it.mount==='rod'?'عمود':'سكة';
-  for(let j=0;j<L;j++)add('kf'+j,`قماش ${layerName(j)}${it.fabrics[j]?' · '+it.fabrics[j]:''}`,1);
+  for(let j=0;j<L;j++){const cd=cLay(it,j).code;add('kf'+j,`قماش ${layerName(j)}${it.fabrics[j]?' · '+it.fabrics[j]:''}${cd?' · '+cd:''}`,1)}
   for(let j=0;j<L;j++)segs.forEach(([k,l],q)=>add('kr'+j+'_'+q,`${rail} ${hwName(it)}${L>1?' · الطبقة '+(j+1):''}${k?' '+k:''} · ${Math.round(l)} cm`,1));
   if(hook)add('kb',`حمالات (براكيت)`,Math.ceil((cTotal(it)||0)/10)*L);
   rows.push({key:uid+':ks',name:'براغي والإكسسوارات',n:1,kind:DLVK.ks,short:'براغي والإكسسوارات',noN:true});

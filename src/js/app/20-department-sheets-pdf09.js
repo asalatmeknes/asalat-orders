@@ -81,7 +81,8 @@ function prodBlocks(o,i,aud,sh,secs){const it=o.items[i],on=k=>secs.includes(k),
    B.push(bDiag([{cap:'رسم الستارة',w:700,h:curtainLayersH(it),mk:()=>strSvgEl(curtainLayersSVG(it,700))}],1),bGap(8))}
   if(on('cplan')&&cshape(it)!=='I')B.push(bDiag([{cap:'منظر من الأعلى',w:600,h:300,mk:()=>strSvgEl(cPlanSVG(it,600,300))}],1),bGap(8));
   if(on('cdims')){const rows=[['المكان',it.room||'—'],['الشكل',CSH[cshape(it)]+(cshape(it)==='P'?' · '+cpn(it)+' أجزاء':'')],...cSegs(it).map(k=>[cshape(it)==='R'?'طول القوس':'الجزء '+k,num((it.cs||{})[k])?cm(num(it.cs[k])):'ناقص'])];
-   if(cshape(it)==='R')rows.push(['عرض الفتحة',num(it.cro)?cm(num(it.cro)):'—']);rows.push(['العرض الكلي',cTotal(it)?cm(cTotal(it)):'ناقص'],['الطول (الارتفاع)',num(it.height)?cm(num(it.height)):'ناقص'],['التركيب',it.mount==='rod'?'عمود':'سكة'],['نوع الحديد',hwName(it)],['عدد الطبقات',String(n)]);
+   if(cshape(it)==='R')rows.push(['عرض الفتحة',num(it.cro)?cm(num(it.cro)):'—']);/* decision of 11/12: width, height and layer count are in the boxes and the drawing — not repeated here */
+   rows.push(['التركيب',it.mount==='rod'?'عمود':'سكة'],['نوع الحديد',hwName(it)]);
    /* decision of 11/12: the details in two columns (label · value · label · value) to use the page */
    const R2=[];for(let i=0;i<rows.length;i+=2)R2.push([rows[i][0],rows[i][1],rows[i+1]?rows[i+1][0]:'',rows[i+1]?rows[i+1][1]:'']);T('المقاسات والتركيب',[.2,.3,.2,.3],null,R2)}
   if(on('cfab')&&!on('cfront'))T('قماش كل طبقة',[.42,.58],null,Array.from({length:n},(_,j)=>[{t:layerName(j),swatch:PMAP[LCOL[j]]||LCOL[j]},it.fabrics[j]||'لم يُحدَّد']))}
