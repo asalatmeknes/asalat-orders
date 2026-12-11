@@ -136,7 +136,7 @@ document.addEventListener('click',e=>{const t=e.target;
  if(t.id==='osheet'){closeMenu();return}
  const km=t.closest('[data-omenu]');if(km){e.stopPropagation();openMenu(km.dataset.omenu);return}
  const card=t.closest('.ocard[data-open]');if(card&&!t.closest('button:not(.ocard)')){const a=document.activeElement;if(a&&a.blur)a.blur();goOrder(card.dataset.open);return}
- const sp=t.closest('[data-tpl],[data-tpok],[data-tpx],[data-tpreset],[data-tpdemo],[data-mto],[data-mmenu],[data-mmt],[data-mmsave],[data-mmdel],[data-mmx],[data-asok],[data-asx],[data-shgo],[data-shsave],[data-shshare],[data-shclose],[data-sheet],[data-shrev],[data-shnew],[data-stadd],[data-stdel],[data-stsave],[data-stcol],[data-stnt],[data-stci]');
+ const sp=t.closest('[data-tpl],[data-tpok],[data-tpx],[data-tpreset],[data-tpdemo],[data-mto],[data-mzoom],[data-mmenu],[data-mmt],[data-mmsave],[data-mmdel],[data-mmx],[data-asok],[data-asx],[data-shgo],[data-shsave],[data-shshare],[data-shclose],[data-sheet],[data-shrev],[data-shnew],[data-stadd],[data-stdel],[data-stsave],[data-stcol],[data-stnt],[data-stci]');
  if(sp){const d=sp.dataset;
   if(d.tpl!=null){openTpl(+d.tpl)}
   else if(d.tpok!=null){const dp=staff.depts[TP.i];const order0=SECS.map(x=>x[1]);dp.sec=order0.filter(k=>TP.sec.includes(k));store('asalat-staff',staff);$('#tpsheet').hidden=true;TP=null;saveStaff();render(true)}
@@ -144,6 +144,8 @@ document.addEventListener('click',e=>{const t=e.target;
   else if(d.tpreset!=null){TP.sec=TPLS[tplGuess(staff.depts[TP.i].name||'')].slice();drawTpl()}
   else if(d.tpdemo!=null)tplDemo(sp);
   else if(d.mto){$('#mmsheet').hidden=true;openAssign(d.mto)}
+  /* decision of 11/12: photos are small squares beside their details; a tap shows the whole picture */
+  else if(d.mzoom){const im=sp.querySelector('img');if(!im||!im.src)return;const z=document.createElement('div');z.className='mzoom';z.setAttribute('role','dialog');z.setAttribute('aria-label','الصورة');z.innerHTML=`<img alt=""><button class="btn" data-mzx>إغلاق</button>`;z.querySelector('img').src=im.src;z.querySelector('img').alt=im.alt;document.body.appendChild(z);const close=()=>{z.remove();document.removeEventListener('keydown',k)},k=e=>{if(e.key==='Escape')close()};z.addEventListener('click',e=>{if(e.target===z||e.target.closest('[data-mzx]'))close()});document.addEventListener('keydown',k);z.querySelector('button').focus()}
   else if(d.mmenu){const H=mHost(d.mmenu),m=allMedia(H).find(x=>x.id===d.mmenu);if(!m)return;const nm=m.kind==='image'?'الصورة':m.kind==='audio'?'الملاحظة الصوتية':'الفيديو';
    $('#mmbox').innerHTML=`<h3 id="mmt">خيارات ${nm}</h3><button class="opt" data-mmt="${m.id}"><i data-lucide="pencil"></i>تغيير العنوان</button><button class="opt" data-mto="${m.id}"><i data-lucide="users"></i>لمن: ${esc(toLabel(m))}</button><button class="opt danger" data-mmdel="${m.id}"><i data-lucide="trash-2"></i>حذف</button><button class="opt" data-mmx><i data-lucide="x"></i>إغلاق</button>`;$('#mmsheet').hidden=false;icons();setTimeout(()=>{const b=document.querySelector('#mmbox .opt');b&&b.focus()},30)}
   else if(d.mmt){const m=allMedia(mHost(d.mmt)).find(x=>x.id===d.mmt);if(!m)return;$('#mmbox').innerHTML=`<h3 id="mmt">عنوان ${m.kind==='image'?'الصورة':'التسجيل'}</h3><div class="shb"><input id="mmin" value="${esc(m.title||'')}" placeholder="عنوان (اختياري)" aria-label="العنوان"></div><div class="row" style="margin:12px 16px 0"><button class="btn main" data-mmsave="${m.id}">حفظ</button><button class="btn" data-mmx>إلغاء</button></div>`;const i=$('#mmin');i&&i.focus()}
