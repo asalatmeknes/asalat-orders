@@ -14,7 +14,7 @@ const itemName=(it,i)=>`${i+1}. ${itemTitle(it)}`;
 const itemUid=it=>it.uid||(it.uid='i'+rid(10));
 /* assignment sheet */
 let asgId=null;
-function openAssign(id){const m=allMedia(order).find(x=>x.id===id);if(!m)return;asgId=id;const to=mTo(m);
+function openAssign(id){const m=allMedia(mHost(id)).find(x=>x.id===id);if(!m)return;asgId=id;const to=mTo(m);
  const opt=(v,t,sub)=>`<label class="aopt"><input type="checkbox" value="${esc(v)}" ${to.includes(v)?'checked':''}><span><b>${esc(t)}</b>${sub?`<small>${esc(sub)}</small>`:''}</span></label>`;
  $('#asbody').innerHTML=opt('all','جميع الأقسام','يظهر في كل أوراق التصنيع')+(staff.depts.length?`<div class="agrp">الأقسام</div>${staff.depts.map(d=>opt('d:'+d.id,d.name)).join('')}`:'')+(staff.workers.length?`<div class="agrp">العمال</div>${staff.workers.map(w=>opt('w:'+w.id,w.name,w.dept?audName('d:'+w.dept):'')).join('')}`:'')+(!staff.depts.length&&!staff.workers.length?'<p class="note">أضف الأقسام والعمال من صفحة «الحساب».</p>':'');
  $('#asheet').hidden=false;icons()}

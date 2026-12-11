@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261211083849 from src/js/app (34 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261211085139 from src/js/app (34 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -599,8 +599,12 @@ function hydrateMedia(){document.querySelectorAll('[data-msrc]').forEach(async e
  if(!u){let b=mediaMem[id]||await IDB.get(id);if(!b){const m=allMediaOrders().flatMap(o=>allMedia(o)).concat(fMediaAll()).find(x=>x.id===id);if(m&&mDone(m)){const st=document.querySelector(`[data-mst="${id}"]`);if(st)st.textContent='جارٍ التحميل…';try{b=await fetchMedia(m)}catch(e){b=null}if(st)st.textContent=mstate(m)}}
   if(b){mediaMem[id]=b;u=murl[id]=URL.createObjectURL(b)}}
  if(u)el.src=u;else el.replaceWith(Object.assign(document.createElement('small'),{textContent:'الملف غير متوفر على هذا الجهاز ولم تكتمل مزامنته بعد'}))})}
+/* decision of 11/12: in the order view the manager has a ⋮ menu on each photo/recording (title, «لمن», delete) — no need for edit mode.
+   mHost finds the order holding a media item (the draft when editing, otherwise the saved order); mCommit saves that order */
+function mHost(id){if(view==='new'&&allMedia(order).some(x=>x.id===id))return order;return orders.find(o=>allMedia(o).some(x=>x.id===id))||order}
+function mCommit(H){if(H===order){save();persist(order,true)}else{H.ts=Date.now();upsertLocal(H);writeDoc('orders',H,true)}}
 function mediaList(o,editable){const ms=o.media||[];if(!ms.length)return'';const z=n=>String(n).padStart(2,'0');
- return `<div class="media">${ms.map((m,i)=>{const d=new Date(m.ts);return `<div class="mrow"><div class="mh"><span><i data-lucide="${m.kind==='audio'?'mic':m.kind==='image'?'image':'video'}"></i> ${m.kind==='audio'?'ملاحظة صوتية':m.kind==='image'?'صورة':'فيديو'} ${i+1}${m.kind==='image'?'':` · <b>${fmtDur(m.dur)}</b>`}${m.size?' · '+mb(m.size):''}</span>${editable?`<button class="kebab" data-mdel="${m.id}" aria-label="حذف التسجيل"><i data-lucide="trash-2"></i></button>`:''}</div>${editable?`<input data-mtitle="${m.id}" value="${esc(m.title||'')}" placeholder="عنوان التسجيل (اختياري)" aria-label="عنوان التسجيل"><button class="btn mto" data-mto="${m.id}"><i data-lucide="users"></i><span>لمن: ${esc(toLabel(m))}</span></button>`:`${m.title?`<b translate="no">${esc(m.title)}</b>`:''}<small>لمن: ${esc(toLabel(m))}</small>`}<small class="mst" data-mst="${m.id}">${mstate(m)}</small>${m.kind==='image'?`<img class="mimg" alt="${esc(m.title||'صورة')}" data-msrc="${m.id}">`:m.kind==='audio'?`<audio controls preload="metadata" data-msrc="${m.id}"></audio>`:`<video controls playsinline preload="metadata" data-msrc="${m.id}"></video>`}</div>`}).join('')}</div>`}
+ return `<div class="media">${ms.map((m,i)=>{const d=new Date(m.ts);return `<div class="mrow"><div class="mh"><span><i data-lucide="${m.kind==='audio'?'mic':m.kind==='image'?'image':'video'}"></i> ${m.kind==='audio'?'ملاحظة صوتية':m.kind==='image'?'صورة':'فيديو'} ${i+1}${m.kind==='image'?'':` · <b>${fmtDur(m.dur)}</b>`}${m.size?' · '+mb(m.size):''}</span>${editable?`<button class="kebab" data-mdel="${m.id}" aria-label="حذف التسجيل"><i data-lucide="trash-2"></i></button>`:CANW()?`<button class="kebab" data-mmenu="${m.id}" aria-label="خيارات ${m.kind==='image'?'الصورة':'التسجيل'}"><i data-lucide="more-vertical"></i></button>`:''}</div>${editable?`<input data-mtitle="${m.id}" value="${esc(m.title||'')}" placeholder="عنوان التسجيل (اختياري)" aria-label="عنوان التسجيل"><button class="btn mto" data-mto="${m.id}"><i data-lucide="users"></i><span>لمن: ${esc(toLabel(m))}</span></button>`:`${m.title?`<b translate="no">${esc(m.title)}</b>`:''}<small>لمن: ${esc(toLabel(m))}</small>`}<small class="mst" data-mst="${m.id}">${mstate(m)}</small>${m.kind==='image'?`<img class="mimg" alt="${esc(m.title||'صورة')}" data-msrc="${m.id}">`:m.kind==='audio'?`<audio controls preload="metadata" data-msrc="${m.id}"></audio>`:`<video controls playsinline preload="metadata" data-msrc="${m.id}"></video>`}</div>`}).join('')}</div>`}
 function dropMedia(m){IDB.del(m.id);delete mediaMem[m.id];(m.parts||[]).concat(m.asset?[m.asset]:[]).forEach(id=>{if(!orphans.includes(id))orphans.push(id)});store('asalat-orphans',orphans);cleanOrphans()}
 async function cleanOrphans(){if(!CANW()||!ASSETS||!navigator.onLine||!orphans.length||cleanOrphans.busy)return;cleanOrphans.busy=1;try{const tried=new Set();let id;while((id=orphans.find(x=>!tried.has(x)&&!bkHeld().has(x)))){tried.add(id);try{await ASSETS.delete(id);orphans=orphans.filter(x=>x!==id);store('asalat-orphans',orphans)}catch(e){}}}finally{cleanOrphans.busy=0;updSync()}}
 let rec=null;
@@ -2503,7 +2507,7 @@ const itemName=(it,i)=>`${i+1}. ${itemTitle(it)}`;
 const itemUid=it=>it.uid||(it.uid='i'+rid(10));
 /* assignment sheet */
 let asgId=null;
-function openAssign(id){const m=allMedia(order).find(x=>x.id===id);if(!m)return;asgId=id;const to=mTo(m);
+function openAssign(id){const m=allMedia(mHost(id)).find(x=>x.id===id);if(!m)return;asgId=id;const to=mTo(m);
  const opt=(v,t,sub)=>`<label class="aopt"><input type="checkbox" value="${esc(v)}" ${to.includes(v)?'checked':''}><span><b>${esc(t)}</b>${sub?`<small>${esc(sub)}</small>`:''}</span></label>`;
  $('#asbody').innerHTML=opt('all','جميع الأقسام','يظهر في كل أوراق التصنيع')+(staff.depts.length?`<div class="agrp">الأقسام</div>${staff.depts.map(d=>opt('d:'+d.id,d.name)).join('')}`:'')+(staff.workers.length?`<div class="agrp">العمال</div>${staff.workers.map(w=>opt('w:'+w.id,w.name,w.dept?audName('d:'+w.dept):'')).join('')}`:'')+(!staff.depts.length&&!staff.workers.length?'<p class="note">أضف الأقسام والعمال من صفحة «الحساب».</p>':'');
  $('#asheet').hidden=false;icons()}
@@ -3427,15 +3431,21 @@ document.addEventListener('click',e=>{const t=e.target;
  if(t.id==='osheet'){closeMenu();return}
  const km=t.closest('[data-omenu]');if(km){e.stopPropagation();openMenu(km.dataset.omenu);return}
  const card=t.closest('.ocard[data-open]');if(card&&!t.closest('button:not(.ocard)')){const a=document.activeElement;if(a&&a.blur)a.blur();goOrder(card.dataset.open);return}
- const sp=t.closest('[data-tpl],[data-tpok],[data-tpx],[data-tpreset],[data-tpdemo],[data-mto],[data-asok],[data-asx],[data-shgo],[data-shsave],[data-shshare],[data-shclose],[data-sheet],[data-shrev],[data-shnew],[data-stadd],[data-stdel],[data-stsave],[data-stcol],[data-stnt],[data-stci]');
+ const sp=t.closest('[data-tpl],[data-tpok],[data-tpx],[data-tpreset],[data-tpdemo],[data-mto],[data-mmenu],[data-mmt],[data-mmsave],[data-mmdel],[data-mmx],[data-asok],[data-asx],[data-shgo],[data-shsave],[data-shshare],[data-shclose],[data-sheet],[data-shrev],[data-shnew],[data-stadd],[data-stdel],[data-stsave],[data-stcol],[data-stnt],[data-stci]');
  if(sp){const d=sp.dataset;
   if(d.tpl!=null){openTpl(+d.tpl)}
   else if(d.tpok!=null){const dp=staff.depts[TP.i];const order0=SECS.map(x=>x[1]);dp.sec=order0.filter(k=>TP.sec.includes(k));store('asalat-staff',staff);$('#tpsheet').hidden=true;TP=null;saveStaff();render(true)}
   else if(d.tpx!=null){$('#tpsheet').hidden=true;TP=null}
   else if(d.tpreset!=null){TP.sec=TPLS[tplGuess(staff.depts[TP.i].name||'')].slice();drawTpl()}
   else if(d.tpdemo!=null)tplDemo(sp);
-  else if(d.mto){openAssign(d.mto)}
-  else if(d.asok!=null){const m=allMedia(order).find(x=>x.id===asgId);if(m){m.to=[...document.querySelectorAll('#asbody input:checked')].map(x=>x.value);if(!m.to.length)m.to=['all'];save();persist(order,true)}$('#asheet').hidden=true;render(true)}
+  else if(d.mto){$('#mmsheet').hidden=true;openAssign(d.mto)}
+  else if(d.mmenu){const H=mHost(d.mmenu),m=allMedia(H).find(x=>x.id===d.mmenu);if(!m)return;const nm=m.kind==='image'?'الصورة':m.kind==='audio'?'الملاحظة الصوتية':'الفيديو';
+   $('#mmbox').innerHTML=`<h3 id="mmt">خيارات ${nm}</h3><button class="opt" data-mmt="${m.id}"><i data-lucide="pencil"></i>تغيير العنوان</button><button class="opt" data-mto="${m.id}"><i data-lucide="users"></i>لمن: ${esc(toLabel(m))}</button><button class="opt danger" data-mmdel="${m.id}"><i data-lucide="trash-2"></i>حذف</button><button class="opt" data-mmx><i data-lucide="x"></i>إغلاق</button>`;$('#mmsheet').hidden=false;icons();setTimeout(()=>{const b=document.querySelector('#mmbox .opt');b&&b.focus()},30)}
+  else if(d.mmt){const m=allMedia(mHost(d.mmt)).find(x=>x.id===d.mmt);if(!m)return;$('#mmbox').innerHTML=`<h3 id="mmt">عنوان ${m.kind==='image'?'الصورة':'التسجيل'}</h3><div class="shb"><input id="mmin" value="${esc(m.title||'')}" placeholder="عنوان (اختياري)" aria-label="العنوان"></div><div class="row" style="margin:12px 16px 0"><button class="btn main" data-mmsave="${m.id}">حفظ</button><button class="btn" data-mmx>إلغاء</button></div>`;const i=$('#mmin');i&&i.focus()}
+  else if(d.mmsave){const H=mHost(d.mmsave),m=allMedia(H).find(x=>x.id===d.mmsave);if(m){m.title=($('#mmin').value||'').trim();mCommit(H)}$('#mmsheet').hidden=true;render(true)}
+  else if(d.mmdel){const m=allMedia(mHost(d.mmdel)).find(x=>x.id===d.mmdel);$('#mmsheet').hidden=true;delId=d.mmdel;delKind='m';$('#dlg2t').textContent=m&&m.kind==='image'?'حذف الصورة؟':'حذف التسجيل؟';$('#dlg2m').textContent=m&&!mDone(m)?'لم يكتمل رفعها بعد. ستُحذف من هذا الهاتف ويتوقف رفعها.':'ستُحذف من الطلبية ومن جميع الأجهزة ولا يمكن استرجاعها.';$('#dlg2').hidden=false}
+  else if(d.mmx!=null){$('#mmsheet').hidden=true}
+  else if(d.asok!=null){const H=mHost(asgId),m=allMedia(H).find(x=>x.id===asgId);if(m){m.to=[...document.querySelectorAll('#asbody input:checked')].map(x=>x.value);if(!m.to.length)m.to=['all'];mCommit(H)}$('#asheet').hidden=true;render(true)}
   else if(d.asx!=null){$('#asheet').hidden=true}
   else if(d.shgo!=null)shGo(sp);
   else if(d.shsave)shSave(+d.shsave);
@@ -3464,7 +3474,7 @@ function setStatus(id,st){setOrderStatus(id,st==='canceled'?'canceled':'reactiva
 document.addEventListener('click',e=>{const sg=e.target.closest('[data-stage],[data-ofilt]');if(sg){e.stopPropagation();if(sg.dataset.ofilt){ofilt=sg.dataset.ofilt;render(true)}else{const[i,k]=sg.dataset.stage.split(':');setStage(i,k)}return}const b=e.target.closest('[data-cancelo],[data-restore],[data-askdel],[data-askdelc],[data-untrash],[data-purge]');if(!b)return;e.stopPropagation();const d=b.dataset;
  if(d.cancelo)setStatus(d.cancelo,'canceled');else if(d.restore)setStatus(d.restore,'saved');else if(d.askdelc){trashIt('c',d.askdelc);render(true);toast('نُقل الزبون إلى سلة المحذوفات')}else if(d.askdel){trashIt('o',d.askdel);render(true);toast('نُقلت الطلبية إلى سلة المحذوفات')}else if(d.untrash){const[k,id]=d.untrash.split(':');untrash(k,id);render(true);toast('تم الاسترجاع')}else if(d.purge){needAdmin().then(ok=>{if(!ok)return;const[k,id]=d.purge.split(':');delId=id;delKind=k;const x=trash[k].find(y=>y.id===id);$('#dlg2t').textContent='حذف نهائي؟';$('#dlg2m').textContent=`${k==='o'?'طلبية':'ملف'} ${x?dn(k==='o'?x.client:x):''} سيُحذف نهائياً ولا يمكن استرجاعه.`;$('#dlg2').hidden=false})}},true);
 $('#dlg2').addEventListener('click',e=>{const b=e.target.closest('[data-dlg2]');if(!b)return;$('#dlg2').hidden=true;if(b.dataset.dlg2==='yes'&&delId&&delKind==='ot'){trashIt('o',delId);render(true);toast('نُقلت الطلبية إلى سلة المحذوفات')}
- else if(b.dataset.dlg2==='yes'&&delId&&delKind==='m'){const m=allMedia(order).find(x=>x.id===delId);[order,...order.items].forEach(t=>{if(t.media)t.media=t.media.filter(x=>x.id!==delId)});if(m)dropMedia(m);save();persist(order,true);render(true);toast('تم حذف التسجيل')}
+ else if(b.dataset.dlg2==='yes'&&delId&&delKind==='m'){const H=mHost(delId),m=allMedia(H).find(x=>x.id===delId);[H,...(H.items||[])].forEach(t=>{if(t.media)t.media=t.media.filter(x=>x.id!==delId)});if(m)dropMedia(m);mCommit(H);render(true);toast('تم حذف التسجيل')}
  else if(b.dataset.dlg2==='yes'&&delId){hardDel(delKind,delId);render(true);toast('تم الحذف نهائياً')}delId=null});
 (()=>{let sw=null,x0=0,y0=0,base=0,dx=0,mode=null,moved=false,W=170;const close=except=>document.querySelectorAll('.sw.open').forEach(el=>{if(el!==except){el.classList.remove('open');el.firstElementChild.nextElementSibling.style.transform=''}});
  document.addEventListener('pointerdown',e=>{const it=e.target.closest('.sw>.item');if(!it){if(!e.target.closest('.sw .acts'))close();return}sw=it.parentElement;W=sw.querySelector('.acts').offsetWidth||170;close(sw);x0=e.clientX;y0=e.clientY;base=sw.classList.contains('open')?-W:0;dx=0;mode=null;moved=false});

@@ -136,15 +136,21 @@ document.addEventListener('click',e=>{const t=e.target;
  if(t.id==='osheet'){closeMenu();return}
  const km=t.closest('[data-omenu]');if(km){e.stopPropagation();openMenu(km.dataset.omenu);return}
  const card=t.closest('.ocard[data-open]');if(card&&!t.closest('button:not(.ocard)')){const a=document.activeElement;if(a&&a.blur)a.blur();goOrder(card.dataset.open);return}
- const sp=t.closest('[data-tpl],[data-tpok],[data-tpx],[data-tpreset],[data-tpdemo],[data-mto],[data-asok],[data-asx],[data-shgo],[data-shsave],[data-shshare],[data-shclose],[data-sheet],[data-shrev],[data-shnew],[data-stadd],[data-stdel],[data-stsave],[data-stcol],[data-stnt],[data-stci]');
+ const sp=t.closest('[data-tpl],[data-tpok],[data-tpx],[data-tpreset],[data-tpdemo],[data-mto],[data-mmenu],[data-mmt],[data-mmsave],[data-mmdel],[data-mmx],[data-asok],[data-asx],[data-shgo],[data-shsave],[data-shshare],[data-shclose],[data-sheet],[data-shrev],[data-shnew],[data-stadd],[data-stdel],[data-stsave],[data-stcol],[data-stnt],[data-stci]');
  if(sp){const d=sp.dataset;
   if(d.tpl!=null){openTpl(+d.tpl)}
   else if(d.tpok!=null){const dp=staff.depts[TP.i];const order0=SECS.map(x=>x[1]);dp.sec=order0.filter(k=>TP.sec.includes(k));store('asalat-staff',staff);$('#tpsheet').hidden=true;TP=null;saveStaff();render(true)}
   else if(d.tpx!=null){$('#tpsheet').hidden=true;TP=null}
   else if(d.tpreset!=null){TP.sec=TPLS[tplGuess(staff.depts[TP.i].name||'')].slice();drawTpl()}
   else if(d.tpdemo!=null)tplDemo(sp);
-  else if(d.mto){openAssign(d.mto)}
-  else if(d.asok!=null){const m=allMedia(order).find(x=>x.id===asgId);if(m){m.to=[...document.querySelectorAll('#asbody input:checked')].map(x=>x.value);if(!m.to.length)m.to=['all'];save();persist(order,true)}$('#asheet').hidden=true;render(true)}
+  else if(d.mto){$('#mmsheet').hidden=true;openAssign(d.mto)}
+  else if(d.mmenu){const H=mHost(d.mmenu),m=allMedia(H).find(x=>x.id===d.mmenu);if(!m)return;const nm=m.kind==='image'?'الصورة':m.kind==='audio'?'الملاحظة الصوتية':'الفيديو';
+   $('#mmbox').innerHTML=`<h3 id="mmt">خيارات ${nm}</h3><button class="opt" data-mmt="${m.id}"><i data-lucide="pencil"></i>تغيير العنوان</button><button class="opt" data-mto="${m.id}"><i data-lucide="users"></i>لمن: ${esc(toLabel(m))}</button><button class="opt danger" data-mmdel="${m.id}"><i data-lucide="trash-2"></i>حذف</button><button class="opt" data-mmx><i data-lucide="x"></i>إغلاق</button>`;$('#mmsheet').hidden=false;icons();setTimeout(()=>{const b=document.querySelector('#mmbox .opt');b&&b.focus()},30)}
+  else if(d.mmt){const m=allMedia(mHost(d.mmt)).find(x=>x.id===d.mmt);if(!m)return;$('#mmbox').innerHTML=`<h3 id="mmt">عنوان ${m.kind==='image'?'الصورة':'التسجيل'}</h3><div class="shb"><input id="mmin" value="${esc(m.title||'')}" placeholder="عنوان (اختياري)" aria-label="العنوان"></div><div class="row" style="margin:12px 16px 0"><button class="btn main" data-mmsave="${m.id}">حفظ</button><button class="btn" data-mmx>إلغاء</button></div>`;const i=$('#mmin');i&&i.focus()}
+  else if(d.mmsave){const H=mHost(d.mmsave),m=allMedia(H).find(x=>x.id===d.mmsave);if(m){m.title=($('#mmin').value||'').trim();mCommit(H)}$('#mmsheet').hidden=true;render(true)}
+  else if(d.mmdel){const m=allMedia(mHost(d.mmdel)).find(x=>x.id===d.mmdel);$('#mmsheet').hidden=true;delId=d.mmdel;delKind='m';$('#dlg2t').textContent=m&&m.kind==='image'?'حذف الصورة؟':'حذف التسجيل؟';$('#dlg2m').textContent=m&&!mDone(m)?'لم يكتمل رفعها بعد. ستُحذف من هذا الهاتف ويتوقف رفعها.':'ستُحذف من الطلبية ومن جميع الأجهزة ولا يمكن استرجاعها.';$('#dlg2').hidden=false}
+  else if(d.mmx!=null){$('#mmsheet').hidden=true}
+  else if(d.asok!=null){const H=mHost(asgId),m=allMedia(H).find(x=>x.id===asgId);if(m){m.to=[...document.querySelectorAll('#asbody input:checked')].map(x=>x.value);if(!m.to.length)m.to=['all'];mCommit(H)}$('#asheet').hidden=true;render(true)}
   else if(d.asx!=null){$('#asheet').hidden=true}
   else if(d.shgo!=null)shGo(sp);
   else if(d.shsave)shSave(+d.shsave);
@@ -173,7 +179,7 @@ function setStatus(id,st){setOrderStatus(id,st==='canceled'?'canceled':'reactiva
 document.addEventListener('click',e=>{const sg=e.target.closest('[data-stage],[data-ofilt]');if(sg){e.stopPropagation();if(sg.dataset.ofilt){ofilt=sg.dataset.ofilt;render(true)}else{const[i,k]=sg.dataset.stage.split(':');setStage(i,k)}return}const b=e.target.closest('[data-cancelo],[data-restore],[data-askdel],[data-askdelc],[data-untrash],[data-purge]');if(!b)return;e.stopPropagation();const d=b.dataset;
  if(d.cancelo)setStatus(d.cancelo,'canceled');else if(d.restore)setStatus(d.restore,'saved');else if(d.askdelc){trashIt('c',d.askdelc);render(true);toast('نُقل الزبون إلى سلة المحذوفات')}else if(d.askdel){trashIt('o',d.askdel);render(true);toast('نُقلت الطلبية إلى سلة المحذوفات')}else if(d.untrash){const[k,id]=d.untrash.split(':');untrash(k,id);render(true);toast('تم الاسترجاع')}else if(d.purge){needAdmin().then(ok=>{if(!ok)return;const[k,id]=d.purge.split(':');delId=id;delKind=k;const x=trash[k].find(y=>y.id===id);$('#dlg2t').textContent='حذف نهائي؟';$('#dlg2m').textContent=`${k==='o'?'طلبية':'ملف'} ${x?dn(k==='o'?x.client:x):''} سيُحذف نهائياً ولا يمكن استرجاعه.`;$('#dlg2').hidden=false})}},true);
 $('#dlg2').addEventListener('click',e=>{const b=e.target.closest('[data-dlg2]');if(!b)return;$('#dlg2').hidden=true;if(b.dataset.dlg2==='yes'&&delId&&delKind==='ot'){trashIt('o',delId);render(true);toast('نُقلت الطلبية إلى سلة المحذوفات')}
- else if(b.dataset.dlg2==='yes'&&delId&&delKind==='m'){const m=allMedia(order).find(x=>x.id===delId);[order,...order.items].forEach(t=>{if(t.media)t.media=t.media.filter(x=>x.id!==delId)});if(m)dropMedia(m);save();persist(order,true);render(true);toast('تم حذف التسجيل')}
+ else if(b.dataset.dlg2==='yes'&&delId&&delKind==='m'){const H=mHost(delId),m=allMedia(H).find(x=>x.id===delId);[H,...(H.items||[])].forEach(t=>{if(t.media)t.media=t.media.filter(x=>x.id!==delId)});if(m)dropMedia(m);mCommit(H);render(true);toast('تم حذف التسجيل')}
  else if(b.dataset.dlg2==='yes'&&delId){hardDel(delKind,delId);render(true);toast('تم الحذف نهائياً')}delId=null});
 (()=>{let sw=null,x0=0,y0=0,base=0,dx=0,mode=null,moved=false,W=170;const close=except=>document.querySelectorAll('.sw.open').forEach(el=>{if(el!==except){el.classList.remove('open');el.firstElementChild.nextElementSibling.style.transform=''}});
  document.addEventListener('pointerdown',e=>{const it=e.target.closest('.sw>.item');if(!it){if(!e.target.closest('.sw .acts'))close();return}sw=it.parentElement;W=sw.querySelector('.acts').offsetWidth||170;close(sw);x0=e.clientX;y0=e.clientY;base=sw.classList.contains('open')?-W:0;dx=0;mode=null;moved=false});
