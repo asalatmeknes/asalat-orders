@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261211090140 from src/js/app (34 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261211093631 from src/js/app (34 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -58,7 +58,7 @@ let orders=load('asalat-orders',[]);if(!settings.font)settings.font='l';
 const FZ={n:1,l:1.15,xl:1.32};function applyFont(){document.documentElement.style.setProperty('--fs',String(FZ[prefs.font]||1));document.body.style.zoom=''}
 const HW={hook:'هوك',wave:'ويفي',other:'أخرى'};
 const LCOL=['#b9a27a','#e6dfcc','#9fb3c8'];
-const newCurtain=()=>({type:'curtain',room:'',width:'',height:'',mount:'rail',hw:'hook',hwOther:'',layers:'1',fabrics:['','',''],note:'',uid:'i'+rid(10)});
+const newCurtain=()=>({type:'curtain',room:'',width:'',height:'',mount:'rail',hw:'hook',hwOther:'',split:'1',layers:'1',fabrics:['','',''],note:'',uid:'i'+rid(10)});
 const CSH={I:'مستقيمة',L:'شكل L',U:'شكل U',P:'مضلعة',R:'دائرية'};
 const cshape=it=>CSH[it.cshape]?it.cshape:'I',cpn=it=>Math.min(8,Math.max(3,+it.cpn||3));
 function cSegs(it){const k=cshape(it);return k==='L'?['A','B']:k==='U'?['A','B','C']:k==='P'?'ABCDEFGH'.slice(0,cpn(it)).split(''):k==='R'?['A']:[]}
@@ -537,6 +537,7 @@ function vCurtain(it){ensureC(it);const n=Math.min(3,+it.layers||1);
  <span class="lbl">نوع التركيب</span><div class="tiles">${[['rail','سكة'],['rod','عمود']].map(([k,v])=>`<button class="tile" style="min-height:60px" data-mount="${k}" aria-pressed="${it.mount===k}">${v}</button>`).join('')}</div>
  <span class="lbl">نوع الحديد</span><div class="tiles" style="grid-template-columns:repeat(3,minmax(0,1fr))">${Object.entries(HW).map(([k,v])=>`<button class="tile" style="min-height:60px" data-hw="${k}" aria-pressed="${it.hw===k}">${v}</button>`).join('')}</div>
  ${it.hw==='other'?`<input data-f="hwOther" value="${esc(it.hwOther)}" placeholder="اكتب نوع الحديد" style="margin-top:8px">`:''}
+ <span class="lbl">تقسيم الستارة</span><div class="tiles">${[['1','قطعة واحدة'],['2','قطعتان']].map(([k,v])=>`<button class="tile" style="min-height:60px" data-csplit="${k}" aria-pressed="${String(it.split||'1')===k}">${v}</button>`).join('')}</div>
  <span class="lbl">عدد الطبقات</span><div class="tiles" style="grid-template-columns:repeat(3,minmax(0,1fr))">${['1','2','3'].map(k=>`<button class="tile" style="min-height:60px" data-layers="${k}" aria-pressed="${String(n)===k}">${k==='1'?'طبقة واحدة':k==='2'?'طبقتان':'3 طبقات'}</button>`).join('')}</div>
  <span class="lbl">قماش كل طبقة</span>${Array.from({length:n},(_,i)=>`<label class="lbl" style="margin-top:6px" for="fb${i}"><span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:${LCOL[i]};vertical-align:-2px;margin-inline-end:6px"></span>${layerName(i)}</label><input id="fb${i}" data-fab="${i}" value="${esc(it.fabrics[i])}" placeholder="نوع القماش واللون">`).join('')}
  <label class="lbl" for="nt">ملاحظات</label><textarea id="nt" data-f="note" rows="2">${esc(it.note)}</textarea>
@@ -3196,9 +3197,18 @@ window.addEventListener('keydown',e=>{if(e.key==='Escape'&&PV)pvClose()});
    The last page of the manufacturing sheet: every piece of the chosen products, by product, with an empty square
    ticked when the piece is loaded, and signatures. In the app (tab «الأوراق») the manager ticks the same list (o.loaded). */
 /* decision of 10/12: each row knows its kind (for the sheet's grouping) and a short name used under the kind's heading */
-const DLVK={w:'الخشب',cw:'الخشب',cf:'الإسفنج',c:'الزوايا',e:'المساند والبوكسات',m:'المساند والبوكسات',s:'الإسفنج',p:'الوسائد',q:'الوسائد',b:'الظهر',x:'الظهر',t:'الطاولات'};
+const DLVK={kf:'القماش',kr:'الحديد والتركيب',kb:'الحديد والتركيب',ks:'الحديد والتركيب',kt:'الحديد والتركيب',w:'الخشب',cw:'الخشب',cf:'الإسفنج',c:'الزوايا',e:'المساند والبوكسات',m:'المساند والبوكسات',s:'الإسفنج',p:'الوسائد',q:'الوسائد',b:'الظهر',x:'الظهر',t:'الطاولات'};
 function delivRows(it){const rows=[],uid=itemUid(it),add=(code,name,n,short)=>{if(n>0)rows.push({key:uid+':'+code,name,n,kind:DLVK[String(code).replace(/[^a-z].*$/,'')]||'',short:short||name})};
  if(isSimple(it)){add('item',itemTitle(it),qtyOf(it)||1);return rows}
+/* decision of 11/12 (curtains): fabric per layer; one rail per layer and per side; hook curtains: one bracket every 10 cm per layer and
+    tie-backs (1 for one panel, 2 for two); wave curtains: no brackets, no tie-backs; screws & accessories as a reminder without a count */
+ if(it.type==='curtain'){ensureC(it);const L=Math.min(3,+it.layers||1),hook=it.hw==='hook',segs=cshape(it)==='I'?[['',num(it.width)]]:cSegs(it).map(k=>[k,num((it.cs||{})[k])]),rail=it.mount==='rod'?'عمود':'سكة';
+  for(let j=0;j<L;j++)add('kf'+j,`قماش ${layerName(j)}${it.fabrics[j]?' · '+it.fabrics[j]:''}`,1);
+  for(let j=0;j<L;j++)segs.forEach(([k,l],q)=>add('kr'+j+'_'+q,`${rail} ${hwName(it)}${L>1?' · الطبقة '+(j+1):''}${k?' '+k:''} · ${Math.round(l)} cm`,1));
+  if(hook)add('kb',`حمالات (براكيت)`,Math.ceil((cTotal(it)||0)/10)*L);
+  rows.push({key:uid+':ks',name:'براغي والإكسسوارات',n:1,kind:DLVK.ks,short:'براغي والإكسسوارات',noN:true});
+  if(hook)add('kt',`مرابط الستارة ومعلقها`,+it.split===2?2:1);
+  return rows}
  if(it.type!=='salon'){add('item',itemTitle(it),1);return rows}
  const IW=innerWood(it);sidesOf(it).forEach(k=>(IW[k]||[]).forEach((g,j)=>add('w'+k+j,`خشب ${(IW[k].length>1?k+'-'+(j+1):k)} · ${Math.round(g.len)} cm`,1,`${(IW[k].length>1?k+'-'+(j+1):k)} · ${Math.round(g.len)} cm`)));
  /* decision of 11/12: a corner is delivered as its pieces — its wood under «الخشب», its foam under «الإسفنج»; no «الزوايا» heading.
@@ -3213,18 +3223,19 @@ function delivRows(it){const rows=[],uid=itemUid(it),add=(code,name,n,short)=>{i
  backExtra(it).forEach((x,j)=>{const len=Math.round(num(x.len)),n=len>SHEET?Math.ceil(len/SHEET):1;add('x'+j,`ظهر منفصل · ${x.note?String(x.note):'قطعة '+(j+1)}`,Math.max(1,Math.round(num(x.n))||1)*n)});
  tbList(it).forEach((t,j)=>add('t'+j,(TBT[t.type]||'طاولة')+(tbModelName(t)?' · '+tbModelName(t):''),Math.max(1,+t.qty||1)));
  return rows}
-function delivList(o,idxs){return idxs.filter(i=>o.items[i]&&itStage(o,o.items[i])!=='canceled').map(i=>({t:itemName(o.items[i],i),rows:delivRows(o.items[i])})).filter(g=>g.rows.length)}
+function delivSub(it){if(it.type!=='curtain')return'';const L=Math.min(3,+it.layers||1);return[it.room,CSH[cshape(it)],`${f1(cTotal(it)||0)} × ${f1(num(it.height))} cm`,`${it.mount==='rod'?'عمود':'سكة'} ${hwName(it)}`,+it.split===2?'قطعتان':'قطعة واحدة',L===1?'طبقة واحدة':L===2?'طبقتان':'3 طبقات'].filter(Boolean).join(' · ')}
+function delivList(o,idxs){return idxs.filter(i=>o.items[i]&&itStage(o,o.items[i])!=='canceled').map(i=>({t:itemName(o.items[i],i),sub:delivSub(o.items[i]),rows:delivRows(o.items[i])})).filter(g=>g.rows.length)}
 /* the PDF page: title, one heading per product, a row per piece with an empty square, then signatures */
 function delivBlocks(o,idxs){const L=delivList(o,idxs);if(!L.length)return[];const B=[];
  B.push({h:40,draw:(P,pg,y)=>{pText(P,pg,'ورقة التوصيل '+(oNo(o)||''),PW/2,y-22,{size:17,bold:true,color:PC.g,align:'c'});pLine(pg,PMG,y-34,XR,y-34,PC.go,1.2)}},bGap(6));
  /* decision of 10/12: the pieces grouped by kind under small headings, in two columns, so the list and the signatures share a page */
- const ORD=['الخشب','الزوايا','المساند والبوكسات','الإسفنج','الوسائد','الظهر','الطاولات',''],RH=18,HH=20,GP=8,CW=(PCW-18)/2,CAP=600;
- L.forEach(g=>{B.push(Object.assign(bHead(g.t),{keep:true}));const S=ORD.map(k=>({k,rows:g.rows.filter(r=>(r.kind||'')===k)})).filter(x=>x.rows.length).map(x=>Object.assign(x,{h:(x.k?HH:0)+x.rows.length*RH+GP}));
+ const ORD=['القماش','الحديد والتركيب','الخشب','الزوايا','المساند والبوكسات','الإسفنج','الوسائد','الظهر','الطاولات',''],RH=18,HH=20,GP=8,CW=(PCW-18)/2,CAP=600;
+ L.forEach(g=>{B.push(Object.assign(bHead(g.t),{keep:true}));if(g.sub)B.push({h:18,keep:true,draw:(P,pg,y)=>pText(P,pg,g.sub,XR,y-12,{size:10.5,color:PC.m,align:'r'})});const S=ORD.map(k=>({k,rows:g.rows.filter(r=>(r.kind||'')===k)})).filter(x=>x.rows.length).map(x=>Object.assign(x,{h:(x.k?HH:0)+x.rows.length*RH+GP}));
   while(S.length){const tot=S.reduce((t,x)=>t+x.h,0),half=Math.min(CAP,Math.max(tot/2,S[0].h)),A=[],Bc=[];let ha=0,hb=0;
    while(S.length&&(ha+S[0].h<=half+RH||!A.length)&&ha+S[0].h<=CAP){ha+=S[0].h;A.push(S.shift())}
    while(S.length&&hb+S[0].h<=Math.max(CAP,S[0].h)&&(hb+S[0].h<=CAP||!Bc.length)){hb+=S[0].h;Bc.push(S.shift())}
    const h=Math.max(ha,hb)+4,col=(P,pg,y,x1,secs)=>{let yy=y;secs.forEach(sec=>{if(sec.k){pRect(pg,x1-CW,yy-HH+3,CW,HH-4,{fill:'#F4F1EA',r:3});pText(P,pg,sec.k,x1-6,yy-13,{size:10.5,bold:true,color:PC.m,align:'r'});yy-=HH}
-     sec.rows.forEach(r=>{pRect(pg,x1-13,yy-14,11,11,{stroke:PC.t,lw:1});pText(P,pg,r.short||r.name,x1-19,yy-12,{size:11.5,color:PC.t,align:'r'});pText(P,pg,'العدد '+r.n,x1-CW,yy-12,{size:9.5,color:PC.m,align:'l'});pLine(pg,x1-CW,yy-RH+1,x1,yy-RH+1,PC.l,.4);yy-=RH});yy-=GP})};
+     sec.rows.forEach(r=>{pRect(pg,x1-13,yy-14,11,11,{stroke:PC.t,lw:1});pText(P,pg,r.short||r.name,x1-19,yy-12,{size:11.5,color:PC.t,align:'r'});if(!r.noN)pText(P,pg,'العدد '+r.n,x1-CW,yy-12,{size:9.5,color:PC.m,align:'l'});pLine(pg,x1-CW,yy-RH+1,x1,yy-RH+1,PC.l,.4);yy-=RH});yy-=GP})};
    B.push({h,draw:(P,pg,y)=>{col(P,pg,y,XR,A);col(P,pg,y,XR-CW-18,Bc)}})}
   B.push(bGap(6))});
  B.push(bGap(10),{h:40,draw:(P,pg,y)=>{pText(P,pg,'المحمِّل: ........................',XR,y-20,{size:PFS.body,color:PC.t,align:'r'});pText(P,pg,'المستلم: ........................',PMG,y-20,{size:PFS.body,color:PC.t,align:'l'})}});
@@ -3233,7 +3244,7 @@ function delivBlocks(o,idxs){const L=delivList(o,idxs);if(!L.length)return[];con
 function dtDeliv(o){if(o.status!=='saved')return'';const L=delivList(o,o.items.map((_,i)=>i));if(!L.length)return'';const ld=o.loaded||{},all=L.flatMap(g=>g.rows),on=all.filter(r=>ld[r.key]).length,can=CANW();
  return `<div class="side dlv"><h3>التحميل للتوصيل</h3><div class="srow" style="justify-content:space-between"><small>${on===all.length?'<b>تم تحميل جميع القطع</b>':'القطع المحمّلة'}</small><small><b>${on}</b> / ${all.length}</small></div>
  <div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="${all.length}" aria-valuenow="${on}"><i style="inline-size:${Math.round(on/all.length*100)}%"></i></div>
- ${L.map(g=>`<b class="dlvh">${esc(g.t)}</b>${g.rows.map(r=>`<button class="dlvr${ld[r.key]?' on':''}" ${can?`data-dlv="${o.id}|${esc(r.key)}"`:'disabled'} aria-pressed="${!!ld[r.key]}"><span class="dlvc"><i data-lucide="check"></i></span><span class="grow">${esc(r.name)}</span><small>× ${r.n}</small></button>`).join('')}`).join('')}</div>`}
+ ${L.map(g=>`<b class="dlvh">${esc(g.t)}</b>${g.sub?`<small class="note">${esc(g.sub)}</small>`:''}${g.rows.map(r=>`<button class="dlvr${ld[r.key]?' on':''}" ${can?`data-dlv="${o.id}|${esc(r.key)}"`:'disabled'} aria-pressed="${!!ld[r.key]}"><span class="dlvc"><i data-lucide="check"></i></span><span class="grow">${esc(r.name)}</span>${r.noN?'':`<small>× ${r.n}</small>`}</button>`).join('')}`).join('')}</div>`}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-dlv]');if(!b||!CANW())return;const s=b.dataset.dlv,i=s.indexOf('|'),o=orders.find(x=>x.id===s.slice(0,i));if(!o)return;const k=s.slice(i+1);o.loaded=Object.assign({},o.loaded);if(o.loaded[k])delete o.loaded[k];else o.loaded[k]=1;itSync(o);render()});
 /* ---------- piece labels for a thermal printer (10/12) ----------
    One label per piece (one per cushion), as a PDF whose page is the label (size and direction in the settings).
@@ -3400,6 +3411,7 @@ $('#app').addEventListener('click',async e=>{const row=e.target.closest('.crow')
  else if(d.mount){it.mount=d.mount;save();render(true)}
  else if(d.layers){it.layers=d.layers;save();render(true)}
  else if(d.hw){it.hw=d.hw;save();render(true)}
+ else if(d.csplit){it.split=d.csplit;save();render(true)}
  else if(d.eshape){const[e,v]=d.eshape.split(':');it.eshape=it.eshape||{};it.eshape[e]=it.eshape[e]===v?'':v;save();render(true)}
  else if(d.etype){const[e,v]=d.etype.split(':');it.etype[e]=v;if(v==='box')it.ends[e]=settings.box||'40';if(v==='arm')it.ends[e]=settings.arm;if(v==='decor'){(it.dafter=it.dafter||{})[e]=it.dafter[e]||'none';it.dlen=it.dlen||{}}save();render(true)}
  else if(d.dafter){const[e,v]=d.dafter.split(':');(it.dafter=it.dafter||{})[e]=v;if(v==='box')it.ends[e]=settings.box||'40';if(v==='arm')it.ends[e]=settings.arm;save();render(true)}
