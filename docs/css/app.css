@@ -344,6 +344,8 @@ input.fixcur,.fixcur input{border-color:#e0643a}
 
 .cops button .csd{white-space:nowrap}
 
+.wnav .wnext.off{opacity:1;background:var(--line);color:var(--mut);border:2px dashed var(--mut);box-shadow:none}
+
 /* follow-ups (المتابعات) — same cards, colours and type as the rest of the app */
 .fcard{cursor:pointer;align-items:flex-start}.fcard .grow{min-width:0}
 .fcard.late{border-inline-start:4px solid var(--bad)}.fcard.urg:not(.late){border-inline-start:4px solid var(--gold)}

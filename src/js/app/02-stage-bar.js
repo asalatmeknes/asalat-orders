@@ -18,11 +18,11 @@ const fixName=m=>m.st!=null&&m.sal?(()=>{const e=/\((بداية|نهاية|وس�
 function fixBar(){const L=FIX.list,c=L[FIX.cur],last=FIX.cur>=L.length-1,nx=L[FIX.cur+1];
  return `<div class="fixprog"><div class="fixt"><b>استكمال النواقص</b><span>${FIX.cur+1} من ${L.length}</span></div><div class="fsteps">${L.map((m,i)=>`<span class="${i<FIX.cur?'d':i===FIX.cur?'c':''}">${i<FIX.cur?(m.skip?'↷ ':'✓ '):''}${esc(fixName(m))}</span>`).join('')}</div><div class="fixmsg">${esc(c.t)}</div></div>
  <div class="wnav fixnav"><button class="btn wprev" data-fixx><i data-lucide="x"></i>إلغاء</button><button class="btn main wnext" data-fixnext>${last?'<i data-lucide="check"></i>حفظ':`التالي${nx&&fixName(nx)!==fixName(c)?': '+esc(fixName(nx)):''}<i data-lucide="chevron-left"></i>`}</button><button class="fixskip" data-fixskip>${last?'تخطي واحفظ':'تخطي هذه المعلومة'}</button></div>`}
-function stageBar(labels,cur,skip,nextLbl,ready){
+function stageBar(labels,cur,skip,nextLbl,ready,off){
  if(FIX&&view==='new'&&order.id===FIX.id)return fixBar();
  const vis=labels.map((n,i)=>({n,i})).filter(o=>!skip.includes(o.i));
  const top=vis.length>1?`<div class="stage wsteps" role="list">${vis.map((o,k)=>`${k?`<span class="wln ${o.i<=cur?'dn':''}"></span>`:''}<button class="wst ${o.i===cur?'on':o.i<cur?'dn':''}" data-jump="${o.i}" role="listitem" ${o.i===cur?'aria-current="step"':''}><span class="wn">${o.i<cur?'✓':k+1}</span><span class="wl">${o.n}</span></button>`).join('')}</div>`:'';
- return `${top}<div class="wnav"><button class="btn wprev" data-prev><i data-lucide="chevron-right"></i>السابق</button><button class="btn main wnext ${ready?'':'wait'}" data-next>${nextLbl}<i data-lucide="chevron-left"></i></button></div>`}
+ return `${top}<div class="wnav"><button class="btn wprev" data-prev><i data-lucide="chevron-right"></i>السابق</button><button class="btn main wnext ${ready?'':'wait'}${off?' off':''}" data-next>${nextLbl}${off?'':'<i data-lucide="chevron-left"></i>'}</button></div>`}
 
 /* ---------- order views ---------- */
 const MAIN=['الزبون','المنتجات','المراجعة'];

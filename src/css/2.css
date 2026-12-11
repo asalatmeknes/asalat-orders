@@ -169,3 +169,5 @@ input.fixcur,.fixcur input{border-color:#e0643a}
 .cops button[aria-pressed=true] .csd{background:#e0643a;color:#fff}
 
 .cops button .csd{white-space:nowrap}
+
+.wnav .wnext.off{opacity:1;background:var(--line);color:var(--mut);border:2px dashed var(--mut);box-shadow:none}

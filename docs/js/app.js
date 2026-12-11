@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261211172002 from src/js/app (34 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261211173817 from src/js/app (34 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -482,11 +482,11 @@ const fixName=m=>m.st!=null&&m.sal?(()=>{const e=/\((بداية|نهاية|وس�
 function fixBar(){const L=FIX.list,c=L[FIX.cur],last=FIX.cur>=L.length-1,nx=L[FIX.cur+1];
  return `<div class="fixprog"><div class="fixt"><b>استكمال النواقص</b><span>${FIX.cur+1} من ${L.length}</span></div><div class="fsteps">${L.map((m,i)=>`<span class="${i<FIX.cur?'d':i===FIX.cur?'c':''}">${i<FIX.cur?(m.skip?'↷ ':'✓ '):''}${esc(fixName(m))}</span>`).join('')}</div><div class="fixmsg">${esc(c.t)}</div></div>
  <div class="wnav fixnav"><button class="btn wprev" data-fixx><i data-lucide="x"></i>إلغاء</button><button class="btn main wnext" data-fixnext>${last?'<i data-lucide="check"></i>حفظ':`التالي${nx&&fixName(nx)!==fixName(c)?': '+esc(fixName(nx)):''}<i data-lucide="chevron-left"></i>`}</button><button class="fixskip" data-fixskip>${last?'تخطي واحفظ':'تخطي هذه المعلومة'}</button></div>`}
-function stageBar(labels,cur,skip,nextLbl,ready){
+function stageBar(labels,cur,skip,nextLbl,ready,off){
  if(FIX&&view==='new'&&order.id===FIX.id)return fixBar();
  const vis=labels.map((n,i)=>({n,i})).filter(o=>!skip.includes(o.i));
  const top=vis.length>1?`<div class="stage wsteps" role="list">${vis.map((o,k)=>`${k?`<span class="wln ${o.i<=cur?'dn':''}"></span>`:''}<button class="wst ${o.i===cur?'on':o.i<cur?'dn':''}" data-jump="${o.i}" role="listitem" ${o.i===cur?'aria-current="step"':''}><span class="wn">${o.i<cur?'✓':k+1}</span><span class="wl">${o.n}</span></button>`).join('')}</div>`:'';
- return `${top}<div class="wnav"><button class="btn wprev" data-prev><i data-lucide="chevron-right"></i>السابق</button><button class="btn main wnext ${ready?'':'wait'}" data-next>${nextLbl}<i data-lucide="chevron-left"></i></button></div>`}
+ return `${top}<div class="wnav"><button class="btn wprev" data-prev><i data-lucide="chevron-right"></i>السابق</button><button class="btn main wnext ${ready?'':'wait'}${off?' off':''}" data-next>${nextLbl}${off?'':'<i data-lucide="chevron-left"></i>'}</button></div>`}
 
 /* ---------- order views ---------- */
 const MAIN=['الزبون','المنتجات','المراجعة'];
@@ -2048,7 +2048,8 @@ function pickClient(c){order.clientId=c.id;order.client=snap(c);newCli=null;save
 function vItems(){const tot={};order.items.forEach(it=>{const k=itemTitle(it).split(' ')[0]==='صالون'?'صالون':it.type==='curtain'?'ستارة':SIMPLE[it.type]?(it.type==='other'?(it.name||'منتج آخر'):SIMPLE[it.type][0]):'منتج';tot[k]=(tot[k]||0)+qtyOf(it)});
  const list=order.items.map((it,i)=>{const n=issues(it).length;return `<div class="item icard"><span class="ic">${ICON[it.type]?ICON[it.type].replace('viewBox','width="32" height="25" viewBox'):`<i data-lucide="${(SIMPLE[it.type]||[,'package'])[1]}"></i>`}</span><div class="grow"><b>${i+1}. ${esc(itemTitle(it))}${qtyOf(it)>1?` <span class="qty">× ${qtyOf(it)}</span>`:''}</b><small>${line(it)}${n?` · <span style="color:var(--bad)">${n} <span>نقص</span></span>`:''}</small></div>
   <span class="iact"><button class="kebab" data-mv="${i}:-1" aria-label="تحريك للأعلى" ${i?'':'disabled'}><i data-lucide="arrow-up"></i></button><button class="kebab" data-mv="${i}:1" aria-label="تحريك للأسفل" ${i<order.items.length-1?'':'disabled'}><i data-lucide="arrow-down"></i></button><button class="btn" data-edit="${i}"><i data-lucide="pencil"></i>تعديل</button><button class="kebab" data-idel="${i}" aria-label="حذف المنتج"><i data-lucide="trash-2"></i></button></span></div>`}).join('')||`<div class="empty">لا توجد منتجات بعد. اختر منتجاً لإضافته.</div>`;
- return stageBar(MAIN,1,[],'التالي',order.items.length>0)+`<h2>منتجات الطلبية</h2>${list}
+ /* decision of 11/12: with no product yet, the button is grey with a dashed border and says «أضف منتجاً أولاً» (it looked pressed) */
+ return stageBar(MAIN,1,[],order.items.length?'التالي':'أضف منتجاً أولاً',order.items.length>0,!order.items.length)+`<h2>منتجات الطلبية</h2>${list}
  ${order.items.length?`<div class="side psum"><b>ملخص المنتجات</b> ${Object.entries(tot).map(([k,v])=>`<span>${esc(k)}: <b>${v}</b></span>`).join(' · ')}</div>`:''}
  <span class="lbl">أضف منتجاً</span>${addTiles()}`}
 function addTiles(){return `<div class="tiles t3"><button class="tile" data-add="salon">${ICON.salon}صالون مغربي</button><button class="tile" data-add="curtain">${ICON.curtain}ستائر</button>${Object.entries(SIMPLE).map(([k,[n,ic]])=>`<button class="tile" data-add="${k}"><i data-lucide="${ic}" class="tic"></i>${n}</button>`).join('')}</div>`}
