@@ -13,6 +13,8 @@ with sync_playwright() as p:
     ok('a photo over 50 MB is reduced', r == 'true,true', r)
     ok('order media photos go through the same rule', 'imgKeep(blob)' in E(A, "addMedia.toString()"))
     ok('follow-up/chat photos too', 'imgKeep' in E(A, "fPrep.toString()"))
+    r = E(A, "[mParts({size:9*1048576,parts:[]}),mParts({size:9*1048576,parts:['a']}),mParts({size:9*1048576,parts:[],psz:4194304}),mDone({size:20*1048576,parts:['a','b']})].join()")
+    ok('upload parts (11/12): 4 MB for new files; a file already half-sent keeps 12 MB parts', r == '3,1,3,true', r)
     ok('no page errors', not A.errs, A.errs)
     b.close()
 summary()
