@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261211115209 from src/js/app (34 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261211120318 from src/js/app (34 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -471,7 +471,10 @@ function sGType(it){return `<h2>نوع الصالة G</h2><div class="tiles" sty
 /* decision of 10/12: the fixed «السابق / التالي» bar sits exactly on top of the real tab bar, whatever its height on the phone (large text, home bar) */
 (()=>{const tb=document.getElementById('tabbar');if(!tb)return;const set=()=>{const h=tb.getBoundingClientRect().height;if(h)document.documentElement.style.setProperty('--tbh',h+'px')};set();if(window.ResizeObserver)new ResizeObserver(set).observe(tb,{box:'border-box'});addEventListener('resize',set);setTimeout(set,500)})();
 /* decision of 09/12 (form A): numbered steps on top (tap to jump), «السابق» and «التالي» fixed at the bottom */
+/* decision of 11/12: «استكمال الآن» opens only the page with the missing information; its bar is «إلغاء · حفظ» (saves the order and returns to it) */
+let FIX=null;
 function stageBar(labels,cur,skip,nextLbl,ready){
+ if(FIX&&view==='new'&&order.id===FIX.id)return `<div class="wnav"><button class="btn wprev" data-fixx><i data-lucide="x"></i>إلغاء</button><button class="btn main wnext" data-fixsave><i data-lucide="check"></i>حفظ</button></div>`;
  const vis=labels.map((n,i)=>({n,i})).filter(o=>!skip.includes(o.i));
  const top=vis.length>1?`<div class="stage wsteps" role="list">${vis.map((o,k)=>`${k?`<span class="wln ${o.i<=cur?'dn':''}"></span>`:''}<button class="wst ${o.i===cur?'on':o.i<cur?'dn':''}" data-jump="${o.i}" role="listitem" ${o.i===cur?'aria-current="step"':''}><span class="wn">${o.i<cur?'✓':k+1}</span><span class="wl">${o.n}</span></button>`).join('')}</div>`:'';
  return `${top}<div class="wnav"><button class="btn wprev" data-prev><i data-lucide="chevron-right"></i>السابق</button><button class="btn main wnext ${ready?'':'wait'}" data-next>${nextLbl}<i data-lucide="chevron-left"></i></button></div>`}
@@ -2197,7 +2200,7 @@ window.addEventListener('click',async e=>{const b=e.target.closest('button');if(
   delete r[dp];store('asalat-ireps',IREP);fCall('item_undo',{p_order:id,p_item:u,p_dept:dp},null,null);render(true);return}
  if(d.dtmiss){e.preventDefault();e.stopPropagation();const[id,i]=d.dtmiss.split(':'),o=orders.find(x=>x.id===id),it=o&&o.items[+i];if(!it)return;const ts=issues(it);if(!ts.length)return;
   const go=await askDlg({title:`${ts.length} معلومات ناقصة`,msg:`${+i+1}. ${itemTitle(it)}`,html:`<ul class="miss">${ts.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`,ok:CANW()?'استكمال الآن':'حسناً',cancel:CANW()?'إغلاق':''});
-  if(go&&CANW())dtEditItem(id,+i,dtFixStep(ts));return}
+  if(go&&CANW()){FIX={id};dtEditItem(id,+i,dtFixStep(ts))}return}
  if(d.dtmenu!=null){e.stopPropagation();DT.menu=!DT.menu;render(true);return}
  if(d.dttab){e.stopPropagation();DT.tab=d.dttab;DT.menu=false;render(true);return}
  if(d.dtadd){e.stopPropagation();editOrder(d.dtadd);step=1;edit=null;render();return}
@@ -3433,6 +3436,8 @@ function bkToggle(it,k){const b=it.back=it.back||{},s=new Set(b.sides||[]);s.has
 $('#app').addEventListener('click',async e=>{const row=e.target.closest('.crow');if(row&&!e.target.closest('button,input')){selC=+row.dataset.csel;render(true);return}{const es=e.target.closest('[data-esel]');if(es){selE=es.dataset.esel;render(true);return}}{const bs=e.target.closest('svg [data-bside]');if(bs&&edit!=null&&order.items[edit]){bkToggle(order.items[edit],bs.dataset.bside);return}}const b=e.target.closest('button,a');if(!b)return;const d=b.dataset,it=edit!=null?order.items[edit]:null;
  if(d.prev!=null)goPrev();
  else if(d.next!=null)goNext();
+ else if(d.fixsave!=null){const id=FIX&&FIX.id;FIX=null;if(id&&order.id===id){order.missing=orderMissing(order);save();persist(order,true)}order=blank();step=0;edit=null;store('asalat-draft',order);curOrder=id;view='order';render();toast('تم الحفظ')}
+ else if(d.fixx!=null){const id=FIX&&FIX.id;FIX=null;order=blank();step=0;edit=null;store('asalat-draft',order);curOrder=id;view='order';render()}
  else if(d.view){if(view==='client'&&!leaveClient(d.view))return;view=d.view;render()}
  else if(d.cprof){const c=clients.find(x=>x.id===d.cprof);if(c){openClient(c);view='client';render()}}
  else if(d.pick){const c=clients.find(x=>x.id===d.pick);if(c){order.clientId=c.id;order.client=snap(c);save();render(true)}}

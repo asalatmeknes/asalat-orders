@@ -71,7 +71,7 @@ window.addEventListener('click',async e=>{const b=e.target.closest('button');if(
   delete r[dp];store('asalat-ireps',IREP);fCall('item_undo',{p_order:id,p_item:u,p_dept:dp},null,null);render(true);return}
  if(d.dtmiss){e.preventDefault();e.stopPropagation();const[id,i]=d.dtmiss.split(':'),o=orders.find(x=>x.id===id),it=o&&o.items[+i];if(!it)return;const ts=issues(it);if(!ts.length)return;
   const go=await askDlg({title:`${ts.length} معلومات ناقصة`,msg:`${+i+1}. ${itemTitle(it)}`,html:`<ul class="miss">${ts.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`,ok:CANW()?'استكمال الآن':'حسناً',cancel:CANW()?'إغلاق':''});
-  if(go&&CANW())dtEditItem(id,+i,dtFixStep(ts));return}
+  if(go&&CANW()){FIX={id};dtEditItem(id,+i,dtFixStep(ts))}return}
  if(d.dtmenu!=null){e.stopPropagation();DT.menu=!DT.menu;render(true);return}
  if(d.dttab){e.stopPropagation();DT.tab=d.dttab;DT.menu=false;render(true);return}
  if(d.dtadd){e.stopPropagation();editOrder(d.dtadd);step=1;edit=null;render();return}

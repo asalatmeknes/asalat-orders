@@ -80,6 +80,8 @@ function bkToggle(it,k){const b=it.back=it.back||{},s=new Set(b.sides||[]);s.has
 $('#app').addEventListener('click',async e=>{const row=e.target.closest('.crow');if(row&&!e.target.closest('button,input')){selC=+row.dataset.csel;render(true);return}{const es=e.target.closest('[data-esel]');if(es){selE=es.dataset.esel;render(true);return}}{const bs=e.target.closest('svg [data-bside]');if(bs&&edit!=null&&order.items[edit]){bkToggle(order.items[edit],bs.dataset.bside);return}}const b=e.target.closest('button,a');if(!b)return;const d=b.dataset,it=edit!=null?order.items[edit]:null;
  if(d.prev!=null)goPrev();
  else if(d.next!=null)goNext();
+ else if(d.fixsave!=null){const id=FIX&&FIX.id;FIX=null;if(id&&order.id===id){order.missing=orderMissing(order);save();persist(order,true)}order=blank();step=0;edit=null;store('asalat-draft',order);curOrder=id;view='order';render();toast('تم الحفظ')}
+ else if(d.fixx!=null){const id=FIX&&FIX.id;FIX=null;order=blank();step=0;edit=null;store('asalat-draft',order);curOrder=id;view='order';render()}
  else if(d.view){if(view==='client'&&!leaveClient(d.view))return;view=d.view;render()}
  else if(d.cprof){const c=clients.find(x=>x.id===d.cprof);if(c){openClient(c);view='client';render()}}
  else if(d.pick){const c=clients.find(x=>x.id===d.pick);if(c){order.clientId=c.id;order.client=snap(c);save();render(true)}}

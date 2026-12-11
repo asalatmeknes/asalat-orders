@@ -11,7 +11,10 @@ function sGType(it){return `<h2>نوع الصالة G</h2><div class="tiles" sty
 /* decision of 10/12: the fixed «السابق / التالي» bar sits exactly on top of the real tab bar, whatever its height on the phone (large text, home bar) */
 (()=>{const tb=document.getElementById('tabbar');if(!tb)return;const set=()=>{const h=tb.getBoundingClientRect().height;if(h)document.documentElement.style.setProperty('--tbh',h+'px')};set();if(window.ResizeObserver)new ResizeObserver(set).observe(tb,{box:'border-box'});addEventListener('resize',set);setTimeout(set,500)})();
 /* decision of 09/12 (form A): numbered steps on top (tap to jump), «السابق» and «التالي» fixed at the bottom */
+/* decision of 11/12: «استكمال الآن» opens only the page with the missing information; its bar is «إلغاء · حفظ» (saves the order and returns to it) */
+let FIX=null;
 function stageBar(labels,cur,skip,nextLbl,ready){
+ if(FIX&&view==='new'&&order.id===FIX.id)return `<div class="wnav"><button class="btn wprev" data-fixx><i data-lucide="x"></i>إلغاء</button><button class="btn main wnext" data-fixsave><i data-lucide="check"></i>حفظ</button></div>`;
  const vis=labels.map((n,i)=>({n,i})).filter(o=>!skip.includes(o.i));
  const top=vis.length>1?`<div class="stage wsteps" role="list">${vis.map((o,k)=>`${k?`<span class="wln ${o.i<=cur?'dn':''}"></span>`:''}<button class="wst ${o.i===cur?'on':o.i<cur?'dn':''}" data-jump="${o.i}" role="listitem" ${o.i===cur?'aria-current="step"':''}><span class="wn">${o.i<cur?'✓':k+1}</span><span class="wl">${o.n}</span></button>`).join('')}</div>`:'';
  return `${top}<div class="wnav"><button class="btn wprev" data-prev><i data-lucide="chevron-right"></i>السابق</button><button class="btn main wnext ${ready?'':'wait'}" data-next>${nextLbl}<i data-lucide="chevron-left"></i></button></div>`}
