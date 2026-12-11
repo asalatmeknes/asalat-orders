@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261211063655 from src/js/app (34 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261211063921 from src/js/app (34 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -164,7 +164,7 @@ function syncState(){if(Object.keys(conflicts).length)return['bad','تعارض �
  if(!dbReady||!cliReady)return['save','جارٍ الاتصال…','loader'];return['ok','محفوظة ومتزامنة','cloud-check']}
 function updSync(){const el=document.getElementById('syncb');if(!el)return;const[k,t,ic]=syncState(),pend=Object.keys(dirty).length||mediaPending()||Object.keys(prodDirty||{}).length;if(k==='ok'&&Date.now()-(prefs.lastSync||0)>30000){prefs.lastSync=Date.now();savePrefs()}
  const ua=document.getElementById('ualert');if(ua){const h=unsyncAlert();if(ua.innerHTML!==h){ua.innerHTML=h;icons()}}
- const st=k+(bkBusy?'b':'');if(el.dataset.k===st&&el.textContent===t)return;el.dataset.k=st;el.hidden=(k==='ok'||k==='save')&&!bkBusy;/* decision of 09/12: no banner while saving normally, only when something is wrong */el.className='syncb '+k+((k==='bad'||(k==='wait'&&pend))?' alert':'');el.innerHTML=`<i data-lucide="${bkBusy&&k==='ok'?'archive':ic}"></i><span></span>`;el.querySelector('span').textContent=bkBusy&&k==='ok'?'جارٍ النسخ الاحتياطي…':t;icons()}
+ const st=k+(bkBusy?'b':'');if(el.dataset.k===st&&el.textContent===t)return;el.dataset.k=st;el.hidden=!Object.keys(conflicts).length;/* decision of 11/12: sync works in the background — no floating banner; only a conflict (it needs the manager's choice) shows here. The order header still shows its own sync state *//* decision of 09/12: no banner while saving normally, only when something is wrong */el.className='syncb '+k+((k==='bad'||(k==='wait'&&pend))?' alert':'');el.innerHTML=`<i data-lucide="${bkBusy&&k==='ok'?'archive':ic}"></i><span></span>`;el.querySelector('span').textContent=bkBusy&&k==='ok'?'جارٍ النسخ الاحتياطي…':t;icons()}
 addEventListener('online',()=>{fails.clear();flushWrites();retryMedia();cleanOrphans();assignNos();updSync()});addEventListener('offline',updSync);setInterval(()=>{if(navigator.onLine&&DB&&(fails.size||Object.keys(dirty).length||mediaFailed()||orphans.length)){fails.clear();flushWrites();retryMedia();cleanOrphans()}updSync()},20000);
 function persist(o,now){if(!hasContent(o))return;upsertLocal(o);writeDoc('orders',o,now);if(!o.noFinal){clearTimeout(persist.t);persist.t=setTimeout(assignNos,1500)}}
 function upsertClient(c){const i=clients.findIndex(x=>x.id===c.id);if(i>=0)clients[i]=c;else clients.unshift(c);store('asalat-clients',clients)}
