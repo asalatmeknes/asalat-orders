@@ -37,7 +37,7 @@ async function acRegister(f){acUI.msg='';acUI.regf=f;if(!String(f.name||'').trim
  catch(e){acUI.reg=e.code!=='pending';acUI.msg=e.code==='pending'?'تم إنشاء حسابك. هو الآن بانتظار موافقة المدير، وبعدها تستطيع الدخول.':acErr(e);render(true)}}
 function acSavePrefs(){const u=me();if(!u)return;u.prefs={font:prefs.font||'n',lang:prefs.lang||'ar',theme:prefs.theme||'auto'};clearTimeout(acSavePrefs.t);acSavePrefs.t=setTimeout(()=>putUser(u),400)}
 /* AC25: nothing unsynced may be left behind when signing out */
-const pendingAny=()=>Object.keys(dirty).length+(mediaPending()?1:0)+Object.keys(prodDirty||{}).length+(putUser.q?putUser.q.size:0);
+const pendingAny=()=>Object.keys(dirty).length+(mediaPending()?1:0)+(putUser.q?putUser.q.size:0);
 async function acLogout(){const n=pendingAny();if(n&&CANW()){const go=await askDlg({title:'بيانات غير متزامنة',msg:'توجد تغييرات لم تصل إلى السحابة بعد. لا يمكن تسجيل الخروج قبل مزامنتها، حتى لا تضيع.',ok:navigator.onLine?'مزامنة الآن':'حسناً',cancel:'إلغاء'});if(go&&navigator.onLine){await doRefresh();if(!pendingAny())toast('اكتملت المزامنة، يمكنك تسجيل الخروج الآن')}return false}
  if(!(await askDlg({title:'تسجيل الخروج؟',msg:'تبقى البيانات محفوظة في السحابة، وتعود عند الدخول من جديد.',ok:'تسجيل الخروج'})))return false;await ntOff(true);session=null;await AUTH.logout();return true}
 function vLogin(){if(window.AUTH&&AUTH.on&&!AUTH.isReady)return `<div class="login"><div class="logo"><img src="${logoHero()}" alt=""></div><p class="note" style="text-align:center">جارٍ التحميل…</p></div>`;if(acUI.reg)return vRegister();const gm=load('asalat-gate-msg','');if(gm){acUI.msg=acUI.msg||gm;store('asalat-gate-msg','')}

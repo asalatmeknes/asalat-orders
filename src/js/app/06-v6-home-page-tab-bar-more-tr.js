@@ -35,10 +35,9 @@ function homeSearch(q){const box=$('#hres'),main=$('#hmain'),cl=document.querySe
 function unsyncAlert(){const[k]=syncState(),pend=Object.keys(dirty).length||mediaPending();if(!(settings.notif||{}).unsynced&&settings.notif)return'';
  if(k==='bad'||(k==='wait'&&pend))return `<button class="warn ualert" data-syncnow role="alert"><i data-lucide="cloud-alert"></i><span><b>بيانات غير متزامنة</b><small>${k==='wait'?'محفوظة على هذا الهاتف، وستُرسل عند عودة الإنترنت.':'اضغط لإعادة المزامنة الآن.'}</small></span></button>`;return''}
 /* tab bar: right→left Home · Orders · New · Clients · More (visual order fixed in every language) */
-const MOREVIEWS=['more','staff','follows','follow','fedit','products','product','trash','backup','settings','xport','stats'];
+const MOREVIEWS=['more','staff','follows','follow','fedit','trash','backup','settings','xport','stats'];
 function tabOf(v){return v==='client'?'clients':v==='order'||v==='orders'||v==='chat'?'home':['follows','follow','fedit'].includes(v)?'follows':MOREVIEWS.includes(v)||v==='account'?'more':v}
 /* More */
-/* decision of 11/12: the products catalogue is hidden from «المزيد» for now (it was linked to nothing); its data and code are kept */
 const MORE=[['follows','list-checks','المتابعات','MO09'],['trash','trash-2','سلة المحذوفات','MO04'],['backup','archive-restore','النسخ الاحتياطي','MO05'],['staff','users','العمال والصلاحيات','MO10'],['settings','settings','الإعدادات','MO06'],['xport','arrow-down-up','التصدير والاستيراد','MO07'],['stats','chart-column','الإحصائيات','MO08']];
 function vMore(){const bk=bkIndex(),fail=bk.lastErr&&(!bk.lastOk||bk.lastErr.at>bk.lastOk);
  return `<h2>المزيد</h2><div class="mgrid">${MORE.filter(([v])=>CANW()?v!=='follows':v==='follows').map(([v,ic,n])=>`<button class="mtile" data-view="${v}"><i data-lucide="${ic}"></i><span>${n}</span>${v==='backup'&&fail?'<em class="mbad">فشل آخر نسخ</em>':''}${v==='trash'&&(trash.o.length+itTrashAll().length)?`<em>${trash.o.length+itTrashAll().length}</em>`:''}${v==='follows'&&(fUnseen()||follows.some(fLate))?`<em class="${follows.some(fLate)?'mbad':''}">${fUnseen()||follows.filter(fLate).length}</em>`:''}</button>`).join('')}</div>`}
@@ -56,47 +55,6 @@ function vTrash(){const q=trQuery.trim(),m=(k,x)=>!q||(k==='o'?hMatch(x,q):cMatc
  <input data-trq type="search" value="${esc(trQuery)}" placeholder="بحث في المحذوفات" aria-label="بحث في سلة المحذوفات" style="margin-top:8px">
  <div id="trlist">${o.length?`<h3 style="margin-top:16px">الطلبيات</h3>${o.map(x=>row('o',x)).join('')}`:''}${c.length?`<h3 style="margin-top:16px">الزبائن</h3>${c.map(x=>row('c',x)).join('')}`:''}${o.length||c.length||itTrashAll().length||(fMgr()&&ftrash.length&&!q)?'':`<div class="empty">${q?'لا توجد نتائج.':'السلة فارغة.'}</div>`}${itTrashHtml(q)}${q?'':fTrashHtml()}</div>`}
 
-/* ======================================================================
-   V6 — products catalogue (PR01 PR02 PR03 PR06 PR08 PR10)
-   Not linked to order recording (PR09 rejected): orders keep their own copy of data.
-   ====================================================================== */
-let products=load('asalat-products',[]),prodDirty=load('asalat-proddirty',{}),pQuery='',pEdit=null,pDraft=null;
-const saveProdLocal=()=>{store('asalat-products',products);store('asalat-proddirty',prodDirty)};
-async function pushProd(p){if(!CANW())return;prodDirty[p.id]=1;saveProdLocal();if(!DB||!navigator.onLine){updSync();return}try{await DB.collection('products').doc(p.id).set(JSON.parse(JSON.stringify(p)));delete prodDirty[p.id];saveProdLocal()}catch(e){}updSync()}
-function flushProds(){Object.keys(prodDirty).forEach(id=>{const p=products.find(x=>x.id===id);if(p)pushProd(p);else{delete prodDirty[id];saveProdLocal()}})}
-function subProducts(){if(!DB||subProducts.on)return;subProducts.on=1;try{DB.collection('products').onSnapshot(s=>{const rem=s.docs.map(d=>d.data()).filter(p=>p&&p.id);const m=new Map(rem.map(p=>[p.id,p]));
-  products.forEach(p=>{if(prodDirty[p.id])m.set(p.id,p)});products=[...m.values()].sort((a,b)=>(b.ts||0)-(a.ts||0));saveProdLocal();flushProds();if(['products','product','stats'].includes(view)&&!pDraft)render(true)},()=>{})}catch(e){}}
-/* images: resized JPEG uploaded as JSON packages (same storage as recordings) + small inline thumbnail */
-async function imgResize(file,max,q){const u=URL.createObjectURL(file);try{const im=new Image();im.src=u;await im.decode();const s=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight)),w=Math.max(1,Math.round(im.naturalWidth*s)),h=Math.max(1,Math.round(im.naturalHeight*s));
- const cv=document.createElement('canvas');cv.width=w;cv.height=h;const cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,w,h);cx.drawImage(im,0,0,w,h);return await new Promise(r=>cv.toBlob(r,'image/jpeg',q))}finally{URL.revokeObjectURL(u)}}
-/* decision of 11/12: photos keep their original quality up to 50 MB; only a larger photo is reduced (first to 4000 px, then 1600 px) */
-const IMGMAX=50*1024*1024;
-async function imgKeep(f){if(!f||(f.size||0)<=IMGMAX)return f;let r=null;try{r=await imgResize(f,4000,.9)}catch(e){}if(!r||r.size>IMGMAX){try{r=await imgResize(f,1600,.85)}catch(e){}}return r||f}
-async function assetPut(blob,id,name){const n=Math.max(1,Math.ceil(blob.size/PART)),ids=[];for(let i=0;i<n;i++){const part=blob.slice(i*PART,Math.min(blob.size,(i+1)*PART));
- const pkg=new Blob([JSON.stringify({kind:'asalat-media',v:1,mid:id,name:name||'',type:blob.type||'',size:blob.size,part:i,parts:n,data:await b64(part)})],{type:'application/json'});ids.push((await ASSETS.upload(pkg)).id)}return ids}
-async function addProdImages(files){if(!pDraft)return;for(const f of files){if(!/^image\//.test(f.type)){toast('اختر ملف صورة');continue}try{const big=await imgKeep(f),th=await imgResize(f,220,.7),id='pi'+rid(10);
-  const img={id,type:big.type||'image/jpeg',size:big.size,name:(f.name||'صورة').replace(/\.[^.]+$/,'')+'.jpg',thumb:'data:image/jpeg;base64,'+await b64(th),parts:[]};mediaMem[id]=big;try{await IDB.put(id,big)}catch(e){}
-  pDraft.images.push(img);drawProd();if(ASSETS&&navigator.onLine){try{img.parts=await assetPut(big,id,img.name)}catch(e){img.fail=1;toast('تعذّر رفع الصورة الآن، ستبقى على هذا الهاتف')}drawProd()}}catch(e){toast('تعذّر قراءة الصورة')}}}
-function pickProdImages(){const i=document.createElement('input');i.type='file';i.accept='image/*';i.multiple=true;i.style.display='none';document.body.appendChild(i);i.onchange=()=>{const fs=[...(i.files||[])];i.remove();addProdImages(fs)};i.click()}
-const pMatch=(p,q)=>{q=q.trim().toLowerCase();if(!q)return true;return[p.name,p.desc,...(p.specs||[]).flatMap(s=>[s.name,s.def,...(s.options||[])])].some(x=>String(x||'').toLowerCase().includes(q))};
-function vProducts(){const list=products.filter(p=>pMatch(p,pQuery));
- return `<div class="srow"><button class="nav prev" data-view="more"><i data-lucide="chevron-right"></i>المزيد</button></div><h2 style="margin-top:10px">المنتجات</h2><p class="note">كتالوج المنتجات والمواصفات. لا يرتبط تلقائياً بتسجيل الطلبيات، وتعديله لا يغيّر الطلبيات القديمة.</p>
- <input data-pq type="search" value="${esc(pQuery)}" placeholder="بحث في المنتجات" aria-label="بحث في المنتجات" style="margin-top:8px">
- <div class="row"><button class="btn main" data-pnew><i data-lucide="plus"></i>منتج جديد</button></div><div id="plist">${prodRows(list)}</div>`}
-function prodRows(list){return list.map(p=>`<button class="item" data-pedit="${p.id}" style="width:100%;text-align:start;cursor:pointer">${p.images&&p.images[0]?`<img class="pthumb" src="${p.images[0].thumb}" alt="">`:'<span class="ic"><i data-lucide="package"></i></span>'}<span class="grow"><b>${esc(p.name||'منتج بدون اسم')}</b><small>${(p.specs||[]).map(s=>esc(s.name)+(s.def?': '+esc(s.def):'')).join(' · ')||'بدون مواصفات'}</small></span><i data-lucide="chevron-left"></i></button>`).join('')||`<div class="empty">${pQuery?'لا توجد نتائج.':'لا توجد منتجات بعد.'}</div>`}
-function openProd(id){const p=id&&products.find(x=>x.id===id);pEdit=id||null;pDraft=p?JSON.parse(JSON.stringify(p)):{id:'p'+Date.now().toString(36)+rid(4),name:'',desc:'',specs:[],images:[],ts:Date.now()};view='product';render()}
-function vProduct(){if(!pDraft)return vProducts();const p=pDraft;
- return `<div class="srow" style="justify-content:space-between"><button class="nav prev" data-pback><i data-lucide="chevron-right"></i>المنتجات</button></div><h2 style="margin-top:10px">${pEdit?'تعديل المنتج':'منتج جديد'}</h2><div id="pform">${prodForm(p)}</div>
- <div class="row"><button class="btn main" data-psave><i data-lucide="check"></i>حفظ المنتج</button><button class="btn" data-pback>إلغاء</button></div>`}
-function prodForm(p){return `<label class="lbl" for="pn">اسم المنتج</label><input id="pn" data-pf="name" value="${esc(p.name)}" placeholder="مثال: صالون مغربي كلاسيكي">
- <label class="lbl" for="pd">الوصف</label><textarea id="pd" data-pf="desc" rows="2">${esc(p.desc)}</textarea>
- <span class="lbl">الصور</span><div class="pimgs">${p.images.map((im,i)=>`<span class="pimg"><img src="${im.thumb}" alt="${esc(im.name)}"><small>${im.parts&&im.parts.length?'محفوظة':im.fail?'على هذا الهاتف':'جارٍ الرفع…'}</small><button class="kebab" data-pimgdel="${i}" aria-label="حذف الصورة"><i data-lucide="x"></i></button></span>`).join('')}<button class="pimg add" data-pimg><i data-lucide="image-plus"></i><small>إضافة صور</small></button></div>
- <span class="lbl">المواصفات والقيمة الافتراضية</span><p class="note">اكتب الخيارات مفصولة بفاصلة، ثم اختر الخيار الافتراضي.</p>
- ${p.specs.map((s,i)=>`<div class="pspec"><input data-ps="${i}:name" value="${esc(s.name)}" placeholder="المواصفة (مثال: القماش)" aria-label="اسم المواصفة"><input data-ps="${i}:opts" value="${esc((s.options||[]).join('، '))}" placeholder="الخيارات: مخمل، كتان، جلد" aria-label="خيارات المواصفة"><label class="pdef"><small>الافتراضي</small><select data-ps="${i}:def" aria-label="الخيار الافتراضي"><option value="">—</option>${(s.options||[]).map(o=>`<option ${o===s.def?'selected':''}>${esc(o)}</option>`).join('')}</select></label><button class="kebab" data-psdel="${i}" aria-label="حذف المواصفة"><i data-lucide="trash-2"></i></button></div>`).join('')}
- <button class="btn" data-psadd style="margin-top:8px"><i data-lucide="plus"></i>مواصفة</button>`}
-function drawProd(){const f=$('#pform');if(f&&pDraft){f.innerHTML=prodForm(pDraft);icons()}}
-async function saveProd(){const p=pDraft;if(!p)return;if(!String(p.name||'').trim()){toast('اكتب اسم المنتج');return}if(p.images.some(im=>!(im.parts&&im.parts.length)&&!im.fail)){toast('انتظر حتى يكتمل رفع الصور');return}
- p.specs=p.specs.filter(s=>String(s.name||'').trim());p.ts=Date.now();const i=products.findIndex(x=>x.id===p.id);if(i>=0)products[i]=p;else products.unshift(p);products.sort((a,b)=>(b.ts||0)-(a.ts||0));saveProdLocal();await pushProd(p);
- pDraft=null;pEdit=null;view='products';render();toast('تم حفظ المنتج')}
-function retryProdImages(){if(!ASSETS||!navigator.onLine)return;products.forEach(p=>(p.images||[]).forEach(async im=>{if(im.parts&&im.parts.length||im.busy)return;const b=mediaMem[im.id]||await IDB.get(im.id);if(!b)return;im.busy=1;try{im.parts=await assetPut(b,im.id,im.name);delete im.fail;delete im.busy;pushProd(p)}catch(e){delete im.busy}}))}
+/* decision of 11/12: the products catalogue was removed (it was linked to nothing); its local copy is cleared */
+try{localStorage.removeItem('asalat-products');localStorage.removeItem('asalat-proddirty')}catch(e){}
 
