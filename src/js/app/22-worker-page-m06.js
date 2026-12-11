@@ -38,7 +38,8 @@ function goPrev(){const it=edit!=null?order.items[edit]:null;
  else if(it){edit=null;step=1}
  else if(step>0)step--;else{view='home'}
  render()}
-function goNext(){const it=edit!=null?order.items[edit]:null;
+function goNext(){if(view==='new'&&step===1&&edit==null&&pickT){const k=pickT;pickT=null;order.items.push(k==='salon'?newSalon():k==='curtain'?newCurtain():newSimple(k));edit=order.items.length-1;sstep=0;tab='wood';save();render();return}
+ const it=edit!=null?order.items[edit]:null;
  if(it&&it.type==='salon'){if(!it.shape){toast('اختر الشكل أولاً');return}if(sstep===6){const am=armMissing(it);if(am.length){askDlg({title:'اختيار ناقص',msg:'لم تختر: '+am.map(x=>x.txt).join('، '),ok:'أكمل الآن',cancel:''}).then(()=>{const f=am.find(x=>x.e);if(f)selE=f.e;render();setTimeout(()=>{const t=f?document.querySelector('.earm'):document.querySelector(`[data-mbs^="${am[0].mid}:"]`);t&&t.scrollIntoView({block:'center',behavior:'smooth'})},80)});return}}if((sstep===8||sstep===SLAST)&&!goNext.ok){const m=cushMissing(it);if(m.length){askDlg({title:'عدد المخدات ناقص',msg:'لم يُحدَّد عدد المخدات في: '+m.join('، '),ok:'أكمل الآن',cancel:'لاحقاً'}).then(y=>{if(y){sstep=8;render();setTimeout(()=>{cushMissingKeys(it).forEach(k=>{const x=document.getElementById('cseg'+k);x&&x.classList.add('bad')});const f=document.getElementById('cseg'+cushMissingKeys(it)[0]);f&&f.scrollIntoView({block:'center',behavior:'smooth'})},80)}else{goNext.ok=1;try{goNext()}finally{goNext.ok=0}}});return}}if(sstep<SLAST){sstep++;const sk=sskip(it);while(sstep<SLAST&&sk.includes(sstep))sstep++}else{edit=null;step=1;save();toast('تم حفظ الصالون')}}
  else if(it){edit=null;step=1;save();toast('تم الحفظ')}
  else if(step===1&&!order.items.length){toast('أضف منتجاً أولاً');return}
@@ -95,6 +96,7 @@ $('#app').addEventListener('click',async e=>{const row=e.target.closest('.crow')
  else if(d.canceledit!=null){if(cdirty){pendingView='client';$('#dlg').hidden=false;return}const isNew=!clients.find(x=>x.id===curClient);cdraft=null;cedit=false;view=isNew?'clients':'client';render()}
  else if(d.delclient){trashIt('c',d.delclient);view='clients';render();toast('نُقل الزبون إلى سلة المحذوفات')}
  else if(d.jump!=null){const j=+d.jump;if(it&&it.type==='salon'){if(!it.shape&&j>0){toast('اختر الشكل أولاً');return}sstep=j}else if(!it){if(j>0&&!order.items.length&&j===2){toast('أضف منتجاً أولاً');return}step=j}render()}
+ else if(d.ptile){pickT=pickT===d.ptile?null:d.ptile;render(true)}
  else if(d.add){order.items.push(d.add==='salon'?newSalon():d.add==='curtain'?newCurtain():newSimple(d.add));edit=order.items.length-1;sstep=0;tab='wood';save();render()}
  else if(d.edit!=null){edit=+d.edit;sstep=order.items[edit].shape?SLAST:0;tab='wood';render()}
  else if(d.shape){const sh=d.shape;if(it.shape!==sh){it.shape=sh;it.corners=[];it.ends={};ensure(it)}save();sstep=sh==='O'||sh==='P'?1:2;render()}

@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261211173817 from src/js/app (34 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261211174648 from src/js/app (34 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -2049,10 +2049,14 @@ function vItems(){const tot={};order.items.forEach(it=>{const k=itemTitle(it).sp
  const list=order.items.map((it,i)=>{const n=issues(it).length;return `<div class="item icard"><span class="ic">${ICON[it.type]?ICON[it.type].replace('viewBox','width="32" height="25" viewBox'):`<i data-lucide="${(SIMPLE[it.type]||[,'package'])[1]}"></i>`}</span><div class="grow"><b>${i+1}. ${esc(itemTitle(it))}${qtyOf(it)>1?` <span class="qty">× ${qtyOf(it)}</span>`:''}</b><small>${line(it)}${n?` · <span style="color:var(--bad)">${n} <span>نقص</span></span>`:''}</small></div>
   <span class="iact"><button class="kebab" data-mv="${i}:-1" aria-label="تحريك للأعلى" ${i?'':'disabled'}><i data-lucide="arrow-up"></i></button><button class="kebab" data-mv="${i}:1" aria-label="تحريك للأسفل" ${i<order.items.length-1?'':'disabled'}><i data-lucide="arrow-down"></i></button><button class="btn" data-edit="${i}"><i data-lucide="pencil"></i>تعديل</button><button class="kebab" data-idel="${i}" aria-label="حذف المنتج"><i data-lucide="trash-2"></i></button></span></div>`}).join('')||`<div class="empty">لا توجد منتجات بعد. اختر منتجاً لإضافته.</div>`;
  /* decision of 11/12: with no product yet, the button is grey with a dashed border and says «أضف منتجاً أولاً» (it looked pressed) */
- return stageBar(MAIN,1,[],order.items.length?'التالي':'أضف منتجاً أولاً',order.items.length>0,!order.items.length)+`<h2>منتجات الطلبية</h2>${list}
+ /* decision of 11/12 (2): tapping a product only selects it (✓); «التالي: <product>» opens its stages; with nothing selected «التالي» goes to the review */
+ if(pickT&&!pickName(pickT))pickT=null;
+ return stageBar(MAIN,1,[],pickT?'التالي: '+pickName(pickT):order.items.length?'التالي':'أضف منتجاً أولاً',!!pickT||order.items.length>0,!pickT&&!order.items.length)+`<h2>منتجات الطلبية</h2>${list}
  ${order.items.length?`<div class="side psum"><b>ملخص المنتجات</b> ${Object.entries(tot).map(([k,v])=>`<span>${esc(k)}: <b>${v}</b></span>`).join(' · ')}</div>`:''}
- <span class="lbl">أضف منتجاً</span>${addTiles()}`}
-function addTiles(){return `<div class="tiles t3"><button class="tile" data-add="salon">${ICON.salon}صالون مغربي</button><button class="tile" data-add="curtain">${ICON.curtain}ستائر</button>${Object.entries(SIMPLE).map(([k,[n,ic]])=>`<button class="tile" data-add="${k}"><i data-lucide="${ic}" class="tic"></i>${n}</button>`).join('')}</div>`}
+ <span class="lbl">${order.items.length?'أضف منتجاً آخر':'اختر منتجاً'}</span>${addTiles(1)}`}
+let pickT=null;
+const pickName=k=>k==='salon'?'صالون مغربي':k==='curtain'?'ستائر':SIMPLE[k]?SIMPLE[k][0]:'';
+function addTiles(pick){const at=k=>pick?`data-ptile="${k}" aria-pressed="${pickT===k}"`:`data-add="${k}"`,sel=k=>pick&&pickT===k?' sel':'';return `<div class="tiles t3"><button class="tile${sel('salon')}" ${at('salon')}>${ICON.salon}صالون مغربي</button><button class="tile${sel('curtain')}" ${at('curtain')}>${ICON.curtain}ستائر</button>${Object.entries(SIMPLE).map(([k,[n,ic]])=>`<button class="tile${sel(k)}" ${at(k)}><i data-lucide="${ic}" class="tic"></i>${n}</button>`).join('')}</div>`}
 function vSimple(it){return stageBar(['المنتج'],0,[],'حفظ والعودة',true)+`<h2>${esc(SIMPLE[it.type][0])}</h2>
  ${it.type==='other'?`<label class="lbl" for="sn">اسم المنتج</label><input id="sn" data-sf="name" value="${esc(it.name)}" placeholder="مثال: خزانة">`:''}
  <label class="lbl" for="sl">تسمية المنتج (اختياري)</label><input id="sl" data-sf="label" value="${esc(it.label)}" placeholder="مثال: طاولة الصالون الكبير">
@@ -3374,7 +3378,8 @@ function goPrev(){const it=edit!=null?order.items[edit]:null;
  else if(it){edit=null;step=1}
  else if(step>0)step--;else{view='home'}
  render()}
-function goNext(){const it=edit!=null?order.items[edit]:null;
+function goNext(){if(view==='new'&&step===1&&edit==null&&pickT){const k=pickT;pickT=null;order.items.push(k==='salon'?newSalon():k==='curtain'?newCurtain():newSimple(k));edit=order.items.length-1;sstep=0;tab='wood';save();render();return}
+ const it=edit!=null?order.items[edit]:null;
  if(it&&it.type==='salon'){if(!it.shape){toast('اختر الشكل أولاً');return}if(sstep===6){const am=armMissing(it);if(am.length){askDlg({title:'اختيار ناقص',msg:'لم تختر: '+am.map(x=>x.txt).join('، '),ok:'أكمل الآن',cancel:''}).then(()=>{const f=am.find(x=>x.e);if(f)selE=f.e;render();setTimeout(()=>{const t=f?document.querySelector('.earm'):document.querySelector(`[data-mbs^="${am[0].mid}:"]`);t&&t.scrollIntoView({block:'center',behavior:'smooth'})},80)});return}}if((sstep===8||sstep===SLAST)&&!goNext.ok){const m=cushMissing(it);if(m.length){askDlg({title:'عدد المخدات ناقص',msg:'لم يُحدَّد عدد المخدات في: '+m.join('، '),ok:'أكمل الآن',cancel:'لاحقاً'}).then(y=>{if(y){sstep=8;render();setTimeout(()=>{cushMissingKeys(it).forEach(k=>{const x=document.getElementById('cseg'+k);x&&x.classList.add('bad')});const f=document.getElementById('cseg'+cushMissingKeys(it)[0]);f&&f.scrollIntoView({block:'center',behavior:'smooth'})},80)}else{goNext.ok=1;try{goNext()}finally{goNext.ok=0}}});return}}if(sstep<SLAST){sstep++;const sk=sskip(it);while(sstep<SLAST&&sk.includes(sstep))sstep++}else{edit=null;step=1;save();toast('تم حفظ الصالون')}}
  else if(it){edit=null;step=1;save();toast('تم الحفظ')}
  else if(step===1&&!order.items.length){toast('أضف منتجاً أولاً');return}
@@ -3431,6 +3436,7 @@ $('#app').addEventListener('click',async e=>{const row=e.target.closest('.crow')
  else if(d.canceledit!=null){if(cdirty){pendingView='client';$('#dlg').hidden=false;return}const isNew=!clients.find(x=>x.id===curClient);cdraft=null;cedit=false;view=isNew?'clients':'client';render()}
  else if(d.delclient){trashIt('c',d.delclient);view='clients';render();toast('نُقل الزبون إلى سلة المحذوفات')}
  else if(d.jump!=null){const j=+d.jump;if(it&&it.type==='salon'){if(!it.shape&&j>0){toast('اختر الشكل أولاً');return}sstep=j}else if(!it){if(j>0&&!order.items.length&&j===2){toast('أضف منتجاً أولاً');return}step=j}render()}
+ else if(d.ptile){pickT=pickT===d.ptile?null:d.ptile;render(true)}
  else if(d.add){order.items.push(d.add==='salon'?newSalon():d.add==='curtain'?newCurtain():newSimple(d.add));edit=order.items.length-1;sstep=0;tab='wood';save();render()}
  else if(d.edit!=null){edit=+d.edit;sstep=order.items[edit].shape?SLAST:0;tab='wood';render()}
  else if(d.shape){const sh=d.shape;if(it.shape!==sh){it.shape=sh;it.corners=[];it.ends={};ensure(it)}save();sstep=sh==='O'||sh==='P'?1:2;render()}

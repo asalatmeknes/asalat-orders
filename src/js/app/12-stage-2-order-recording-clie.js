@@ -32,10 +32,14 @@ function vItems(){const tot={};order.items.forEach(it=>{const k=itemTitle(it).sp
  const list=order.items.map((it,i)=>{const n=issues(it).length;return `<div class="item icard"><span class="ic">${ICON[it.type]?ICON[it.type].replace('viewBox','width="32" height="25" viewBox'):`<i data-lucide="${(SIMPLE[it.type]||[,'package'])[1]}"></i>`}</span><div class="grow"><b>${i+1}. ${esc(itemTitle(it))}${qtyOf(it)>1?` <span class="qty">× ${qtyOf(it)}</span>`:''}</b><small>${line(it)}${n?` · <span style="color:var(--bad)">${n} <span>نقص</span></span>`:''}</small></div>
   <span class="iact"><button class="kebab" data-mv="${i}:-1" aria-label="تحريك للأعلى" ${i?'':'disabled'}><i data-lucide="arrow-up"></i></button><button class="kebab" data-mv="${i}:1" aria-label="تحريك للأسفل" ${i<order.items.length-1?'':'disabled'}><i data-lucide="arrow-down"></i></button><button class="btn" data-edit="${i}"><i data-lucide="pencil"></i>تعديل</button><button class="kebab" data-idel="${i}" aria-label="حذف المنتج"><i data-lucide="trash-2"></i></button></span></div>`}).join('')||`<div class="empty">لا توجد منتجات بعد. اختر منتجاً لإضافته.</div>`;
  /* decision of 11/12: with no product yet, the button is grey with a dashed border and says «أضف منتجاً أولاً» (it looked pressed) */
- return stageBar(MAIN,1,[],order.items.length?'التالي':'أضف منتجاً أولاً',order.items.length>0,!order.items.length)+`<h2>منتجات الطلبية</h2>${list}
+ /* decision of 11/12 (2): tapping a product only selects it (✓); «التالي: <product>» opens its stages; with nothing selected «التالي» goes to the review */
+ if(pickT&&!pickName(pickT))pickT=null;
+ return stageBar(MAIN,1,[],pickT?'التالي: '+pickName(pickT):order.items.length?'التالي':'أضف منتجاً أولاً',!!pickT||order.items.length>0,!pickT&&!order.items.length)+`<h2>منتجات الطلبية</h2>${list}
  ${order.items.length?`<div class="side psum"><b>ملخص المنتجات</b> ${Object.entries(tot).map(([k,v])=>`<span>${esc(k)}: <b>${v}</b></span>`).join(' · ')}</div>`:''}
- <span class="lbl">أضف منتجاً</span>${addTiles()}`}
-function addTiles(){return `<div class="tiles t3"><button class="tile" data-add="salon">${ICON.salon}صالون مغربي</button><button class="tile" data-add="curtain">${ICON.curtain}ستائر</button>${Object.entries(SIMPLE).map(([k,[n,ic]])=>`<button class="tile" data-add="${k}"><i data-lucide="${ic}" class="tic"></i>${n}</button>`).join('')}</div>`}
+ <span class="lbl">${order.items.length?'أضف منتجاً آخر':'اختر منتجاً'}</span>${addTiles(1)}`}
+let pickT=null;
+const pickName=k=>k==='salon'?'صالون مغربي':k==='curtain'?'ستائر':SIMPLE[k]?SIMPLE[k][0]:'';
+function addTiles(pick){const at=k=>pick?`data-ptile="${k}" aria-pressed="${pickT===k}"`:`data-add="${k}"`,sel=k=>pick&&pickT===k?' sel':'';return `<div class="tiles t3"><button class="tile${sel('salon')}" ${at('salon')}>${ICON.salon}صالون مغربي</button><button class="tile${sel('curtain')}" ${at('curtain')}>${ICON.curtain}ستائر</button>${Object.entries(SIMPLE).map(([k,[n,ic]])=>`<button class="tile${sel(k)}" ${at(k)}><i data-lucide="${ic}" class="tic"></i>${n}</button>`).join('')}</div>`}
 function vSimple(it){return stageBar(['المنتج'],0,[],'حفظ والعودة',true)+`<h2>${esc(SIMPLE[it.type][0])}</h2>
  ${it.type==='other'?`<label class="lbl" for="sn">اسم المنتج</label><input id="sn" data-sf="name" value="${esc(it.name)}" placeholder="مثال: خزانة">`:''}
  <label class="lbl" for="sl">تسمية المنتج (اختياري)</label><input id="sl" data-sf="label" value="${esc(it.label)}" placeholder="مثال: طاولة الصالون الكبير">
