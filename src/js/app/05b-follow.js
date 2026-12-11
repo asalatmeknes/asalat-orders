@@ -283,7 +283,7 @@ function feSave(){feRead();const f=FE.f,M=fMgr(),o=orders.find(x=>x.id===f.order
  if(FE.files.length)fQueueMedia(f.id,FE.files,'');const id=f.id;FE=null;curFollow=id;view='follow';render();toast(M?'تم حفظ المتابعة':'تم تسجيل المتابعة، يراجعها المدير')}
 /* photos / recordings: saved on the phone first (IndexedDB), uploaded by the queue */
 async function fMeta(kind,blob,name){const m={id:'m'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),kind,type:blob.type||'',name:name||blob.name||'',size:blob.size,ts:Date.now(),parts:[],dur:kind==='image'?0:await probeDur(blob,kind)};mediaMem[m.id]=blob;try{await IDB.put(m.id,blob)}catch(e){}return m}
-async function fPrep(kind,blob,name){if(kind==='image'&&/^image\//.test(blob.type||'')){try{const r=await imgResize(blob,1600,.85);if(r&&r.size)blob=r}catch(e){}}return fMeta(kind,blob,name)}
+async function fPrep(kind,blob,name){if(kind==='image'&&/^image\//.test(blob.type||'')){try{const r=await imgKeep(blob);if(r&&r.size)blob=r}catch(e){}}return fMeta(kind,blob,name)}
 function fQueueMedia(fid,ms,note){fCall('_media',{},fid,null,{media:ms,note:note||''})}
 async function fAddMedia(kind,blob,name,fid){if(!blob||!blob.size)return;const m=await fPrep(kind,blob,name);if(m.size>MAXMEDIA){toast('الملف أكبر من '+mb(MAXMEDIA));return}fQueueMedia(fid,[m],'');toast(kind==='audio'?'تم حفظ التسجيل الصوتي':kind==='image'?'تم حفظ الصورة':'تم حفظ الفيديو')}
 function fPickFiles(cb,mode){const inp=document.createElement('input');inp.type='file';inp.style.display='none';inp.multiple=mode!=='video';inp.accept=mode==='video'?'image/*,video/*':'audio/*,video/*,image/*';if(mode==='video')inp.setAttribute('capture','environment');document.body.appendChild(inp);

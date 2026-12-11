@@ -40,8 +40,8 @@ window.addEventListener('click',async e=>{const b=e.target.closest('button');if(
  else if(d.tbdims!=null){const t=it.tables[+d.tbdims];if(!t)return;t.dimEdit=!t.dimEdit;if(!t.dimEdit)delete t.dimEdit;tbSave(true)}
  else if(d.tbimgx!=null){const t=it.tables[+d.tbimgx];if(t){delete t.img;tbSave(true)}}
  else if(d.tbimg!=null){const t=it.tables[+d.tbimg];if(!t)return;const i=document.createElement('input');i.type='file';i.accept='image/*';i.style.display='none';document.body.appendChild(i);
-  i.onchange=async()=>{const f=i.files[0];i.remove();if(!f)return;try{const big=await imgResize(f,1600,.85),th=await imgResize(f,240,.7),id='tb'+rid(10);
-   t.img={id,type:'image/jpeg',size:big.size,thumb:'data:image/jpeg;base64,'+await b64(th),parts:[]};mediaMem[id]=big;try{await IDB.put(id,big)}catch(er){}tbSave(true);
+  i.onchange=async()=>{const f=i.files[0];i.remove();if(!f)return;try{const big=await imgKeep(f),th=await imgResize(f,240,.7),id='tb'+rid(10);
+   t.img={id,type:big.type||'image/jpeg',size:big.size,thumb:'data:image/jpeg;base64,'+await b64(th),parts:[]};mediaMem[id]=big;try{await IDB.put(id,big)}catch(er){}tbSave(true);
    if(ASSETS&&navigator.onLine){try{t.img.parts=await assetPut(big,id,'table.jpg')}catch(er){t.img.fail=1}tbSave(false)}}catch(er){toast('تعذّر قراءة الصورة')}};i.click()}},true);
 document.addEventListener('change',e=>{const t=e.target,d=t.dataset||{};if(d.tbmodel==null)return;const it=tbItem();if(!it)return;const x=tbList(it)[+d.tbmodel];if(!x)return;const m=(settings.tmodels||[]).find(y=>y.id===t.value);
  if(m){x.model=m.id;x.mname=m.name;x.dims={l:m.l||'',w:m.w||'',h:m.h||''};delete x.custom}else{delete x.model;delete x.mname;delete x.dims;delete x.custom}tbSave(true)});

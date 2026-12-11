@@ -27,8 +27,8 @@ function vClients(){const cities=[...new Set(clients.map(cityOf).filter(Boolean)
  <div class="row"><button class="btn" data-addclient><i data-lucide="user-plus"></i>زبون جديد</button></div>`}
 /* CL20: photos and attachments of the client (no voice/video — CL21 rejected) */
 async function addClientFiles(id,files){const c=clients.find(x=>x.id===id);if(!c)return;c.files=c.files||[];
- for(const f of files){try{const isImg=/^image\//.test(f.type),blob=isImg?await imgResize(f,1600,.85):f,fid='cf'+rid(10);
-  const e={id:fid,name:f.name||'ملف',type:isImg?'image/jpeg':(f.type||'application/octet-stream'),size:blob.size,ts:Date.now(),parts:[]};if(isImg)e.thumb='data:image/jpeg;base64,'+await b64(await imgResize(f,220,.7));
+ for(const f of files){try{const isImg=/^image\//.test(f.type),blob=isImg?await imgKeep(f):f,fid='cf'+rid(10);
+  const e={id:fid,name:f.name||'ملف',type:isImg?(blob.type||'image/jpeg'):(f.type||'application/octet-stream'),size:blob.size,ts:Date.now(),parts:[]};if(isImg)e.thumb='data:image/jpeg;base64,'+await b64(await imgResize(f,220,.7));
   mediaMem[fid]=blob;try{await IDB.put(fid,blob)}catch(er){}c.files.push(e);persistClient(c,true);render(true);
   if(ASSETS&&navigator.onLine){try{e.parts=await assetPut(blob,fid,e.name);delete e.fail}catch(er){e.fail=1}persistClient(c,true);render(true)}else e.fail=1}catch(er){toast('تعذّر قراءة الملف')}}}
 function pickClientFiles(id){const i=document.createElement('input');i.type='file';i.accept='image/*,application/pdf,.pdf,.doc,.docx,.xls,.xlsx';i.multiple=true;i.style.display='none';document.body.appendChild(i);i.onchange=()=>{const fs=[...(i.files||[])];i.remove();addClientFiles(id,fs)};i.click()}

@@ -68,10 +68,13 @@ function subProducts(){if(!DB||subProducts.on)return;subProducts.on=1;try{DB.col
 /* images: resized JPEG uploaded as JSON packages (same storage as recordings) + small inline thumbnail */
 async function imgResize(file,max,q){const u=URL.createObjectURL(file);try{const im=new Image();im.src=u;await im.decode();const s=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight)),w=Math.max(1,Math.round(im.naturalWidth*s)),h=Math.max(1,Math.round(im.naturalHeight*s));
  const cv=document.createElement('canvas');cv.width=w;cv.height=h;const cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,w,h);cx.drawImage(im,0,0,w,h);return await new Promise(r=>cv.toBlob(r,'image/jpeg',q))}finally{URL.revokeObjectURL(u)}}
+/* decision of 11/12: photos keep their original quality up to 50 MB; only a larger photo is reduced (first to 4000 px, then 1600 px) */
+const IMGMAX=50*1024*1024;
+async function imgKeep(f){if(!f||(f.size||0)<=IMGMAX)return f;let r=null;try{r=await imgResize(f,4000,.9)}catch(e){}if(!r||r.size>IMGMAX){try{r=await imgResize(f,1600,.85)}catch(e){}}return r||f}
 async function assetPut(blob,id,name){const n=Math.max(1,Math.ceil(blob.size/PART)),ids=[];for(let i=0;i<n;i++){const part=blob.slice(i*PART,Math.min(blob.size,(i+1)*PART));
  const pkg=new Blob([JSON.stringify({kind:'asalat-media',v:1,mid:id,name:name||'',type:blob.type||'',size:blob.size,part:i,parts:n,data:await b64(part)})],{type:'application/json'});ids.push((await ASSETS.upload(pkg)).id)}return ids}
-async function addProdImages(files){if(!pDraft)return;for(const f of files){if(!/^image\//.test(f.type)){toast('اختر ملف صورة');continue}try{const big=await imgResize(f,1600,.85),th=await imgResize(f,220,.7),id='pi'+rid(10);
-  const img={id,type:'image/jpeg',size:big.size,name:(f.name||'صورة').replace(/\.[^.]+$/,'')+'.jpg',thumb:'data:image/jpeg;base64,'+await b64(th),parts:[]};mediaMem[id]=big;try{await IDB.put(id,big)}catch(e){}
+async function addProdImages(files){if(!pDraft)return;for(const f of files){if(!/^image\//.test(f.type)){toast('اختر ملف صورة');continue}try{const big=await imgKeep(f),th=await imgResize(f,220,.7),id='pi'+rid(10);
+  const img={id,type:big.type||'image/jpeg',size:big.size,name:(f.name||'صورة').replace(/\.[^.]+$/,'')+'.jpg',thumb:'data:image/jpeg;base64,'+await b64(th),parts:[]};mediaMem[id]=big;try{await IDB.put(id,big)}catch(e){}
   pDraft.images.push(img);drawProd();if(ASSETS&&navigator.onLine){try{img.parts=await assetPut(big,id,img.name)}catch(e){img.fail=1;toast('تعذّر رفع الصورة الآن، ستبقى على هذا الهاتف')}drawProd()}}catch(e){toast('تعذّر قراءة الصورة')}}}
 function pickProdImages(){const i=document.createElement('input');i.type='file';i.accept='image/*';i.multiple=true;i.style.display='none';document.body.appendChild(i);i.onchange=()=>{const fs=[...(i.files||[])];i.remove();addProdImages(fs)};i.click()}
 const pMatch=(p,q)=>{q=q.trim().toLowerCase();if(!q)return true;return[p.name,p.desc,...(p.specs||[]).flatMap(s=>[s.name,s.def,...(s.options||[])])].some(x=>String(x||'').toLowerCase().includes(q))};

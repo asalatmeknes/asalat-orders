@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261211063921 from src/js/app (34 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261211080304 from src/js/app (34 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -585,7 +585,7 @@ async function uploadMedia(oid,m){if(!CANW()||!ASSETS||mDone(m)||m.busy||!naviga
 function retryMedia(){if(!CANW()||!ASSETS||!navigator.onLine)return;allMediaOrders().forEach(o=>allMedia(o).forEach(m=>{if(!mDone(m)&&m.fail!=='big')uploadMedia(o.id,m)}))}
 const mb=n=>(n/1048576).toFixed(n<10485760?1:0)+' MB';
 const mstate=m=>mDone(m)?'محفوظ ومتزامن':m.fail==='big'?`أكبر من ${mb(MAXMEDIA)} · على هذا الجهاز فقط`:m.busy?`جارٍ الرفع ${(m.parts||[]).length}/${mParts(m)}…`:m.fail==='err'?'فشل الرفع · ستُعاد المحاولة':!navigator.onLine?'محفوظ محلياً · بانتظار الاتصال':ASSETS?'في انتظار الرفع':'على هذا الجهاز فقط';
-async function addMedia(kind,blob,name,tgt){if(String(tgt).startsWith('F:'))return fAddMedia(kind,blob,name,String(tgt).slice(2));if(String(tgt).startsWith('C:'))return chAddMedia(kind,blob,name);const T=mTarget(tgt)||order;if(!blob||!blob.size)return;const m={id:'m'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),kind,type:blob.type||'',name:name||blob.name||'',size:blob.size,ts:Date.now(),parts:[],title:'',to:['all'],dur:kind==='image'?0:await probeDur(blob,kind)};mediaMem[m.id]=blob;
+async function addMedia(kind,blob,name,tgt){if(String(tgt).startsWith('F:'))return fAddMedia(kind,blob,name,String(tgt).slice(2));if(String(tgt).startsWith('C:'))return chAddMedia(kind,blob,name);const T=mTarget(tgt)||order;if(!blob||!blob.size)return;if(kind==='image'&&/^image\//.test(blob.type||'')){try{const r=await imgKeep(blob);if(r&&r.size)blob=r}catch(e){}}const m={id:'m'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),kind,type:blob.type||'',name:name||blob.name||'',size:blob.size,ts:Date.now(),parts:[],title:'',to:['all'],dur:kind==='image'?0:await probeDur(blob,kind)};mediaMem[m.id]=blob;
  try{await IDB.put(m.id,blob)}catch(e){toast('تعذّر حفظ الملف على الهاتف، سيُرفع مباشرة')}
  const H=dtHost(tgt)||order;T.media=T.media||[];T.media.push(m);if(H===order){save();persist(order,true)}else{H.ts=Date.now();upsertLocal(H);writeDoc('orders',H,true)}if(H.status==='saved')ntOrder('rec',H.id,m.to||['all'],null);render(true);toast(kind==='audio'?'تم حفظ التسجيل الصوتي':kind==='image'?'تم حفظ الصورة':'تم حفظ الفيديو');if(m.size>MAXMEDIA){m.fail='big';syncMediaMeta(H.id,m)}else uploadMedia(H.id,m)}
 async function fetchMedia(m){if(mload[m.id])return mload[m.id];return mload[m.id]=(async()=>{if(m.asset){const r=await assetFetch(m.asset);return await r.blob()}
@@ -1208,7 +1208,7 @@ function feSave(){feRead();const f=FE.f,M=fMgr(),o=orders.find(x=>x.id===f.order
  if(FE.files.length)fQueueMedia(f.id,FE.files,'');const id=f.id;FE=null;curFollow=id;view='follow';render();toast(M?'تم حفظ المتابعة':'تم تسجيل المتابعة، يراجعها المدير')}
 /* photos / recordings: saved on the phone first (IndexedDB), uploaded by the queue */
 async function fMeta(kind,blob,name){const m={id:'m'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),kind,type:blob.type||'',name:name||blob.name||'',size:blob.size,ts:Date.now(),parts:[],dur:kind==='image'?0:await probeDur(blob,kind)};mediaMem[m.id]=blob;try{await IDB.put(m.id,blob)}catch(e){}return m}
-async function fPrep(kind,blob,name){if(kind==='image'&&/^image\//.test(blob.type||'')){try{const r=await imgResize(blob,1600,.85);if(r&&r.size)blob=r}catch(e){}}return fMeta(kind,blob,name)}
+async function fPrep(kind,blob,name){if(kind==='image'&&/^image\//.test(blob.type||'')){try{const r=await imgKeep(blob);if(r&&r.size)blob=r}catch(e){}}return fMeta(kind,blob,name)}
 function fQueueMedia(fid,ms,note){fCall('_media',{},fid,null,{media:ms,note:note||''})}
 async function fAddMedia(kind,blob,name,fid){if(!blob||!blob.size)return;const m=await fPrep(kind,blob,name);if(m.size>MAXMEDIA){toast('الملف أكبر من '+mb(MAXMEDIA));return}fQueueMedia(fid,[m],'');toast(kind==='audio'?'تم حفظ التسجيل الصوتي':kind==='image'?'تم حفظ الصورة':'تم حفظ الفيديو')}
 function fPickFiles(cb,mode){const inp=document.createElement('input');inp.type='file';inp.style.display='none';inp.multiple=mode!=='video';inp.accept=mode==='video'?'image/*,video/*':'audio/*,video/*,image/*';if(mode==='video')inp.setAttribute('capture','environment');document.body.appendChild(inp);
@@ -1537,10 +1537,13 @@ function subProducts(){if(!DB||subProducts.on)return;subProducts.on=1;try{DB.col
 /* images: resized JPEG uploaded as JSON packages (same storage as recordings) + small inline thumbnail */
 async function imgResize(file,max,q){const u=URL.createObjectURL(file);try{const im=new Image();im.src=u;await im.decode();const s=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight)),w=Math.max(1,Math.round(im.naturalWidth*s)),h=Math.max(1,Math.round(im.naturalHeight*s));
  const cv=document.createElement('canvas');cv.width=w;cv.height=h;const cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,w,h);cx.drawImage(im,0,0,w,h);return await new Promise(r=>cv.toBlob(r,'image/jpeg',q))}finally{URL.revokeObjectURL(u)}}
+/* decision of 11/12: photos keep their original quality up to 50 MB; only a larger photo is reduced (first to 4000 px, then 1600 px) */
+const IMGMAX=50*1024*1024;
+async function imgKeep(f){if(!f||(f.size||0)<=IMGMAX)return f;let r=null;try{r=await imgResize(f,4000,.9)}catch(e){}if(!r||r.size>IMGMAX){try{r=await imgResize(f,1600,.85)}catch(e){}}return r||f}
 async function assetPut(blob,id,name){const n=Math.max(1,Math.ceil(blob.size/PART)),ids=[];for(let i=0;i<n;i++){const part=blob.slice(i*PART,Math.min(blob.size,(i+1)*PART));
  const pkg=new Blob([JSON.stringify({kind:'asalat-media',v:1,mid:id,name:name||'',type:blob.type||'',size:blob.size,part:i,parts:n,data:await b64(part)})],{type:'application/json'});ids.push((await ASSETS.upload(pkg)).id)}return ids}
-async function addProdImages(files){if(!pDraft)return;for(const f of files){if(!/^image\//.test(f.type)){toast('اختر ملف صورة');continue}try{const big=await imgResize(f,1600,.85),th=await imgResize(f,220,.7),id='pi'+rid(10);
-  const img={id,type:'image/jpeg',size:big.size,name:(f.name||'صورة').replace(/\.[^.]+$/,'')+'.jpg',thumb:'data:image/jpeg;base64,'+await b64(th),parts:[]};mediaMem[id]=big;try{await IDB.put(id,big)}catch(e){}
+async function addProdImages(files){if(!pDraft)return;for(const f of files){if(!/^image\//.test(f.type)){toast('اختر ملف صورة');continue}try{const big=await imgKeep(f),th=await imgResize(f,220,.7),id='pi'+rid(10);
+  const img={id,type:big.type||'image/jpeg',size:big.size,name:(f.name||'صورة').replace(/\.[^.]+$/,'')+'.jpg',thumb:'data:image/jpeg;base64,'+await b64(th),parts:[]};mediaMem[id]=big;try{await IDB.put(id,big)}catch(e){}
   pDraft.images.push(img);drawProd();if(ASSETS&&navigator.onLine){try{img.parts=await assetPut(big,id,img.name)}catch(e){img.fail=1;toast('تعذّر رفع الصورة الآن، ستبقى على هذا الهاتف')}drawProd()}}catch(e){toast('تعذّر قراءة الصورة')}}}
 function pickProdImages(){const i=document.createElement('input');i.type='file';i.accept='image/*';i.multiple=true;i.style.display='none';document.body.appendChild(i);i.onchange=()=>{const fs=[...(i.files||[])];i.remove();addProdImages(fs)};i.click()}
 const pMatch=(p,q)=>{q=q.trim().toLowerCase();if(!q)return true;return[p.name,p.desc,...(p.specs||[]).flatMap(s=>[s.name,s.def,...(s.options||[])])].some(x=>String(x||'').toLowerCase().includes(q))};
@@ -2196,8 +2199,8 @@ function vClients(){const cities=[...new Set(clients.map(cityOf).filter(Boolean)
  <div class="row"><button class="btn" data-addclient><i data-lucide="user-plus"></i>زبون جديد</button></div>`}
 /* CL20: photos and attachments of the client (no voice/video — CL21 rejected) */
 async function addClientFiles(id,files){const c=clients.find(x=>x.id===id);if(!c)return;c.files=c.files||[];
- for(const f of files){try{const isImg=/^image\//.test(f.type),blob=isImg?await imgResize(f,1600,.85):f,fid='cf'+rid(10);
-  const e={id:fid,name:f.name||'ملف',type:isImg?'image/jpeg':(f.type||'application/octet-stream'),size:blob.size,ts:Date.now(),parts:[]};if(isImg)e.thumb='data:image/jpeg;base64,'+await b64(await imgResize(f,220,.7));
+ for(const f of files){try{const isImg=/^image\//.test(f.type),blob=isImg?await imgKeep(f):f,fid='cf'+rid(10);
+  const e={id:fid,name:f.name||'ملف',type:isImg?(blob.type||'image/jpeg'):(f.type||'application/octet-stream'),size:blob.size,ts:Date.now(),parts:[]};if(isImg)e.thumb='data:image/jpeg;base64,'+await b64(await imgResize(f,220,.7));
   mediaMem[fid]=blob;try{await IDB.put(fid,blob)}catch(er){}c.files.push(e);persistClient(c,true);render(true);
   if(ASSETS&&navigator.onLine){try{e.parts=await assetPut(blob,fid,e.name);delete e.fail}catch(er){e.fail=1}persistClient(c,true);render(true)}else e.fail=1}catch(er){toast('تعذّر قراءة الملف')}}}
 function pickClientFiles(id){const i=document.createElement('input');i.type='file';i.accept='image/*,application/pdf,.pdf,.doc,.docx,.xls,.xlsx';i.multiple=true;i.style.display='none';document.body.appendChild(i);i.onchange=()=>{const fs=[...(i.files||[])];i.remove();addClientFiles(id,fs)};i.click()}
@@ -3124,8 +3127,8 @@ window.addEventListener('click',async e=>{const b=e.target.closest('button');if(
  else if(d.tbdims!=null){const t=it.tables[+d.tbdims];if(!t)return;t.dimEdit=!t.dimEdit;if(!t.dimEdit)delete t.dimEdit;tbSave(true)}
  else if(d.tbimgx!=null){const t=it.tables[+d.tbimgx];if(t){delete t.img;tbSave(true)}}
  else if(d.tbimg!=null){const t=it.tables[+d.tbimg];if(!t)return;const i=document.createElement('input');i.type='file';i.accept='image/*';i.style.display='none';document.body.appendChild(i);
-  i.onchange=async()=>{const f=i.files[0];i.remove();if(!f)return;try{const big=await imgResize(f,1600,.85),th=await imgResize(f,240,.7),id='tb'+rid(10);
-   t.img={id,type:'image/jpeg',size:big.size,thumb:'data:image/jpeg;base64,'+await b64(th),parts:[]};mediaMem[id]=big;try{await IDB.put(id,big)}catch(er){}tbSave(true);
+  i.onchange=async()=>{const f=i.files[0];i.remove();if(!f)return;try{const big=await imgKeep(f),th=await imgResize(f,240,.7),id='tb'+rid(10);
+   t.img={id,type:big.type||'image/jpeg',size:big.size,thumb:'data:image/jpeg;base64,'+await b64(th),parts:[]};mediaMem[id]=big;try{await IDB.put(id,big)}catch(er){}tbSave(true);
    if(ASSETS&&navigator.onLine){try{t.img.parts=await assetPut(big,id,'table.jpg')}catch(er){t.img.fail=1}tbSave(false)}}catch(er){toast('تعذّر قراءة الصورة')}};i.click()}},true);
 document.addEventListener('change',e=>{const t=e.target,d=t.dataset||{};if(d.tbmodel==null)return;const it=tbItem();if(!it)return;const x=tbList(it)[+d.tbmodel];if(!x)return;const m=(settings.tmodels||[]).find(y=>y.id===t.value);
  if(m){x.model=m.id;x.mname=m.name;x.dims={l:m.l||'',w:m.w||'',h:m.h||''};delete x.custom}else{delete x.model;delete x.mname;delete x.dims;delete x.custom}tbSave(true)});
