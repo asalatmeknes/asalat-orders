@@ -105,7 +105,7 @@ $('#app').addEventListener('click',async e=>{const row=e.target.closest('.crow')
  else if(d.mount){it.mount=d.mount;save();render(true)}
  else if(d.layers){it.layers=d.layers;save();render(true)}
  else if(d.hw){it.hw=d.hw;save();render(true)}
- else if(d.csplit){it.split=d.csplit;save();render(true)}
+ else if(d.csplit){const[j,k]=d.csplit.split(':');cSplits(it)[+j]=k;save();render(true)}
  else if(d.eshape){const[e,v]=d.eshape.split(':');it.eshape=it.eshape||{};it.eshape[e]=it.eshape[e]===v?'':v;save();render(true)}
  else if(d.etype){const[e,v]=d.etype.split(':');it.etype[e]=v;if(v==='box')it.ends[e]=settings.box||'40';if(v==='arm')it.ends[e]=settings.arm;if(v==='decor'){(it.dafter=it.dafter||{})[e]=it.dafter[e]||'none';it.dlen=it.dlen||{}}save();render(true)}
  else if(d.dafter){const[e,v]=d.dafter.split(':');(it.dafter=it.dafter||{})[e]=v;if(v==='box')it.ends[e]=settings.box||'40';if(v==='arm')it.ends[e]=settings.arm;save();render(true)}

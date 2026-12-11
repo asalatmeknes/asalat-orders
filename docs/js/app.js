@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261211094335 from src/js/app (34 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261211100052 from src/js/app (34 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -58,7 +58,7 @@ let orders=load('asalat-orders',[]);if(!settings.font)settings.font='l';
 const FZ={n:1,l:1.15,xl:1.32};function applyFont(){document.documentElement.style.setProperty('--fs',String(FZ[prefs.font]||1));document.body.style.zoom=''}
 const HW={hook:'هوك',wave:'ويفي',other:'أخرى'};
 const LCOL=['#b9a27a','#e6dfcc','#9fb3c8'];
-const newCurtain=()=>({type:'curtain',room:'',width:'',height:'',mount:'rail',hw:'hook',hwOther:'',split:'1',layers:'1',fabrics:['','',''],note:'',uid:'i'+rid(10)});
+const newCurtain=()=>({type:'curtain',room:'',width:'',height:'',mount:'rail',hw:'hook',hwOther:'',splits:['1','1','1'],layers:'1',fabrics:['','',''],note:'',uid:'i'+rid(10)});
 const CSH={I:'مستقيمة',L:'شكل L',U:'شكل U',P:'مضلعة',R:'دائرية'};
 const cshape=it=>CSH[it.cshape]?it.cshape:'I',cpn=it=>Math.min(8,Math.max(3,+it.cpn||3));
 function cSegs(it){const k=cshape(it);return k==='L'?['A','B']:k==='U'?['A','B','C']:k==='P'?'ABCDEFGH'.slice(0,cpn(it)).split(''):k==='R'?['A']:[]}
@@ -74,7 +74,14 @@ function cPlanSVG(it,W,H){const k=cshape(it);if(k==='I')return'';if(k==='R'&&!ar
  g+=lab.map(l=>{const q=X(l.p),an=l.ch?'middle':l.n[0]>.5?'start':l.n[0]<-.5?'end':'middle',x=+q[0]+l.n[0]*(l.ch?0:12),y=+q[1]+l.n[1]*20;return `<text x="${x}" y="${y+5}" text-anchor="${an}" font-size="14" font-weight="700" fill="#d9603b" paint-order="stroke" stroke="#ffffff" stroke-width="4">${esc(l.t)}</text>`}).join('');
  g+=`<text x="${W/2}" y="${H-10}" text-anchor="middle" font-size="12" fill="#5d6680">منظر من الأعلى · المجموع ${f1(cTotal(it)||0)}‎ cm</text>`;
  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Tajawal, Arial, sans-serif"><defs><marker id="cpa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#d9603b"/></marker></defs>${g}</svg>`}
-function ensureC(it){if(!it.hw)it.hw='hook';if(it.hwOther==null)it.hwOther='';if(!Array.isArray(it.fabrics))it.fabrics=['','',''];while(it.fabrics.length<3)it.fabrics.push('')}
+/* decision of 11/12: each layer is one panel or two (it.splits); an older single «split» becomes the front layer's */
+function cSplits(it){if(!Array.isArray(it.splits))it.splits=[it.split==='2'?'2':'1','1','1'];while(it.splits.length<3)it.splits.push('1');return it.splits}
+/* curtain icons (style «ستارة مع حلقات»): rings on the rail, the panel(s) below, back layers peeking behind */
+function cIco(layers,split,c0){const C=[c0||LCOL[0],LCOL[1],LCOL[2]],K='#3b3b3b';let s='<line x1="4" y1="6" x2="64" y2="6" stroke="'+K+'" stroke-width="2.6" stroke-linecap="round"/>';
+ const pan=(x,w,y,h,c)=>{const n=Math.max(3,Math.round(w/8));let r='';for(let i=0;i<n;i++)r+=`<circle cx="${(x+4+i*(w-8)/(n-1)).toFixed(1)}" cy="${y}" r="2.2" fill="none" stroke="${K}" stroke-width="1.3"/>`;r+=`<path d="M${x} ${y+2} H${x+w} L${x+w-2} ${y+h} H${x+2} Z" fill="${c}"/>`;for(let i=1;i<n;i++){const xx=x+i*w/n;r+=`<line x1="${xx.toFixed(1)}" y1="${y+3}" x2="${xx.toFixed(1)}" y2="${y+h-1}" stroke="#fff" stroke-opacity=".45" stroke-width="1"/>`}return r};
+ if(split)s+=split==='1'?pan(8,52,9,33,C[0]):pan(4,20,9,33,C[0])+pan(44,20,9,33,C[0]);else for(let i=layers-1;i>=0;i--){const o=i*6;s+=pan(6+o,40,9,32-o*.6,C[i])}
+ return `<svg viewBox="0 0 68 48" aria-hidden="true" style="width:68px;height:48px">${s}</svg>`}
+function ensureC(it){cSplits(it);if(!it.hw)it.hw='hook';if(it.hwOther==null)it.hwOther='';if(!Array.isArray(it.fabrics))it.fabrics=['','',''];while(it.fabrics.length<3)it.fabrics.push('')}
 const hwName=it=>it.hw==='other'?(it.hwOther||'أخرى'):HW[it.hw]||'—';
 const layerName=i=>i===0?'الطبقة 1 (الأمامية)':'الطبقة '+(i+1);
 function curtainSVG(it,W,H){ensureC(it);const w=cTotal(it),h=num(it.height),n=Math.min(3,+it.layers||1);
@@ -537,8 +544,8 @@ function vCurtain(it){ensureC(it);const n=Math.min(3,+it.layers||1);
  <span class="lbl">نوع التركيب</span><div class="tiles">${[['rail','سكة'],['rod','عمود']].map(([k,v])=>`<button class="tile" style="min-height:60px" data-mount="${k}" aria-pressed="${it.mount===k}">${v}</button>`).join('')}</div>
  <span class="lbl">نوع الحديد</span><div class="tiles" style="grid-template-columns:repeat(3,minmax(0,1fr))">${Object.entries(HW).map(([k,v])=>`<button class="tile" style="min-height:60px" data-hw="${k}" aria-pressed="${it.hw===k}">${v}</button>`).join('')}</div>
  ${it.hw==='other'?`<input data-f="hwOther" value="${esc(it.hwOther)}" placeholder="اكتب نوع الحديد" style="margin-top:8px">`:''}
- <span class="lbl">تقسيم الستارة</span><div class="tiles">${[['1','قطعة واحدة'],['2','قطعتان']].map(([k,v])=>`<button class="tile" style="min-height:60px" data-csplit="${k}" aria-pressed="${String(it.split||'1')===k}">${v}</button>`).join('')}</div>
- <span class="lbl">عدد الطبقات</span><div class="tiles" style="grid-template-columns:repeat(3,minmax(0,1fr))">${['1','2','3'].map(k=>`<button class="tile" style="min-height:60px" data-layers="${k}" aria-pressed="${String(n)===k}">${k==='1'?'طبقة واحدة':k==='2'?'طبقتان':'3 طبقات'}</button>`).join('')}</div>
+ <span class="lbl">عدد الطبقات</span><div class="tiles" style="grid-template-columns:repeat(3,minmax(0,1fr))">${['1','2','3'].map(k=>`<button class="tile" style="min-height:96px;flex-direction:column;gap:4px" data-layers="${k}" aria-pressed="${String(n)===k}">${cIco(+k)}${k==='1'?'طبقة واحدة':k==='2'?'طبقتان':'3 طبقات'}</button>`).join('')}</div>
+ <span class="lbl">تقسيم كل طبقة</span>${Array.from({length:n},(_,j)=>`<div class="clay"><b><span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:${LCOL[j]};vertical-align:-2px;margin-inline-end:6px"></span>${layerName(j)}</b><div class="tiles">${[['1','قطعة واحدة'],['2','قطعتان']].map(([k,v])=>`<button class="tile" style="min-height:90px;flex-direction:column;gap:4px" data-csplit="${j}:${k}" aria-pressed="${cSplits(it)[j]===k}">${cIco(1,k,LCOL[j])}${v}</button>`).join('')}</div></div>`).join('')}
  <span class="lbl">قماش كل طبقة</span>${Array.from({length:n},(_,i)=>`<label class="lbl" style="margin-top:6px" for="fb${i}"><span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:${LCOL[i]};vertical-align:-2px;margin-inline-end:6px"></span>${layerName(i)}</label><input id="fb${i}" data-fab="${i}" value="${esc(it.fabrics[i])}" placeholder="نوع القماش واللون">`).join('')}
  <label class="lbl" for="nt">ملاحظات</label><textarea id="nt" data-f="note" rows="2">${esc(it.note)}</textarea>
  <span class="lbl">ملاحظات صوتية وفيديو لهذه الستارة</span>${mediaBlock(edit)}
@@ -3209,7 +3216,8 @@ function delivRows(it){const rows=[],uid=itemUid(it),add=(code,name,n,short)=>{i
   for(let j=0;j<L;j++)segs.forEach(([k,l],q)=>add('kr'+j+'_'+q,`${rail} ${hwName(it)}${L>1?' · الطبقة '+(j+1):''}${k?' '+k:''} · ${Math.round(l)} cm`,1));
   if(hook)add('kb',`حمالات (براكيت)`,Math.ceil((cTotal(it)||0)/10)*L);
   rows.push({key:uid+':ks',name:'براغي والإكسسوارات',n:1,kind:DLVK.ks,short:'براغي والإكسسوارات',noN:true});
-  if(hook)add('kt',`مرابط الستارة ومعلقها`,+it.split===2?2:1);
+  /* tie-backs follow the front layer only */
+  if(hook)add('kt',`مرابط الستارة ومعلقها`,cSplits(it)[0]==='2'?2:1);
   return rows}
  if(it.type!=='salon'){add('item',itemTitle(it),1);return rows}
  const IW=innerWood(it);sidesOf(it).forEach(k=>(IW[k]||[]).forEach((g,j)=>add('w'+k+j,`خشب ${(IW[k].length>1?k+'-'+(j+1):k)} · ${Math.round(g.len)} cm`,1,`${(IW[k].length>1?k+'-'+(j+1):k)} · ${Math.round(g.len)} cm`)));
@@ -3226,7 +3234,7 @@ function delivRows(it){const rows=[],uid=itemUid(it),add=(code,name,n,short)=>{i
  tbList(it).forEach((t,j)=>add('t'+j,(TBT[t.type]||'طاولة')+(tbModelName(t)?' · '+tbModelName(t):''),Math.max(1,+t.qty||1)));
  return rows}
 /* decision of 11/12: curtain details as a small table (label · value, two pairs per row) */
-function delivInfo(it){if(it.type!=='curtain')return[];const L=Math.min(3,+it.layers||1);return[['المكان',it.room||'—'],['الشكل',CSH[cshape(it)]],['المقاس',`${f1(cTotal(it)||0)} × ${f1(num(it.height))} cm`],['التركيب',`${it.mount==='rod'?'عمود':'سكة'} ${hwName(it)}`],['التقسيم',+it.split===2?'قطعتان':'قطعة واحدة'],['الطبقات',L===1?'طبقة واحدة':L===2?'طبقتان':'3 طبقات']]}
+function delivInfo(it){if(it.type!=='curtain')return[];const L=Math.min(3,+it.layers||1);return[['المكان',it.room||'—'],['الشكل',CSH[cshape(it)]],['المقاس',`${f1(cTotal(it)||0)} × ${f1(num(it.height))} cm`],['التركيب',`${it.mount==='rod'?'عمود':'سكة'} ${hwName(it)}`],['التقسيم',(()=>{const sp=cSplits(it).slice(0,L).map(x=>x==='2'?'قطعتان':'قطعة واحدة');return L===1?sp[0]:sp.map((x,j)=>(j===0?'الأمامية ':'ط'+(j+1)+' ')+x).join(' · ')})()],['الطبقات',L===1?'طبقة واحدة':L===2?'طبقتان':'3 طبقات']]}
 function delivSub(it){return delivInfo(it).map(x=>x[1]).join(' · ')}
 function delivList(o,idxs){return idxs.filter(i=>o.items[i]&&itStage(o,o.items[i])!=='canceled').map(i=>({t:itemName(o.items[i],i),sub:delivSub(o.items[i]),info:delivInfo(o.items[i]),rows:delivRows(o.items[i])})).filter(g=>g.rows.length)}
 /* the PDF page: title, one heading per product, a row per piece with an empty square, then signatures */
@@ -3417,7 +3425,7 @@ $('#app').addEventListener('click',async e=>{const row=e.target.closest('.crow')
  else if(d.mount){it.mount=d.mount;save();render(true)}
  else if(d.layers){it.layers=d.layers;save();render(true)}
  else if(d.hw){it.hw=d.hw;save();render(true)}
- else if(d.csplit){it.split=d.csplit;save();render(true)}
+ else if(d.csplit){const[j,k]=d.csplit.split(':');cSplits(it)[+j]=k;save();render(true)}
  else if(d.eshape){const[e,v]=d.eshape.split(':');it.eshape=it.eshape||{};it.eshape[e]=it.eshape[e]===v?'':v;save();render(true)}
  else if(d.etype){const[e,v]=d.etype.split(':');it.etype[e]=v;if(v==='box')it.ends[e]=settings.box||'40';if(v==='arm')it.ends[e]=settings.arm;if(v==='decor'){(it.dafter=it.dafter||{})[e]=it.dafter[e]||'none';it.dlen=it.dlen||{}}save();render(true)}
  else if(d.dafter){const[e,v]=d.dafter.split(':');(it.dafter=it.dafter||{})[e]=v;if(v==='box')it.ends[e]=settings.box||'40';if(v==='arm')it.ends[e]=settings.arm;save();render(true)}

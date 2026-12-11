@@ -15,11 +15,14 @@ with sync_playwright() as p:
       const P=newSalon();P.shape='P';ensure(P);sidesOf(P).forEach(k=>P.wood[k]='300');ensure(P);
       return [f('cushion'),f('table'),f('pass'),delivRows(P).filter(r=>/زاوية|بوكس مثلث|بوكس مربع/.test(r.name)).length].join(' # ')})()""")
     ok('إسفنج زاوية → خشب الزاوية + إسفنج الزاوية; مربعة → بوكس مربع; تداخل → nothing; polygon → no corner rows', r2.startswith('الخشب:خشب الزاوية 1 (C-A)|الخشب:خشب الزاوية 2 (A-B)|الإسفنج:إسفنج الزاوية 1 (C-A)|الإسفنج:إسفنج الزاوية 2 (A-B) # الخشب:بوكس مربع 1 (C-A)|الخشب:بوكس مربع 2 (A-B) #  # 0'), r2)
-    r3 = E(A, """(()=>{const c=newCurtain();c.room='غرفة النوم';c.width='420';c.height='280';c.layers='2';c.fabrics=['مخمل زيتي','شيفون أبيض','' ];c.split='2';
+    r3 = E(A, """(()=>{const c=newCurtain();c.room='غرفة النوم';c.width='420';c.height='280';c.layers='2';c.fabrics=['مخمل زيتي','شيفون أبيض','' ];c.splits=['2','1','1'];
       const a=delivRows(c).map(r=>r.kind+':'+r.name+(r.noN?'':':'+r.n)).join('|');c.hw='wave';const b=delivRows(c).map(r=>r.name).join('|');return a+' # '+b+' # '+delivSub(Object.assign(c,{hw:'hook'}))})()""")
     ok('curtain (11/12): fabric per layer, rail per layer, hook brackets every 10 cm × layers, tie-backs by panels, screws without count', r3.split(' # ')[0] == 'القماش:قماش الطبقة 1 (الأمامية) · مخمل زيتي:1|القماش:قماش الطبقة 2 · شيفون أبيض:1|الحديد والتركيب:سكة هوك · الطبقة 1 · 420 cm:1|الحديد والتركيب:سكة هوك · الطبقة 2 · 420 cm:1|الحديد والتركيب:حمالات (براكيت):84|الحديد والتركيب:براغي والإكسسوارات|الحديد والتركيب:مرابط الستارة ومعلقها:2', r3)
     ok('wave: no brackets, no tie-backs', 'حمالات' not in r3.split(' # ')[1] and 'مرابط' not in r3.split(' # ')[1], r3)
-    ok('details under the name: place · shape · size · mount · panels · layers', r3.split(' # ')[2] == 'غرفة النوم · مستقيمة · 420 × 280 cm · سكة هوك · قطعتان · طبقتان', r3)
+    ok('details under the name: place · shape · size · mount · panels · layers', r3.split(' # ')[2] == 'غرفة النوم · مستقيمة · 420 × 280 cm · سكة هوك · الأمامية قطعتان · ط2 قطعة واحدة · طبقتان', r3)
+    r4 = E(A, """(()=>{const c=newCurtain();c.width='300';c.height='250';c.layers='2';c.splits=['1','2','1'];const a=delivRows(c).find(r=>/مرابط/.test(r.name)).n;c.splits=['2','1','1'];const b=delivRows(c).find(r=>/مرابط/.test(r.name)).n;
+      const o={type:'curtain',width:'300',height:'250',layers:'1',hw:'hook',split:'2',fabrics:['','','']};ensureC(o);return [a,b,o.splits[0]].join()})()""")
+    ok('tie-backs follow the front layer only; an older «split» becomes the front layer', r4 == '1,2,2', r4)
     ok('signatures at the end', 'المحمِّل' in r['last'] and 'المستلم' in r['last'])
     print('— in the app: the manager ticks the pieces')
     A.click('[data-dttab=sheets]'); A.wait_for_timeout(300)

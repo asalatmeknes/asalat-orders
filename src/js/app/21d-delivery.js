@@ -12,7 +12,8 @@ function delivRows(it){const rows=[],uid=itemUid(it),add=(code,name,n,short)=>{i
   for(let j=0;j<L;j++)segs.forEach(([k,l],q)=>add('kr'+j+'_'+q,`${rail} ${hwName(it)}${L>1?' · الطبقة '+(j+1):''}${k?' '+k:''} · ${Math.round(l)} cm`,1));
   if(hook)add('kb',`حمالات (براكيت)`,Math.ceil((cTotal(it)||0)/10)*L);
   rows.push({key:uid+':ks',name:'براغي والإكسسوارات',n:1,kind:DLVK.ks,short:'براغي والإكسسوارات',noN:true});
-  if(hook)add('kt',`مرابط الستارة ومعلقها`,+it.split===2?2:1);
+  /* tie-backs follow the front layer only */
+  if(hook)add('kt',`مرابط الستارة ومعلقها`,cSplits(it)[0]==='2'?2:1);
   return rows}
  if(it.type!=='salon'){add('item',itemTitle(it),1);return rows}
  const IW=innerWood(it);sidesOf(it).forEach(k=>(IW[k]||[]).forEach((g,j)=>add('w'+k+j,`خشب ${(IW[k].length>1?k+'-'+(j+1):k)} · ${Math.round(g.len)} cm`,1,`${(IW[k].length>1?k+'-'+(j+1):k)} · ${Math.round(g.len)} cm`)));
@@ -29,7 +30,7 @@ function delivRows(it){const rows=[],uid=itemUid(it),add=(code,name,n,short)=>{i
  tbList(it).forEach((t,j)=>add('t'+j,(TBT[t.type]||'طاولة')+(tbModelName(t)?' · '+tbModelName(t):''),Math.max(1,+t.qty||1)));
  return rows}
 /* decision of 11/12: curtain details as a small table (label · value, two pairs per row) */
-function delivInfo(it){if(it.type!=='curtain')return[];const L=Math.min(3,+it.layers||1);return[['المكان',it.room||'—'],['الشكل',CSH[cshape(it)]],['المقاس',`${f1(cTotal(it)||0)} × ${f1(num(it.height))} cm`],['التركيب',`${it.mount==='rod'?'عمود':'سكة'} ${hwName(it)}`],['التقسيم',+it.split===2?'قطعتان':'قطعة واحدة'],['الطبقات',L===1?'طبقة واحدة':L===2?'طبقتان':'3 طبقات']]}
+function delivInfo(it){if(it.type!=='curtain')return[];const L=Math.min(3,+it.layers||1);return[['المكان',it.room||'—'],['الشكل',CSH[cshape(it)]],['المقاس',`${f1(cTotal(it)||0)} × ${f1(num(it.height))} cm`],['التركيب',`${it.mount==='rod'?'عمود':'سكة'} ${hwName(it)}`],['التقسيم',(()=>{const sp=cSplits(it).slice(0,L).map(x=>x==='2'?'قطعتان':'قطعة واحدة');return L===1?sp[0]:sp.map((x,j)=>(j===0?'الأمامية ':'ط'+(j+1)+' ')+x).join(' · ')})()],['الطبقات',L===1?'طبقة واحدة':L===2?'طبقتان':'3 طبقات']]}
 function delivSub(it){return delivInfo(it).map(x=>x[1]).join(' · ')}
 function delivList(o,idxs){return idxs.filter(i=>o.items[i]&&itStage(o,o.items[i])!=='canceled').map(i=>({t:itemName(o.items[i],i),sub:delivSub(o.items[i]),info:delivInfo(o.items[i]),rows:delivRows(o.items[i])})).filter(g=>g.rows.length)}
 /* the PDF page: title, one heading per product, a row per piece with an empty square, then signatures */

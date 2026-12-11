@@ -75,3 +75,5 @@
 .mrow.mi{grid-template-columns:88px 1fr;column-gap:12px}.mrow.mi>*{grid-column:2}.mrow.mi>.mthumb{grid-column:1;grid-row:1/span 6;align-self:start;padding:0;border:0;background:none;cursor:zoom-in;border-radius:10px}
 .mrow.mi .mimg{width:88px;height:88px;max-height:none;object-fit:cover;margin:0;border-radius:10px;border:1px solid var(--line)}
 .mzoom{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px}.mzoom img{max-width:100%;max-height:82vh;border-radius:10px;object-fit:contain}.mzoom .btn{background:#fff;color:#000;min-height:44px}
+
+.clay{border:1.5px solid var(--line);border-radius:16px;padding:10px;margin-bottom:10px}.clay>b{display:block;margin-bottom:8px}

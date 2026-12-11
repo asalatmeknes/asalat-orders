@@ -56,7 +56,7 @@ let orders=load('asalat-orders',[]);if(!settings.font)settings.font='l';
 const FZ={n:1,l:1.15,xl:1.32};function applyFont(){document.documentElement.style.setProperty('--fs',String(FZ[prefs.font]||1));document.body.style.zoom=''}
 const HW={hook:'هوك',wave:'ويفي',other:'أخرى'};
 const LCOL=['#b9a27a','#e6dfcc','#9fb3c8'];
-const newCurtain=()=>({type:'curtain',room:'',width:'',height:'',mount:'rail',hw:'hook',hwOther:'',split:'1',layers:'1',fabrics:['','',''],note:'',uid:'i'+rid(10)});
+const newCurtain=()=>({type:'curtain',room:'',width:'',height:'',mount:'rail',hw:'hook',hwOther:'',splits:['1','1','1'],layers:'1',fabrics:['','',''],note:'',uid:'i'+rid(10)});
 const CSH={I:'مستقيمة',L:'شكل L',U:'شكل U',P:'مضلعة',R:'دائرية'};
 const cshape=it=>CSH[it.cshape]?it.cshape:'I',cpn=it=>Math.min(8,Math.max(3,+it.cpn||3));
 function cSegs(it){const k=cshape(it);return k==='L'?['A','B']:k==='U'?['A','B','C']:k==='P'?'ABCDEFGH'.slice(0,cpn(it)).split(''):k==='R'?['A']:[]}
@@ -72,7 +72,14 @@ function cPlanSVG(it,W,H){const k=cshape(it);if(k==='I')return'';if(k==='R'&&!ar
  g+=lab.map(l=>{const q=X(l.p),an=l.ch?'middle':l.n[0]>.5?'start':l.n[0]<-.5?'end':'middle',x=+q[0]+l.n[0]*(l.ch?0:12),y=+q[1]+l.n[1]*20;return `<text x="${x}" y="${y+5}" text-anchor="${an}" font-size="14" font-weight="700" fill="#d9603b" paint-order="stroke" stroke="#ffffff" stroke-width="4">${esc(l.t)}</text>`}).join('');
  g+=`<text x="${W/2}" y="${H-10}" text-anchor="middle" font-size="12" fill="#5d6680">منظر من الأعلى · المجموع ${f1(cTotal(it)||0)}‎ cm</text>`;
  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Tajawal, Arial, sans-serif"><defs><marker id="cpa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#d9603b"/></marker></defs>${g}</svg>`}
-function ensureC(it){if(!it.hw)it.hw='hook';if(it.hwOther==null)it.hwOther='';if(!Array.isArray(it.fabrics))it.fabrics=['','',''];while(it.fabrics.length<3)it.fabrics.push('')}
+/* decision of 11/12: each layer is one panel or two (it.splits); an older single «split» becomes the front layer's */
+function cSplits(it){if(!Array.isArray(it.splits))it.splits=[it.split==='2'?'2':'1','1','1'];while(it.splits.length<3)it.splits.push('1');return it.splits}
+/* curtain icons (style «ستارة مع حلقات»): rings on the rail, the panel(s) below, back layers peeking behind */
+function cIco(layers,split,c0){const C=[c0||LCOL[0],LCOL[1],LCOL[2]],K='#3b3b3b';let s='<line x1="4" y1="6" x2="64" y2="6" stroke="'+K+'" stroke-width="2.6" stroke-linecap="round"/>';
+ const pan=(x,w,y,h,c)=>{const n=Math.max(3,Math.round(w/8));let r='';for(let i=0;i<n;i++)r+=`<circle cx="${(x+4+i*(w-8)/(n-1)).toFixed(1)}" cy="${y}" r="2.2" fill="none" stroke="${K}" stroke-width="1.3"/>`;r+=`<path d="M${x} ${y+2} H${x+w} L${x+w-2} ${y+h} H${x+2} Z" fill="${c}"/>`;for(let i=1;i<n;i++){const xx=x+i*w/n;r+=`<line x1="${xx.toFixed(1)}" y1="${y+3}" x2="${xx.toFixed(1)}" y2="${y+h-1}" stroke="#fff" stroke-opacity=".45" stroke-width="1"/>`}return r};
+ if(split)s+=split==='1'?pan(8,52,9,33,C[0]):pan(4,20,9,33,C[0])+pan(44,20,9,33,C[0]);else for(let i=layers-1;i>=0;i--){const o=i*6;s+=pan(6+o,40,9,32-o*.6,C[i])}
+ return `<svg viewBox="0 0 68 48" aria-hidden="true" style="width:68px;height:48px">${s}</svg>`}
+function ensureC(it){cSplits(it);if(!it.hw)it.hw='hook';if(it.hwOther==null)it.hwOther='';if(!Array.isArray(it.fabrics))it.fabrics=['','',''];while(it.fabrics.length<3)it.fabrics.push('')}
 const hwName=it=>it.hw==='other'?(it.hwOther||'أخرى'):HW[it.hw]||'—';
 const layerName=i=>i===0?'الطبقة 1 (الأمامية)':'الطبقة '+(i+1);
 function curtainSVG(it,W,H){ensureC(it);const w=cTotal(it),h=num(it.height),n=Math.min(3,+it.layers||1);
