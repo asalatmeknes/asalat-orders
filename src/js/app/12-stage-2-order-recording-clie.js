@@ -54,7 +54,6 @@ function vSummary(){const miss=orderMissing(order),ok=order.items.filter(it=>!is
  <div class="row"><button class="btn" data-savedraft><i data-lucide="save"></i>حفظ كمسودة</button><button class="btn main" data-approve ${order.items.length?'':'disabled'}><i data-lucide="check-check"></i>اعتماد الطلبية</button></div>
  ${orders.some(x=>x.id===order.id)?`<div class="row"><button class="btn" data-delorder="${order.id}"><i data-lucide="trash-2"></i>حذف الطلبية</button></div>`:''}`}
 async function approveOrder(){if(approving)return;if(!order.items.length){toast('أضف منتجاً واحداً على الأقل، أو احفظ الطلبية كمسودة');return}
- const bad=order.items.findIndex(it=>it.type==='curtain'&&cshape(it)==='R'&&!arcCheck(it).ok);if(bad>=0){toast(`المنتج ${bad+1}: مقاسات القوس متعارضة، صحّحها قبل الحفظ`);return}
  const miss=orderMissing(order);approving=true;
  try{const okk=await askDlg({title:'اعتماد الطلبية؟',msg:miss.length?`تحتوي الطلبية على ${miss.length} معلومات ناقصة. ستُحفظ مع الطلبية لاستكمالها لاحقاً.`:`${order.items.length} منتجات. ستصبح الطلبية «في انتظار التنفيذ».`,ok:'اعتماد'});if(!okk)return;
   linkClient();order.status='saved';if(!order.stage)order.stage='new';order.missing=miss;order.dates=Object.assign({},order.dates,{approved:order.dates&&order.dates.approved||Date.now()});save();persist(order,true);

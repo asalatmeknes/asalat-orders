@@ -68,7 +68,7 @@ function calc(it){syncR(it);const sh=SHAPES[it.shape];if(!sh)return null;const d
 function options(L){if(L<40)return[];const r=[];for(let n=1;n<=20;n++){const sz=L/n;if(sz>=70&&sz<=110)r.push({n,s:rc(sz)})}return r}
 function issues(it){if(isSimple(it))return issuesSimple(it);const out=[];
  if(backOK(it)&&it.back&&(it.back.sides||[]).some(k=>sidesOf(it).includes(k))){if(!num(it.back.t))out.push('الظهر: السمك ناقص.');if(!num(it.back.h))out.push('الظهر: الارتفاع ناقص.')}
- if(it.type!=='salon'){ensureC(it);if(cshape(it)==='R'&&!arcCheck(it).ok)out.push(arcCheck(it).msg);if(!cTotal(it)||!num(it.height))out.push('أدخل العرض والارتفاع.');for(let i=0;i<Math.min(3,+it.layers||1);i++)if(!it.fabrics[i])out.push(`قماش ${layerName(i)} غير محدد.`);return out}
+ if(it.type!=='salon'){ensureC(it);if(!cTotal(it)||!num(it.height))out.push(cshape(it)==='R'?'أدخل طول القوس والارتفاع.':'أدخل العرض والارتفاع.');for(let i=0;i<Math.min(3,+it.layers||1);i++)if(!it.fabrics[i])out.push(`قماش ${layerName(i)} غير محدد.`);return out}
  const sh=SHAPES[it.shape];if(!sh)return['اختر شكل الجلسة.'];const c=calc(it);
  if(!String(it.color||'').trim())out.push('لون الخشب غير محدد.');
  (endsOf(it)||[]).forEach(([k,p])=>{const t=eKind(it,k+p);if((it.etype||{})[k+p]==='decor'&&!eDecor(it,k+p))out.push(`طول قطعة الديكور (${p==='s'?'بداية':'نهاية'} ${k}) غير محدد.`);if(t==='arm'&&!(it.eshape||{})[k+p])out.push(`شكل المسند (${p==='s'?'بداية':'نهاية'} ${k}) غير محدد.`);if(t==='box'&&!(it.bstyle||{})[k+p])out.push(`نوع البوكس (${p==='s'?'بداية':'نهاية'} ${k}) غير محدد.`)});

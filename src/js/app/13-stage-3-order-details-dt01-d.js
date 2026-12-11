@@ -62,7 +62,7 @@ const fixSt=(it,t)=>it.type!=='salon'?null:/^طول قطعة الديكور/.tes
 const fixSort=(it,ts)=>ts.map((t,n)=>({t,n,st:fixSt(it,t),sal:it.type==='salon'})).sort((a,b)=>(a.st??99)-(b.st??99)||a.n-b.n);
 function fixGo(id,i){const o=orders.find(x=>x.id===id),it=o&&o.items[i];if(!it)return;const ts=issues(it);if(!ts.length)return;
  FIX={id,i,list:fixSort(it,ts),cur:0};dtEditItem(id,i,FIX.list[0].st);fixShow()}
-function fixSel(it,t){if(/العرض والارتفاع/.test(t))return num(it.width)?'#ch':'#cw';
+function fixSel(it,t){if(/(العرض|طول القوس) والارتفاع/.test(t)){if(cshape(it)==='I')return num(it.width)?'#ch':'#cw';const k=cSegs(it).find(k=>!num((it.cs||{})[k]));return k?'#cs'+k:'#ch'}
  if(/^قماش/.test(t)){const j=[0,1,2].find(j=>!it.fabrics[j]);return `[data-fab="${j??0}"]`}
  if(/^الظهر: السمك/.test(t))return '[data-bk="t"]';if(/^الظهر: الارتفاع/.test(t))return '[data-bk="h"]';
  if(/^لون الخشب/.test(t))return '#wclr';if(/\((بداية|نهاية) /.test(t))return '.side.earm';return null}
