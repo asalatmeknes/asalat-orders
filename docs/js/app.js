@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261211171939 from src/js/app (34 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261211172002 from src/js/app (34 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -1925,7 +1925,7 @@ function vXport(){if(!isAdmin())return lockView('التصدير والاستير
  ${XS.fmt==='zip'?`<label class="aopt"><input type="checkbox" data-xmedia ${XS.media?'checked':''}><span><b>تضمين الصور والتسجيلات بصيغها الأصلية</b><small>قد يكون الملف كبيراً</small></span></label>`:''}
  <label class="lbl" for="xpw">كلمة مرور (اختياري)</label><input id="xpw" data-xpw type="password" value="${esc(XS.pw)}" autocomplete="new-password" dir="ltr"><p class="note">مع كلمة المرور يصبح الملف ZIP محمياً يُفتح في Windows وmacOS وبرامج الضغط.</p>
  <div class="row"><button class="btn main" data-xgo><i data-lucide="download"></i>تصدير</button></div>${XS.last?`<p class="okline">آخر تصدير: ${esc(XS.last.name)} · ${mb(XS.last.size)}</p>`:''}
- <h3 class="sth">الاستيراد</h3><p class="note">يقبل ملف تصدير التطبيق (JSON أو ZIP)، أو ملف Excel/CSV للزبائن أو المنتجات. لا يُحذف أي شيء موجود، وتُنشأ نسخة أمان قبل الاستيراد.</p>
+ <h3 class="sth">الاستيراد</h3><p class="note">يقبل ملف تصدير التطبيق (JSON أو ZIP)، أو ملف Excel/CSV للزبائن. لا يُحذف أي شيء موجود، وتُنشأ نسخة أمان قبل الاستيراد.</p>
  <div class="row"><button class="btn" data-ximp><i data-lucide="upload"></i>اختيار ملف للاستيراد</button></div>
  ${r?`<div class="side" id="impv"><h3>معاينة: <span dir="auto">${esc(r.name)}</span></h3>
   <table class="itab"><tr><th></th><th>جديد</th><th>مكرر</th></tr><tr><td>الطلبيات</td><td>${r.newO.length}</td><td>${r.dup.orders.length}</td></tr><tr><td>الزبائن</td><td>${r.newC.length}</td><td>${r.dup.clients.length}</td></tr>${(r.follows||[]).length?`<tr><td>المتابعات</td><td>${r.follows.filter(f=>![...follows,...ftrash].some(x=>x.id===f.id)).length}</td><td>${r.follows.filter(f=>[...follows,...ftrash].some(x=>x.id===f.id)).length}</td></tr>`:''}</table>
