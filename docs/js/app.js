@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261211082548 from src/js/app (34 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261211083849 from src/js/app (34 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -567,6 +567,7 @@ const IDB=(()=>{let p=null;const open=()=>p||(p=new Promise((res,rej)=>{try{cons
  return{put:(k,v)=>tx('readwrite',st=>st.put(v,k)),get:k=>tx('readonly',st=>st.get(k)).catch(()=>null),del:k=>tx('readwrite',st=>st.delete(k)).catch(()=>{})}})();
 let ASSETS=null;try{if(window.claude&&claude.use)claude.use('assets').then(a=>{ASSETS=a;retryMedia();cleanOrphans()}).catch(()=>{})}catch(e){}
 /* decision of 11/12: smaller upload parts (4 MB) so weak connections finish; a file that already has parts keeps its old size (12 MB) */
+let UPTO=120000;
 const PART=4*1024*1024,PART0=12*1024*1024,MAXMEDIA=300*1024*1024,mediaMem={},murl={},mload={};
 const mPsz=m=>m.psz||((m.parts&&m.parts.length)?PART0:PART);
 const mParts=m=>Math.max(1,Math.ceil((m.size||0)/mPsz(m)));
@@ -579,7 +580,8 @@ const b64=blob=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>re
 /* upload one recording or photo as JSON packages; used by orders and by follow-ups (prefix 'f') */
 async function mUpload(m,blob,opt,onPart){const sz=mPsz(m);m.psz=sz;const n=mParts(m);m.parts=m.parts||[];for(let i=m.parts.length;i<n;i++){const part=blob.slice(i*sz,Math.min(blob.size,(i+1)*sz));
   const pkg=new Blob([JSON.stringify({kind:'asalat-media',v:1,mid:m.id,name:m.name||'',type:m.type||blob.type||'',size:m.size,part:i,parts:n,data:await b64(part)})],{type:'application/json'});
-  const r=await ASSETS.upload(pkg,opt);m.parts.push(r.id);if(onPart)onPart()}}
+  /* decision of 11/12: a part that gets no answer in 2 minutes counts as failed, so the file is retried instead of staying «جارٍ الرفع» forever */
+  const r=await Promise.race([ASSETS.upload(pkg,opt),new Promise((_,rej)=>setTimeout(()=>rej(new Error("timeout")),UPTO))]);m.parts.push(r.id);if(onPart)onPart()}}
 async function uploadMedia(oid,m){if(!CANW()||!ASSETS||mDone(m)||m.busy||!navigator.onLine)return;if((m.size||0)>MAXMEDIA){m.fail='big';syncMediaMeta(oid,m);return}
  const blob=mediaMem[m.id]||await IDB.get(m.id);if(!blob)return;m.busy=1;mediaBusy++;updSync();m.parts=m.parts||[];
  try{await mUpload(m,blob,null,()=>{delete m.fail;syncMediaMeta(oid,m)})}

@@ -15,6 +15,9 @@ with sync_playwright() as p:
     ok('follow-up/chat photos too', 'imgKeep' in E(A, "fPrep.toString()"))
     r = E(A, "[mParts({size:9*1048576,parts:[]}),mParts({size:9*1048576,parts:['a']}),mParts({size:9*1048576,parts:[],psz:4194304}),mDone({size:20*1048576,parts:['a','b']})].join()")
     ok('upload parts (11/12): 4 MB for new files; a file already half-sent keeps 12 MB parts', r == '3,1,3,true', r)
+    r = E(A, """(async()=>{UPTO=300;const real=ASSETS.upload;ASSETS.upload=()=>new Promise(()=>{});const m={id:'mt1',kind:'image',type:'image/jpeg',size:5*1048576,parts:[]};let err='';
+      try{await mUpload(m,new Blob([new Uint8Array(5*1048576)]),null,null)}catch(e){err=e.message}finally{ASSETS.upload=real;UPTO=120000}return err+','+m.parts.length})()""")
+    ok('a part that never answers fails after the time limit (then it is retried), no endless «جارٍ الرفع»', r == 'timeout,0', r)
     ok('no page errors', not A.errs, A.errs)
     b.close()
 summary()
