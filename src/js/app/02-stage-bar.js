@@ -13,8 +13,13 @@ function sGType(it){return `<h2>نوع الصالة G</h2><div class="tiles" sty
 /* decision of 09/12 (form A): numbered steps on top (tap to jump), «السابق» and «التالي» fixed at the bottom */
 /* decision of 11/12: «استكمال الآن» opens only the page with the missing information; its bar is «إلغاء · حفظ» (saves the order and returns to it) */
 let FIX=null;
+/* decision of 11/12 (2): the missing information is filled one by one: «التالي» opens the next missing field directly (in its own stage for salons), «تخطي» leaves it missing, the last one is «حفظ» */
+const fixName=m=>m.st!=null&&m.sal?(()=>{const e=/\((بداية|نهاية|وسط) ([^)]+)\)/.exec(m.t),f=/^الإسفنج (\S+):/.exec(m.t);return e?`${SST[m.st]} · ${e[1]} ${e[2]}`:f?`الإسفنج ${f[1]}`:SST[m.st]})():/العرض والارتفاع/.test(m.t)?'المقاسات':m.t.replace(/ غير محدد\.?$|\.$/,'').replace(/^قماش الطبقة (\d).*/,'قماش الطبقة $1');
+function fixBar(){const L=FIX.list,c=L[FIX.cur],last=FIX.cur>=L.length-1,nx=L[FIX.cur+1];
+ return `<div class="fixprog"><div class="fixt"><b>استكمال النواقص</b><span>${FIX.cur+1} من ${L.length}</span></div><div class="fsteps">${L.map((m,i)=>`<span class="${i<FIX.cur?'d':i===FIX.cur?'c':''}">${i<FIX.cur?(m.skip?'↷ ':'✓ '):''}${esc(fixName(m))}</span>`).join('')}</div><div class="fixmsg">${esc(c.t)}</div></div>
+ <div class="wnav fixnav"><button class="btn wprev" data-fixx><i data-lucide="x"></i>إلغاء</button><button class="btn main wnext" data-fixnext>${last?'<i data-lucide="check"></i>حفظ':`التالي${nx&&fixName(nx)!==fixName(c)?': '+esc(fixName(nx)):''}<i data-lucide="chevron-left"></i>`}</button><button class="fixskip" data-fixskip>${last?'تخطي واحفظ':'تخطي هذه المعلومة'}</button></div>`}
 function stageBar(labels,cur,skip,nextLbl,ready){
- if(FIX&&view==='new'&&order.id===FIX.id)return `<div class="wnav"><button class="btn wprev" data-fixx><i data-lucide="x"></i>إلغاء</button><button class="btn main wnext" data-fixsave><i data-lucide="check"></i>حفظ</button></div>`;
+ if(FIX&&view==='new'&&order.id===FIX.id)return fixBar();
  const vis=labels.map((n,i)=>({n,i})).filter(o=>!skip.includes(o.i));
  const top=vis.length>1?`<div class="stage wsteps" role="list">${vis.map((o,k)=>`${k?`<span class="wln ${o.i<=cur?'dn':''}"></span>`:''}<button class="wst ${o.i===cur?'on':o.i<cur?'dn':''}" data-jump="${o.i}" role="listitem" ${o.i===cur?'aria-current="step"':''}><span class="wn">${o.i<cur?'✓':k+1}</span><span class="wl">${o.n}</span></button>`).join('')}</div>`:'';
  return `${top}<div class="wnav"><button class="btn wprev" data-prev><i data-lucide="chevron-right"></i>السابق</button><button class="btn main wnext ${ready?'':'wait'}" data-next>${nextLbl}<i data-lucide="chevron-left"></i></button></div>`}

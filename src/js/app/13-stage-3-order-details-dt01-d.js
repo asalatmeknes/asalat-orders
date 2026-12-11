@@ -58,6 +58,25 @@ const itTrashAll=()=>orders.flatMap(o=>(o.itrash||[]).map(x=>({o,x})));
 function dtEditItem(id,i,st){editOrder(id);if(!order.items[i])return;const it=order.items[i];edit=i;tab='wood';sstep=it.type==='salon'?(it.shape?4:0):0;if(it.type==='salon'&&st!=null){sstep=st;tab=SSTAB[st]||'wood'}render();
  setTimeout(()=>{const f=[...document.querySelectorAll('#app input:not([type=hidden]),#app textarea')].find(x=>!x.value&&x.offsetParent);if(f){f.focus();f.scrollIntoView({block:'center'})}},80)}
 /* media added after approval go straight to the saved order (DT18) */
+const fixSt=(it,t)=>it.type!=='salon'?null:/^طول قطعة الديكور/.test(t)?6:dtFix1(t);
+const fixSort=(it,ts)=>ts.map((t,n)=>({t,n,st:fixSt(it,t),sal:it.type==='salon'})).sort((a,b)=>(a.st??99)-(b.st??99)||a.n-b.n);
+function fixGo(id,i){const o=orders.find(x=>x.id===id),it=o&&o.items[i];if(!it)return;const ts=issues(it);if(!ts.length)return;
+ FIX={id,i,list:fixSort(it,ts),cur:0};dtEditItem(id,i,FIX.list[0].st);fixShow()}
+function fixSel(it,t){if(/العرض والارتفاع/.test(t))return num(it.width)?'#ch':'#cw';
+ if(/^قماش/.test(t)){const j=[0,1,2].find(j=>!it.fabrics[j]);return `[data-fab="${j??0}"]`}
+ if(/^الظهر: السمك/.test(t))return '[data-bk="t"]';if(/^الظهر: الارتفاع/.test(t))return '[data-bk="h"]';
+ if(/^لون الخشب/.test(t))return '#wclr';if(/\((بداية|نهاية) /.test(t))return '.side.earm';return null}
+function fixShow(){const c=FIX.list[FIX.cur],it=order.items[FIX.i];
+ if(it&&it.type==='salon'&&c.st!=null){sstep=c.st;tab=SSTAB[c.st]||tab;const m=/\((بداية|نهاية) ([^)]+)\)/.exec(c.t);if(m&&c.st===6)selE=m[2]+(m[1]==='بداية'?'s':'e')}
+ render();setTimeout(fixMark,160)}
+function fixMark(q){if(!FIX)return;document.querySelectorAll('.fixcur').forEach(x=>x.classList.remove('fixcur'));const it=order.items[FIX.i],s=it&&fixSel(it,FIX.list[FIX.cur].t),el=s&&document.querySelector('#app '+s);if(!el)return;
+ const box=el.matches('input,textarea')?(el.closest('label,.fld,.side')||el):el;box.classList.add('fixcur');if(q)return;box.scrollIntoView({block:'center',behavior:'smooth'});if(el.matches('input,textarea'))el.focus({preventScroll:true})}
+function fixNext(skip){const it=order.items[FIX.i],c=FIX.list[FIX.cur],now=issues(it);
+ if(!skip&&now.includes(c.t)){const b=document.querySelector('.fixcur')||document.querySelector('.fixmsg');if(b&&b.animate)b.animate([{transform:'translateX(0)'},{transform:'translateX(6px)'},{transform:'translateX(-6px)'},{transform:'translateX(0)'}],{duration:260});return}
+ if(skip)c.skip=1;const seen=FIX.list.slice(0,FIX.cur+1),rest=fixSort(it,now.filter(t=>!seen.some(m=>m.t===t)));
+ FIX.list=seen.concat(rest);if(rest.length){FIX.cur++;fixShow()}else fixEnd(true)}
+function fixEnd(sv){const id=FIX&&FIX.id;FIX=null;if(sv&&id&&order.id===id){order.missing=orderMissing(order);save();persist(order,true)}
+ order=blank();step=0;edit=null;store('asalat-draft',order);curOrder=id;view='order';render();if(sv)toast('✓ تم الحفظ')}
 const dtHost=t=>{const p=String(t||'').split(':');return p[0]==='S'?orders.find(o=>o.id===p[1]):null};
 window.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||!b.closest('#app'))return;const d=b.dataset;
  if(d.cltoorder!=null){e.stopPropagation();curOrder=CLBACK.o;CLBACK=null;view='order';render();return}
@@ -71,7 +90,7 @@ window.addEventListener('click',async e=>{const b=e.target.closest('button');if(
   delete r[dp];store('asalat-ireps',IREP);fCall('item_undo',{p_order:id,p_item:u,p_dept:dp},null,null);render(true);return}
  if(d.dtmiss){e.preventDefault();e.stopPropagation();const[id,i]=d.dtmiss.split(':'),o=orders.find(x=>x.id===id),it=o&&o.items[+i];if(!it)return;const ts=issues(it);if(!ts.length)return;
   const go=await askDlg({title:`${ts.length} معلومات ناقصة`,msg:`${+i+1}. ${itemTitle(it)}`,html:`<ul class="miss">${ts.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`,ok:CANW()?'استكمال الآن':'حسناً',cancel:CANW()?'إغلاق':''});
-  if(go&&CANW()){FIX={id};dtEditItem(id,+i,dtFixStep(ts))}return}
+  if(go&&CANW())fixGo(id,+i);return}
  if(d.dtmenu!=null){e.stopPropagation();DT.menu=!DT.menu;render(true);return}
  if(d.dttab){e.stopPropagation();DT.tab=d.dttab;DT.menu=false;render(true);return}
  if(d.dtadd){e.stopPropagation();editOrder(d.dtadd);step=1;edit=null;render();return}

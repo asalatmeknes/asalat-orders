@@ -315,6 +315,18 @@ body:has(.wnav) .syncb{bottom:calc(var(--tbh,calc(70px + env(safe-area-inset-bot
 .dlvr[disabled]{opacity:1;cursor:default}
 .lblg{display:flex;flex-direction:column;gap:8px;margin-top:10px;text-align:start}.lblg .chk{display:flex;align-items:center;gap:8px}.lblg input{width:auto;min-height:0}
 
+/* step-by-step completion of missing information (11/12) */
+.fixprog{position:sticky;top:0;z-index:4;background:var(--bg);border-bottom:1px solid var(--line);padding:8px 2px;margin:-4px 0 10px}
+.fixt{display:flex;justify-content:space-between;align-items:center;font-size:14px}
+.fsteps{display:flex;gap:4px;margin-top:6px;overflow-x:auto}
+.fsteps span{flex:1 0 auto;text-align:center;font-size:11.5px;padding:5px 7px;border-radius:8px;background:var(--line);color:#777;white-space:nowrap}
+.fsteps span.c{background:#e0643a;color:#fff}.fsteps span.d{background:#e8f5ee;color:#2e8b57}
+.fixmsg{margin-top:6px;font-size:13px;color:#c0392b}
+.fixnav{flex-wrap:wrap}.fixnav .fixskip{flex-basis:100%;background:none;border:0;color:#777;font-size:14px;text-decoration:underline;padding:2px;font-family:inherit}
+.wrap:has(.fixnav){padding-bottom:calc(var(--tbh,calc(70px + env(safe-area-inset-bottom))) + 110px)}
+.fixcur{outline:2px solid #e0643a;outline-offset:3px;border-radius:12px;background:#fff4e8}
+input.fixcur,.fixcur input{border-color:#e0643a}
+
 /* follow-ups (المتابعات) — same cards, colours and type as the rest of the app */
 .fcard{cursor:pointer;align-items:flex-start}.fcard .grow{min-width:0}
 .fcard.late{border-inline-start:4px solid var(--bad)}.fcard.urg:not(.late){border-inline-start:4px solid var(--gold)}

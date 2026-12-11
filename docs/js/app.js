@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261211120318 from src/js/app (34 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261211121622 from src/js/app (34 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -473,8 +473,13 @@ function sGType(it){return `<h2>نوع الصالة G</h2><div class="tiles" sty
 /* decision of 09/12 (form A): numbered steps on top (tap to jump), «السابق» and «التالي» fixed at the bottom */
 /* decision of 11/12: «استكمال الآن» opens only the page with the missing information; its bar is «إلغاء · حفظ» (saves the order and returns to it) */
 let FIX=null;
+/* decision of 11/12 (2): the missing information is filled one by one: «التالي» opens the next missing field directly (in its own stage for salons), «تخطي» leaves it missing, the last one is «حفظ» */
+const fixName=m=>m.st!=null&&m.sal?(()=>{const e=/\((بداية|نهاية|وسط) ([^)]+)\)/.exec(m.t),f=/^الإسفنج (\S+):/.exec(m.t);return e?`${SST[m.st]} · ${e[1]} ${e[2]}`:f?`الإسفنج ${f[1]}`:SST[m.st]})():/العرض والارتفاع/.test(m.t)?'المقاسات':m.t.replace(/ غير محدد\.?$|\.$/,'').replace(/^قماش الطبقة (\d).*/,'قماش الطبقة $1');
+function fixBar(){const L=FIX.list,c=L[FIX.cur],last=FIX.cur>=L.length-1,nx=L[FIX.cur+1];
+ return `<div class="fixprog"><div class="fixt"><b>استكمال النواقص</b><span>${FIX.cur+1} من ${L.length}</span></div><div class="fsteps">${L.map((m,i)=>`<span class="${i<FIX.cur?'d':i===FIX.cur?'c':''}">${i<FIX.cur?(m.skip?'↷ ':'✓ '):''}${esc(fixName(m))}</span>`).join('')}</div><div class="fixmsg">${esc(c.t)}</div></div>
+ <div class="wnav fixnav"><button class="btn wprev" data-fixx><i data-lucide="x"></i>إلغاء</button><button class="btn main wnext" data-fixnext>${last?'<i data-lucide="check"></i>حفظ':`التالي${nx&&fixName(nx)!==fixName(c)?': '+esc(fixName(nx)):''}<i data-lucide="chevron-left"></i>`}</button><button class="fixskip" data-fixskip>${last?'تخطي واحفظ':'تخطي هذه المعلومة'}</button></div>`}
 function stageBar(labels,cur,skip,nextLbl,ready){
- if(FIX&&view==='new'&&order.id===FIX.id)return `<div class="wnav"><button class="btn wprev" data-fixx><i data-lucide="x"></i>إلغاء</button><button class="btn main wnext" data-fixsave><i data-lucide="check"></i>حفظ</button></div>`;
+ if(FIX&&view==='new'&&order.id===FIX.id)return fixBar();
  const vis=labels.map((n,i)=>({n,i})).filter(o=>!skip.includes(o.i));
  const top=vis.length>1?`<div class="stage wsteps" role="list">${vis.map((o,k)=>`${k?`<span class="wln ${o.i<=cur?'dn':''}"></span>`:''}<button class="wst ${o.i===cur?'on':o.i<cur?'dn':''}" data-jump="${o.i}" role="listitem" ${o.i===cur?'aria-current="step"':''}><span class="wn">${o.i<cur?'✓':k+1}</span><span class="wl">${o.n}</span></button>`).join('')}</div>`:'';
  return `${top}<div class="wnav"><button class="btn wprev" data-prev><i data-lucide="chevron-right"></i>السابق</button><button class="btn main wnext ${ready?'':'wait'}" data-next>${nextLbl}<i data-lucide="chevron-left"></i></button></div>`}
@@ -2187,6 +2192,25 @@ const itTrashAll=()=>orders.flatMap(o=>(o.itrash||[]).map(x=>({o,x})));
 function dtEditItem(id,i,st){editOrder(id);if(!order.items[i])return;const it=order.items[i];edit=i;tab='wood';sstep=it.type==='salon'?(it.shape?4:0):0;if(it.type==='salon'&&st!=null){sstep=st;tab=SSTAB[st]||'wood'}render();
  setTimeout(()=>{const f=[...document.querySelectorAll('#app input:not([type=hidden]),#app textarea')].find(x=>!x.value&&x.offsetParent);if(f){f.focus();f.scrollIntoView({block:'center'})}},80)}
 /* media added after approval go straight to the saved order (DT18) */
+const fixSt=(it,t)=>it.type!=='salon'?null:/^طول قطعة الديكور/.test(t)?6:dtFix1(t);
+const fixSort=(it,ts)=>ts.map((t,n)=>({t,n,st:fixSt(it,t),sal:it.type==='salon'})).sort((a,b)=>(a.st??99)-(b.st??99)||a.n-b.n);
+function fixGo(id,i){const o=orders.find(x=>x.id===id),it=o&&o.items[i];if(!it)return;const ts=issues(it);if(!ts.length)return;
+ FIX={id,i,list:fixSort(it,ts),cur:0};dtEditItem(id,i,FIX.list[0].st);fixShow()}
+function fixSel(it,t){if(/العرض والارتفاع/.test(t))return num(it.width)?'#ch':'#cw';
+ if(/^قماش/.test(t)){const j=[0,1,2].find(j=>!it.fabrics[j]);return `[data-fab="${j??0}"]`}
+ if(/^الظهر: السمك/.test(t))return '[data-bk="t"]';if(/^الظهر: الارتفاع/.test(t))return '[data-bk="h"]';
+ if(/^لون الخشب/.test(t))return '#wclr';if(/\((بداية|نهاية) /.test(t))return '.side.earm';return null}
+function fixShow(){const c=FIX.list[FIX.cur],it=order.items[FIX.i];
+ if(it&&it.type==='salon'&&c.st!=null){sstep=c.st;tab=SSTAB[c.st]||tab;const m=/\((بداية|نهاية) ([^)]+)\)/.exec(c.t);if(m&&c.st===6)selE=m[2]+(m[1]==='بداية'?'s':'e')}
+ render();setTimeout(fixMark,160)}
+function fixMark(q){if(!FIX)return;document.querySelectorAll('.fixcur').forEach(x=>x.classList.remove('fixcur'));const it=order.items[FIX.i],s=it&&fixSel(it,FIX.list[FIX.cur].t),el=s&&document.querySelector('#app '+s);if(!el)return;
+ const box=el.matches('input,textarea')?(el.closest('label,.fld,.side')||el):el;box.classList.add('fixcur');if(q)return;box.scrollIntoView({block:'center',behavior:'smooth'});if(el.matches('input,textarea'))el.focus({preventScroll:true})}
+function fixNext(skip){const it=order.items[FIX.i],c=FIX.list[FIX.cur],now=issues(it);
+ if(!skip&&now.includes(c.t)){const b=document.querySelector('.fixcur')||document.querySelector('.fixmsg');if(b&&b.animate)b.animate([{transform:'translateX(0)'},{transform:'translateX(6px)'},{transform:'translateX(-6px)'},{transform:'translateX(0)'}],{duration:260});return}
+ if(skip)c.skip=1;const seen=FIX.list.slice(0,FIX.cur+1),rest=fixSort(it,now.filter(t=>!seen.some(m=>m.t===t)));
+ FIX.list=seen.concat(rest);if(rest.length){FIX.cur++;fixShow()}else fixEnd(true)}
+function fixEnd(sv){const id=FIX&&FIX.id;FIX=null;if(sv&&id&&order.id===id){order.missing=orderMissing(order);save();persist(order,true)}
+ order=blank();step=0;edit=null;store('asalat-draft',order);curOrder=id;view='order';render();if(sv)toast('✓ تم الحفظ')}
 const dtHost=t=>{const p=String(t||'').split(':');return p[0]==='S'?orders.find(o=>o.id===p[1]):null};
 window.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||!b.closest('#app'))return;const d=b.dataset;
  if(d.cltoorder!=null){e.stopPropagation();curOrder=CLBACK.o;CLBACK=null;view='order';render();return}
@@ -2200,7 +2224,7 @@ window.addEventListener('click',async e=>{const b=e.target.closest('button');if(
   delete r[dp];store('asalat-ireps',IREP);fCall('item_undo',{p_order:id,p_item:u,p_dept:dp},null,null);render(true);return}
  if(d.dtmiss){e.preventDefault();e.stopPropagation();const[id,i]=d.dtmiss.split(':'),o=orders.find(x=>x.id===id),it=o&&o.items[+i];if(!it)return;const ts=issues(it);if(!ts.length)return;
   const go=await askDlg({title:`${ts.length} معلومات ناقصة`,msg:`${+i+1}. ${itemTitle(it)}`,html:`<ul class="miss">${ts.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`,ok:CANW()?'استكمال الآن':'حسناً',cancel:CANW()?'إغلاق':''});
-  if(go&&CANW()){FIX={id};dtEditItem(id,+i,dtFixStep(ts))}return}
+  if(go&&CANW())fixGo(id,+i);return}
  if(d.dtmenu!=null){e.stopPropagation();DT.menu=!DT.menu;render(true);return}
  if(d.dttab){e.stopPropagation();DT.tab=d.dttab;DT.menu=false;render(true);return}
  if(d.dtadd){e.stopPropagation();editOrder(d.dtadd);step=1;edit=null;render();return}
@@ -3383,6 +3407,7 @@ function render(keep){if(WM)return;document.body.classList.toggle('nocli',!cCan(
  if(view!=='new')app.innerHTML=(['home','orders','order','clients'].includes(view)?'':'')+({home:vHome,orders:vOrders,clients:vClients,client:vClientProfile,order:vOrderView,account:vAccount,trash:vTrash,more:vMore,products:vProducts,product:vProduct,backup:vBackup,settings:vSettings,staff:vStaff,chat:vChat,xport:vXport,stats:vStats,follows:vFollows,follow:vFollow,fedit:vFEdit,notes:vNotes})[view]();
  else if(edit!=null){const it=order.items[edit];app.innerHTML=it.type==='salon'?vSalon(it):isSimple(it)?vSimple(it):vCurtain(it)}
  else app.innerHTML=[vClient,vItems,vSummary][step]();
+ if(FIX&&view==='new')fixMark(1);
  document.body.classList.toggle('chatv',view==='chat');if(view==='chat'){const bx=$('#cms');if(bx){bx.scrollTop=bx.scrollHeight;setTimeout(()=>{bx.scrollTop=bx.scrollHeight;hydrateMedia()},60)}}
  if(['home','orders','order','clients'].includes(view)&&Object.keys(conflicts).length){const cb=document.createElement('div');cb.innerHTML=conflictBox();const h=app.querySelector('.hero');(h?h.after(...cb.children):app.prepend(...cb.children))}drawAll();drawMinis();icons();hydrateMedia();ntBadge();{const sc=document.querySelector('.stage [aria-current=step]');if(sc&&sc.parentNode.scrollWidth>sc.parentNode.clientWidth)sc.parentNode.scrollLeft+=sc.getBoundingClientRect().left-sc.parentNode.getBoundingClientRect().left-(sc.parentNode.clientWidth-sc.offsetWidth)/2}if(view==='order')fitPages();updSync();if(uOn()!==!!uObs)startUnits();if(!keep)window.scrollTo(0,0)}
 function soft(){save();drawAll();{const rl=document.getElementById('rlen'),ri=edit!=null&&order.items[edit];if(rl&&ri&&ri.shape==='R')rl.textContent='القطر المحسوب: '+f1(rGeo(ri).D)+'‎ cm'}{const td=document.getElementById('tridet'),ti=edit!=null&&order.items[edit];if(td&&ti&&ti.corners){const ok=x=>x&&(x.type==='tri'||x.type==='cushion'),tc=ok(ti.corners[selC])?ti.corners[selC]:ti.corners.find(ok);if(tc){td.innerHTML=triSVG(num(tc.a)||100,num(ti.depth)||75,340,300,tc.type==='cushion');const th=document.getElementById('trih');if(th)th.textContent=tc.type==='tri'?'الزاوية المثلثة':'إسفنج الزاوية'}}}{const pl=document.getElementById('cplan'),ci=edit!=null&&order.items[edit];if(pl&&ci&&ci.type==='curtain')pl.innerHTML=cPlanSVG(ci,360,220).replace('<svg ','<svg style="width:100%;height:100%" ');const ct=document.getElementById('ctot');if(ct&&ci)ct.textContent='العرض الكلي: '+f1(cTotal(ci)||0)+'‎ cm';const aw=document.getElementById('carcw');if(aw&&ci){const a=cshape(ci)==='R'?arcCheck(ci):{ok:true};aw.hidden=a.ok;aw.textContent=a.msg||''}}const cp=document.getElementById('cprev');if(cp&&edit!=null&&order.items[edit].type==='curtain')cp.innerHTML=curtainSVG(order.items[edit],360,260).replace('<svg ','<svg style="width:100%;height:100%" ');const it=order.items[edit];if(it&&it.type==='salon'&&sstep===3&&tab==='mat'){const c=calc(it);sidesOf(it).forEach(k=>(c[k].segs||[]).forEach(g=>{const el=document.getElementById('fit'+g.key);if(el){el.className='fit '+(g.cn?'ok':'');el.textContent=fitTxt(g)}}))}}
@@ -3436,8 +3461,9 @@ function bkToggle(it,k){const b=it.back=it.back||{},s=new Set(b.sides||[]);s.has
 $('#app').addEventListener('click',async e=>{const row=e.target.closest('.crow');if(row&&!e.target.closest('button,input')){selC=+row.dataset.csel;render(true);return}{const es=e.target.closest('[data-esel]');if(es){selE=es.dataset.esel;render(true);return}}{const bs=e.target.closest('svg [data-bside]');if(bs&&edit!=null&&order.items[edit]){bkToggle(order.items[edit],bs.dataset.bside);return}}const b=e.target.closest('button,a');if(!b)return;const d=b.dataset,it=edit!=null?order.items[edit]:null;
  if(d.prev!=null)goPrev();
  else if(d.next!=null)goNext();
- else if(d.fixsave!=null){const id=FIX&&FIX.id;FIX=null;if(id&&order.id===id){order.missing=orderMissing(order);save();persist(order,true)}order=blank();step=0;edit=null;store('asalat-draft',order);curOrder=id;view='order';render();toast('تم الحفظ')}
- else if(d.fixx!=null){const id=FIX&&FIX.id;FIX=null;order=blank();step=0;edit=null;store('asalat-draft',order);curOrder=id;view='order';render()}
+ else if(d.fixnext!=null&&FIX)fixNext(false);
+ else if(d.fixskip!=null&&FIX)fixNext(true);
+ else if(d.fixx!=null&&FIX)fixEnd(false);
  else if(d.view){if(view==='client'&&!leaveClient(d.view))return;view=d.view;render()}
  else if(d.cprof){const c=clients.find(x=>x.id===d.cprof);if(c){openClient(c);view='client';render()}}
  else if(d.pick){const c=clients.find(x=>x.id===d.pick);if(c){order.clientId=c.id;order.client=snap(c);save();render(true)}}
@@ -3487,7 +3513,7 @@ $('#app').addEventListener('click',async e=>{const row=e.target.closest('.crow')
 let delId=null,delKind='o',menuId=null;
 function openMenu(id){menuId=id;const o=orders.find(x=>x.id===id);$('#osht').textContent='خيارات الطلبية'+(o&&o.no?' '+oNo(o):'');$('#osheet').hidden=false;icons();setTimeout(()=>{const b=document.querySelector('#osheet .opt');b&&b.focus()},30)}
 function closeMenu(){$('#osheet').hidden=true}
-function editOrder(id){const o=orders.find(x=>x.id===id);if(!o)return;ntSnap(o);if(order.id!==o.id&&hasContent(order))persist(order,true);order=JSON.parse(JSON.stringify(o));edit=null;step=1;view='new';store('asalat-draft',order);render();toast('وضع التعديل')}
+function editOrder(id){const o=orders.find(x=>x.id===id);if(!o)return;ntSnap(o);if(order.id!==o.id&&hasContent(order))persist(order,true);order=JSON.parse(JSON.stringify(o));edit=null;step=1;view='new';store('asalat-draft',order);render();FIX||toast('وضع التعديل')}
 async function shareOrder(id){const o=orders.find(x=>x.id===id);if(!o)return;const t=(o.no?'رقم '+oNo(o)+'\n':'')+text(o);
  if(navigator.share){try{await navigator.share({title:'طلبية '+dn(o.client),text:t});return}catch(e){if(e&&e.name==='AbortError')return}}
  const ph=waNum(o.client.phone);window.open('https://wa.me/'+(ph||'')+'?text='+encodeURIComponent(t),'_blank','noopener')}
