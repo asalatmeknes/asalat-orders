@@ -22,7 +22,7 @@ with sync_playwright() as p:
     ok('manager notified: collected', wait(A, "window.__ev('fnotes.some(n=>n.k===\"collected\")')", 10000))
     cm, M = device(b, fs); login(M, '0502222222', 'temp123'); home(M); wait(M, f"window.__ev('follows.some(f=>f.id===\"{fid}\")')", 10000)
     ok('the maker sees no money', E(M, "Object.keys(ffin).length") == 0)
-    f2 = E(A, f"(()=>{{fNew('{oid}',null);Object.assign(FE.f,{{type:'addon',title:'وسادة',worker:'w2',dept:'d2',make:false,deliverNeed:true}});FE.fin={{paid:true,amount:'80',pstat:'unpaid'}};render();document.querySelector('[data-feamt]').value='80';feSave();return curFollow}})()"); flushed(A)
+    f2 = E(A, f"(()=>{{fNew('{oid}',null);Object.assign(FE.f,{{type:'addon',title:'مخدة',worker:'w2',dept:'d2',make:false,deliverNeed:true}});FE.fin={{paid:true,amount:'80',pstat:'unpaid'}};render();document.querySelector('[data-feamt]').value='80';feSave();return curFollow}})()"); flushed(A)
     A.wait_for_timeout(500); t = A.inner_text('#app')
     ok('manager: unpaid fee box with paid / approve', 'المبلغ لم يُدفع بالكامل' in t and A.query_selector('[data-fpay=approved]') is not None)
     A.fill('#fe_got', '50'); A.click('[data-fpay=got]'); flushed(A); A.wait_for_timeout(300)

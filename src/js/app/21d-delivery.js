@@ -2,7 +2,7 @@
    The last page of the manufacturing sheet: every piece of the chosen products, by product, with an empty square
    ticked when the piece is loaded, and signatures. In the app (tab «الأوراق») the manager ticks the same list (o.loaded). */
 /* decision of 10/12: each row knows its kind (for the sheet's grouping) and a short name used under the kind's heading */
-const DLVK={kf:'القماش',kr:'الحديد والتركيب',kb:'الحديد والتركيب',ks:'الحديد والتركيب',kt:'الحديد والتركيب',w:'الخشب',cw:'الخشب',cf:'الإسفنج',c:'الزوايا',e:'المساند والبوكسات',m:'المساند والبوكسات',s:'الإسفنج',p:'الوسائد',q:'الوسائد',b:'الظهر',x:'الظهر',t:'الطاولات'};
+const DLVK={kf:'القماش',kr:'الحديد والتركيب',kb:'الحديد والتركيب',ks:'الحديد والتركيب',kt:'الحديد والتركيب',w:'الخشب',cw:'الخشب',cf:'الإسفنج',c:'الزوايا',e:'المساند والبوكسات',m:'المساند والبوكسات',s:'الإسفنج',p:'المخدات',q:'المخدات',b:'الظهر',x:'الظهر',t:'الطاولات'};
 function delivRows(it){const rows=[],uid=itemUid(it),add=(code,name,n,short)=>{if(n>0)rows.push({key:uid+':'+code,name,n,kind:DLVK[String(code).replace(/[^a-z].*$/,'')]||'',short:short||name})};
  if(isSimple(it)){add('item',itemTitle(it),qtyOf(it)||1);return rows}
 /* decision of 11/12 (curtains): fabric per layer; one rail per layer and per side; hook curtains: one bracket every 10 cm per layer and
@@ -23,7 +23,7 @@ function delivRows(it){const rows=[],uid=itemUid(it),add=(code,name,n,short)=>{i
  cPieces.filter(x=>x[0].startsWith('cw')).forEach(([c,nm])=>add(c,nm,1));
  (endsOf(it)||[]).forEach(([k,p])=>{const e=k+p,t=eKind(it,e);if(t==='none')return;add('e'+e,`${t==='box'?'بوكس':'مسند'} · ${p==='s'?'بداية':'نهاية'} ${k}`,1)});
  const c=calc(it)||{};sidesOf(it).forEach(k=>{(c[k]&&c[k].boxes||[]).forEach((b,j)=>add('m'+k+j,`بوكس · وسط ${k}`,1))});
- sidesOf(it).forEach(k=>{if(!c[k]||!c[k].wood)return;c[k].segs.forEach((g,j)=>{add('s'+k+j,`إسفنج ${g.name} · ${Math.round(g.len)} cm`,1,`${g.name} · ${Math.round(g.len)} cm`);add('p'+k+j,`وسائد ${g.name}`,+g.cn||0);add('p'+k+j+'s',`وسائد جانبية 28 · ${g.name}`,+g.sd||0)});(c[k].ccush||[]).forEach((g,j)=>add('q'+k+j,`وسادة ${g.name} · ${Math.round(g.len)} cm`,1))});
+ sidesOf(it).forEach(k=>{if(!c[k]||!c[k].wood)return;c[k].segs.forEach((g,j)=>{add('s'+k+j,`إسفنج ${g.name} · ${Math.round(g.len)} cm`,1,`${g.name} · ${Math.round(g.len)} cm`);add('p'+k+j,`مخدات ${g.name}`,+g.cn||0);add('p'+k+j+'s',`مخدات جانبية 28 · ${g.name}`,+g.sd||0)});(c[k].ccush||[]).forEach((g,j)=>add('q'+k+j,`مخدة ${g.name} · ${Math.round(g.len)} cm`,1))});
  cPieces.filter(x=>x[0].startsWith('cf')).forEach(([c,nm])=>add(c,nm,1));
  const bp=new Map();backPieces(it).forEach(q=>{const nm=q.place.replace(/ ÷ \d+$/,''),g=bp.get(nm)||{len:q.len,n:0};g.n++;bp.set(nm,g)});bp.forEach((g,nm)=>add('b'+nm,`ظهر ${nm} · ${g.len} cm`,g.n,`${nm} · ${g.len} cm`));
  backExtra(it).forEach((x,j)=>{const len=Math.round(num(x.len)),n=len>SHEET?Math.ceil(len/SHEET):1;add('x'+j,`ظهر منفصل · ${x.note?String(x.note):'قطعة '+(j+1)}`,Math.max(1,Math.round(num(x.n))||1)*n)});
@@ -39,7 +39,7 @@ function delivBlocks(o,idxs){const L=delivList(o,idxs);if(!L.length)return[];con
  /* decision of 11/12: the client's name under the title */
  {const cn=dn(o.client||{});if(cn)B.push({h:24,draw:(P,pg,y)=>{const lb='الزبون: ';pText(P,pg,lb,XR,y-15,{size:12.5,color:PC.t,align:'r'});pText(P,pg,cn,XR-tW(lb,false,12.5),y-15,{size:13.5,bold:true,color:PC.t,align:'r'})}},bGap(4))}
  /* decision of 10/12: the pieces grouped by kind under small headings, in two columns, so the list and the signatures share a page */
- const ORD=['القماش','الحديد والتركيب','الخشب','الزوايا','المساند والبوكسات','الإسفنج','الوسائد','الظهر','الطاولات',''],RH=18,HH=20,GP=8,CW=(PCW-18)/2,CAP=600;
+ const ORD=['القماش','الحديد والتركيب','الخشب','الزوايا','المساند والبوكسات','الإسفنج','المخدات','الظهر','الطاولات',''],RH=18,HH=20,GP=8,CW=(PCW-18)/2,CAP=600;
  L.forEach(g=>{B.push(Object.assign(bHead(g.t),{keep:true}));if(g.info&&g.info.length){const R=Math.ceil(g.info.length/2),RHt=20,lw=PCW*.16,vw=PCW*.34;B.push({h:R*RHt+8,keep:true,draw:(P,pg,y)=>{for(let r=0;r<R;r++){const yy=y-r*RHt;[0,1].forEach(c=>{const it=g.info[r*2+c];if(!it)return;const x0=XR-c*(lw+vw);pRect(pg,x0-lw,yy-RHt,lw,RHt,{fill:'#F6F1E7',stroke:'#D9C9A8',lw:.6});pRect(pg,x0-lw-vw,yy-RHt,vw,RHt,{stroke:'#D9C9A8',lw:.6});pText(P,pg,it[0],x0-6,yy-14,{size:10.5,bold:true,color:PC.g,align:'r'});pText(P,pg,it[1],x0-lw-6,yy-14,{size:11,color:PC.t,align:'r'})})}}})}const S=ORD.map(k=>({k,rows:g.rows.filter(r=>(r.kind||'')===k)})).filter(x=>x.rows.length).map(x=>Object.assign(x,{h:(x.k?HH:0)+x.rows.length*RH+GP}));
   while(S.length){const tot=S.reduce((t,x)=>t+x.h,0),half=Math.min(CAP,Math.max(tot/2,S[0].h)),A=[],Bc=[];let ha=0,hb=0;
    while(S.length&&(ha+S[0].h<=half+RH||!A.length)&&ha+S[0].h<=CAP){ha+=S[0].h;A.push(S.shift())}

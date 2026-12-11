@@ -4,7 +4,7 @@ def E(pg,c):return pg.evaluate('c=>__ev(c)',c)
 SETUP=r"""(()=>{
 staff={depts:[{id:'carp',name:'النجارة'},{id:'sew',name:'الخياطة'},{id:'dye',name:'الصبغ'},{id:'qc',name:'معاينة الجودة'},{id:'del',name:'التوصيل والتركيب'}],workers:[{id:'w1',name:'حميد',dept:'carp'}]};
 const S=(shape,wood,extra)=>{const it=newSalon();it.shape=shape;Object.assign(it,extra||{});it.wood=Object.assign(it.wood,wood);ensure(it);return it};
-const a=S('L',{A:'400',B:'300'});a.note='لون الخشب: بني جوزي. القماش: مخمل أخضر زيتي مع تطريز ذهبي على الوسائد.';
+const a=S('L',{A:'400',B:'300'});a.note='لون الخشب: بني جوزي. القماش: مخمل أخضر زيتي مع تطريز ذهبي على المخدات.';
 const short={...blank(),client:{nick:'ابو زعطوط',name:'محمد علي',phone:'0501112233',emirate:'دبي'},items:[a],no:7,noFinal:true,status:'saved'};
 const g=S('O',{A:'520',B:'360',C:'300',D:'260'},{cjoin:'B'});ensure(g);g.corners.forEach((c,i)=>{c.type=i===0?'tri':i===1?'cushion':'table';c.a='90';c.b='90'});ensure(g);g.note='الزاوية الأولى بوكس مثلث. ارتفاع القاعدة حسب الطلب. يرجى ترك فتحة للتهوية في القاعدة الخلفية بعرض 10 سم.\nالتطريز يدوي.';
 const u=S('U',{A:'600',B:'350',C:'350'});u.corners.forEach(c=>{c.type='table';c.a='75';c.b='75'});u.note='صالون الضيوف';

@@ -19,7 +19,7 @@ with sync_playwright() as p:
     ok('Darija: other texts stay Arabic', E(A, "trText('الإعدادات')") == 'الإعدادات')
     ok('Darija: sheets in Arabic, not mirrored', E(A, "pdfLang()") == 'ar' and E(A, f"(async()=>{{const r=await sheetPDF(orders.find(o=>o.id==='{oid}'),[0],'all',{{}},TPLS.all);return r.pages>0&&!PMIR}})()"))
     pick('ar-EG')
-    ok('Egyptian: own words', E(A, "trText('قيد التنفيذ')") == 'شغالين فيها' and E(A, "trText('الوسائد')") == 'المخدات' and 'الزبائن' in A.inner_text('.tabbar'))
+    ok('Egyptian: own words', E(A, "trText('قيد التنفيذ')") == 'شغالين فيها' and E(A, "trText('المخدات')") == 'المخدات' and 'الزبائن' in A.inner_text('.tabbar'))
     pick('ar')
     ok('back to Arabic everywhere', 'الزبائن' in A.inner_text('.tabbar') and 'الحساب' in A.inner_text('h2') and E(A, "document.documentElement.dir") == 'rtl')
     E(A, "(()=>{prefs.lang='fr';savePrefs();applyLang();startTr();render(true);return 1})()"); A.wait_for_timeout(400)

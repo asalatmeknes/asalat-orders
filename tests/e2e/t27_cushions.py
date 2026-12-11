@@ -19,7 +19,7 @@ with sync_playwright() as p:
     ok('tap again to clear', not E(A, "+(order.items[0].cush.C||{}).n||0"))
     A.click('[data-opt="C:4:1"]'); A.wait_for_timeout(200)
     A.click('[data-next]'); A.wait_for_timeout(300)
-    ok('next with parts missing → warning', 'عدد الوسائد ناقص' in A.inner_text('#v6dlg') and 'A1' in A.inner_text('#v6dlg'))
+    ok('next with parts missing → warning', 'عدد المخدات ناقص' in A.inner_text('#v6dlg') and 'A1' in A.inner_text('#v6dlg'))
     A.click('#v6dlg [data-v6ok]'); A.wait_for_timeout(400)
     ok('«أكمل الآن»: stays, missing parts outlined', E(A, "sstep") == 8 and A.query_selector('#csegA1.bad') is not None and A.query_selector('#csegC.bad') is None)
     A.fill('#cnA1', '2'); A.wait_for_timeout(200)
