@@ -75,11 +75,16 @@ function prodBlocks(o,i,aud,sh,secs){const it=o.items[i],on=k=>secs.includes(k),
   if((on('tables')||on('arms'))&&tbList(it).length)icons('طاولات الصالون — الرسم',tbList(it).map(t=>({cap:(TBT[t.type]||'طاولة')+(TBS[t.shape]?' · '+TBS[t.shape]:'')+(tbModelName(t)?' · '+tbModelName(t):''),w:260,h:220,mk:()=>strSvgEl(tableIconSVG(t))})));
   if((on('tables')||on('arms'))&&tbList(it).length)T('طاولات الصالون',[.2,.18,.09,.15,.18,.2],['النوع','الموديل','العدد','الشكل','المقاسات','ملاحظة'],tbList(it).map(t=>[TBT[t.type]||'طاولة',tbModelName(t)||'—',String(+t.qty||1),TBS[t.shape]||'—',tbDimsTxt(t)||'—',(t.note||'')+(t.img?(t.note?' · ':'')+'صورة في التطبيق':'')||'—']))}
  else if(it.type==='curtain'){ensureC(it);if(!cTotal(it)&&!num(it.height))return null;const n=Math.min(3,+it.layers||1);
-  if(on('cfront'))B.push(bDiag([{cap:'رسم الستارة',w:700,h:curtainLayersH(it),mk:()=>strSvgEl(curtainLayersSVG(it,700))}],1),bGap(8));
+  /* decision of 11/12: width and height in two large boxes above the drawing; each layer's fabric beside its drawing */
+  if(on('cfront')){const bx=(P,pg,x,y,w,lb,v)=>{pRect(pg,x,y-36,w,34,{fill:'#F6F1E7',stroke:'#D9C9A8',lw:1,r:5});pText(P,pg,lb,x+w-10,y-23,{size:11.5,bold:true,color:PC.g,align:'r'});pText(P,pg,v,x+10,y-28,{size:22,bold:true,color:PC.t,align:'l',rtl:false})},hw=(PCW-12)/2;
+   B.push({h:40,keep:true,draw:(P,pg,y)=>{bx(P,pg,XR-hw,y,hw,'العرض',cTotal(it)?f1(cTotal(it))+' cm':'—');bx(P,pg,PMG,y,hw,'الطول',num(it.height)?f1(num(it.height))+' cm':'—')}});
+   B.push(bDiag([{cap:'رسم الستارة',w:700,h:curtainLayersH(it),mk:()=>strSvgEl(curtainLayersSVG(it,700))}],1),bGap(8))}
   if(on('cplan')&&cshape(it)!=='I')B.push(bDiag([{cap:'منظر من الأعلى',w:600,h:300,mk:()=>strSvgEl(cPlanSVG(it,600,300))}],1),bGap(8));
   if(on('cdims')){const rows=[['المكان',it.room||'—'],['الشكل',CSH[cshape(it)]+(cshape(it)==='P'?' · '+cpn(it)+' أجزاء':'')],...cSegs(it).map(k=>[cshape(it)==='R'?'طول القوس':'الجزء '+k,num((it.cs||{})[k])?cm(num(it.cs[k])):'ناقص'])];
-   if(cshape(it)==='R')rows.push(['عرض الفتحة',num(it.cro)?cm(num(it.cro)):'—']);rows.push(['العرض الكلي',cTotal(it)?cm(cTotal(it)):'ناقص'],['الارتفاع',num(it.height)?cm(num(it.height)):'ناقص'],['التركيب',it.mount==='rod'?'عمود':'سكة'],['نوع الحديد',hwName(it)],['عدد الطبقات',String(n)]);T('المقاسات والتركيب',[.42,.58],null,rows)}
-  if(on('cfab'))T('قماش كل طبقة',[.42,.58],null,Array.from({length:n},(_,j)=>[{t:layerName(j),swatch:PMAP[LCOL[j]]||LCOL[j]},it.fabrics[j]||'لم يُحدَّد']))}
+   if(cshape(it)==='R')rows.push(['عرض الفتحة',num(it.cro)?cm(num(it.cro)):'—']);rows.push(['العرض الكلي',cTotal(it)?cm(cTotal(it)):'ناقص'],['الطول (الارتفاع)',num(it.height)?cm(num(it.height)):'ناقص'],['التركيب',it.mount==='rod'?'عمود':'سكة'],['نوع الحديد',hwName(it)],['عدد الطبقات',String(n)]);
+   /* decision of 11/12: the details in two columns (label · value · label · value) to use the page */
+   const R2=[];for(let i=0;i<rows.length;i+=2)R2.push([rows[i][0],rows[i][1],rows[i+1]?rows[i+1][0]:'',rows[i+1]?rows[i+1][1]:'']);T('المقاسات والتركيب',[.2,.3,.2,.3],null,R2)}
+  if(on('cfab')&&!on('cfront'))T('قماش كل طبقة',[.42,.58],null,Array.from({length:n},(_,j)=>[{t:layerName(j),swatch:PMAP[LCOL[j]]||LCOL[j]},it.fabrics[j]||'لم يُحدَّد']))}
  else return null;
  if(on('contact')){const c=o.client||{},full=clients.find(x=>x.id===o.clientId)||{},ph=[c.phone||full.phone,full.phone2].filter(Boolean),map=/^https:\/\//.test(full.map||'')?full.map:'';
   const rows=[['الزبون',dn(c)],['الهاتف',{t:ph.join(' · ')||'—'}],['الإمارة',c.emirate||full.emirate||'—']];if(map)rows.push(['الموقع',{t:'فتح الموقع على الخريطة',link:map,c:PC.g,b:true}]);T('بيانات التوصيل',[.36,.64],null,rows)}
