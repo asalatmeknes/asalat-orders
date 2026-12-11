@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261211100052 from src/js/app (34 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261211102343 from src/js/app (34 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -84,13 +84,22 @@ function cIco(layers,split,c0){const C=[c0||LCOL[0],LCOL[1],LCOL[2]],K='#3b3b3b'
 function ensureC(it){cSplits(it);if(!it.hw)it.hw='hook';if(it.hwOther==null)it.hwOther='';if(!Array.isArray(it.fabrics))it.fabrics=['','',''];while(it.fabrics.length<3)it.fabrics.push('')}
 const hwName=it=>it.hw==='other'?(it.hwOther||'أخرى'):HW[it.hw]||'—';
 const layerName=i=>i===0?'الطبقة 1 (الأمامية)':'الطبقة '+(i+1);
+/* decision of 11/12: on the sheet, one small drawing per layer (rail + its panel or its two panels), with the layer's name and split beside it */
+function curtainLayersH(it){return Math.min(3,+it.layers||1)*120+56}
+function curtainLayersSVG(it,W){ensureC(it);const n=Math.min(3,+it.layers||1),sp=cSplits(it),H=curtainLayersH(it),LW=230,x0=30,dw=W-LW-x0-20;let g='';
+ for(let j=0;j<n;j++){const y=14+j*120,hh=86;g+=`<line x1="${x0-8}" y1="${y}" x2="${x0+dw+8}" y2="${y}" stroke="#262b3d" stroke-width="${it.mount==='rod'?6:4}" stroke-linecap="round"/>`;
+  const pan=(x,ww)=>{let o=`<rect x="${x}" y="${y+5}" width="${ww}" height="${hh}" fill="${LCOL[j]}" stroke="#7a6a50" stroke-width="1"/>`;for(let px=x+10;px<x+ww-4;px+=14)o+=`<line x1="${px}" y1="${y+7}" x2="${px}" y2="${y+hh+3}" stroke="#ffffff" stroke-opacity=".45"/>`;return o};
+  g+=sp[j]==='2'?pan(x0,dw*.42)+pan(x0+dw*.58,dw*.42):pan(x0,dw);
+  const lx=W-16;g+=`<rect x="${lx-14}" y="${y+22}" width="14" height="14" rx="3" fill="${LCOL[j]}" stroke="#7a6a50" stroke-width="1"/><text x="${lx-22}" y="${y+34}" text-anchor="start" direction="rtl" font-size="16" font-weight="700" fill="#16203a">${layerName(j)}</text><text x="${lx-22}" y="${y+60}" text-anchor="start" direction="rtl" font-size="16" font-weight="700" fill="#3E5C55">${sp[j]==='2'?'قطعتان':'قطعة واحدة'}</text>`}
+ g+=`<text x="${W/2}" y="${H-14}" text-anchor="middle" direction="rtl" font-size="15" fill="#16203a">العرض ${f1(cTotal(it)||0)} cm · الارتفاع ${f1(num(it.height))} cm · ${it.mount==='rod'?'عمود':'سكة'} · ${esc(hwName(it))}</text>`;
+ return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="direction:ltr" font-family="Tajawal, sans-serif">${g}</svg>`}
 function curtainSVG(it,W,H){ensureC(it);const w=cTotal(it),h=num(it.height),n=Math.min(3,+it.layers||1);
  const x0=34,x1=W-64,y0=50,y1=H-58,aw=x1-x0,ah=y1-y0,ratio=w&&h?w/h:1.15;let rw,rh;if(aw/ah>ratio){rh=ah;rw=ah*ratio}else{rw=aw;rh=aw/ratio}
  const xL=x0+(aw-rw)/2,yT=y0,R=Math.round;let g='';
  g+=`<defs><marker id="ca" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#d9603b"/></marker></defs>`;
  const yy=yT+8,hh=rh-8,panel=(x,ww,i)=>{let o=`<rect x="${x}" y="${yy}" width="${ww}" height="${hh}" fill="${LCOL[i]}" stroke="#7a6a50" stroke-width="1"/>`;for(let px=x+10;px<x+ww-4;px+=14)o+=`<line x1="${px}" y1="${yy+2}" x2="${px}" y2="${yy+hh-2}" stroke="#ffffff" stroke-opacity=".45"/>`;return o};
  const badge=(cx,i)=>`<circle cx="${cx}" cy="${yy+hh-16}" r="11" fill="#ffffff" stroke="#16203a"/><text x="${cx}" y="${yy+hh-11}" text-anchor="middle" font-size="13" font-weight="700" fill="#16203a">${i+1}</text>`;
- for(let i=n-1;i>=0;i--){if(i===n-1){g+=panel(xL,rw,i)+badge(xL+rw/2,i)}else{const f=(0.2+i*0.13)*rw;g+=panel(xL,f,i)+panel(xL+rw-f,f,i)+badge(xL+f-16,i)+badge(xL+rw-f+16,i)}}
+ const sp=cSplits(it);for(let i=n-1;i>=0;i--){if(sp[i]!=='2'){g+=panel(xL,rw,i)+badge(xL+rw/2+(i-(n-1)/2)*26,i)}else{const f=(0.2+(n-1-i)*0.1)*rw;g+=panel(xL,f,i)+panel(xL+rw-f,f,i)+badge(xL+f/2,i)+badge(xL+rw-f/2,i)}}
  const rod=it.mount==='rod';g+=`<line x1="${xL-10}" y1="${yT+4}" x2="${xL+rw+10}" y2="${yT+4}" stroke="#262b3d" stroke-width="${rod?6:4}" stroke-linecap="round"/>`;
  if(rod)g+=`<circle cx="${xL-12}" cy="${yT+4}" r="6" fill="#262b3d"/><circle cx="${xL+rw+12}" cy="${yT+4}" r="6" fill="#262b3d"/>`;
  if(it.hw==='hook')for(let px=xL+8;px<xL+rw-4;px+=14)g+=`<circle cx="${px}" cy="${yT+9}" r="2.5" fill="#262b3d"/>`;
@@ -2919,7 +2928,7 @@ function prodBlocks(o,i,aud,sh,secs){const it=o.items[i],on=k=>secs.includes(k),
   if((on('tables')||on('arms'))&&tbList(it).length)icons('طاولات الصالون — الرسم',tbList(it).map(t=>({cap:(TBT[t.type]||'طاولة')+(TBS[t.shape]?' · '+TBS[t.shape]:'')+(tbModelName(t)?' · '+tbModelName(t):''),w:260,h:220,mk:()=>strSvgEl(tableIconSVG(t))})));
   if((on('tables')||on('arms'))&&tbList(it).length)T('طاولات الصالون',[.2,.18,.09,.15,.18,.2],['النوع','الموديل','العدد','الشكل','المقاسات','ملاحظة'],tbList(it).map(t=>[TBT[t.type]||'طاولة',tbModelName(t)||'—',String(+t.qty||1),TBS[t.shape]||'—',tbDimsTxt(t)||'—',(t.note||'')+(t.img?(t.note?' · ':'')+'صورة في التطبيق':'')||'—']))}
  else if(it.type==='curtain'){ensureC(it);if(!cTotal(it)&&!num(it.height))return null;const n=Math.min(3,+it.layers||1);
-  if(on('cfront'))B.push(bDiag([{cap:'رسم الستارة',w:700,h:400,mk:()=>strSvgEl(curtainSVG(it,700,400))}],1),bGap(8));
+  if(on('cfront'))B.push(bDiag([{cap:'رسم الستارة',w:700,h:curtainLayersH(it),mk:()=>strSvgEl(curtainLayersSVG(it,700))}],1),bGap(8));
   if(on('cplan')&&cshape(it)!=='I')B.push(bDiag([{cap:'منظر من الأعلى',w:600,h:300,mk:()=>strSvgEl(cPlanSVG(it,600,300))}],1),bGap(8));
   if(on('cdims')){const rows=[['المكان',it.room||'—'],['الشكل',CSH[cshape(it)]+(cshape(it)==='P'?' · '+cpn(it)+' أجزاء':'')],...cSegs(it).map(k=>[cshape(it)==='R'?'طول القوس':'الجزء '+k,num((it.cs||{})[k])?cm(num(it.cs[k])):'ناقص'])];
    if(cshape(it)==='R')rows.push(['عرض الفتحة',num(it.cro)?cm(num(it.cro)):'—']);rows.push(['العرض الكلي',cTotal(it)?cm(cTotal(it)):'ناقص'],['الارتفاع',num(it.height)?cm(num(it.height)):'ناقص'],['التركيب',it.mount==='rod'?'عمود':'سكة'],['نوع الحديد',hwName(it)],['عدد الطبقات',String(n)]);T('المقاسات والتركيب',[.42,.58],null,rows)}
