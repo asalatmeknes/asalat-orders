@@ -69,7 +69,7 @@ $('#app').addEventListener('input',e=>{const t=e.target,d=t.dataset;
  else if(d.mid){const[k,j,f]=d.mid.split(':');it.mids[k][+j][f]=t.value}
  else if(d.bk){(it.back=it.back||{})[d.bk]=t.value;const x=document.getElementById('bkinfo');if(x)x.innerHTML=bkInfo(it)}
  else if(d.bpx){const[j,f]=d.bpx.split(':'),x=((it.back||{}).extra||[])[+j];if(x)x[f]=t.value}
- else if(d.cush){const[k,f]=d.cush.split(':');(it.cush[k]=it.cush[k]||{})[f]=t.value;document.querySelectorAll(`[data-opt^="${k}:"]`).forEach(b=>{const[,n]=b.dataset.opt.split(':');b.setAttribute('aria-pressed',Math.round(num(it.cush[k].n))===+n)});t.classList.toggle('on',!!Math.round(num(t.value))&&!document.querySelector(`[data-opt="${k}:${Math.round(num(t.value))}"]`));const cs=document.getElementById('cseg'+k);if(cs&&num(t.value))cs.classList.remove('bad');if(cs){const n=Math.round(num(t.value)),g=Object.values(calc(it)).flatMap(o=>o.segs||[]).find(g=>g.key===k);let l=cs.querySelector('.cmanl');if(t.classList.contains('on')&&g&&n){if(!l){l=document.createElement('div');l.className='cmanl';t.after(l)}l.innerHTML=`كل وسادة <bdi dir="ltr">${f1(rc(g.len/n))} cm</bdi>`}else if(l)l.remove()}}
+ else if(d.cush){const[k,f]=d.cush.split(':');(it.cush[k]=it.cush[k]||{})[f]=t.value;if(f==='n')delete it.cush[k].sd;document.querySelectorAll(`[data-opt^="${k}:"]`).forEach(b=>{const[,n,s]=b.dataset.opt.split(':');b.setAttribute('aria-pressed',Math.round(num(it.cush[k].n))===+n&&!+s)});t.classList.toggle('on',!!Math.round(num(t.value))&&!document.querySelector(`[data-opt="${k}:${Math.round(num(t.value))}:0"]`));const cs=document.getElementById('cseg'+k);if(cs&&num(t.value))cs.classList.remove('bad');if(cs){const n=Math.round(num(t.value)),g=Object.values(calc(it)).flatMap(o=>o.segs||[]).find(g=>g.key===k);let l=cs.querySelector('.cmanl');if(t.classList.contains('on')&&g&&n){if(!l){l=document.createElement('div');l.className='cmanl';t.after(l)}l.innerHTML=`كل وسادة <bdi dir="ltr">${f1(rc(g.len/n))} cm</bdi>`}else if(l)l.remove()}}
  else if(d.fab!=null){ensureC(it);it.fabrics[+d.fab]=t.value}
  else if(d.fcode!=null){ensureC(it);it.fcode[+d.fcode]=t.value}
  else if(d.lgap!=null){ensureC(it);it.lgap[+d.lgap]=t.value}
@@ -107,7 +107,7 @@ $('#app').addEventListener('click',async e=>{const row=e.target.closest('.crow')
  else if(d.ctype){const[i,k]=d.ctype.split(':');it.corners[i].type=k;if(k==='tri'||k==='cushion'){it.corners[i].a='100';it.corners[i].b='100'}save();render(true)}
  else if(d.tab){tab=d.tab;render(true)}
  else if(d.over){const[i,k]=d.over.split(':');it.corners[i].over=k;selC=+i;save();render(true)}
- else if(d.opt){const[k,n]=d.opt.split(':');it.cush[k]=Math.round(num((it.cush[k]||{}).n))===+n?{}:{n};save();render(true)}
+ else if(d.opt){const[k,n,s]=d.opt.split(':'),c0=it.cush[k]||{};it.cush[k]=Math.round(num(c0.n))===+n&&(+c0.sd||0)===(+s||0)?{}:(+s?{n,sd:+s}:{n});save();render(true)}
  else if(d.mount){it.mount=d.mount;save();render(true)}
  else if(d.layers){it.layers=d.layers;save();render(true)}
  else if(d.hw){it.hw=d.hw;save();render(true)}

@@ -163,3 +163,7 @@ input.fixcur,.fixcur input{border-color:#e0643a}
 .cman{font-size:calc(20px*var(--fs,1))!important;font-weight:700;text-align:center!important}.cman::placeholder{font-size:calc(16px*var(--fs,1));font-weight:400;color:#777}
 .cman.on{border:2px solid var(--pri,#0b3d3d)!important}
 .cmanl{text-align:center;font-size:calc(13px*var(--fs,1));color:var(--mut);margin-top:4px}
+
+.cops button .csd{display:inline-block;margin-top:3px;font-size:calc(11px*var(--fs,1));background:#fdeee7;color:#b4441d;border-radius:8px;padding:1px 6px;font-weight:700}
+.cops button .csd i{font-style:normal;background:#fff3cd;color:#7a5b00;border-radius:6px;padding:0 4px}
+.cops button[aria-pressed=true] .csd{background:#e0643a;color:#fff}

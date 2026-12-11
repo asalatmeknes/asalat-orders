@@ -338,6 +338,10 @@ input.fixcur,.fixcur input{border-color:#e0643a}
 .cman.on{border:2px solid var(--pri,#0b3d3d)!important}
 .cmanl{text-align:center;font-size:calc(13px*var(--fs,1));color:var(--mut);margin-top:4px}
 
+.cops button .csd{display:inline-block;margin-top:3px;font-size:calc(11px*var(--fs,1));background:#fdeee7;color:#b4441d;border-radius:8px;padding:1px 6px;font-weight:700}
+.cops button .csd i{font-style:normal;background:#fff3cd;color:#7a5b00;border-radius:6px;padding:0 4px}
+.cops button[aria-pressed=true] .csd{background:#e0643a;color:#fff}
+
 /* follow-ups (المتابعات) — same cards, colours and type as the rest of the app */
 .fcard{cursor:pointer;align-items:flex-start}.fcard .grow{min-width:0}
 .fcard.late{border-inline-start:4px solid var(--bad)}.fcard.urg:not(.late){border-inline-start:4px solid var(--gold)}
