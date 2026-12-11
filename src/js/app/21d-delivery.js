@@ -2,15 +2,19 @@
    The last page of the manufacturing sheet: every piece of the chosen products, by product, with an empty square
    ticked when the piece is loaded, and signatures. In the app (tab «الأوراق») the manager ticks the same list (o.loaded). */
 /* decision of 10/12: each row knows its kind (for the sheet's grouping) and a short name used under the kind's heading */
-const DLVK={w:'الخشب',c:'الزوايا',e:'المساند والبوكسات',m:'المساند والبوكسات',s:'الإسفنج',p:'الوسائد',q:'الوسائد',b:'الظهر',x:'الظهر',t:'الطاولات'};
+const DLVK={w:'الخشب',cw:'الخشب',cf:'الإسفنج',c:'الزوايا',e:'المساند والبوكسات',m:'المساند والبوكسات',s:'الإسفنج',p:'الوسائد',q:'الوسائد',b:'الظهر',x:'الظهر',t:'الطاولات'};
 function delivRows(it){const rows=[],uid=itemUid(it),add=(code,name,n,short)=>{if(n>0)rows.push({key:uid+':'+code,name,n,kind:DLVK[String(code).replace(/[^a-z].*$/,'')]||'',short:short||name})};
  if(isSimple(it)){add('item',itemTitle(it),qtyOf(it)||1);return rows}
  if(it.type!=='salon'){add('item',itemTitle(it),1);return rows}
  const IW=innerWood(it);sidesOf(it).forEach(k=>(IW[k]||[]).forEach((g,j)=>add('w'+k+j,`خشب ${(IW[k].length>1?k+'-'+(j+1):k)} · ${Math.round(g.len)} cm`,1,`${(IW[k].length>1?k+'-'+(j+1):k)} · ${Math.round(g.len)} cm`)));
- (cornersOf(it)||[]).forEach(([p,n],j)=>{const cn=it.corners[j]||{};if(cn.type==='pass')return;add('c'+j,`زاوية ${j+1} (${p}-${n}) · ${(CTYPE[cn.type]||{}).n||''}`,1)});
+ /* decision of 11/12: a corner is delivered as its pieces — its wood under «الخشب», its foam under «الإسفنج»; no «الزوايا» heading.
+    Polygon salons have no corners (their pieces are ordinary salon pieces); «تداخل» has nothing of its own */
+ const CDLV={cushion:[['cw','خشب الزاوية'],['cf','إسفنج الزاوية']],tri:[['cw','بوكس مثلث'],['cf','إسفنج فرماجة']],table:[['cw','بوكس مربع']]},cPieces=it.shape==='P'?[]:(cornersOf(it)||[]).map(([p,n],j)=>((CDLV[(it.corners[j]||{}).type])||[]).map(([c,nm])=>[c+j,`${nm} ${j+1} (${p}-${n})`])).flat();
+ cPieces.filter(x=>x[0].startsWith('cw')).forEach(([c,nm])=>add(c,nm,1));
  (endsOf(it)||[]).forEach(([k,p])=>{const e=k+p,t=eKind(it,e);if(t==='none')return;add('e'+e,`${t==='box'?'بوكس':'مسند'} · ${p==='s'?'بداية':'نهاية'} ${k}`,1)});
  const c=calc(it)||{};sidesOf(it).forEach(k=>{(c[k]&&c[k].boxes||[]).forEach((b,j)=>add('m'+k+j,`بوكس · وسط ${k}`,1))});
  sidesOf(it).forEach(k=>{if(!c[k]||!c[k].wood)return;c[k].segs.forEach((g,j)=>{add('s'+k+j,`إسفنج ${g.name} · ${Math.round(g.len)} cm`,1,`${g.name} · ${Math.round(g.len)} cm`);add('p'+k+j,`وسائد ${g.name}`,+g.cn||0)});(c[k].ccush||[]).forEach((g,j)=>add('q'+k+j,`وسادة ${g.name} · ${Math.round(g.len)} cm`,1))});
+ cPieces.filter(x=>x[0].startsWith('cf')).forEach(([c,nm])=>add(c,nm,1));
  const bp=new Map();backPieces(it).forEach(q=>{const nm=q.place.replace(/ ÷ \d+$/,''),g=bp.get(nm)||{len:q.len,n:0};g.n++;bp.set(nm,g)});bp.forEach((g,nm)=>add('b'+nm,`ظهر ${nm} · ${g.len} cm`,g.n,`${nm} · ${g.len} cm`));
  backExtra(it).forEach((x,j)=>{const len=Math.round(num(x.len)),n=len>SHEET?Math.ceil(len/SHEET):1;add('x'+j,`ظهر منفصل · ${x.note?String(x.note):'قطعة '+(j+1)}`,Math.max(1,Math.round(num(x.n))||1)*n)});
  tbList(it).forEach((t,j)=>add('t'+j,(TBT[t.type]||'طاولة')+(tbModelName(t)?' · '+tbModelName(t):''),Math.max(1,+t.qty||1)));

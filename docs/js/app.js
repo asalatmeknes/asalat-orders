@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261211080928 from src/js/app (34 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261211082548 from src/js/app (34 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -2881,7 +2881,8 @@ function prodBlocks(o,i,aud,sh,secs){const it=o.items[i],on=k=>secs.includes(k),
   /* decision of 10/12: left/right by the place in the plan; a right-side drawing is mirrored; arms and boxes at half size */
   const FR=frames(it),midX=(FR.W||0)/2,sideAt=(k,pos)=>{const f=FR.F[k];if(!f||f.arc)return 'r';const x=f.o[0]+f.u[0]*pos;return x>midX+1?'r':x<midX-1?'l':(f.u[0]>0?(pos?'r':'l'):(pos?'l':'r'))},LR={r:'يمين',l:'يسار'};
   const BL={blank:true,w:1,h:1},lrRows=(R,L,half)=>{const rows=[];for(let k=0;k<Math.max(R.length,L.length);k+=half){const rr=R.slice(k,k+half),ll=L.slice(k,k+half);while(rr.length<half)rr.push(BL);while(ll.length<half)ll.unshift(BL);let row=rr.concat(ll);if(MIR())row=row.reverse();if(row.some(x=>!x.blank))rows.push(row)}return rows};
-  const cs=cornersOf(it)||[];if(on('corners')&&cs.length){const R=[],Lf=[];cs.forEach(([p,n],j)=>{const cn=it.corners[j],sd=sideAt(p,FR.L(p)),cap=`الزاوية ${j+1} (${p}-${n}) · ${CTYPE[cn.type].n} · ${LR[sd]}`;let cell;
+  /* decision of 11/12: a polygon salon has no corners — no corners page */
+  const cs=it.shape==='P'?[]:cornersOf(it)||[];if(on('corners')&&cs.length){const R=[],Lf=[];cs.forEach(([p,n],j)=>{const cn=it.corners[j],sd=sideAt(p,FR.L(p)),cap=`الزاوية ${j+1} (${p}-${n}) · ${CTYPE[cn.type].n} · ${LR[sd]}`;let cell;
     if(cn.type==='pass'){const ov=cn.over||n,st=ov===n?p:n;cell={cap,w:300,h:270,mk:()=>strSvgEl(passSVG(ov,st,300,270,sd==='r'))}}
     else if(cn.type!=='tri'&&cn.type!=='cushion')cell={cap,text:cn.type==='poly'?String(f1(num(cn.a))):cm(num(cn.a))+' × '+cm(num(cn.b))};
     else{const g=triGeom(num(cn.a),num(it.depth)||75);if(!g.ok)return;cell={cap,w:300,h:270,mk:()=>strSvgEl(triSVG(g.S,g.d,300,270,cn.type==='cushion',sd==='r'))}}
@@ -3189,15 +3190,19 @@ window.addEventListener('keydown',e=>{if(e.key==='Escape'&&PV)pvClose()});
    The last page of the manufacturing sheet: every piece of the chosen products, by product, with an empty square
    ticked when the piece is loaded, and signatures. In the app (tab «الأوراق») the manager ticks the same list (o.loaded). */
 /* decision of 10/12: each row knows its kind (for the sheet's grouping) and a short name used under the kind's heading */
-const DLVK={w:'الخشب',c:'الزوايا',e:'المساند والبوكسات',m:'المساند والبوكسات',s:'الإسفنج',p:'الوسائد',q:'الوسائد',b:'الظهر',x:'الظهر',t:'الطاولات'};
+const DLVK={w:'الخشب',cw:'الخشب',cf:'الإسفنج',c:'الزوايا',e:'المساند والبوكسات',m:'المساند والبوكسات',s:'الإسفنج',p:'الوسائد',q:'الوسائد',b:'الظهر',x:'الظهر',t:'الطاولات'};
 function delivRows(it){const rows=[],uid=itemUid(it),add=(code,name,n,short)=>{if(n>0)rows.push({key:uid+':'+code,name,n,kind:DLVK[String(code).replace(/[^a-z].*$/,'')]||'',short:short||name})};
  if(isSimple(it)){add('item',itemTitle(it),qtyOf(it)||1);return rows}
  if(it.type!=='salon'){add('item',itemTitle(it),1);return rows}
  const IW=innerWood(it);sidesOf(it).forEach(k=>(IW[k]||[]).forEach((g,j)=>add('w'+k+j,`خشب ${(IW[k].length>1?k+'-'+(j+1):k)} · ${Math.round(g.len)} cm`,1,`${(IW[k].length>1?k+'-'+(j+1):k)} · ${Math.round(g.len)} cm`)));
- (cornersOf(it)||[]).forEach(([p,n],j)=>{const cn=it.corners[j]||{};if(cn.type==='pass')return;add('c'+j,`زاوية ${j+1} (${p}-${n}) · ${(CTYPE[cn.type]||{}).n||''}`,1)});
+ /* decision of 11/12: a corner is delivered as its pieces — its wood under «الخشب», its foam under «الإسفنج»; no «الزوايا» heading.
+    Polygon salons have no corners (their pieces are ordinary salon pieces); «تداخل» has nothing of its own */
+ const CDLV={cushion:[['cw','خشب الزاوية'],['cf','إسفنج الزاوية']],tri:[['cw','بوكس مثلث'],['cf','إسفنج فرماجة']],table:[['cw','بوكس مربع']]},cPieces=it.shape==='P'?[]:(cornersOf(it)||[]).map(([p,n],j)=>((CDLV[(it.corners[j]||{}).type])||[]).map(([c,nm])=>[c+j,`${nm} ${j+1} (${p}-${n})`])).flat();
+ cPieces.filter(x=>x[0].startsWith('cw')).forEach(([c,nm])=>add(c,nm,1));
  (endsOf(it)||[]).forEach(([k,p])=>{const e=k+p,t=eKind(it,e);if(t==='none')return;add('e'+e,`${t==='box'?'بوكس':'مسند'} · ${p==='s'?'بداية':'نهاية'} ${k}`,1)});
  const c=calc(it)||{};sidesOf(it).forEach(k=>{(c[k]&&c[k].boxes||[]).forEach((b,j)=>add('m'+k+j,`بوكس · وسط ${k}`,1))});
  sidesOf(it).forEach(k=>{if(!c[k]||!c[k].wood)return;c[k].segs.forEach((g,j)=>{add('s'+k+j,`إسفنج ${g.name} · ${Math.round(g.len)} cm`,1,`${g.name} · ${Math.round(g.len)} cm`);add('p'+k+j,`وسائد ${g.name}`,+g.cn||0)});(c[k].ccush||[]).forEach((g,j)=>add('q'+k+j,`وسادة ${g.name} · ${Math.round(g.len)} cm`,1))});
+ cPieces.filter(x=>x[0].startsWith('cf')).forEach(([c,nm])=>add(c,nm,1));
  const bp=new Map();backPieces(it).forEach(q=>{const nm=q.place.replace(/ ÷ \d+$/,''),g=bp.get(nm)||{len:q.len,n:0};g.n++;bp.set(nm,g)});bp.forEach((g,nm)=>add('b'+nm,`ظهر ${nm} · ${g.len} cm`,g.n,`${nm} · ${g.len} cm`));
  backExtra(it).forEach((x,j)=>{const len=Math.round(num(x.len)),n=len>SHEET?Math.ceil(len/SHEET):1;add('x'+j,`ظهر منفصل · ${x.note?String(x.note):'قطعة '+(j+1)}`,Math.max(1,Math.round(num(x.n))||1)*n)});
  tbList(it).forEach((t,j)=>add('t'+j,(TBT[t.type]||'طاولة')+(tbModelName(t)?' · '+tbModelName(t):''),Math.max(1,+t.qty||1)));
@@ -3235,7 +3240,7 @@ function lblPieces(it){const out=[],put=(g,name,sub,reg,n=1)=>{for(let i=0;i<n;i
  if(it.type!=='salon'){put('t',itemTitle(it),'',null,isSimple(it)?(qtyOf(it)||1):1);return out}
  const{d,L,F}=frames(it),arc=sidesOf(it).some(k=>F[k]&&F[k].arc),R=(k,a,b,q0=0,q1=d)=>arc?null:[{k,a,b,q0,q1}];
  const IW=innerWood(it);sidesOf(it).forEach(k=>(IW[k]||[]).forEach((g,j)=>put('w','خشب '+(IW[k].length>1?k+'-'+(j+1):k),Math.round(g.len)+'‎ cm',R(k,g.a,g.b))));
- (cornersOf(it)||[]).forEach(([p,n],j)=>{const cn=it.corners[j]||{};if(cn.type==='pass')return;const a=num(cn.a)||d;put('c',`زاوية ${j+1} (${p}-${n})`,(CTYPE[cn.type]||{}).n||'',R(p,L(p)-a,L(p)))});
+ (it.shape==='P'?[]:cornersOf(it)||[]).forEach(([p,n],j)=>{const cn=it.corners[j]||{};if(cn.type==='pass')return;const a=num(cn.a)||d;put('c',`زاوية ${j+1} (${p}-${n})`,(CTYPE[cn.type]||{}).n||'',R(p,L(p)-a,L(p)))});
  (endsOf(it)||[]).forEach(([k,p])=>{const e=k+p,t=eKind(it,e);if(t==='none')return;const w=num(it.ends[e])||num(settings[t==='box'?'box':'arm'])||10;put('e',(t==='box'?'بوكس':'مسند')+' · '+(p==='s'?'بداية':'نهاية')+' '+k,Math.round(w)+'‎ cm',R(k,p==='s'?0:L(k)-w,p==='s'?w:L(k)))});
  const c=calc(it)||{};sidesOf(it).forEach(k=>(c[k]&&c[k].boxes||[]).forEach(([x,y])=>put('e','بوكس · وسط '+k,Math.round(y-x)+'‎ cm',R(k,x,y))));
  sidesOf(it).forEach(k=>{if(!c[k]||!c[k].wood)return;c[k].segs.forEach(g=>{put('s','إسفنج '+g.name,Math.round(g.len)+'‎ cm',R(k,g.a,g.b));

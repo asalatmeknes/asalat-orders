@@ -9,7 +9,7 @@ function lblPieces(it){const out=[],put=(g,name,sub,reg,n=1)=>{for(let i=0;i<n;i
  if(it.type!=='salon'){put('t',itemTitle(it),'',null,isSimple(it)?(qtyOf(it)||1):1);return out}
  const{d,L,F}=frames(it),arc=sidesOf(it).some(k=>F[k]&&F[k].arc),R=(k,a,b,q0=0,q1=d)=>arc?null:[{k,a,b,q0,q1}];
  const IW=innerWood(it);sidesOf(it).forEach(k=>(IW[k]||[]).forEach((g,j)=>put('w','خشب '+(IW[k].length>1?k+'-'+(j+1):k),Math.round(g.len)+'‎ cm',R(k,g.a,g.b))));
- (cornersOf(it)||[]).forEach(([p,n],j)=>{const cn=it.corners[j]||{};if(cn.type==='pass')return;const a=num(cn.a)||d;put('c',`زاوية ${j+1} (${p}-${n})`,(CTYPE[cn.type]||{}).n||'',R(p,L(p)-a,L(p)))});
+ (it.shape==='P'?[]:cornersOf(it)||[]).forEach(([p,n],j)=>{const cn=it.corners[j]||{};if(cn.type==='pass')return;const a=num(cn.a)||d;put('c',`زاوية ${j+1} (${p}-${n})`,(CTYPE[cn.type]||{}).n||'',R(p,L(p)-a,L(p)))});
  (endsOf(it)||[]).forEach(([k,p])=>{const e=k+p,t=eKind(it,e);if(t==='none')return;const w=num(it.ends[e])||num(settings[t==='box'?'box':'arm'])||10;put('e',(t==='box'?'بوكس':'مسند')+' · '+(p==='s'?'بداية':'نهاية')+' '+k,Math.round(w)+'‎ cm',R(k,p==='s'?0:L(k)-w,p==='s'?w:L(k)))});
  const c=calc(it)||{};sidesOf(it).forEach(k=>(c[k]&&c[k].boxes||[]).forEach(([x,y])=>put('e','بوكس · وسط '+k,Math.round(y-x)+'‎ cm',R(k,x,y))));
  sidesOf(it).forEach(k=>{if(!c[k]||!c[k].wood)return;c[k].segs.forEach(g=>{put('s','إسفنج '+g.name,Math.round(g.len)+'‎ cm',R(k,g.a,g.b));

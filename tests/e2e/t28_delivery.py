@@ -9,7 +9,12 @@ with sync_playwright() as p:
     print('— the delivery page is the last page of the manufacturing sheet')
     r = E(A, "(async()=>{const o=orders.find(x=>x.id===curOrder);const _p=pText,T=[];let pg=0;pText=(P,g,s,...a)=>{T.push([P.pages.indexOf(g),String(s)]);return _p(P,g,s,...a)};let r;try{r=await sheetPDF(o,[0],'all',{})}finally{pText=_p}const last=Math.max(...T.map(x=>x[0]));return {n:r.pages,last:T.filter(x=>x[0]===last).map(x=>x[1]).join('|'),before:T.filter(x=>x[0]<last).map(x=>x[1]).join('|')}})()")
     ok('last page: «ورقة التوصيل #77»', 'ورقة التوصيل' in r['last'] and 'ورقة التوصيل' not in r['before'], r['last'][:200])
-    ok('last page lists wood, corner, arms, foam and back pieces with counts, grouped by kind (10/12)', all(x in r['last'] for x in ['الخشب', 'A-1', 'زاوية 1', 'مسند', 'الإسفنج', 'الظهر', 'العدد']), r['last'][:400])
+    ok('last page lists wood, corner, arms, foam and back pieces with counts, grouped by kind (10/12)', all(x in r['last'] for x in ['الخشب', 'A-1', 'بوكس مثلث 1', 'إسفنج فرماجة 1', 'مسند', 'الإسفنج', 'الظهر', 'العدد']), r['last'][:400])
+    ok('corners (11/12): wood under «الخشب», foam under «الإسفنج», no «الزوايا» heading', 'الزوايا' not in r['last'] and r['last'].index('بوكس مثلث 1') < r['last'].index('الإسفنج') < r['last'].index('إسفنج فرماجة 1'), r['last'][:500])
+    r2 = E(A, """(()=>{const f=t=>{const it=newSalon();it.shape='U';ensure(it);Object.assign(it.wood,{A:'400',B:'300',C:'300'});it.corners.forEach(c=>{c.type=t;c.a='100';c.b='100'});ensure(it);return delivRows(it).filter(r=>/^c[wf]/.test(r.key.split(':').pop())).map(r=>r.kind+':'+r.name).join('|')};
+      const P=newSalon();P.shape='P';ensure(P);sidesOf(P).forEach(k=>P.wood[k]='300');ensure(P);
+      return [f('cushion'),f('table'),f('pass'),delivRows(P).filter(r=>/زاوية|بوكس مثلث|بوكس مربع/.test(r.name)).length].join(' # ')})()""")
+    ok('إسفنج زاوية → خشب الزاوية + إسفنج الزاوية; مربعة → بوكس مربع; تداخل → nothing; polygon → no corner rows', r2.startswith('الخشب:خشب الزاوية 1 (C-A)|الخشب:خشب الزاوية 2 (A-B)|الإسفنج:إسفنج الزاوية 1 (C-A)|الإسفنج:إسفنج الزاوية 2 (A-B) # الخشب:بوكس مربع 1 (C-A)|الخشب:بوكس مربع 2 (A-B) #  # 0'), r2)
     ok('signatures at the end', 'المحمِّل' in r['last'] and 'المستلم' in r['last'])
     print('— in the app: the manager ticks the pieces')
     A.click('[data-dttab=sheets]'); A.wait_for_timeout(300)
