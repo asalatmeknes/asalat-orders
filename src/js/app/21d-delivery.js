@@ -28,14 +28,18 @@ function delivRows(it){const rows=[],uid=itemUid(it),add=(code,name,n,short)=>{i
  backExtra(it).forEach((x,j)=>{const len=Math.round(num(x.len)),n=len>SHEET?Math.ceil(len/SHEET):1;add('x'+j,`ظهر منفصل · ${x.note?String(x.note):'قطعة '+(j+1)}`,Math.max(1,Math.round(num(x.n))||1)*n)});
  tbList(it).forEach((t,j)=>add('t'+j,(TBT[t.type]||'طاولة')+(tbModelName(t)?' · '+tbModelName(t):''),Math.max(1,+t.qty||1)));
  return rows}
-function delivSub(it){if(it.type!=='curtain')return'';const L=Math.min(3,+it.layers||1);return[it.room,CSH[cshape(it)],`${f1(cTotal(it)||0)} × ${f1(num(it.height))} cm`,`${it.mount==='rod'?'عمود':'سكة'} ${hwName(it)}`,+it.split===2?'قطعتان':'قطعة واحدة',L===1?'طبقة واحدة':L===2?'طبقتان':'3 طبقات'].filter(Boolean).join(' · ')}
-function delivList(o,idxs){return idxs.filter(i=>o.items[i]&&itStage(o,o.items[i])!=='canceled').map(i=>({t:itemName(o.items[i],i),sub:delivSub(o.items[i]),rows:delivRows(o.items[i])})).filter(g=>g.rows.length)}
+/* decision of 11/12: curtain details as a small table (label · value, two pairs per row) */
+function delivInfo(it){if(it.type!=='curtain')return[];const L=Math.min(3,+it.layers||1);return[['المكان',it.room||'—'],['الشكل',CSH[cshape(it)]],['المقاس',`${f1(cTotal(it)||0)} × ${f1(num(it.height))} cm`],['التركيب',`${it.mount==='rod'?'عمود':'سكة'} ${hwName(it)}`],['التقسيم',+it.split===2?'قطعتان':'قطعة واحدة'],['الطبقات',L===1?'طبقة واحدة':L===2?'طبقتان':'3 طبقات']]}
+function delivSub(it){return delivInfo(it).map(x=>x[1]).join(' · ')}
+function delivList(o,idxs){return idxs.filter(i=>o.items[i]&&itStage(o,o.items[i])!=='canceled').map(i=>({t:itemName(o.items[i],i),sub:delivSub(o.items[i]),info:delivInfo(o.items[i]),rows:delivRows(o.items[i])})).filter(g=>g.rows.length)}
 /* the PDF page: title, one heading per product, a row per piece with an empty square, then signatures */
 function delivBlocks(o,idxs){const L=delivList(o,idxs);if(!L.length)return[];const B=[];
  B.push({h:40,draw:(P,pg,y)=>{pText(P,pg,'ورقة التوصيل '+(oNo(o)||''),PW/2,y-22,{size:17,bold:true,color:PC.g,align:'c'});pLine(pg,PMG,y-34,XR,y-34,PC.go,1.2)}},bGap(6));
+ /* decision of 11/12: the client's name under the title */
+ {const cn=dn(o.client||{});if(cn)B.push({h:24,draw:(P,pg,y)=>{const lb='الزبون: ';pText(P,pg,lb,XR,y-15,{size:12.5,color:PC.t,align:'r'});pText(P,pg,cn,XR-tW(lb,false,12.5),y-15,{size:13.5,bold:true,color:PC.t,align:'r'})}},bGap(4))}
  /* decision of 10/12: the pieces grouped by kind under small headings, in two columns, so the list and the signatures share a page */
  const ORD=['القماش','الحديد والتركيب','الخشب','الزوايا','المساند والبوكسات','الإسفنج','الوسائد','الظهر','الطاولات',''],RH=18,HH=20,GP=8,CW=(PCW-18)/2,CAP=600;
- L.forEach(g=>{B.push(Object.assign(bHead(g.t),{keep:true}));if(g.sub)B.push({h:18,keep:true,draw:(P,pg,y)=>pText(P,pg,g.sub,XR,y-12,{size:10.5,color:PC.m,align:'r'})});const S=ORD.map(k=>({k,rows:g.rows.filter(r=>(r.kind||'')===k)})).filter(x=>x.rows.length).map(x=>Object.assign(x,{h:(x.k?HH:0)+x.rows.length*RH+GP}));
+ L.forEach(g=>{B.push(Object.assign(bHead(g.t),{keep:true}));if(g.info&&g.info.length){const R=Math.ceil(g.info.length/2),RHt=20,lw=PCW*.16,vw=PCW*.34;B.push({h:R*RHt+8,keep:true,draw:(P,pg,y)=>{for(let r=0;r<R;r++){const yy=y-r*RHt;[0,1].forEach(c=>{const it=g.info[r*2+c];if(!it)return;const x0=XR-c*(lw+vw);pRect(pg,x0-lw,yy-RHt,lw,RHt,{fill:'#F6F1E7',stroke:'#D9C9A8',lw:.6});pRect(pg,x0-lw-vw,yy-RHt,vw,RHt,{stroke:'#D9C9A8',lw:.6});pText(P,pg,it[0],x0-6,yy-14,{size:10.5,bold:true,color:PC.g,align:'r'});pText(P,pg,it[1],x0-lw-6,yy-14,{size:11,color:PC.t,align:'r'})})}}})}const S=ORD.map(k=>({k,rows:g.rows.filter(r=>(r.kind||'')===k)})).filter(x=>x.rows.length).map(x=>Object.assign(x,{h:(x.k?HH:0)+x.rows.length*RH+GP}));
   while(S.length){const tot=S.reduce((t,x)=>t+x.h,0),half=Math.min(CAP,Math.max(tot/2,S[0].h)),A=[],Bc=[];let ha=0,hb=0;
    while(S.length&&(ha+S[0].h<=half+RH||!A.length)&&ha+S[0].h<=CAP){ha+=S[0].h;A.push(S.shift())}
    while(S.length&&hb+S[0].h<=Math.max(CAP,S[0].h)&&(hb+S[0].h<=CAP||!Bc.length)){hb+=S[0].h;Bc.push(S.shift())}
@@ -43,7 +47,7 @@ function delivBlocks(o,idxs){const L=delivList(o,idxs);if(!L.length)return[];con
      sec.rows.forEach(r=>{pRect(pg,x1-13,yy-14,11,11,{stroke:PC.t,lw:1});pText(P,pg,r.short||r.name,x1-19,yy-12,{size:11.5,color:PC.t,align:'r'});if(!r.noN)pText(P,pg,'العدد '+r.n,x1-CW,yy-12,{size:9.5,color:PC.m,align:'l'});pLine(pg,x1-CW,yy-RH+1,x1,yy-RH+1,PC.l,.4);yy-=RH});yy-=GP})};
    B.push({h,draw:(P,pg,y)=>{col(P,pg,y,XR,A);col(P,pg,y,XR-CW-18,Bc)}})}
   B.push(bGap(6))});
- B.push(bGap(10),{h:40,draw:(P,pg,y)=>{pText(P,pg,'المحمِّل: ........................',XR,y-20,{size:PFS.body,color:PC.t,align:'r'});pText(P,pg,'المستلم: ........................',PMG,y-20,{size:PFS.body,color:PC.t,align:'l'})}});
+ B.push(bGap(10),{h:40,bottom:true,draw:(P,pg,y)=>{pText(P,pg,'المحمِّل: ........................',XR,y-20,{size:PFS.body,color:PC.t,align:'r'});pText(P,pg,'المستلم: ........................',PMG,y-20,{size:PFS.body,color:PC.t,align:'l'})}});
  return B}
 /* in the app: the manager ticks each piece when it is loaded (o.loaded = {key:1}) */
 function dtDeliv(o){if(o.status!=='saved')return'';const L=delivList(o,o.items.map((_,i)=>i));if(!L.length)return'';const ld=o.loaded||{},all=L.flatMap(g=>g.rows),on=all.filter(r=>ld[r.key]).length,can=CANW();

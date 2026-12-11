@@ -6,6 +6,8 @@ function paginate(P,prods){let pg=null,y=0,T=PTOP,avail=PTOP-PBOT;
   for(let i=0;i<B.length;i++){const b=B[i];
    if(b.gap!=null){if(y<T)y-=b.gap;continue}
    if(b.brk){if(y<T-140)np(pr.hd);continue}
+   /* decision of 11/12: a «bottom» block sits at the foot of the page (the delivery signatures) */
+   if(b.bottom){if(y-b.h<PBOT&&y<T)np(pr.hd);b.draw(P,pg,PBOT+b.h);y=PBOT;continue}
    {const hOf=x=>x.group?x.items.reduce((t,z)=>t+(z.gap!=null?z.gap:z.h),0):x.h;let nk=hOf(b);if(b.keep){let j=i+1;while(j<B.length&&B[j].gap!=null)j++;if(B[j])nk+=Math.min(hOf(B[j]),B[j].group?120:hOf(B[j]))}if(y<T&&y-nk<PBOT){let mv=-1;for(let k=i+1;k<B.length;k++){const f=B[k];if(f.float&&y-hOf(f)>=PBOT){mv=k;break}}if(mv>0){const f=B.splice(mv,1)[0];B.splice(i,0,f);i--;continue}}}
    if(b.group){const H=b.items.reduce((t,x)=>t+(x.gap!=null?x.gap:x.h),0);if(H<=avail&&y-H<PBOT&&y<T)np(pr.hd);B.splice(i,1,...b.items.filter((x,k)=>!(k===0&&x.gap!=null&&y===T)));i--;continue}
    let need=b.h;if(b.keep){let j=i+1;while(j<B.length&&B[j].gap!=null)j++;const nx=B[j];if(nx)need+=nx.group?Math.min(nx.items.filter(x=>x.gap==null).slice(0,3).reduce((t,x)=>t+x.h,0),avail-b.h):nx.keep?nx.h+((B[j+1]&&B[j+1].h)||0)+((B[j+1]&&B[j+1].tbl&&B[j+2]&&B[j+2].tbl&&B[j+2].h)||0):nx.h}
