@@ -28,7 +28,7 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid v
 .tabbar{direction:rtl!important}.tabbar button{direction:inherit}
 .tabbar button[aria-current=page]{color:var(--pri);font-weight:700}.tabbar button[aria-current=page]:not(.fab) svg{color:var(--gold);stroke-width:2.6}
 .tabbar button.fab[aria-current=page] svg{box-shadow:0 0 0 3px var(--gold)}
-.syncb.alert{background:var(--bad);color:#fff;border-color:var(--bad);pointer-events:auto}
+.syncb.alert,.syncb.bad.alert,.syncb.wait.alert{background:var(--bad);color:#fff;border-color:var(--bad);pointer-events:auto}
 .ualert{display:flex;gap:10px;align-items:center;width:100%;text-align:start;cursor:pointer;margin:0 0 10px}.ualert span{display:flex;flex-direction:column}.ualert small{font-weight:400}
 .hcard{align-items:flex-start}.hcard .grow{display:flex;flex-direction:column;gap:1px;min-width:0}
 .ono{font-weight:800;font-size:calc(19px*var(--fs,1));color:var(--pri);letter-spacing:.3px;line-height:1.2}.ono small{font-weight:500;color:var(--mut);font-size:calc(13px*var(--fs,1))}
