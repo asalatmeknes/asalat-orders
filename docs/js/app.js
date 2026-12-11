@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261211121622 from src/js/app (34 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261211122859 from src/js/app (34 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -511,8 +511,8 @@ function sDims(it){const sh=SHAPES[it.shape],c=calc(it),cs=cornersOf(it)||[],end
  /* decision of 10/12: as before (two columns, icon of the side), no calculation lines; per foam part: name + length on one line, three suggestions, then the count by hand */
  if(tab==='mat')body+=`<div class="grid2">${sidesOf(it).map(k=>{const o=c[k];
   return `<div class="side">${mini(k)}${o.wood?o.segs.map(g=>{const sg=cushSug(g.len),cu=it.cush[g.key]||{},n=Math.round(num(cu.n)),man=n&&!sg.includes(n);return `<div class="cseg" id="cseg${g.key}"><div class="cline"><span>الإسفنج ${g.name}</span><b>${f1(g.len)}</b></div>
-  ${sg.length?`<div class="cops" style="grid-template-columns:repeat(${sg.length},minmax(0,1fr))">${sg.map(x=>`<button data-opt="${g.key}:${x}" aria-pressed="${n===x}">${x} ×<br>${f1(rc(g.len/x))}‎ cm</button>`).join('')}</div>`:'<p class="cnone">لا يوجد عدد ضمن 70–110، اكتب العدد يدوياً</p>'}
-  <input id="cn${g.key}" class="cman ${man?'on':''}" data-cush="${g.key}:n" inputmode="numeric" pattern="[0-9]*" lang="en" dir="ltr" value="${man?n:''}" placeholder="أو اكتب العدد" aria-label="عدد وسائد الإسفنج ${g.name}"></div>`}).join(''):'<p class="note">أدخل الخشب أولاً.</p>'}</div>`}).join('')}</div>`;
+  ${sg.length?`<div class="copl">العدد · الطول</div><div class="cops" style="grid-template-columns:repeat(${sg.length},minmax(0,1fr))">${sg.map(x=>`<button data-opt="${g.key}:${x}" aria-pressed="${n===x}"><b>${x}</b><small>${f1(rc(g.len/x))}‎ cm</small></button>`).join('')}</div>`:'<p class="cnone">لا يوجد عدد ضمن 70–110، اكتب العدد يدوياً</p>'}
+  <input id="cn${g.key}" class="cman ${man?'on':''}" data-cush="${g.key}:n" inputmode="numeric" pattern="[0-9]*" lang="en" dir="ltr" value="${man?n:''}" placeholder="أو اكتب العدد" aria-label="عدد وسائد الإسفنج ${g.name}">${man?`<div class="cmanl">كل وسادة <bdi dir="ltr">${f1(rc(g.len/n))} cm</bdi></div>`:''}</div>`}).join(''):'<p class="note">أدخل الخشب أولاً.</p>'}</div>`}).join('')}</div>`;
  return `<h2>${SST[sstep]||''}</h2>${body}`}
 /* decision of 09/12 (B): the wood colour is its own stage, after the arms */
 /* decision of 10/12: the back (الظهر) — walls with a back, one thickness and height; plus separate back pieces */
@@ -3449,7 +3449,7 @@ $('#app').addEventListener('input',e=>{const t=e.target,d=t.dataset;
  else if(d.mid){const[k,j,f]=d.mid.split(':');it.mids[k][+j][f]=t.value}
  else if(d.bk){(it.back=it.back||{})[d.bk]=t.value;const x=document.getElementById('bkinfo');if(x)x.innerHTML=bkInfo(it)}
  else if(d.bpx){const[j,f]=d.bpx.split(':'),x=((it.back||{}).extra||[])[+j];if(x)x[f]=t.value}
- else if(d.cush){const[k,f]=d.cush.split(':');(it.cush[k]=it.cush[k]||{})[f]=t.value;document.querySelectorAll(`[data-opt^="${k}:"]`).forEach(b=>{const[,n]=b.dataset.opt.split(':');b.setAttribute('aria-pressed',Math.round(num(it.cush[k].n))===+n)});t.classList.toggle('on',!!Math.round(num(t.value))&&!document.querySelector(`[data-opt="${k}:${Math.round(num(t.value))}"]`));const cs=document.getElementById('cseg'+k);if(cs&&num(t.value))cs.classList.remove('bad')}
+ else if(d.cush){const[k,f]=d.cush.split(':');(it.cush[k]=it.cush[k]||{})[f]=t.value;document.querySelectorAll(`[data-opt^="${k}:"]`).forEach(b=>{const[,n]=b.dataset.opt.split(':');b.setAttribute('aria-pressed',Math.round(num(it.cush[k].n))===+n)});t.classList.toggle('on',!!Math.round(num(t.value))&&!document.querySelector(`[data-opt="${k}:${Math.round(num(t.value))}"]`));const cs=document.getElementById('cseg'+k);if(cs&&num(t.value))cs.classList.remove('bad');if(cs){const n=Math.round(num(t.value)),g=Object.values(calc(it)).flatMap(o=>o.segs||[]).find(g=>g.key===k);let l=cs.querySelector('.cmanl');if(t.classList.contains('on')&&g&&n){if(!l){l=document.createElement('div');l.className='cmanl';t.after(l)}l.innerHTML=`كل وسادة <bdi dir="ltr">${f1(rc(g.len/n))} cm</bdi>`}else if(l)l.remove()}}
  else if(d.fab!=null){ensureC(it);it.fabrics[+d.fab]=t.value}
  else if(d.fcode!=null){ensureC(it);it.fcode[+d.fcode]=t.value}
  else if(d.lgap!=null){ensureC(it);it.lgap[+d.lgap]=t.value}
