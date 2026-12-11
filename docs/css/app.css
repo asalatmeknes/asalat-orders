@@ -342,6 +342,8 @@ input.fixcur,.fixcur input{border-color:#e0643a}
 .cops button .csd i{font-style:normal;background:#fff3cd;color:#7a5b00;border-radius:6px;padding:0 4px}
 .cops button[aria-pressed=true] .csd{background:#e0643a;color:#fff}
 
+.cops button .csd{white-space:nowrap}
+
 /* follow-ups (المتابعات) — same cards, colours and type as the rest of the app */
 .fcard{cursor:pointer;align-items:flex-start}.fcard .grow{min-width:0}
 .fcard.late{border-inline-start:4px solid var(--bad)}.fcard.urg:not(.late){border-inline-start:4px solid var(--gold)}

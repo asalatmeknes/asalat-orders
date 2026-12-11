@@ -167,3 +167,5 @@ input.fixcur,.fixcur input{border-color:#e0643a}
 .cops button .csd{display:inline-block;margin-top:3px;font-size:calc(11px*var(--fs,1));background:#fdeee7;color:#b4441d;border-radius:8px;padding:1px 6px;font-weight:700}
 .cops button .csd i{font-style:normal;background:#fff3cd;color:#7a5b00;border-radius:6px;padding:0 4px}
 .cops button[aria-pressed=true] .csd{background:#e0643a;color:#fff}
+
+.cops button .csd{white-space:nowrap}
