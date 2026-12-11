@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261211174648 from src/js/app (34 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261211175820 from src/js/app (34 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -3439,7 +3439,7 @@ $('#app').addEventListener('click',async e=>{const row=e.target.closest('.crow')
  else if(d.ptile){pickT=pickT===d.ptile?null:d.ptile;render(true)}
  else if(d.add){order.items.push(d.add==='salon'?newSalon():d.add==='curtain'?newCurtain():newSimple(d.add));edit=order.items.length-1;sstep=0;tab='wood';save();render()}
  else if(d.edit!=null){edit=+d.edit;sstep=order.items[edit].shape?SLAST:0;tab='wood';render()}
- else if(d.shape){const sh=d.shape;if(it.shape!==sh){it.shape=sh;it.corners=[];it.ends={};ensure(it)}save();sstep=sh==='O'||sh==='P'?1:2;render()}
+ else if(d.shape){const sh=d.shape;if(it.shape!==sh){it.shape=sh;it.corners=[];it.ends={};ensure(it)}save();render(true)} /* decision of 11/12: choosing the shape only selects it; «التالي» moves on */
  else if(d.pn){it.pn=+d.pn;it.ends={};ensure(it);save();sstep=2;render()}
  else if(d.wclr!=null){it.color=d.wclr;save();render(true)}
  else if(d.gvar){if(cjoin(it)!==d.gvar){it.cjoin=d.gvar;it.ends={};ensure(it)}save();sstep=2;render()}
