@@ -11,7 +11,7 @@
     'cfadd cfdel clarch clarchive clmerge colorx corner cpn cs cset cshape cstat ctype cunit cush delclient delitem delmid delorder ' +
     'dtadd dtdel dtedit dtfix dtidel dtmenu edit editclient editorder end fab gvar idel istset layers logo logox mdel mount mto mtitle mv ' +
     'nc ncnew ncsave neworder om omenu ost pedit pick pimg pimgdel pnew psadd psave psdel purge rec restore resume saveclient savedraft ' +
-    'set shape shnew shrev stadd stdel stf stsave stto stx tpok tpreset tpdemo trq unlink unlock untrash adminlock adminpin ' +
+    'set shape shnew shrev stadd stdel stf stsave stto stx tpok tpreset tpdemo trall trq unlink unlock untrash adminlock adminpin ' +
     'ximp xapply xupd ccli notif opt over wood acwork tbadd tbdel tbq tbshape tbimg tbimgx eshape tbdims tmadd tmdel tmtype').split(/\s+/);
   const VIEWS = new Set(['new', 'trash', 'backup', 'settings', 'staff', 'xport', 'product', 'products', 'stats']);
   /* fields a worker may still type in: searches, filters, sign-in and his own account */

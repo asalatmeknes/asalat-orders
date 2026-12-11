@@ -51,9 +51,19 @@ let trQuery='';
 function vTrash(){const q=trQuery.trim(),m=(k,x)=>!q||(k==='o'?hMatch(x,q):cMatch(x,q));
  const row=(k,x)=>`<div class="item"><span class="ic"><i data-lucide="${k==='o'?'clipboard-list':'user'}"></i></span><div class="grow"><b>${k==='o'&&oNo(x)?esc(oNo(x))+' · ':''}${esc(dn(k==='o'?x.client:x))}</b><small>${k==='o'?esc(prodKinds(x))+' · ':''}<span>حُذفت في</span> ${fmtDay(x.deleted)}</small></div><button class="btn" data-untrash="${k}:${x.id}"><i data-lucide="rotate-ccw"></i>استرجاع</button><button class="btn" data-purge="${k}:${x.id}" aria-label="حذف نهائي" style="color:#d04545"><i data-lucide="x"></i></button></div>`;
  const o=trash.o.filter(x=>m('o',x)),c=trash.c.filter(x=>m('c',x));
- return `<div class="srow"><button class="nav prev" data-view="more"><i data-lucide="chevron-right"></i>المزيد</button></div><h2 style="margin-top:10px">سلة المحذوفات</h2><p class="note">تبقى المحذوفات هنا دون مدة محددة. الحذف النهائي من صلاحيات المدير، ويحذف معها تسجيلاتها.</p>
+ return `<div class="srow"><button class="nav prev" data-view="more"><i data-lucide="chevron-right"></i>المزيد</button></div><div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px"><h2 style="margin:0">سلة المحذوفات</h2>${isAdmin()&&trTotal()?`<button class="btn" data-trall style="color:#d04545;flex:none"><i data-lucide="trash-2"></i>مسح الكل</button>`:''}</div><p class="note">تبقى المحذوفات هنا دون مدة محددة. الحذف النهائي من صلاحيات المدير، ويحذف معها تسجيلاتها.</p>
  <input data-trq type="search" value="${esc(trQuery)}" placeholder="بحث في المحذوفات" aria-label="بحث في سلة المحذوفات" style="margin-top:8px">
  <div id="trlist">${o.length?`<h3 style="margin-top:16px">الطلبيات</h3>${o.map(x=>row('o',x)).join('')}`:''}${c.length?`<h3 style="margin-top:16px">الزبائن</h3>${c.map(x=>row('c',x)).join('')}`:''}${o.length||c.length||itTrashAll().length||(fMgr()&&ftrash.length&&!q)?'':`<div class="empty">${q?'لا توجد نتائج.':'السلة فارغة.'}</div>`}${itTrashHtml(q)}${q?'':fTrashHtml()}</div>`}
+
+/* decision of 11/12: «مسح الكل» — manager only; permanently deletes everything in the trash (orders, clients, products, follow-ups) with their recordings, whatever the search */
+const trTotal=()=>trash.o.length+trash.c.length+itTrashAll().length+(fMgr()?ftrash.length:0);
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-trall]');if(!b||!CANW())return;e.stopPropagation();
+ if(!(await needAdmin()))return;const n=trTotal();if(!n)return;
+ if(!(await askDlg({title:'حذف نهائي لكل المحذوفات؟',msg:`سيُحذف ${n} ${n===1?'عنصر':n===2?'عنصران':n<=10?'عناصر':'عنصراً'} مع تسجيلاتها وصورها، ولا يمكن استرجاعها بعد ذلك.`,ok:'نعم، احذف الكل',danger:1})))return;
+ trash.o.map(x=>x.id).forEach(id=>hardDel('o',id));trash.c.map(x=>x.id).forEach(id=>hardDel('c',id));
+ itTrashAll().map(({o,x})=>[o.id,x.uid]).forEach(([oid,u])=>itPurge(oid,u));
+ if(fMgr())ftrash.map(f=>f.id).forEach(id=>fCall('follow_purge',{p_id:id},id));
+ trQuery='';render(true);toast('أُفرغت سلة المحذوفات')},true);
 
 /* decision of 11/12: the products catalogue was removed (it was linked to nothing); its local copy is cleared */
 try{localStorage.removeItem('asalat-products');localStorage.removeItem('asalat-proddirty')}catch(e){}
