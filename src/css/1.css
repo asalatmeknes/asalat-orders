@@ -66,7 +66,7 @@
 .tabbar button.fab{color:var(--pri);font-weight:700}.tabbar button.fab i,.tabbar button.fab svg{width:56px;height:56px;padding:14px;border-radius:50%;background:var(--green);color:#fff;margin-top:-30px;box-shadow:0 4px 14px rgba(10,64,64,.35),0 0 0 5px var(--bg)}
 @media (prefers-color-scheme:dark){.tabbar button.fab svg{background:var(--gold);color:var(--green)}}:root[data-theme=dark] .tabbar button.fab svg{background:var(--gold);color:var(--green)}:root[data-theme=light] .tabbar button.fab svg{background:var(--green);color:#fff}
 .tabbar button[aria-current=page]{color:var(--pri);font-weight:700}
-.toast{position:fixed;bottom:96px;inset-inline:16px;max-width:520px;margin:auto;background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:12px;text-align:center;opacity:0;transition:opacity .2s;pointer-events:none;z-index:6}
+.toast{position:fixed;top:calc(12px + env(safe-area-inset-top));bottom:auto;inset-inline:16px;max-width:520px;margin:auto;background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:12px;text-align:center;opacity:0;transition:opacity .2s;pointer-events:none;z-index:6}
 .toast.on{opacity:1}
 #dlg[hidden],#dlg2[hidden]{display:none!important}
 
@@ -77,3 +77,5 @@
 .mzoom{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px}.mzoom img{max-width:100%;max-height:82vh;border-radius:10px;object-fit:contain}.mzoom .btn{background:#fff;color:#000;min-height:44px}
 
 .clay{border:1.5px solid var(--line);border-radius:16px;padding:10px;margin-bottom:10px}.clay>b{display:block;margin-bottom:8px}
+
+button.saved{background:var(--good,#2e7d32)!important;border-color:var(--good,#2e7d32)!important;color:#fff!important;transition:background .2s}

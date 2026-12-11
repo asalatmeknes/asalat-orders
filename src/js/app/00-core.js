@@ -216,7 +216,14 @@ async function doRefresh(){const pt=$('#ptr');pt.style.transform='translateY(0)'
  addEventListener('touchstart',e=>{y0=ok()&&!e.target.closest('.sw>.item.drag,input,textarea')?e.touches[0].clientY:null;dy=0},{passive:true});
  addEventListener('touchmove',e=>{if(y0==null)return;dy=e.touches[0].clientY-y0;if(dy>0&&window.scrollY<=0)$('#ptr').style.transform=`translateY(${Math.min(dy,90)-60}px)`},{passive:true});
  addEventListener('touchend',()=>{if(y0==null)return;y0=null;if(dy>75)doRefresh();else $('#ptr').style.transform=''})})();
-const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2200)};
+/* decision of 11/12: a successful save is shown on the button that was pressed (green, «✓ تم الحفظ», ~1 s), never as a bar over the buttons.
+   If that button is gone (the screen changed) the same-looking button on the new screen is used; otherwise nothing is shown. Other messages stay as toasts, at the top */
+let lastBtn=null,lastBtnT=0;document.addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.closest('button');if(b){lastBtn=b;lastBtnT=Date.now()}},true);
+const SAVEMSG=/^تم (الحفظ|حفظ)/;
+function likeBtn(b){if(!b)return null;if(document.body.contains(b))return b;const ks=Object.keys(b.dataset||{});if(!ks.length)return null;const sel='button'+ks.map(k=>`[data-${k.replace(/[A-Z]/g,c=>'-'+c.toLowerCase())}="${CSS.escape(b.dataset[k])}"]`).join('');try{return document.querySelector(sel)}catch(e){return null}}
+function flashSaved(b){if(b.dataset.flash)return;const html=b.innerHTML,w=b.offsetWidth;b.dataset.flash='1';b.classList.add('saved');b.style.minWidth=w+'px';b.innerHTML='<span>✓ تم الحفظ</span>';setTimeout(()=>{if(b.isConnected){b.innerHTML=html;b.classList.remove('saved');b.style.minWidth=''}delete b.dataset.flash},1100)}
+const toast=m=>{if(SAVEMSG.test(m)&&Date.now()-lastBtnT<4000){const b=likeBtn(lastBtn);if(b&&b.offsetParent!==null)flashSaved(b);return}
+ const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2200)};
 const newSalon=()=>({type:'salon',shape:'',depth:settings.depth,height:settings.height,wood:{A:'',B:'',C:'',D:''},corners:[],ends:{},cush:{},note:'',uid:'i'+rid(10)});
 function ensure(it){const cs=cornersOf(it)||[];if(it.shape==='P'){while(it.corners.length<cs.length)it.corners.push({type:'poly',a:settings.corner,b:settings.corner});it.corners.forEach(c=>{c.type='poly';c.b=c.a})}
  while(it.corners.length<cs.length)it.corners.push({type:'cushion',a:settings.corner,b:settings.corner});it.corners.length=cs.length;

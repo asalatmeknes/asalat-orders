@@ -5,7 +5,7 @@ body.ro [data-ost] { pointer-events: none; }
 /* installed app (iPhone/Android): keep the page below the status bar (clock, battery) */
 .wrap{padding-top:calc(12px + env(safe-area-inset-top))}
 body::before{content:"";position:fixed;top:0;inset-inline:0;height:env(safe-area-inset-top);background:#0A4040;z-index:30;pointer-events:none}
-.toast{bottom:calc(84px + env(safe-area-inset-bottom))!important}
+.toast{bottom:auto!important}
 
 /* product cards in "new order": the actions go on their own line so the title keeps its width */
 .item.icard{flex-wrap:wrap}
