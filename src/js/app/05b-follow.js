@@ -184,7 +184,7 @@ function vFollows(){const L=fList(),M=fMgr(),fOn=FF.dept||FF.worker||FF.st||FF.t
   ${fOn?'<button class="btn" data-ffreset style="width:100%;margin-top:10px">مسح التصفية</button>':''}</div>`:''}</div></div>
  <div class="filt">${FCH.map(([k,t])=>{const c=k==='late'?follows.filter(fLate).length:k==='open'?follows.filter(f=>FOPEN(f.status)).length:0;return `<button class="pill${FF.chip===k?' on':''}" data-fch="${k}">${t}${c?` <span class="cnt">${c}</span>`:''}</button>`}).join('')}</div>
  <p class="note" style="margin-top:8px">${L.length} <span>متابعة</span>${!fReady&&!follows.length?' · جارٍ التحميل…':''}</p>
- ${L.map(f=>fCard(f)).join('')||`<div class="empty">${follows.length?'لا توجد نتائج.':M?'لا توجد متابعات بعد. تُنشأ المتابعة من صفحة الطلبية: تبويب «المتابعات».':'لا توجد متابعات مسندة إليك.'}</div>`}`}
+ ${L.map(f=>fCard(f)).join('')||`<div class="empty">${follows.length?'لا توجد نتائج.':M?'لا توجد متابعات بعد. اضغط + في الأسفل ثم «متابعة جديدة»، أو من صفحة الطلبية: تبويب «المتابعات».':'لا توجد متابعات مسندة إليك.'}</div>`}`}
 
 /* ---------- one follow-up (detail) ---------- */
 function fRow(l,v){return v?`<div class="frow"><span>${l}</span><b>${v}</b></div>`:''}
@@ -366,7 +366,7 @@ window.addEventListener('click',async e=>{const b=e.target.closest('[data-fopen]
  if(d.feimp!=null&&FE){feRead();const o=orders.find(x=>x.id===FE.f.order),it=o&&o.items.find(x=>x.uid===FE.f.item);if(it){const s=fTxt(line(it))+(it.note?'\n'+it.note:'');FE.f.specs=(FE.f.specs?FE.f.specs+'\n':'')+s;render(true)}return}
  if(d.fefiles!=null&&FE){feRead();fPickFiles(ms=>{FE&&FE.files.push(...ms);render(true)});return}
  if(d.fesave!=null&&FE){if(feSave.t&&Date.now()-feSave.t<1500)return;feSave.t=Date.now();feSave();return}
- if(d.fecancel!=null){const f=FE&&FE.f;FE=null;if(f&&follows.some(x=>x.id===f.id)){curFollow=f.id;view='follow'}else if(f&&orders.some(o=>o.id===f.order)){curOrder=f.order;DT.tab='miss';view='order'}else view='follows';render();return}
+ if(d.fecancel!=null){const f=FE&&FE.f;FE=null;if(f&&FD.from==='list'&&!follows.some(x=>x.id===f.id)){view='follows';render();return}if(f&&follows.some(x=>x.id===f.id)){curFollow=f.id;view='follow'}else if(f&&orders.some(o=>o.id===f.order)){curOrder=f.order;DT.tab='miss';view='order'}else view='follows';render();return}
  if(d.frestore){fCall('follow_restore',{p_id:d.frestore},d.frestore);toast('تم استرجاع المتابعة');return}
  if(d.fpurge){if(await askDlg({title:'حذف نهائي؟',msg:'تُحذف المتابعة وصورها وتسجيلاتها نهائياً.',ok:'حذف نهائي',danger:1}))fCall('follow_purge',{p_id:d.fpurge},d.fpurge);return}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-fsetpick]');if(!b)return;const f=follows.find(x=>x.id===curFollow);const dl=document.querySelector('#v6dlg [data-v6ok]');if(f&&f.status!==b.dataset.fsetpick)fCall('follow_act',{p_id:f.id,p_act:'set',p_to:b.dataset.fsetpick,p_note:'',p_media:null},f.id);if(dl)dl.click()},true);

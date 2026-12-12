@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261212111558 from src/js/app (35 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261212120650 from src/js/app (36 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -1191,7 +1191,7 @@ function vFollows(){const L=fList(),M=fMgr(),fOn=FF.dept||FF.worker||FF.st||FF.t
   ${fOn?'<button class="btn" data-ffreset style="width:100%;margin-top:10px">مسح التصفية</button>':''}</div>`:''}</div></div>
  <div class="filt">${FCH.map(([k,t])=>{const c=k==='late'?follows.filter(fLate).length:k==='open'?follows.filter(f=>FOPEN(f.status)).length:0;return `<button class="pill${FF.chip===k?' on':''}" data-fch="${k}">${t}${c?` <span class="cnt">${c}</span>`:''}</button>`}).join('')}</div>
  <p class="note" style="margin-top:8px">${L.length} <span>متابعة</span>${!fReady&&!follows.length?' · جارٍ التحميل…':''}</p>
- ${L.map(f=>fCard(f)).join('')||`<div class="empty">${follows.length?'لا توجد نتائج.':M?'لا توجد متابعات بعد. تُنشأ المتابعة من صفحة الطلبية: تبويب «المتابعات».':'لا توجد متابعات مسندة إليك.'}</div>`}`}
+ ${L.map(f=>fCard(f)).join('')||`<div class="empty">${follows.length?'لا توجد نتائج.':M?'لا توجد متابعات بعد. اضغط + في الأسفل ثم «متابعة جديدة»، أو من صفحة الطلبية: تبويب «المتابعات».':'لا توجد متابعات مسندة إليك.'}</div>`}`}
 
 /* ---------- one follow-up (detail) ---------- */
 function fRow(l,v){return v?`<div class="frow"><span>${l}</span><b>${v}</b></div>`:''}
@@ -1373,10 +1373,36 @@ window.addEventListener('click',async e=>{const b=e.target.closest('[data-fopen]
  if(d.feimp!=null&&FE){feRead();const o=orders.find(x=>x.id===FE.f.order),it=o&&o.items.find(x=>x.uid===FE.f.item);if(it){const s=fTxt(line(it))+(it.note?'\n'+it.note:'');FE.f.specs=(FE.f.specs?FE.f.specs+'\n':'')+s;render(true)}return}
  if(d.fefiles!=null&&FE){feRead();fPickFiles(ms=>{FE&&FE.files.push(...ms);render(true)});return}
  if(d.fesave!=null&&FE){if(feSave.t&&Date.now()-feSave.t<1500)return;feSave.t=Date.now();feSave();return}
- if(d.fecancel!=null){const f=FE&&FE.f;FE=null;if(f&&follows.some(x=>x.id===f.id)){curFollow=f.id;view='follow'}else if(f&&orders.some(o=>o.id===f.order)){curOrder=f.order;DT.tab='miss';view='order'}else view='follows';render();return}
+ if(d.fecancel!=null){const f=FE&&FE.f;FE=null;if(f&&FD.from==='list'&&!follows.some(x=>x.id===f.id)){view='follows';render();return}if(f&&follows.some(x=>x.id===f.id)){curFollow=f.id;view='follow'}else if(f&&orders.some(o=>o.id===f.order)){curOrder=f.order;DT.tab='miss';view='order'}else view='follows';render();return}
  if(d.frestore){fCall('follow_restore',{p_id:d.frestore},d.frestore);toast('تم استرجاع المتابعة');return}
  if(d.fpurge){if(await askDlg({title:'حذف نهائي؟',msg:'تُحذف المتابعة وصورها وتسجيلاتها نهائياً.',ok:'حذف نهائي',danger:1}))fCall('follow_purge',{p_id:d.fpurge},d.fpurge);return}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-fsetpick]');if(!b)return;const f=follows.find(x=>x.id===curFollow);const dl=document.querySelector('#v6dlg [data-v6ok]');if(f&&f.status!==b.dataset.fsetpick)fCall('follow_act',{p_id:f.id,p_act:'set',p_to:b.dataset.fsetpick,p_note:'',p_media:null},f.id);if(dl)dl.click()},true);
+/* ---------- the centre + (12/12, options د + هـ) ----------
+   The + of the tab bar asks «طلبية جديدة» or «متابعة جديدة». A new follow-up starts from the client (search by name or phone);
+   a client with one open order goes straight to the follow-up form, with several the orders are listed first. */
+let FABSKIP=false;
+const fabOrders=()=>orders.filter(o=>o.status==='saved'&&!o.deleted);
+const fabCanFollow=()=>(fMgr()||(typeof AUTH!=='undefined'&&AUTH.active&&AUTH.active()))&&fabOrders().length>0;
+function fabGroups(q){const m=new Map();fabOrders().forEach(o=>{const k=o.clientId||('p:'+digits(o.client.phone||'')||'n:'+dn(o.client));const g=m.get(k)||{name:dn(o.client)||'بدون اسم',phone:o.client.phone||'',os:[]};g.os.push(o);m.set(k,g)});
+ let L=[...m.values()];q=(q||'').trim().toLowerCase();if(q){const qd=digits(q);L=L.filter(g=>g.name.toLowerCase().includes(q)||(qd&&digits(g.phone).includes(qd))||g.os.some(o=>String(oNo(o)).includes(q)))}
+ return L.sort((a,b)=>Math.max(...b.os.map(o=>o.ts||0))-Math.max(...a.os.map(o=>o.ts||0)))}
+function fabSheet(inner){const el=$('#v6dlg');el.innerHTML=`<div class="v6box fabbox" role="dialog" aria-modal="true">${inner}<div class="row"><button class="btn" data-fabx>إلغاء</button></div></div>`;el.hidden=false;icons&&icons();return el}
+function fabClose(){const el=$('#v6dlg');el.hidden=true;el.onclick=null;el.oninput=null}
+function fabPick(){const el=fabSheet(`<h3>ماذا تريد أن تضيف؟</h3><button class="opt" data-fabp="order"><i data-lucide="circle-plus"></i>طلبية جديدة</button><button class="opt" data-fabp="follow"><i data-lucide="list-checks"></i>متابعة جديدة</button>`);
+ el.onclick=e=>{const t=e.target;if(t===el||t.closest('[data-fabx]')){fabClose();return}const p=t.closest('[data-fabp]');if(!p)return;fabClose();
+  if(p.dataset.fabp==='order'){FABSKIP=true;document.querySelector('#tabbar .fab').click()}else fabClients()}}
+function fabClients(){const list=q=>{const L=fabGroups(q).slice(0,30);return L.length?L.map((g,i)=>`<button class="opt fabc" data-fabg="${i}"><span class="grow">${esc(g.name)}${g.phone?` <small dir="ltr">${esc(g.phone)}</small>`:''}</span><small>${g.os.length>1?g.os.length+' طلبيات':esc(oNo(g.os[0]))}</small></button>`).join(''):'<p class="note">لا يوجد زبون بطلبية مفتوحة بهذا الاسم.</p>'};
+ const el=fabSheet(`<h3>متابعة جديدة · اختر الزبون</h3><input id="fabq" dir="auto" placeholder="بحث بالاسم أو الهاتف أو رقم الطلبية" aria-label="بحث عن زبون"><div id="fabl" class="fabl">${list('')}</div>`);
+ setTimeout(()=>{const i=$('#fabq');i&&i.focus()},30);
+ el.oninput=e=>{if(e.target.id==='fabq'){$('#fabl').innerHTML=list(e.target.value);icons&&icons()}};
+ el.onclick=e=>{const t=e.target;if(t===el||t.closest('[data-fabx]')){fabClose();return}const g=t.closest('[data-fabg]');if(!g)return;const G=fabGroups($('#fabq').value).slice(0,30)[+g.dataset.fabg];if(!G)return;
+  if(G.os.length===1){fabClose();fabGo(G.os[0].id);return}fabOrdersOf(G)}}
+/* the form opens as from the order page, but «رجوع» returns to the follow-ups list */
+function fabGo(oid){fNew(oid);FD.from='list';FD.oid=null;render()}
+function fabOrdersOf(G){const el=fabSheet(`<h3>${esc(G.name)} · اختر الطلبية</h3><div class="fabl">${G.os.map((o,i)=>`<button class="opt fabc" data-fabo="${o.id}"><span class="grow"><b>${esc(oNo(o))}</b> · ${o.items.length} منتج</span><small dir="ltr">${o.ts?new Date(o.ts).toLocaleDateString('en-GB'):''}</small></button>`).join('')}</div>`);
+ el.oninput=null;el.onclick=e=>{const t=e.target;if(t===el||t.closest('[data-fabx]')){fabClose();return}const b=t.closest('[data-fabo]');if(!b)return;fabClose();fabGo(b.dataset.fabo)}}
+document.addEventListener('click',e=>{const f=e.target.closest('#tabbar .fab');if(!f)return;if(FABSKIP){FABSKIP=false;return}
+ const canOrder=CANW(),canF=fabCanFollow();if(!canF)return;e.stopImmediatePropagation();e.preventDefault();if(!canOrder){fabClients();return}fabPick()},true);
 /* =====================================================================
    Notifications (decision of 08/12): the bell in the app + Web Push on phones and computers.
    Logic and data here (NT*), drawing in vNotes / ntDeviceHtml / ntPrefsHtml only.
@@ -2276,16 +2302,16 @@ async function openClientFile(cid,fid){const c=clients.find(x=>x.id===cid),f=c&&
 function retryClientFiles(c){if(!ASSETS||!navigator.onLine)return;(c.files||[]).forEach(async f=>{if(!f.fail||f.busy)return;f.busy=1;try{const b=mediaMem[f.id]||await IDB.get(f.id);if(!b)return;f.parts=await assetPut(b,f.id,f.name);delete f.fail;persistClient(c,true);render(true)}catch(e){}finally{delete f.busy}})}
 function vClientProfile(){const saved=clients.find(x=>x.id===curClient),c=cedit&&cdraft&&cdraft.id===curClient?cdraft:(saved||cdraft);if(!c)return `<div class="empty">الزبون غير موجود.</div><div class="row"><button class="btn" data-view="clients">رجوع</button></div>`;
  const ph=waNum(c.phone),ol=ordersOf(c.id),lk=linkedOrders(c.id).length;
- const fromO=CLBACK&&CLBACK.c===curClient&&orders.find(o=>o.id===CLBACK.o);const top=`<div class="srow" style="justify-content:space-between">${fromO?`<button class="nav prev" data-cltoorder><i data-lucide="chevron-right"></i>الطلبية ${esc(oNo(fromO))}</button>`:'<button class="nav prev" data-view="clients"><i data-lucide="chevron-right"></i>الزبائن</button>'}${cedit?'':`<button class="nav prev" data-editclient><i data-lucide="pencil"></i>تعديل</button>`}</div>`;
+ const fromO=CLBACK&&CLBACK.c===curClient&&orders.find(o=>o.id===CLBACK.o);const top=`<div class="srow" style="justify-content:space-between">${fromO?`<button class="nav prev" data-cltoorder><i data-lucide="chevron-right"></i>الطلبية ${esc(oNo(fromO))}</button>`:'<button class="nav prev" data-view="clients" aria-label="الزبائن"><i data-lucide="chevron-right"></i></button>'}${cedit?'':`<span class="dd"><button class="kebab" data-clmenu aria-haspopup="true" aria-expanded="${!!CLM}" aria-label="خيارات الزبون"><i data-lucide="more-vertical"></i></button>${CLM?`<div class="ddm"><button data-editclient><i data-lucide="pencil"></i>تعديل</button><button data-clarchive="${c.id}"><i data-lucide="${c.archived?'archive-restore':'archive'}"></i>${c.archived?'إلغاء الأرشفة':'أرشفة'}</button></div>`:''}</span>`}</div>`;
  if(cedit)return top+`<h2 style="margin-top:12px">${saved?'تعديل ملف الزبون':'زبون جديد'}</h2>${c.cno?`<p class="note">رقم الزبون: <b class="cno">${esc(cnoTxt(c))}</b></p>`:'<p class="note">يُعطى رقم الزبون تلقائياً عند الحفظ. الاسم والهاتف اختياريان.</p>'}
  ${CF.map(([k,l,t])=>`<label class="lbl" for="cf${k}">${l}</label>${t==='area'?`<textarea id="cf${k}" data-cf="${k}" rows="3">${esc(c[k])}</textarea>`:t==='emirate'?emSelect(`data-cf="emirate" id="cfemirate"`,c.emirate):`<input id="cf${k}" data-cf="${k}" value="${esc(c[k])}" ${t==='tel'?'inputmode="tel" lang="en" dir="ltr"':t==='email'?'inputmode="email" type="email" lang="en" dir="ltr"':t==='url'?'inputmode="url" lang="en" dir="ltr" placeholder="https://maps.app.goo.gl/…"':''}>`}`).join('')}
  <div id="cfdup"></div><div class="row"><button class="btn" data-canceledit>إلغاء</button><button class="btn main" data-saveclient="${c.id}"><i data-lucide="save"></i>حفظ المعلومات</button></div>
  ${saved?`<div class="row"><button class="btn" data-delclient="${c.id}"><i data-lucide="trash-2"></i>حذف ملف الزبون</button></div><p class="note">${lk?'هذا الزبون مرتبط بطلبيات، فلا يمكن حذفه. يمكن أرشفته.':'حذف الملف ينقله إلى سلة المحذوفات.'}</p>`:''}`;
  retryClientFiles(c);
  const info=[c.phone&&`<span dir="ltr">${esc(c.phone)}</span>`,c.email&&`<span dir="ltr">${esc(c.email)}</span>`,[c.city,c.emirate].filter(Boolean).map(esc).join('، '),c.address&&esc(c.address)].filter(Boolean).join(' · ');
- return top+`<div class="item" style="margin-top:12px;align-items:flex-start"><span class="ic" style="width:56px;height:56px"><i data-lucide="${c.archived?'archive':'user'}"></i></span><div class="grow">${c.cno?`<small class="cno">${esc(cnoTxt(c))}</small>`:''}<h2 style="font-size:calc(24px*var(--fs,1))">${esc(dn(c))}</h2>${c.nick&&c.name?`<div style="color:var(--mut)">${esc(c.name)}</div>`:''}${info?`<small style="display:block;margin-top:4px">${info}</small>`:''}${c.note?`<small style="display:block;margin-top:4px">${esc(c.note)}</small>`:''}${c.archived?'<small class="stc cx" style="margin-top:6px">مؤرشف</small>':''}</div></div>
- ${ph.length>=8||/^https:\/\//.test(c.map||'')?`<div class="row dtcon">${ph.length>=8?`<a class="btn" href="tel:${esc(digits(c.phone))}"><i data-lucide="phone"></i>اتصال</a><a class="btn wa" href="https://wa.me/${ph}" target="_blank" rel="noopener"><i data-lucide="message-circle"></i>واتساب</a>`:''}${/^https:\/\//.test(c.map||'')?`<a class="btn" href="${esc(c.map)}" target="_blank" rel="noopener"><i data-lucide="map-pin"></i>الموقع</a>`:''}</div>`:''}
- <div class="row"><button class="btn main" data-neworder="${c.id}"><i data-lucide="circle-plus"></i>طلبية جديدة</button><button class="btn" data-clarchive="${c.id}"><i data-lucide="${c.archived?'archive-restore':'archive'}"></i>${c.archived?'إلغاء الأرشفة':'أرشفة'}</button></div>
+ return top+`<div class="ccard"><div class="item" style="align-items:flex-start"><span class="ic" style="width:56px;height:56px"><i data-lucide="${c.archived?'archive':'user'}"></i></span><div class="grow">${c.cno?`<small class="cno">${esc(cnoTxt(c))}</small>`:''}<h2 style="font-size:calc(24px*var(--fs,1))">${esc(dn(c))}</h2>${c.nick&&c.name?`<div style="color:var(--mut)">${esc(c.name)}</div>`:''}${info?`<small style="display:block;margin-top:4px">${info}</small>`:''}${c.note?`<small style="display:block;margin-top:4px">${esc(c.note)}</small>`:''}${c.archived?'<small class="stc cx" style="margin-top:6px">مؤرشف</small>':''}</div></div>
+ ${ph.length>=8||/^https:\/\//.test(c.map||'')?`<div class="cicons">${ph.length>=8?`<a class="cico" href="tel:${esc(digits(c.phone))}" aria-label="اتصال"><i data-lucide="phone"></i></a><a class="cico wa" href="https://wa.me/${ph}" target="_blank" rel="noopener" aria-label="واتساب"><i data-lucide="message-circle"></i></a>`:''}${/^https:\/\//.test(c.map||'')?`<a class="cico" href="${esc(c.map)}" target="_blank" rel="noopener" aria-label="الموقع"><i data-lucide="map-pin"></i></a>`:''}</div>`:''}</div>
+ <div class="row"><button class="btn main" data-neworder="${c.id}"><i data-lucide="circle-plus"></i>طلبية جديدة</button></div>
  <h3 style="margin-top:20px">الصور والمرفقات (${(c.files||[]).length})</h3><div class="cfiles">${(c.files||[]).map(f=>`<span class="cfile"><button data-cfopen="${c.id}:${f.id}" aria-label="${esc(f.name)}">${f.thumb?`<img src="${f.thumb}" alt="">`:`<i data-lucide="file-text"></i>`}<small>${esc(f.name)}</small>${f.fail?'<small class="hot">على هذا الهاتف</small>':''}</button><button class="kebab" data-cfdel="${c.id}:${f.id}" aria-label="حذف المرفق"><i data-lucide="x"></i></button></span>`).join('')}<button class="pimg add" data-cfadd="${c.id}"><i data-lucide="paperclip"></i><small>إضافة صور أو ملفات</small></button></div>
  <h3 style="margin-top:20px">الطلبيات (${ol.length})</h3>${ol.map(o=>orderRow(o)).join('')||'<p class="note">لا توجد طلبيات بعد.</p>'}`}
 /* CL24/CL25: a client linked to orders (also in the trash) cannot be deleted */
@@ -2326,6 +2352,9 @@ function itemMini(o,i){const it=o.items[i];if(it.type==='curtain'&&(cTotal(it)||
  if(SIMPLE[it.type])return `<span class="mini mic" aria-hidden="true"><i data-lucide="${SIMPLE[it.type][1]}"></i></span>`;return''}
 
 /* V7 stage 5 */
+/* client page (12/12, option ب): «تعديل» and «أرشفة» in the ⋯ menu; call, WhatsApp and location as icons in the client card */
+let CLM=false;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-clmenu]');if(b){e.stopPropagation();e.preventDefault();CLM=!CLM;render(true);return}if(CLM){CLM=false;if(!e.target.closest('button,a,input,select,textarea'))render(true)}},true);
 /* ======================================================================
    Accounts (AC01–AC25) — REAL, on Supabase Auth (see js/backend.js and supabase/schema.sql).
    Sign-in with phone or e-mail + password, no SMS. First account = manager; others are workers
