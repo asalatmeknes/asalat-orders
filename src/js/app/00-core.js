@@ -126,6 +126,12 @@ function splitTrash(kind){const arr=kind==='o'?orders:clients,del=arr.filter(x=>
 function dbReadyK(k){return k==='o'?dbReady:cliReady}
 function colOf(k){return k==='o'?'orders':'clients'}
 function hardDel(k,id){const gone=trash[k].find(x=>x.id===id);if(k==='o'&&gone){allMedia(gone).forEach(m=>dropMedia(m));(gone.shares||[]).forEach(sh=>{if(DB)DB.doc('shares/'+sh.sid).delete().catch(()=>{})})}clearDirty(colOf(k),id);trash[k]=trash[k].filter(x=>x.id!==id);store('asalat-trash',trash);if(DB){const c=colOf(k);inflight++;updSync();writing=writing.then(()=>DB.collection(c).doc(id).delete()).catch(()=>{}).finally(()=>{inflight--;updSync()})}}
+/* empty the bin at once: everything leaves the list now, one request per 100 documents, and the server copies still
+   on their way out are not merged back meanwhile (they used to come back and leave one by one) */
+const GONE=new Set();
+function hardDelMany(k,ids){if(!ids.length)return;const S=new Set(ids),col=colOf(k),paths=[];trash[k].filter(x=>S.has(x.id)).forEach(g=>{if(k==='o'){allMedia(g).forEach(m=>dropMedia(m));(g.shares||[]).forEach(sh=>paths.push('shares/'+sh.sid))}});
+ ids.forEach(id=>{clearDirty(col,id);GONE.add(id);paths.push(col+'/'+id)});trash[k]=trash[k].filter(x=>!S.has(x.id));store('asalat-trash',trash);
+ if(DB){inflight++;updSync();writing=writing.then(()=>DB.deleteMany?DB.deleteMany(paths):Promise.all(paths.map(p=>DB.doc(p).delete().catch(()=>{})))).catch(()=>{}).finally(()=>{ids.forEach(id=>GONE.delete(id));inflight--;updSync()})}}
 function purge(){/* V6: no automatic deletion (TR06 rejected) */}
 function trashIt(k,id){const arr=k==='o'?orders:clients,x=arr.find(y=>y.id===id);if(!x)return;x.deleted=Date.now();if(k==='o'){orders=orders.filter(y=>y.id!==id);store('asalat-orders',orders);if(order.id===id){order=blank();store('asalat-draft',order);edit=null;step=0}}else{clients=clients.filter(y=>y.id!==id);store('asalat-clients',clients)}trash[k].unshift(x);store('asalat-trash',trash);writeDoc(colOf(k),x,true)}
 setTimeout(()=>{try{purge()}catch(e){}},0);
@@ -159,7 +165,7 @@ function writeDoc(col,o,now){if(!CANW())return;if(o&&o.id)markDirty(col,o.id);if
  if(now)go();else{pendGo[key]=go;pends[key]=setTimeout(go,1200);updSync()}}
 function flushWrites(){Object.values(pendGo).forEach(f=>{try{f()}catch(e){}});if(DB)Object.keys(dirty).forEach(k=>{if(pendGo[k]||conflicts[k])return;const i=k.indexOf('/');writeDoc(k.slice(0,i),{id:k.slice(i+1)},true)});return Promise.all(Object.values(chain).map(p=>p.catch(()=>{})))}
 function mergeCol(col,remote){const k=col==='orders'?'o':'c',local=[...(k==='o'?orders:clients),...trash[k]],lm=new Map(local.map(x=>[x.id,x])),ids=new Set(),out=[],push=[];
- remote.forEach(r=>{ids.add(r.id);const l=lm.get(r.id);out.push(l&&isDirty(col,r.id)?l:JSON.parse(JSON.stringify(r)))});
+ remote.forEach(r=>{if(GONE.has(r.id))return;ids.add(r.id);const l=lm.get(r.id);out.push(l&&isDirty(col,r.id)?l:JSON.parse(JSON.stringify(r)))});
  local.forEach(l=>{if(ids.has(l.id))return;if(isDirty(col,l.id)||!l.rev){out.push(l);push.push(l)}});
  const live=out.filter(x=>!x.deleted),del=out.filter(x=>x.deleted).sort((a,b)=>b.deleted-a.deleted);trash[k]=del;
  if(k==='o'){orders=live.sort((a,b)=>(b.ts||0)-(a.ts||0));store('asalat-orders',orders)}else{clients=live;store('asalat-clients',clients)}store('asalat-trash',trash);try{purge()}catch(e){}return push}
