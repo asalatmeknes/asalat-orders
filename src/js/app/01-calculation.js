@@ -80,7 +80,7 @@ function issues(it){if(isSimple(it))return issuesSimple(it);const out=[];
  sidesOf(it).forEach(k=>{const w=num(it.wood[k]);if(!w){out.push(`الضلع ${k}: قياس الجدار ناقص.`);return}
   if(w<20)out.push(`الضلع ${k}: ${w} صغير جداً، هل هو بالمتر؟`);else if(w<60||w>2000)out.push(`الضلع ${k}: ${w}‎ cm غير معتاد.`);
   if(c[k].mat<=0)out.push(`الضلع ${k}: لا يبقى طول للإسفنج بعد الزوايا والمساند.`);
-  else c[k].segs.forEach(g=>{if(!g.cn)out.push(`الإسفنج ${g.name}: اختر عدد المخدات (${f1(g.len)}‎ cm).`);else if(g.cs<(g.ns?CUSH_MIN:CUSH_MIN2)||g.cs>(g.sd||!g.ns?CUSH_X:CUSH_MAX))out.push(`الإسفنج ${g.name}: مقاس المخدة ${g.cs}‎ cm غير معتاد.`)});
+  else c[k].segs.forEach(g=>{if(!g.cn)out.push(`الإسفنج ${g.name}: اختر عدد المخدات (${f1(g.len)}‎ cm).`);/* 12/12: a count written by hand is accepted; an unusual size is only a warning on the card, not a missing item */});
   c[k].boxes.forEach(([x,y])=>{if(x<0||y>c[k].wood)out.push(`بوكس وسط ${k} يخرج عن طول الخشب.`)})});
  /* entrance right/left (10/12): C is shorter by nature (the entrance), so no A–C check; only warn when the open wall (B for right, D for left)
 is longer than the wall facing it */
@@ -125,6 +125,8 @@ function drawPlan(svg,it,hi,mode){
  const quad=(k,p1,p2,q1,q2)=>F[k].arc?[...samp(k,p1,p2,q1),...samp(k,p1,p2,q2).reverse()]:[at(k,mj(k,p1,q1),q1),at(k,mj(k,p2,q1),q1),at(k,mj(k,p2,q2),q2),at(k,mj(k,p1,q2),q2)];
  const pts=[[0,0],[W,0],[W,H],[0,H]],shapes=[],labels=[],lines=[],rings=[];
  const P=(arr,attr)=>{arr.forEach(p=>pts.push(p));shapes.push({arr,attr})};
+ /* decision of 12/12: cushions (side cushions included) are drawn after all the foam, so no foam of another side covers them */
+ const LATE=[],PL=(arr,attr)=>{arr.forEach(p=>pts.push(p));LATE.push({arr,attr})};
  const MAT=mini?'#9aa0b4':'#5a6fd6',DARK='#262b3d',BOX='#6b4a2b';
  const inner0=mode==='inner';sides.forEach(k=>P(quad(k,0,L(k),0,d),`fill="${mini?'#c9ccd8':'#8b6b4a'}" fill-opacity="${mini?1:inner0?.12:.55}"`));
  const inner=mode==='inner',IW=inner?innerWood(it):null;
@@ -135,11 +137,11 @@ function drawPlan(svg,it,hi,mode){
   const ins=mini?0:Math.min(6,d*.08);
   const gsg=o.wood?o.segs:[{a:ms,b:me,len:me-ms,cn:0,cs:0,name:k}];
   gsg.forEach(g=>{if(g.b<=g.a)return;P(quad(k,g.a+ins,g.b-ins,ins,d-ins),`fill="${hi===k?HOT:MAT}" fill-opacity="${mini?1:.85}"`);
-   if(!mini&&!(svg.dataset&&(svg.dataset.bpieces||svg.dataset.noside))&&g.cn&&g.cs){const sq=(x)=>P(quad(k,x+2,x+SIDEC-2,3,d*.85),'fill="#e0643a" fill-opacity=".8"');if(g.sdS)sq(g.a);if(g.sdE)sq(g.b-SIDEC);let p=g.a+SIDEC*(g.sdS||0);for(let i=0;i<g.cn&&p<g.b-1;i++){const q=Math.min(p+g.cs,g.b);P(quad(k,p+3,q-3,3,d*.3),'fill="#ffffff" fill-opacity=".85"');p=q}}
+   if(!mini&&!(svg.dataset&&(svg.dataset.bpieces||svg.dataset.noside))&&g.cn&&g.cs){const sq=(x)=>PL(quad(k,x+2,x+SIDEC-2,3,d*.85),'fill="#e0643a" fill-opacity=".8"');if(g.sdS)sq(g.a);if(g.sdE)sq(g.b-SIDEC);let p=g.a+SIDEC*(g.sdS||0);for(let i=0;i<g.cn&&p<g.b-1;i++){const q=Math.min(p+g.cs,g.b);PL(quad(k,p+3,q-3,3,d*.3),'fill="#ffffff" fill-opacity=".85"');p=q}}
    if(!mini){const m=at(k,(g.a+g.b)/2,d*.65);labels.push({x:m[0],y:m[1],t:g.name,cls:'side'});if(mode==='mat'&&o.wood){const e1=at(k,0,0),e2=at(k,len,0);let ang=Math.atan2(e2[1]-e1[1],e2[0]-e1[0])*180/Math.PI;if(ang>90)ang-=180;if(ang<=-90)ang+=180;const mp=at(k,(g.a+g.b)/2,-26);labels.push({x:mp[0],y:mp[1],t:f1(g.len)+'‎ cm',cls:'mdim',deg:F[k].arc?tang(k,(g.a+g.b)/2):ang});LN(k,g.a,g.b,-9,'m');lines.push([at(k,g.a,-2),at(k,g.a,-15),'t']);lines.push([at(k,g.b,-2),at(k,g.b,-15),'t'])}}});
   (o.boxes||[]).forEach(([x,y])=>P(quad(k,x,y,0,d),`fill="${BOX}"`));
 /* back plan (10/12): no cushions drawn */
-if(!mini&&!(svg.dataset&&(svg.dataset.bpieces||svg.dataset.noside)))(o.ccush||[]).forEach(g=>P(quad(k,g.a+3,g.b-3,3,d*.3),'fill="#ffffff" fill-opacity=".85"'));
+if(!mini&&!(svg.dataset&&(svg.dataset.bpieces||svg.dataset.noside)))(o.ccush||[]).forEach(g=>PL(quad(k,g.a+3,g.b-3,3,d*.3),'fill="#ffffff" fill-opacity=".85"'));
   if(!mini){const bx=hasBack(it,k)?14:0,off=(wood?-30:(mode==='plan'||mode==='arms'||mode==='back')?-26:-24)-bx,e1=at(k,0,0),e2=at(k,len,0);let ang=Math.atan2(e2[1]-e1[1],e2[0]-e1[0])*180/Math.PI;if(ang>90)ang-=180;if(ang<=-90)ang+=180;
    const vert=Math.abs(e2[0]-e1[0])<1,lp=at(k,len/2,off);if(!wood)pts.push(at(k,len/2,-44-bx));
    /* decision of 10/12 (sheet wood plan): where the back shortens a wall, two lines — «خشب» inside, «جدار» thin and grey outside it */
@@ -183,6 +185,7 @@ if(inner){if(cn.type==='pass')return;const LW='#faf6ee',LS='#d9c9a8',L2=(u,v)=>[
  const bw=svg.clientWidth||600,bh=svg.clientHeight||300,hasV=sides.some(k=>F[k].u[0]===0),px=mini?10:wood?(hasV?112:24):22,py=mini?10:wood?46:22,sc=Math.min((bw-px*2)/(x1-x0||1),(bh-py*2)/(y1-y0||1));
  const ox=(bw-(x1-x0)*sc)/2-x0*sc,oy=(bh-(y1-y0)*sc)/2-y0*sc,X=p=>[p[0]*sc+ox,p[1]*sc+oy],T=p=>X(p).map(v=>v.toFixed(1)).join(',');
  let s=`<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="${HOT}"/></marker><marker id="arw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6b4a2b"/></marker><marker id="arg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8d9391"/></marker><marker id="arm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#3e4fb8"/></marker></defs>`;
+ shapes.push(...LATE);
  s+=shapes.map(z=>`<polygon points="${z.arr.map(T).join(' ')}" ${z.attr}/>`).join('');
  s+=rings.map(r=>{const c=r.map(X),cx=c.reduce((t,p)=>t+p[0],0)/4,cy=c.reduce((t,p)=>t+p[1],0)/4,g=c.map(([x,y])=>[x+(x-cx)*.25,y+(y-cy)*.25]);return `<polygon points="${g.map(p=>p.map(v=>v.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="${HOT}" stroke-width="3" stroke-dasharray="6 4"/>`}).join('');
  /* decision of 10/12: no measuring arrows or numbers on the back stage */
