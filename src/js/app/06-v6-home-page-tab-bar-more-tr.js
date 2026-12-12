@@ -60,7 +60,7 @@ const trTotal=()=>trash.o.length+trash.c.length+itTrashAll().length+(fMgr()?ftra
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-trall]');if(!b||!CANW())return;e.stopPropagation();
  if(!(await needAdmin()))return;const n=trTotal();if(!n)return;
  if(!(await askDlg({title:'حذف نهائي لكل المحذوفات؟',msg:`سيُحذف ${n} ${n===1?'عنصر':n===2?'عنصران':n<=10?'عناصر':'عنصراً'} مع تسجيلاتها وصورها، ولا يمكن استرجاعها بعد ذلك.`,ok:'نعم، احذف الكل',danger:1})))return;
- trash.o.map(x=>x.id).forEach(id=>hardDel('o',id));trash.c.map(x=>x.id).forEach(id=>hardDel('c',id));
+ hardDelMany('o',trash.o.map(x=>x.id));hardDelMany('c',trash.c.map(x=>x.id));
  itTrashAll().map(({o,x})=>[o.id,x.uid]).forEach(([oid,u])=>itPurge(oid,u));
  if(fMgr())ftrash.map(f=>f.id).forEach(id=>fCall('follow_purge',{p_id:id},id));
  trQuery='';render(true);toast('أُفرغت سلة المحذوفات')},true);

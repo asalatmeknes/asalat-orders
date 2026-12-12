@@ -253,7 +253,16 @@
         }
       };
     }
-    return Object.freeze({ doc: docRef, collection: colRef, refresh: refetchAll });
+    /* many documents in one request per 100 paths (emptying the bin) */
+    async function deleteMany(paths) {
+      for (let i = 0; i < paths.length; i += 100) {
+        const part = paths.slice(i, i + 100);
+        const { error } = await sb.from('docs').delete().in('path', part);
+        if (error) throw pgErr(error);
+        part.forEach(p => apply(p, undefined));
+      }
+    }
+    return Object.freeze({ doc: docRef, collection: colRef, refresh: refetchAll, deleteMany });
   }
 
   /* ------------------------------------------------------------------ assets (Storage) */
