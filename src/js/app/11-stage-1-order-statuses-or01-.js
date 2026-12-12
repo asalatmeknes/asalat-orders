@@ -39,22 +39,25 @@ function openStMenu(id){const o=orders.find(x=>x.id===id);if(!o)return;stMenuId=
  $('#stbox').innerHTML=`<h3 id="stt">حالة الطلبية · <span>${esc(ostName(cur))}</span></h3>${opts.map(([k,n])=>`<button class="opt" data-stto="${k}">${esc(n)}</button>`).join('')||'<p class="note" style="padding:0 16px">المسودة تُعتمد من شاشة تسجيل الطلبية.</p>'}<button class="btn cancel" data-stx>إلغاء</button>`;$('#stsheet').hidden=false}
 const stChip=o=>{const k=ostOf(o);return `<button class="stc st-${k}" data-ost="${o.id}" aria-label="تغيير حالة الطلبية"><span>${esc(ostName(k))}</span>${k==='draft'?'':'<i data-lucide="chevron-down"></i>'}</button>`};
 /* orders page: search + status + period + product type, newest edit first (OR01–OR07) */
-let OF={q:'',per:'all',from:'',to:'',type:'all',menu:null};
+let OF={grp:'all',q:'',per:'all',from:'',to:'',type:'all',menu:null};
 const TYPES=[['all','كل المنتجات'],['salon','صالونات'],['curtain','ستائر'],['tbig','طاولات كبيرة'],['tsmall','طاولات صغيرة'],['box','بوكسات زاوية'],['arm','مساند خشبية'],['other','منتجات أخرى']];
 const OFST=[['all','كل الطلبيات'],['draft','مسودة'],...OSTS];
-const ofMatch=o=>{if(ofilt&&ofilt!=='all'&&ostOf(o)!==ofilt)return false;if(OF.type!=='all'&&!(o.items||[]).some(it=>it.type===OF.type))return false;
+const OGRP=[['all','الكل',null],['open','مفتوحة',['draft','new','work','paused']],['end','منتهية',['ready','done']],['cx','ملغية',['canceled']]];
+const ofGrp=()=>{if(ofilt&&ofilt!=='all'){const g=OGRP.find(x=>x[2]&&x[2].includes(ofilt));if(g)return g[0]}return OF.grp||'all'};
+const ofMatch=o=>{if(ofilt&&ofilt!=='all'){if(ostOf(o)!==ofilt)return false}else{const g=OGRP.find(x=>x[0]===ofGrp());if(g&&g[2]&&!g[2].includes(ostOf(o)))return false}if(OF.type!=='all'&&!(o.items||[]).some(it=>it.type===OF.type))return false;
  if(OF.per!=='all'){const[a,b]=perRange(OF.per,OF.from,OF.to);if(!inRange(o,[a,b]))return false}return!OF.q.trim()||hMatch(o,OF.q)||cMatch(o.client||{},OF.q)};
 const ofLabel=()=>OF.per==='custom'?`${OF.from||'…'} ← ${OF.to||'…'}`:PERS.find(x=>x[0]===OF.per)[1];
 function ordersList(){const L=orders.filter(ofMatch).sort((a,b)=>(b.ts||0)-(a.ts||0));return L.map(homeCard).join('')||`<div class="empty">${orders.length?'لا توجد طلبيات بهذه الشروط.':'لا توجد طلبيات محفوظة بعد.'}</div>`}
 function vOrders(){if(ofilt==='active')ofilt='all';const st=OFST.find(x=>x[0]===ofilt)||OFST[0],ty=TYPES.find(x=>x[0]===OF.type);
- const fOn=ofilt!=='all'||OF.per!=='all'||OF.type!=='all',sum=[ofilt!=='all'?st[1]:'',OF.per!=='all'?ofLabel():'',OF.type!=='all'?ty[1]:''].filter(Boolean).map(esc).join(' · ');
+ const fOn=OF.per!=='all'||OF.type!=='all',gr=ofGrp(),G=OGRP.find(x=>x[0]===gr),ocnt=k=>orders.filter(o=>ostOf(o)===k).length,sum=[OF.per!=='all'?ofLabel():'',OF.type!=='all'?ty[1]:''].filter(Boolean).map(esc).join(' · ');
  return `${back('home','الرئيسية')}<h2 style="margin-top:10px">الطلبيات</h2><div class="row" style="margin-top:8px;gap:8px;align-items:center;flex-wrap:nowrap"><input data-oq type="search" value="${esc(OF.q)}" placeholder="اسم، هاتف، رقم طلبية" aria-label="بحث في الطلبيات" style="flex:1;min-width:0;margin:0">
  <div class="dd"><button class="btn" style="width:52px;padding:0;position:relative" data-ofm="more" aria-label="التصفية" aria-haspopup="true" aria-expanded="${OF.menu==='more'}"><i data-lucide="ellipsis-vertical"></i>${fOn?'<span style="position:absolute;top:8px;inset-inline-end:8px;width:9px;height:9px;border-radius:50%;background:#D1AF82"></span>':''}</button>
  ${OF.menu==='more'?`<div class="ddm" style="inset-inline-start:auto;inset-inline-end:0;max-height:70vh;overflow:auto;min-width:250px">
-  <span class="lbl" style="margin:6px 10px 2px">الحالة</span>${OFST.map(([k,n])=>`<button data-ofst="${k}" aria-pressed="${ofilt===k}">${n} <small>(${orders.filter(o=>k==='all'||ostOf(o)===k).length})</small></button>`).join('')}
-  <span class="lbl" style="margin:10px 10px 2px">الفترة</span>${PERS.map(([k,n])=>`<button data-ofper="${k}" aria-pressed="${OF.per===k}">${n}</button>`).join('')}${OF.per==='custom'||OF.cust?`<div class="cust"><label><small>من</small><input type="date" data-offrom value="${esc(OF.from)}"></label><label><small>إلى</small><input type="date" data-ofto value="${esc(OF.to)}"></label><button class="btn main" data-ofcust>تطبيق</button></div>`:''}
+  <span class="lbl" style="margin:6px 10px 2px">الفترة</span>${PERS.map(([k,n])=>`<button data-ofper="${k}" aria-pressed="${OF.per===k}">${n}</button>`).join('')}${OF.per==='custom'||OF.cust?`<div class="cust"><label><small>من</small><input type="date" data-offrom value="${esc(OF.from)}"></label><label><small>إلى</small><input type="date" data-ofto value="${esc(OF.to)}"></label><button class="btn main" data-ofcust>تطبيق</button></div>`:''}
   <span class="lbl" style="margin:10px 10px 2px">المنتجات</span>${TYPES.map(([k,n])=>`<button data-oftype="${k}" aria-pressed="${OF.type===k}">${n}</button>`).join('')}
   ${fOn?`<button data-ofreset style="color:var(--bad)">إلغاء كل التصفية</button>`:''}</div>`:''}</div></div>
+ <div class="tabs" role="tablist" style="grid-template-columns:repeat(4,minmax(0,1fr));margin-top:10px">${OGRP.map(([k,n])=>`<button role="tab" data-ogrp="${k}" aria-selected="${gr===k}">${n}</button>`).join('')}</div>
+ ${G&&G[2]&&G[2].length>1?`<div class="filt" style="margin-top:8px">${G[2].map(k=>`<button class="pill${ofilt===k?' on':''}" data-ofst="${ofilt===k?'all':k}">${esc(k==='draft'?'مسودة':ostName(k))} <small>(${ocnt(k)})</small></button>`).join('')}</div>`:''}
  ${fOn?`<p class="note" style="margin-top:6px">${sum}</p>`:''}
  <p class="note">${DB?'تُحفظ تلقائياً وتظهر في كل أجهزتك.':'محفوظة في هذا الجهاز فقط.'} الأحدث تعديلاً أولاً. اضغط على الحالة لتغييرها.</p><div id="olist">${ordersList()}</div>${trashLink('o')}`}
 window.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
@@ -62,11 +65,12 @@ window.addEventListener('click',async e=>{const b=e.target.closest('button');if(
  if(d.stto){$('#stsheet').hidden=true;setOrderStatus(stMenuId,d.stto);return}if(d.stx!=null){$('#stsheet').hidden=true;return}
  if(d.istset){const[id,i,to]=d.istset.split(':');setItemStatus(id,+i,to);return}
  if(d.ofm){OF.menu=OF.menu===d.ofm?null:d.ofm;render(true);return}
- if(d.ofst){ofilt=d.ofst;OF.menu=null;render(true);return}
+ if(d.ogrp){OF.grp=d.ogrp;ofilt='all';OF.menu=null;render(true);return}
+ if(d.ofst){if(d.ofst==='all')OF.grp=ofGrp();ofilt=d.ofst;OF.menu=null;render(true);return}
  if(d.ofper){if(d.ofper==='custom'){OF.cust=1;render(true);return}OF.per=d.ofper;OF.cust=0;OF.menu=null;render(true);return}
  if(d.ofcust!=null){OF.per='custom';OF.cust=0;OF.menu=null;render(true);return}
  if(d.oftype){OF.type=d.oftype;OF.menu=null;render(true);return}
- if(d.ofreset!=null){ofilt='all';OF.per='all';OF.type='all';OF.cust=0;OF.menu=null;render(true);return}},true);
+ if(d.ofreset!=null){OF.per='all';OF.type='all';OF.cust=0;OF.menu=null;render(true);return}},true);
 document.addEventListener('click',e=>{if(view==='orders'&&OF.menu&&!e.target.closest('.dd')){OF.menu=null;render(true)}if(e.target.id==='stsheet')$('#stsheet').hidden=true},true);
 document.addEventListener('input',e=>{const t=e.target,d=t.dataset||{};if(d.oq!=null){OF.q=t.value;const l=$('#olist');if(l){l.innerHTML=ordersList();icons();drawMinis()}return}if(d.offrom!=null){OF.from=t.value;return}if(d.ofto!=null){OF.to=t.value}});
 

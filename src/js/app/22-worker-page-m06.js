@@ -182,7 +182,7 @@ document.addEventListener('click',e=>{const t=e.target;
  const b=t.closest('[data-hsum],[data-drafts],[data-allorders],[data-resume],[data-refresh],[data-rec],[data-mdel],[data-fsz]');if(!b)return;const d=b.dataset;
  if(d.hsum){const k=d.hsum;if(k==='new'||k==='ready'){ofilt=k;view='orders'}else{FF.chip=k;view='follows'}render()}
  else if(d.drafts!=null){ofilt='draft';view='orders';render()}
- else if(d.allorders!=null){ofilt='all';view='orders';render()}
+ else if(d.allorders!=null){ofilt='all';OF.grp='all';view='orders';render()}
  else if(d.resume!=null)resumeLast();
  else if(d.refresh!=null)doRefresh();
  else if(d.rec){if(d.rec==='audio')startAudio(d.tgt);else pickFile(d.rec,d.tgt)}
