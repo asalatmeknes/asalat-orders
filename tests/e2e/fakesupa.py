@@ -106,7 +106,7 @@ class FakeSupa:
         return {'error': {'message': 'unknown op ' + op}}
     # ------------------------------------------------------------------ tables
     def where(s, f):
-        return ' and '.join(f"{c} = {lit(v)}" for c, v in f) if f else 'true'
+        return ' and '.join((f"{x[0]} in ({','.join(lit(v) for v in x[1])})" if len(x) > 2 else f"{x[0]} = {lit(x[1])}") for x in f) if f else 'true'
     def query(s, r, tok, role):
         t = r['table']; assert t in ('docs', 'profiles')
         if r['action'] == 'select':
