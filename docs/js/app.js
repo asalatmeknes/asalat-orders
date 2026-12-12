@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261212111558 from src/js/app (35 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261212120137 from src/js/app (36 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -1191,7 +1191,7 @@ function vFollows(){const L=fList(),M=fMgr(),fOn=FF.dept||FF.worker||FF.st||FF.t
   ${fOn?'<button class="btn" data-ffreset style="width:100%;margin-top:10px">مسح التصفية</button>':''}</div>`:''}</div></div>
  <div class="filt">${FCH.map(([k,t])=>{const c=k==='late'?follows.filter(fLate).length:k==='open'?follows.filter(f=>FOPEN(f.status)).length:0;return `<button class="pill${FF.chip===k?' on':''}" data-fch="${k}">${t}${c?` <span class="cnt">${c}</span>`:''}</button>`}).join('')}</div>
  <p class="note" style="margin-top:8px">${L.length} <span>متابعة</span>${!fReady&&!follows.length?' · جارٍ التحميل…':''}</p>
- ${L.map(f=>fCard(f)).join('')||`<div class="empty">${follows.length?'لا توجد نتائج.':M?'لا توجد متابعات بعد. تُنشأ المتابعة من صفحة الطلبية: تبويب «المتابعات».':'لا توجد متابعات مسندة إليك.'}</div>`}`}
+ ${L.map(f=>fCard(f)).join('')||`<div class="empty">${follows.length?'لا توجد نتائج.':M?'لا توجد متابعات بعد. اضغط + في الأسفل ثم «متابعة جديدة»، أو من صفحة الطلبية: تبويب «المتابعات».':'لا توجد متابعات مسندة إليك.'}</div>`}`}
 
 /* ---------- one follow-up (detail) ---------- */
 function fRow(l,v){return v?`<div class="frow"><span>${l}</span><b>${v}</b></div>`:''}
@@ -1373,10 +1373,36 @@ window.addEventListener('click',async e=>{const b=e.target.closest('[data-fopen]
  if(d.feimp!=null&&FE){feRead();const o=orders.find(x=>x.id===FE.f.order),it=o&&o.items.find(x=>x.uid===FE.f.item);if(it){const s=fTxt(line(it))+(it.note?'\n'+it.note:'');FE.f.specs=(FE.f.specs?FE.f.specs+'\n':'')+s;render(true)}return}
  if(d.fefiles!=null&&FE){feRead();fPickFiles(ms=>{FE&&FE.files.push(...ms);render(true)});return}
  if(d.fesave!=null&&FE){if(feSave.t&&Date.now()-feSave.t<1500)return;feSave.t=Date.now();feSave();return}
- if(d.fecancel!=null){const f=FE&&FE.f;FE=null;if(f&&follows.some(x=>x.id===f.id)){curFollow=f.id;view='follow'}else if(f&&orders.some(o=>o.id===f.order)){curOrder=f.order;DT.tab='miss';view='order'}else view='follows';render();return}
+ if(d.fecancel!=null){const f=FE&&FE.f;FE=null;if(f&&FD.from==='list'&&!follows.some(x=>x.id===f.id)){view='follows';render();return}if(f&&follows.some(x=>x.id===f.id)){curFollow=f.id;view='follow'}else if(f&&orders.some(o=>o.id===f.order)){curOrder=f.order;DT.tab='miss';view='order'}else view='follows';render();return}
  if(d.frestore){fCall('follow_restore',{p_id:d.frestore},d.frestore);toast('تم استرجاع المتابعة');return}
  if(d.fpurge){if(await askDlg({title:'حذف نهائي؟',msg:'تُحذف المتابعة وصورها وتسجيلاتها نهائياً.',ok:'حذف نهائي',danger:1}))fCall('follow_purge',{p_id:d.fpurge},d.fpurge);return}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-fsetpick]');if(!b)return;const f=follows.find(x=>x.id===curFollow);const dl=document.querySelector('#v6dlg [data-v6ok]');if(f&&f.status!==b.dataset.fsetpick)fCall('follow_act',{p_id:f.id,p_act:'set',p_to:b.dataset.fsetpick,p_note:'',p_media:null},f.id);if(dl)dl.click()},true);
+/* ---------- the centre + (12/12, options د + هـ) ----------
+   The + of the tab bar asks «طلبية جديدة» or «متابعة جديدة». A new follow-up starts from the client (search by name or phone);
+   a client with one open order goes straight to the follow-up form, with several the orders are listed first. */
+let FABSKIP=false;
+const fabOrders=()=>orders.filter(o=>o.status==='saved'&&!o.deleted);
+const fabCanFollow=()=>(fMgr()||(typeof AUTH!=='undefined'&&AUTH.active&&AUTH.active()))&&fabOrders().length>0;
+function fabGroups(q){const m=new Map();fabOrders().forEach(o=>{const k=o.clientId||('p:'+digits(o.client.phone||'')||'n:'+dn(o.client));const g=m.get(k)||{name:dn(o.client)||'بدون اسم',phone:o.client.phone||'',os:[]};g.os.push(o);m.set(k,g)});
+ let L=[...m.values()];q=(q||'').trim().toLowerCase();if(q){const qd=digits(q);L=L.filter(g=>g.name.toLowerCase().includes(q)||(qd&&digits(g.phone).includes(qd))||g.os.some(o=>String(oNo(o)).includes(q)))}
+ return L.sort((a,b)=>Math.max(...b.os.map(o=>o.ts||0))-Math.max(...a.os.map(o=>o.ts||0)))}
+function fabSheet(inner){const el=$('#v6dlg');el.innerHTML=`<div class="v6box fabbox" role="dialog" aria-modal="true">${inner}<div class="row"><button class="btn" data-fabx>إلغاء</button></div></div>`;el.hidden=false;icons&&icons();return el}
+function fabClose(){const el=$('#v6dlg');el.hidden=true;el.onclick=null;el.oninput=null}
+function fabPick(){const el=fabSheet(`<h3>ماذا تريد أن تضيف؟</h3><button class="opt" data-fabp="order"><i data-lucide="circle-plus"></i>طلبية جديدة</button><button class="opt" data-fabp="follow"><i data-lucide="list-checks"></i>متابعة جديدة</button>`);
+ el.onclick=e=>{const t=e.target;if(t===el||t.closest('[data-fabx]')){fabClose();return}const p=t.closest('[data-fabp]');if(!p)return;fabClose();
+  if(p.dataset.fabp==='order'){FABSKIP=true;document.querySelector('#tabbar .fab').click()}else fabClients()}}
+function fabClients(){const list=q=>{const L=fabGroups(q).slice(0,30);return L.length?L.map((g,i)=>`<button class="opt fabc" data-fabg="${i}"><span class="grow">${esc(g.name)}${g.phone?` <small dir="ltr">${esc(g.phone)}</small>`:''}</span><small>${g.os.length>1?g.os.length+' طلبيات':esc(oNo(g.os[0]))}</small></button>`).join(''):'<p class="note">لا يوجد زبون بطلبية مفتوحة بهذا الاسم.</p>'};
+ const el=fabSheet(`<h3>متابعة جديدة · اختر الزبون</h3><input id="fabq" dir="auto" placeholder="بحث بالاسم أو الهاتف أو رقم الطلبية" aria-label="بحث عن زبون"><div id="fabl" class="fabl">${list('')}</div>`);
+ setTimeout(()=>{const i=$('#fabq');i&&i.focus()},30);
+ el.oninput=e=>{if(e.target.id==='fabq'){$('#fabl').innerHTML=list(e.target.value);icons&&icons()}};
+ el.onclick=e=>{const t=e.target;if(t===el||t.closest('[data-fabx]')){fabClose();return}const g=t.closest('[data-fabg]');if(!g)return;const G=fabGroups($('#fabq').value).slice(0,30)[+g.dataset.fabg];if(!G)return;
+  if(G.os.length===1){fabClose();fabGo(G.os[0].id);return}fabOrdersOf(G)}}
+/* the form opens as from the order page, but «رجوع» returns to the follow-ups list */
+function fabGo(oid){fNew(oid);FD.from='list';FD.oid=null;render()}
+function fabOrdersOf(G){const el=fabSheet(`<h3>${esc(G.name)} · اختر الطلبية</h3><div class="fabl">${G.os.map((o,i)=>`<button class="opt fabc" data-fabo="${o.id}"><span class="grow"><b>${esc(oNo(o))}</b> · ${o.items.length} منتج</span><small dir="ltr">${o.ts?new Date(o.ts).toLocaleDateString('en-GB'):''}</small></button>`).join('')}</div>`);
+ el.oninput=null;el.onclick=e=>{const t=e.target;if(t===el||t.closest('[data-fabx]')){fabClose();return}const b=t.closest('[data-fabo]');if(!b)return;fabClose();fabGo(b.dataset.fabo)}}
+document.addEventListener('click',e=>{const f=e.target.closest('#tabbar .fab');if(!f)return;if(FABSKIP){FABSKIP=false;return}
+ const canOrder=CANW(),canF=fabCanFollow();if(!canF)return;e.stopImmediatePropagation();e.preventDefault();if(!canOrder){fabClients();return}fabPick()},true);
 /* =====================================================================
    Notifications (decision of 08/12): the bell in the app + Web Push on phones and computers.
    Logic and data here (NT*), drawing in vNotes / ntDeviceHtml / ntPrefsHtml only.
