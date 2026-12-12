@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261212085130 from src/js/app (35 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261212111558 from src/js/app (35 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -202,7 +202,10 @@ function findClient(src){const ph=digits(src.phone);if(ph.length>=8){const m=cli
 function linkClient(){const oc=order.client;if(!oc.name&&!oc.nick&&!oc.phone)return;let c=order.clientId&&clients.find(x=>x.id===order.clientId);
  if(!c){c=findClient(oc)||newClient(oc);order.clientId=c.id}
  c.nick=oc.nick||'';c.name=oc.name||'';c.phone=oc.phone||'';c.emirate=oc.emirate||'';persistClient(c);save()}
-function syncOrdersFromClient(c){orders.forEach(o=>{if(o.clientId===c.id&&isDraft(o)){o.client=snap(c);upsertLocal(o);writeDoc('orders',o)}});if(order.clientId===c.id){order.client=snap(c);store('asalat-draft',order)}}
+/* decision of 12/12: an edit of the client reaches every order of that client (drafts, saved, delivered, and those in the bin) */
+function syncOrdersFromClient(c){const s=snap(c),same=o=>JSON.stringify(snap(o.client||{}))===JSON.stringify(s);
+ orders.forEach(o=>{if(o.clientId===c.id&&!same(o)){o.client=snap(c);upsertLocal(o);writeDoc('orders',o)}});
+ let tc=false;trash.o.forEach(o=>{if(o.clientId===c.id&&!same(o)){o.client=snap(c);tc=true;writeDoc('orders',o,true)}});if(tc)store('asalat-trash',trash);if(order.clientId===c.id){order.client=snap(c);store('asalat-draft',order)}}
 function migrate(){if(migrated)return;migrated=true;setTimeout(fixCnos,800);orders.forEach(o=>{if(o.clientId||(!o.client.name&&!o.client.nick&&!o.client.phone))return;let c=findClient(o.client);if(!c){c=newClient(o.client);persistClient(c)}o.clientId=c.id;upsertLocal(o);writeDoc('orders',o)})}
 const save=()=>{lastEdit={id:order.id,t:Date.now()};refreshMissing(order);order.updated=new Date().toLocaleString('ar-MA');order.ts=Date.now();store('asalat-draft',order);persist(order)};
 try{if(window.claude&&claude.use)claude.use('db').then(d=>{DB=d;if(!DB)return;if(WM)return;subStaff();subSettings();subBackups();subUsers();subFollows();if(session){const u=me();if(u)acTouch(u)}let tm=setTimeout(()=>{if(!dbReady&&view!=='new')toast('تعذّر الوصول إلى الطلبيات المحفوظة الآن')},10000);
