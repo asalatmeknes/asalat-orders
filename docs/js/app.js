@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261211181159 from src/js/app (34 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261212075536 from src/js/app (35 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -673,6 +673,15 @@ function stopAudio(){if(rec&&rec.mr.state!=='inactive')rec.mr.stop()}
 function pickFile(mode,tgt){const inp=document.createElement('input');inp.type='file';inp.style.display='none';if(mode==='video'){inp.accept='video/*';inp.setAttribute('capture','environment')}else{inp.accept='audio/*,video/*,image/*';inp.multiple=true}
  document.body.appendChild(inp);inp.onchange=()=>{const fs=[...(inp.files||[])];inp.remove();fs.forEach(f=>addMedia(/^image\//.test(f.type)?'image':/^audio\//.test(f.type)||/\.(m4a|mp3|aac|wav|ogg|opus|amr|caf)$/i.test(f.name)?'audio':'video',f,f.name,tgt))};inp.click()}
 
+/* restored 12/12: image and upload helpers still used by client files, salon table photos, follow-ups and order media (they were removed with the products catalogue on 11/12) */
+/* images: resized JPEG uploaded as JSON packages (same storage as recordings) + small inline thumbnail */
+async function imgResize(file,max,q){const u=URL.createObjectURL(file);try{const im=new Image();im.src=u;await im.decode();const s=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight)),w=Math.max(1,Math.round(im.naturalWidth*s)),h=Math.max(1,Math.round(im.naturalHeight*s));
+ const cv=document.createElement('canvas');cv.width=w;cv.height=h;const cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,w,h);cx.drawImage(im,0,0,w,h);return await new Promise(r=>cv.toBlob(r,'image/jpeg',q))}finally{URL.revokeObjectURL(u)}}
+/* decision of 11/12: photos keep their original quality up to 50 MB; only a larger photo is reduced (first to 4000 px, then 1600 px) */
+const IMGMAX=50*1024*1024;
+async function imgKeep(f){if(!f||(f.size||0)<=IMGMAX)return f;let r=null;try{r=await imgResize(f,4000,.9)}catch(e){}if(!r||r.size>IMGMAX){try{r=await imgResize(f,1600,.85)}catch(e){}}return r||f}
+async function assetPut(blob,id,name){const n=Math.max(1,Math.ceil(blob.size/PART)),ids=[];for(let i=0;i<n;i++){const part=blob.slice(i*PART,Math.min(blob.size,(i+1)*PART));
+ const pkg=new Blob([JSON.stringify({kind:'asalat-media',v:1,mid:id,name:name||'',type:blob.type||'',size:blob.size,part:i,parts:n,data:await b64(part)})],{type:'application/json'});ids.push((await ASSETS.upload(pkg)).id)}return ids}
 /* ---------- other sections ---------- */
 const isDraft=o=>o.status!=='saved'&&o.status!=='canceled';
 const oNo=o=>o.no&&o.noFinal?'\u2066'+(o.noFmt?o.noFmt.p:'#')+String(o.no).padStart(o.noFmt?o.noFmt.d:3,'0')+'\u2069':'';
