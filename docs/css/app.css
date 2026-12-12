@@ -444,3 +444,16 @@ body.ro .tabbar{grid-template-columns:repeat(4,minmax(0,1fr))}
 .lgcard{flex-wrap:wrap}.lgmini{flex-wrap:wrap}
 body.ro.nocli .tabbar{grid-template-columns:repeat(3,minmax(0,1fr))}
 .lgcard .grow{white-space:nowrap;min-width:0}.lgcard .lgmini{flex:1 1 100%;margin-top:8px}
+
+/* settings: grouped list with coloured icons (model 2, 13/12) */
+.stg-h{font-size:calc(15px*var(--fs,1));font-weight:700;color:var(--mut);margin:22px 6px 8px}
+.stg-list{background:var(--bg);border:1.5px solid var(--line);border-radius:16px;overflow:hidden}
+.stg-row{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:8px 14px;background:var(--bg);border:0;border-top:1px solid var(--line);color:var(--ink);font:inherit;text-align:start;cursor:pointer}
+.stg-row:first-child{border-top:0}.stg-row:active{background:var(--soft)}
+.stg-t{flex:1;display:flex;flex-direction:column;gap:1px}.stg-t b{font-weight:600;line-height:1.3}.stg-t small{font-size:.78em;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stg-go{flex:none;width:18px;height:18px;color:var(--mut)}html[dir=ltr] .stg-go{transform:scaleX(-1)}
+.stg-ic{flex:none;width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#fff}
+.stg-ic svg{width:19px;height:19px}
+.stg-big{width:48px;height:48px;border-radius:14px}.stg-big svg{width:24px;height:24px}
+.stg-c1{background:var(--green)}.stg-c2{background:#A87B45}.stg-c3{background:#4F6B4A}.stg-c4{background:#7E4638}
+.stg-head{display:flex;align-items:center;gap:12px;margin:12px 0 16px}
