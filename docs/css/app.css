@@ -354,6 +354,7 @@ input.fixcur,.fixcur input{border-color:#e0643a}
 /* client page (12/12): one card with the contact icons */
 .ccard{border:1.5px solid var(--line);border-radius:14px;margin-top:12px;background:var(--bg);padding-bottom:12px}.ccard>.item{border:0;margin:0;background:none}
 .cicons{display:flex;justify-content:center;gap:18px;padding:2px 14px 0}.cico{inline-size:50px;block-size:50px;border-radius:50%;border:1.5px solid var(--line);display:flex;align-items:center;justify-content:center;color:var(--ink);background:var(--bg);text-decoration:none}.cico svg{inline-size:22px;block-size:22px}.cico.wa{background:#1f8f4e;border-color:#1f8f4e;color:#fff}
+.fabmid{display:flex;justify-content:center;margin:12px 0 4px}
 
 /* follow-ups (المتابعات) — same cards, colours and type as the rest of the app */
 .fcard{cursor:pointer;align-items:flex-start}.fcard .grow{min-width:0}
