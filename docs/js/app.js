@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261212120650 from src/js/app (36 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261212121722 from src/js/app (36 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -1191,7 +1191,8 @@ function vFollows(){const L=fList(),M=fMgr(),fOn=FF.dept||FF.worker||FF.st||FF.t
   ${fOn?'<button class="btn" data-ffreset style="width:100%;margin-top:10px">مسح التصفية</button>':''}</div>`:''}</div></div>
  <div class="filt">${FCH.map(([k,t])=>{const c=k==='late'?follows.filter(fLate).length:k==='open'?follows.filter(f=>FOPEN(f.status)).length:0;return `<button class="pill${FF.chip===k?' on':''}" data-fch="${k}">${t}${c?` <span class="cnt">${c}</span>`:''}</button>`}).join('')}</div>
  <p class="note" style="margin-top:8px">${L.length} <span>متابعة</span>${!fReady&&!follows.length?' · جارٍ التحميل…':''}</p>
- ${L.map(f=>fCard(f)).join('')||`<div class="empty">${follows.length?'لا توجد نتائج.':M?'لا توجد متابعات بعد. اضغط + في الأسفل ثم «متابعة جديدة»، أو من صفحة الطلبية: تبويب «المتابعات».':'لا توجد متابعات مسندة إليك.'}</div>`}`}
+ ${L.length&&fabCanFollow()?`<div class="fabmid">${fabAddBtn()}</div>`:''}
+ ${L.map(f=>fCard(f)).join('')||`<div class="empty">${follows.length?'لا توجد نتائج.':M?'لا توجد متابعات بعد.':'لا توجد متابعات مسندة إليك.'}${fabCanFollow()?`<div class="fabmid">${fabAddBtn()}</div>`:''}</div>`}`}
 
 /* ---------- one follow-up (detail) ---------- */
 function fRow(l,v){return v?`<div class="frow"><span>${l}</span><b>${v}</b></div>`:''}
@@ -1380,7 +1381,6 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-fsetpick]'
 /* ---------- the centre + (12/12, options د + هـ) ----------
    The + of the tab bar asks «طلبية جديدة» or «متابعة جديدة». A new follow-up starts from the client (search by name or phone);
    a client with one open order goes straight to the follow-up form, with several the orders are listed first. */
-let FABSKIP=false;
 const fabOrders=()=>orders.filter(o=>o.status==='saved'&&!o.deleted);
 const fabCanFollow=()=>(fMgr()||(typeof AUTH!=='undefined'&&AUTH.active&&AUTH.active()))&&fabOrders().length>0;
 function fabGroups(q){const m=new Map();fabOrders().forEach(o=>{const k=o.clientId||('p:'+digits(o.client.phone||'')||'n:'+dn(o.client));const g=m.get(k)||{name:dn(o.client)||'بدون اسم',phone:o.client.phone||'',os:[]};g.os.push(o);m.set(k,g)});
@@ -1388,9 +1388,6 @@ function fabGroups(q){const m=new Map();fabOrders().forEach(o=>{const k=o.client
  return L.sort((a,b)=>Math.max(...b.os.map(o=>o.ts||0))-Math.max(...a.os.map(o=>o.ts||0)))}
 function fabSheet(inner){const el=$('#v6dlg');el.innerHTML=`<div class="v6box fabbox" role="dialog" aria-modal="true">${inner}<div class="row"><button class="btn" data-fabx>إلغاء</button></div></div>`;el.hidden=false;icons&&icons();return el}
 function fabClose(){const el=$('#v6dlg');el.hidden=true;el.onclick=null;el.oninput=null}
-function fabPick(){const el=fabSheet(`<h3>ماذا تريد أن تضيف؟</h3><button class="opt" data-fabp="order"><i data-lucide="circle-plus"></i>طلبية جديدة</button><button class="opt" data-fabp="follow"><i data-lucide="list-checks"></i>متابعة جديدة</button>`);
- el.onclick=e=>{const t=e.target;if(t===el||t.closest('[data-fabx]')){fabClose();return}const p=t.closest('[data-fabp]');if(!p)return;fabClose();
-  if(p.dataset.fabp==='order'){FABSKIP=true;document.querySelector('#tabbar .fab').click()}else fabClients()}}
 function fabClients(){const list=q=>{const L=fabGroups(q).slice(0,30);return L.length?L.map((g,i)=>`<button class="opt fabc" data-fabg="${i}"><span class="grow">${esc(g.name)}${g.phone?` <small dir="ltr">${esc(g.phone)}</small>`:''}</span><small>${g.os.length>1?g.os.length+' طلبيات':esc(oNo(g.os[0]))}</small></button>`).join(''):'<p class="note">لا يوجد زبون بطلبية مفتوحة بهذا الاسم.</p>'};
  const el=fabSheet(`<h3>متابعة جديدة · اختر الزبون</h3><input id="fabq" dir="auto" placeholder="بحث بالاسم أو الهاتف أو رقم الطلبية" aria-label="بحث عن زبون"><div id="fabl" class="fabl">${list('')}</div>`);
  setTimeout(()=>{const i=$('#fabq');i&&i.focus()},30);
@@ -1401,8 +1398,13 @@ function fabClients(){const list=q=>{const L=fabGroups(q).slice(0,30);return L.l
 function fabGo(oid){fNew(oid);FD.from='list';FD.oid=null;render()}
 function fabOrdersOf(G){const el=fabSheet(`<h3>${esc(G.name)} · اختر الطلبية</h3><div class="fabl">${G.os.map((o,i)=>`<button class="opt fabc" data-fabo="${o.id}"><span class="grow"><b>${esc(oNo(o))}</b> · ${o.items.length} منتج</span><small dir="ltr">${o.ts?new Date(o.ts).toLocaleDateString('en-GB'):''}</small></button>`).join('')}</div>`);
  el.oninput=null;el.onclick=e=>{const t=e.target;if(t===el||t.closest('[data-fabx]')){fabClose();return}const b=t.closest('[data-fabo]');if(!b)return;fabClose();fabGo(b.dataset.fabo)}}
-document.addEventListener('click',e=>{const f=e.target.closest('#tabbar .fab');if(!f)return;if(FABSKIP){FABSKIP=false;return}
- const canOrder=CANW(),canF=fabCanFollow();if(!canF)return;e.stopImmediatePropagation();e.preventDefault();if(!canOrder){fabClients();return}fabPick()},true);
+/* decision of 12/12 (2nd): the + is «طلبية جديدة» everywhere but on the follow-ups page, where it is «متابعة جديدة»;
+   the follow-ups page also has «إضافة متابعة» in the middle */
+const fabAddBtn=()=>`<button class="btn main" data-fabadd><i data-lucide="plus"></i>إضافة متابعة</button>`;
+function fabLabel(){const f=document.querySelector('#tabbar .fab');if(!f)return;const fol=view==='follows'&&fabCanFollow(),t=fol?'متابعة جديدة':'طلبية جديدة';
+ if(f.dataset.lbl!==t){f.dataset.lbl=t;[...f.childNodes].forEach(n=>{if(n.nodeType===3)n.remove()});f.append(t)}}
+document.addEventListener('click',e=>{if(e.target.closest('[data-fabadd]')){e.preventDefault();if(fabCanFollow())fabClients();return}
+ const f=e.target.closest('#tabbar .fab');if(!f)return;if(view!=='follows'||!fabCanFollow())return;e.stopImmediatePropagation();e.preventDefault();fabClients()},true);
 /* =====================================================================
    Notifications (decision of 08/12): the bell in the app + Web Push on phones and computers.
    Logic and data here (NT*), drawing in vNotes / ntDeviceHtml / ntPrefsHtml only.
@@ -3423,7 +3425,7 @@ addEventListener('hashchange',()=>{if(/^#w-/i.test(location.hash))workerPage()})
 
 /* ---------- render ---------- */
 function render(keep){if(WM)return;document.body.classList.toggle('nocli',!cCan('file'));if(['clients','client'].includes(view)&&!cCan('file'))view='home';if(acGateOn()){document.body.classList.add('gate');$('#app').innerHTML=vLogin();icons();return}if(!CANW()&&NT.dev==null)ntCheck();if(ntGateOn()){document.body.classList.add('gate');$('#app').innerHTML=vNtGate();icons();return}document.body.classList.remove('gate');if(view==='login')view='home';if(view==='new'){order.resume={step,sstep,edit,tab,sv:4};store('asalat-draft',order)}
- document.querySelectorAll('.tabbar button').forEach(b=>{if(b.dataset.view===tabOf(view))b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+ document.querySelectorAll('.tabbar button').forEach(b=>{if(b.dataset.view===tabOf(view))b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});fabLabel();
  {const fb=document.querySelector('.tabbar [data-view=follows]');if(fb){const late=follows.filter(fLate).length,n=late||fUnseen();let em=fb.querySelector('em');if(!n){em&&em.remove()}else{if(!em){em=document.createElement('em');fb.appendChild(em)}em.textContent=n;em.className=late?'bad':''}}}
  const app=$('#app');
  if(view!=='new')app.innerHTML=(['home','orders','order','clients'].includes(view)?'':'')+({home:vHome,orders:vOrders,clients:vClients,client:vClientProfile,order:vOrderView,account:vAccount,trash:vTrash,more:vMore,backup:vBackup,settings:vSettings,staff:vStaff,chat:vChat,xport:vXport,stats:vStats,follows:vFollows,follow:vFollow,fedit:vFEdit,notes:vNotes})[view]();

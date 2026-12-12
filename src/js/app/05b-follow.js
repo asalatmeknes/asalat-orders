@@ -184,7 +184,8 @@ function vFollows(){const L=fList(),M=fMgr(),fOn=FF.dept||FF.worker||FF.st||FF.t
   ${fOn?'<button class="btn" data-ffreset style="width:100%;margin-top:10px">مسح التصفية</button>':''}</div>`:''}</div></div>
  <div class="filt">${FCH.map(([k,t])=>{const c=k==='late'?follows.filter(fLate).length:k==='open'?follows.filter(f=>FOPEN(f.status)).length:0;return `<button class="pill${FF.chip===k?' on':''}" data-fch="${k}">${t}${c?` <span class="cnt">${c}</span>`:''}</button>`}).join('')}</div>
  <p class="note" style="margin-top:8px">${L.length} <span>متابعة</span>${!fReady&&!follows.length?' · جارٍ التحميل…':''}</p>
- ${L.map(f=>fCard(f)).join('')||`<div class="empty">${follows.length?'لا توجد نتائج.':M?'لا توجد متابعات بعد. اضغط + في الأسفل ثم «متابعة جديدة»، أو من صفحة الطلبية: تبويب «المتابعات».':'لا توجد متابعات مسندة إليك.'}</div>`}`}
+ ${L.length&&fabCanFollow()?`<div class="fabmid">${fabAddBtn()}</div>`:''}
+ ${L.map(f=>fCard(f)).join('')||`<div class="empty">${follows.length?'لا توجد نتائج.':M?'لا توجد متابعات بعد.':'لا توجد متابعات مسندة إليك.'}${fabCanFollow()?`<div class="fabmid">${fabAddBtn()}</div>`:''}</div>`}`}
 
 /* ---------- one follow-up (detail) ---------- */
 function fRow(l,v){return v?`<div class="frow"><span>${l}</span><b>${v}</b></div>`:''}
