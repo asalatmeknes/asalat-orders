@@ -138,3 +138,13 @@ select public.follow_save('fk3','{"order":"o1","type":"addon","title":"z","worke
 select pg_temp.as_user('22222222-2222-2222-2222-222222222222');
 select 'F79 a delivery worker not allowed to collect sees no amount' t, count(*)=0 ok from docs where path='follow_fin/fk3';
 do $$ begin perform public.follow_act('fk3','collected',null,'',null,'k1'); raise notice 'F80 FAIL'; exception when others then raise notice 'F80 ok: and cannot mark it collected'; end $$;
+-- 12/12: follow-ups without an order, and after their order is deleted for good
+select pg_temp.as_user('11111111-1111-1111-1111-111111111111');
+select 'F81 a follow-up with no order (client only)' t, (public.follow_save('fz1','{"order":"","client":{"nick":"زبون قديم","phone":"0501"},"type":"repair","title":"x","status":"new","dev":"A"}',null,0)->'data'->'oclient'->>'nick')='زبون قديم' ok;
+do $$ begin perform public.follow_save('fq2','{"order":"","type":"repair","title":"x","status":"new","dev":"A"}',null,0); raise notice 'F82 FAIL'; exception when others then raise notice 'F82 ok: no order and no client is refused'; end $$;
+do $$ begin perform public.follow_save('fq3','{"order":"","client":{"nick":"a"},"type":"collect","title":"x","status":"new","dev":"A"}',null,0); raise notice 'F83 FAIL'; exception when others then raise notice 'F83 ok: an amount to collect needs an order'; end $$;
+select 'F84a follow-up on o1' t, (public.follow_save('fq4','{"order":"o1","type":"repair","title":"y","status":"new","dev":"A"}',null,0)->>'ok')::bool ok;
+reset role; delete from public.docs where path='orders/o1'; set role authenticated;
+select pg_temp.as_user('11111111-1111-1111-1111-111111111111');
+select 'F84 its order deleted for good: the follow-up still saves, keeping the order number' t, (public.follow_save('fq4','{"order":"o1","type":"repair","title":"y2","status":"wait","dev":"A"}',null,1)->'data'->>'ono') is not null ok;
+do $$ begin perform public.follow_save('fq5','{"order":"nope","type":"repair","title":"x","status":"new","dev":"A"}',null,0); raise notice 'F85 FAIL'; exception when others then raise notice 'F85 ok: a new follow-up on a missing order is refused'; end $$;
