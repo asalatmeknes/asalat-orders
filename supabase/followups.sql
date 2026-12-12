@@ -146,8 +146,19 @@ begin
     end if;
     return jsonb_build_object('conflict', true, 'data', cur);
   end if;
-  select data into ord from public.docs where path = 'orders/' || (p_data->>'order');
-  if ord is null then raise exception 'no_order'; end if;
+  -- 12/12: a follow-up may have no order (an old order never recorded in the app: the client only), and it keeps the
+  -- order number and client it was made with if that order is later deleted for good
+  if coalesce(p_data->>'order','') <> '' then
+    select data into ord from public.docs where path = 'orders/' || (p_data->>'order');
+    if ord is null then
+      if cur is null or cur->>'order' is distinct from p_data->>'order' then raise exception 'no_order'; end if;
+      ord := jsonb_build_object('client', cur->'oclient', 'no', cur->'ono');
+    end if;
+  else
+    if p_data->>'type' = 'collect' then raise exception 'no_order'; end if;
+    if coalesce(p_data->'client'->>'nick','') = '' and coalesce(p_data->'client'->>'name','') = '' then raise exception 'no_client'; end if;
+    ord := jsonb_build_object('client', p_data->'client', 'no', null);
+  end if;
   st := coalesce(p_data->>'status', 'new');
   if p_data->>'type' = 'collect' and not public.can_collect(p_data->>'worker') then raise exception 'not_collector'; end if;
   if not public.fstatus_ok(st) then raise exception 'bad_status'; end if;
