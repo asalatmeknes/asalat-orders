@@ -50,11 +50,12 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button,[da
  if(d.bkpin){bkPin(d.bkpin);return}if(d.bkrestore){bkRestore(d.bkrestore);return}
  if(d.xfmt){XS.fmt=d.xfmt;render(true);return}if(d.xgo!=null){doExport(b);return}if(d.ximp!=null){pickImport();return}if(d.xapply!=null){applyImport(b);return}if(d.xcancel!=null){IMP=null;render(true);return}
  if(d.exporder){exportOrder(d.exporder);return}
+ if(d.stab){SS.tab=d.stab;SS.menu=null;SS.drill=null;render(true);scrollTo(0,0);return}
  if(d.ssmenu){SS.menu=SS.menu===d.ssmenu?null:d.ssmenu;render(true);return}
  if(d.sper){if(d.sper==='custom'){SS.cust=1;render(true);return}SS.per=d.sper;SS.cust=0;SS.menu=null;SS.drill=null;render(true);return}
  if(d.scust!=null){SS.per='custom';SS.cust=0;SS.menu=null;render(true);return}
  if(d.sst){SS.st=d.sst;SS.menu=null;SS.drill=null;render(true);return}
- if(d.drill){SS.drill=d.drill;render(true);setTimeout(()=>{const el=$('#sdrill');el&&el.scrollIntoView({block:'start'})},30);return}if(d.sdrillx!=null){SS.drill=null;render(true);return}
+ if(d.drill){SS.drill=d.drill;render(true);return}if(d.sdrillx!=null){SS.drill=null;render(true);return}
  if(d.spdf!=null){statsPdf();return}if(d.sxls!=null){statsXls();return}});
 /* close the statistics menus when tapping outside */
 document.addEventListener('click',e=>{if(view==='stats'&&SS.menu&&!e.target.closest('.dd')){SS.menu=null;render(true)}},true);
