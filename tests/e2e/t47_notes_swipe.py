@@ -1,0 +1,31 @@
+from base import *
+build(); srv = serve(); fs = FakeSupa()
+def swipe(P, sel, dist):
+    bb = P.query_selector(sel).bounding_box(); y = bb['y'] + bb['height'] / 2; x = bb['x'] + bb['width'] * 0.8
+    P.mouse.move(x, y); P.mouse.down(); 
+    for k in range(1, 11): P.mouse.move(x - dist * k / 10, y); P.wait_for_timeout(15)
+    P.mouse.up(); P.wait_for_timeout(400)
+with sync_playwright() as p:
+    b = launch(p); ca, A = device(b, fs); register(A, 'المدير', '0501111111', 'secret1'); home(A)
+    fs.sql("insert into docs(path,col,data) select 'fnotes/z'||g,'',jsonb_build_object('k','irep','to','mgr','oid','x','ono',5,'dept','النجارة','step','الصنفرة','at',(extract(epoch from now())*1000)::bigint - g*1000,'from','عمر') from generate_series(1,3) g")
+    E(A, "(async()=>{await DB.refresh();return 1})()")
+    ok('three notifications arrive', wait(A, "window.__ev('fnotes.filter(n=>n.k===\"irep\").length===3')", 15000))
+    E(A, "(()=>{view='notes';render();return 1})()"); A.wait_for_timeout(300)
+    n0 = len(A.query_selector_all('.ntsw'))
+    ok('manager: rows can be swiped', n0 >= 3)
+    swipe(A, '.ntsw .ntrow', 40)
+    ok('a short swipe puts it back, nothing deleted, nothing opened', len(A.query_selector_all('.ntsw')) == n0 and E(A, "view") == 'notes')
+    first = A.get_attribute('.ntsw', 'data-ntsw'); swipe(A, '.ntsw .ntrow', 300)
+    ok('a long swipe removes it from the list', len(A.query_selector_all('.ntsw')) == n0 - 1 and A.query_selector(f'[data-ntsw="{first}"]') is None)
+    ok('«تراجع» shown', E(A, "document.querySelector('#ntundo').classList.contains('on')"))
+    A.click('[data-ntundo]'); A.wait_for_timeout(300)
+    ok('undo brings it back', A.query_selector(f'[data-ntsw="{first}"]') is not None)
+    A.wait_for_timeout(4500)
+    ok('not deleted on the server after undo', fs.j(f"select count(*) n from docs where path='fnotes/{first}'")[0][0]['n'] == 1)
+    swipe(A, f'[data-ntsw="{first}"] .ntrow', 300); A.wait_for_timeout(4800)
+    ok('deleted on the server after 4 seconds', fs.j(f"select count(*) n from docs where path='fnotes/{first}'")[0][0]['n'] == 0)
+    ok('and gone from the device', E(A, f"!fnotes.some(n=>n.id==='{first}')"))
+    tid = A.get_attribute('.ntsw', 'data-ntsw'); A.click('.ntrow'); A.wait_for_timeout(300)
+    ok('a tap still opens the notification (marked read)', E(A, f"fnotes.find(n=>n.id==='{tid}').read") is True)
+    ok('no page errors', not A.errs, A.errs[:3]); b.close()
+summary()
