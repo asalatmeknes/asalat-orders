@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261212142824 from src/js/app (36 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261213124209 from src/js/app (37 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -728,7 +728,7 @@ function staffEditor(){const dsel=v=>`<option value="">بدون قسم</option>$
    ====================================================================== */
 const I18N=(()=>{const T=[
 ['الرئيسية','Accueil','Home'],['الطلبيات','Commandes','Orders'],['طلبية جديدة','Nouvelle commande','New order'],['الزبائن','Clients','Clients'],['المزيد','Plus','More'],['الحساب','Compte','Account'],
-['المنتجات','Produits','Products'],['سلة المحذوفات','Corbeille','Trash'],['النسخ الاحتياطي','Sauvegarde','Backup'],['الإعدادات','Paramètres','Settings'],['التصدير والاستيراد','Export et import','Export & import'],['الإحصائيات','Statistiques','Statistics'],
+['المنتجات','Produits','Products'],['سلة المحذوفات','Corbeille','Trash'],['النسخ الاحتياطي','Sauvegarde','Backup'],['الإعدادات','Paramètres','Settings'],['التصدير والاستيراد','Export et import','Export & import'],['نقل البيانات','Transfert des données','Data transfer'],['عام','Général','Overview'],['الأشكال والمواد','Formes et matières','Shapes and materials'],['الشهور','Mois','Months'],['متوسط شهري','Moyenne mensuelle','Monthly average'],['أعلى شهر','Meilleur mois','Best month'],['النمو','Croissance','Growth'],['في الفترة السابقة','sur la période précédente','in the previous period'],['مقابل','contre','vs'],['الصالونات والستائر','Salons et rideaux','Salons and curtains'],['أرقام الصالونات والستائر حسب:','Chiffres des salons et rideaux selon :','Salon and curtain figures by:'],['الطلبيات المحذوفة','Commandes supprimées','Deleted orders'],['تحديد الكل','Tout sélectionner','Select all'],['إلغاء تحديد الكل','Tout désélectionner','Deselect all'],['كل الفترات','Toutes les périodes','All periods'],['حماية الملف بكلمة مرور','Protéger le fichier par mot de passe','Protect the file with a password'],['كلمة المرور','Mot de passe','Password'],['حسب تاريخ حالة الطلبية.','Selon la date du statut de la commande.','By the order status date.'],['تضمين الصور والتسجيلات بصيغها الأصلية','Inclure photos et enregistrements dans leur format d’origine','Include photos and recordings in their original format'],['تحديث العناصر المكررة بالنسخة المستوردة','Mettre à jour les doublons avec la version importée','Update duplicates with the imported version'],['الفترة','Période','Period'],['الحماية','Protection','Protection'],['الإحصائيات','Statistiques','Statistics'],
 ['المسودات','Brouillons','Drafts'],['مسودة','brouillon','draft'],['مسودات','brouillons','drafts'],['آخر الطلبيات','Dernières commandes','Latest orders'],['عرض الكل','Tout voir','See all'],['رقم مؤقت','N° provisoire','Temporary no.'],['تم التعديل الآن','Modifiée à l’instant','Just edited'],
 ['لا توجد طلبيات بعد. اضغط «طلبية جديدة» لتسجيل أول طلبية.','Aucune commande. Touchez « Nouvelle commande » pour commencer.','No orders yet. Tap “New order” to record the first one.'],
 ['اسم، هاتف، رقم طلبية','Nom, téléphone, n° de commande','Name, phone, order no.'],['بحث سريع','Recherche rapide','Quick search'],['مسح البحث','Effacer la recherche','Clear search'],['لا توجد نتائج.','Aucun résultat.','No results.'],['زبون','Client','Client'],['بدون هاتف','sans téléphone','no phone'],['طلبية','commande','order'],['طلبيات','commandes','orders'],
@@ -792,7 +792,7 @@ function stNtHtml(w,i){const off=Array.isArray(w.pushOff)?w.pushOff:[];return `<
 let STV={tab:'w',sel:null,orig:null},stTm=0;
 const stCur=()=>{const S=STV.sel;return S?(S[0]==='w'?staff.workers:staff.depts).find(x=>x.id===S[1]):null};
 const stDirty=()=>{const x=stCur();if(!x)return false;if(STV.orig==null)return !!String(x.name||'').trim();return JSON.stringify(x)!==STV.orig};
-function stSaveNow(){const x=stCur();if(x&&!String(x.name||'').trim()){toast('اكتب الاسم أولاً');return false}STV.orig=x?JSON.stringify(x):null;store('asalat-staff',staff);saveStaff();const b=document.querySelector('[data-stsave2]');if(b)b.disabled=true;return true}
+function stSaveNow(){const x=stCur();if(x&&!String(x.name||'').trim()){toast('اكتب الاسم أولاً');return false}if(x&&STV.sel&&STV.sel[0]==='d'){if(!x.steps)x.steps=stepSeed(x.name);stClean(x)}STV.orig=x?JSON.stringify(x):null;store('asalat-staff',staff);saveStaff();const b=document.querySelector('[data-stsave2]');if(b)b.disabled=true;return true}
 function stDiscard(){const S=STV.sel;if(!S)return;const k=S[0]==='w'?'workers':'depts',i=staff[k].findIndex(x=>x.id===S[1]);if(i<0)return;if(STV.orig==null)staff[k].splice(i,1);else staff[k][i]=JSON.parse(STV.orig)}
 /* leaving a worker / department page with unsaved changes: ask (save / don't save) */
 async function stLeave(go){if(view!=='staff'||!STV.sel||!stDirty()){STV.sel=null;go();return}const y=await askDlg({title:'حفظ التغييرات؟',msg:'عدّلت بيانات '+(stCur().name||'')+' ولم تحفظها.',ok:'حفظ',cancel:'عدم الحفظ'});if(y){if(!stSaveNow())return}else stDiscard();STV.sel=null;STV.orig=null;go()}
@@ -815,6 +815,7 @@ function vStaff(){const S=STV.sel;
   <div class="stct">الاسم</div><div class="stcard"><label class="stit"><span>اسم القسم</span><input data-stdf="name" value="${esc(d.name||'')}" placeholder="اسم القسم"></label></div>
   <div class="stct">ما يراه عمال القسم عن الزبون</div><div class="stcard">${CINFO.map(([k,n])=>`<div class="stit"><span>${n}</span>${stSw(c[k]!==false,'ci:'+k,n)}</div>`).join('')}</div>
 
+  ${stStepsEd(d)}
   <div class="stct">العمال: ${ws.map(w=>esc(w.name)).join('، ')||'لا أحد'}</div>
   <button class="btn stdel" data-stdel="depts:${i}"><i data-lucide="trash-2"></i>حذف القسم</button>${stSaveBar()}`}STV.sel=null}
  const W=staff.workers,D=staff.depts,ini=n=>esc(String(n||'؟').trim().charAt(0)||'؟');
@@ -940,9 +941,9 @@ let STCI=null;
    ====================================================================== */
 const APPV='V7';
 let prefs=Object.assign({font:'n',theme:'auto',lang:'ar',lastSync:0},load('asalat-prefs',{}));
-const savePrefs=()=>{store('asalat-prefs',prefs);if(typeof session!=='undefined'&&session)acSavePrefs()};
+const savePrefs=()=>{if(typeof SET_HOLD!=='undefined'&&SET_HOLD)return;store('asalat-prefs',prefs);if(typeof session!=='undefined'&&session)acSavePrefs()};
 const CDEF={company:'أصالة مكناس',cPhone:'',cAddr:'',cEmail:'',logo:'',green:'#0A4040',gold:'#D1AF82',unit:'cm',numPrefix:'#',numPad:3,numStart:1,draftSave:'auto',notif:{backup:true,sync:true,unsynced:true},depth:'75',height:'27',corner:'80',arm:'10',box:'40',backT:'4',backH:'78',tmodels:[]};
-const CKEYS=[...Object.keys(CDEF),'adminHash','adminSalt','at'];
+const CKEYS=[...Object.keys(CDEF),'at'];
 Object.keys(CDEF).forEach(k=>{if(settings[k]==null||settings[k]==='')settings[k]=JSON.parse(JSON.stringify(CDEF[k]))});
 const logoHero=()=>settings.logo||LOGO_GOLD,logoDoc=()=>settings.logo||LOGO;
 function applyTheme(){const r=document.documentElement,g=settings.green||CDEF.green,o=settings.gold||CDEF.gold;
@@ -952,21 +953,15 @@ function applyLang(){const l=langOf(prefs.lang),r=document.documentElement,d=isR
 /* company settings: shared by all devices through meta/settings */
 let cTimer=null;
 function queueCompany(){clearTimeout(cTimer);cTimer=setTimeout(saveCompany,700)}
-async function saveCompany(){if(!CANW())return;settings.at=Date.now();settings._dirty=1;store('asalat-settings',settings);applyTheme();if(!DB){updSync();return}
+async function saveCompany(){if(!CANW())return;if(typeof SET_HOLD!=='undefined'&&SET_HOLD){applyTheme();return}settings.at=Date.now();settings._dirty=1;store('asalat-settings',settings);applyTheme();if(!DB){updSync();return}
  const o={};CKEYS.forEach(k=>{if(settings[k]!==undefined)o[k]=settings[k]});
  try{await DB.doc('meta/settings').set(JSON.parse(JSON.stringify(o)));delete settings._dirty;store('asalat-settings',settings)}catch(e){if(settings.notif&&settings.notif.sync!==false)toast('تعذّر مزامنة الإعدادات الآن، ستُعاد المحاولة')}}
-function subSettings(){if(!DB||subSettings.on)return;subSettings.on=1;try{DB.doc('meta/settings').onSnapshot(s=>{if(!s.exists){if(settings._dirty||settings.at)saveCompany();return}const d=s.data()||{};
+function subSettings(){if(!DB||subSettings.on)return;subSettings.on=1;try{DB.doc('meta/settings').onSnapshot(s=>{if(!s.exists){if(settings._dirty||settings.at)saveCompany();return}if(typeof SET_HOLD!=='undefined'&&SET_HOLD)return;const d=s.data()||{};
   if(settings._dirty&&(settings.at||0)>=(d.at||0)){saveCompany();return}
   CKEYS.forEach(k=>{if(k in d)settings[k]=d[k]});delete settings._dirty;store('asalat-settings',settings);applyTheme();if(['settings','home','more','backup','stats'].includes(view)&&!document.querySelector('#v6dlg:not([hidden])'))render(true)},()=>{})}catch(e){}}
-/* admin (ST17, TR14, BK14, EX19, IS23): PIN set by the manager; without a PIN the app is open */
-let adminOK=false;
+/* admin rights come from the account role (manager); the old manager PIN was removed on 13/12 */
 const isAdmin=()=>CANW();
-async function pinHash(pin,salt){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(String(pin)),'PBKDF2',false,['deriveBits']);return b64e(await crypto.subtle.deriveBits({name:'PBKDF2',salt:b64d(salt),iterations:120000,hash:'SHA-256'},k,256))}
-async function needAdmin(){if(isAdmin())return true;toast('هذا الإجراء من صلاحيات المدير');return false;const pin=await askDlg({title:'صلاحية المدير',msg:'هذا الإجراء من صلاحيات المدير. أدخل رمز المدير.',input:'password',ok:'دخول'});if(pin==null)return false;
- if(await pinHash(pin,settings.adminSalt)===settings.adminHash){adminOK=true;toast('تم الدخول بصلاحية المدير');return true}toast('رمز المدير غير صحيح');return false}
-async function setAdminPin(){if(!(await needAdmin()))return;const a=await askDlg({title:'رمز المدير',msg:'اختر رمزاً من 4 أرقام أو أكثر. يُطلب عند الحذف النهائي والنسخ الاحتياطي والتصدير والاستيراد والإحصائيات وإعدادات الشركة.',input:'password',ok:'متابعة'});if(a==null)return;
- if(String(a).length<4){toast('الرمز قصير، 4 أرقام على الأقل');return}const b=await askDlg({title:'تأكيد الرمز',msg:'أعد كتابة الرمز.',input:'password',ok:'حفظ'});if(b==null)return;if(a!==b){toast('الرمزان غير متطابقين');return}
- const salt=b64e(crypto.getRandomValues(new Uint8Array(16)));settings.adminSalt=salt;settings.adminHash=await pinHash(a,salt);adminOK=true;await saveCompany();render(true);toast('تم حفظ رمز المدير')}
+async function needAdmin(){if(isAdmin())return true;toast('هذا الإجراء من صلاحيات المدير');return false}
 /* generic dialog */
 function askDlg({title,msg,input,ok='موافق',cancel='إلغاء',danger,value='',html=''}){return new Promise(res=>{const el=$('#v6dlg');
  el.innerHTML=`<div class="v6box" role="alertdialog" aria-modal="true" aria-labelledby="v6t" aria-describedby="v6m"><h3 id="v6t"></h3><p id="v6m"></p>${html}${input?`<input id="v6i" type="${input}" ${input==='password'?'inputmode="numeric" autocomplete="off"':''} dir="auto">`:''}<div class="row"><button class="btn ${danger?'dang':'main'}" data-v6ok></button>${cancel?'<button class="btn" data-v6no></button>':''}</div></div>`;
@@ -1094,7 +1089,7 @@ const fRenderViews=['follows','follow','order','home','more','orders','trash','s
 function fRender(){if(fRenderViews.includes(view)&&!document.querySelector('#v6dlg:not([hidden])')&&![...document.querySelectorAll('audio,video')].some(m=>!m.paused)&&!(view==='follow'&&document.activeElement&&document.activeElement.matches('textarea,input'))&&!rec)render(true);updMoreBadge()}
 function fCall(fn,args,fid,local,extra){/* a double tap sends one call */const fk=fn+fid+JSON.stringify(args||{})+JSON.stringify(extra&&extra.media?extra.media.map(m=>m.id):'');if(fCall.last&&fCall.last.k===fk&&Date.now()-fCall.last.t<800)return;fCall.last={k:fk,t:Date.now()};
  const e={eid:'e'+Date.now().toString(36)+rid(6),fn,args:args||{},fid,local,at:Date.now(),...(extra||{})};if(fn==='follow_act'||'p_eid' in e.args)e.args.p_eid=e.eid;fq.push(e);fSave();fRebuild();fRender();fFlush();return e}
-const fErr=e=>{const m=(e&&e.message)||'';return /not_collector/.test(m)?'هذا العامل غير مخوّل بتحصيل المبالغ':/forbidden/.test(m)?'لا تملك صلاحية هذا الإجراء':/bad_step/.test(m)?'لا يمكن الانتقال إلى هذه المرحلة الآن':/no_order/.test(m)?'الطلبية غير موجودة':/locked/.test(m)?'المحادثة مقفلة: الطلبية مُسلَّمة':/no_dept/.test(m)?'لم يُحدَّد قسمك. اطلب من المدير تحديده.':/no_item/.test(m)?'المنتج غير موجود في الطلبية':/not_found/.test(m)?'المتابعة غير موجودة':/empty/.test(m)?'اكتب ملاحظة أو أضف ملفاً':'تعذّر تنفيذ العملية على الخادم'};
+const fErr=e=>{const m=(e&&e.message)||'';return /earlier_group/.test(m)?'أنهِ مراحل المجموعة السابقة أولاً':/not_yours/.test(m)?'لا يمكنك إلغاء مرحلة أبلغ بها عامل آخر':/not_concerned|no_step/.test(m)?'هذه المرحلة لم تعد موجودة، أعد فتح الطلبية':/not_collector/.test(m)?'هذا العامل غير مخوّل بتحصيل المبالغ':/forbidden/.test(m)?'لا تملك صلاحية هذا الإجراء':/bad_step/.test(m)?'لا يمكن الانتقال إلى هذه المرحلة الآن':/no_order/.test(m)?'الطلبية غير موجودة':/locked/.test(m)?'المحادثة مقفلة: الطلبية مُسلَّمة':/no_dept/.test(m)?'لم يُحدَّد قسمك. اطلب من المدير تحديده.':/no_item/.test(m)?'المنتج غير موجود في الطلبية':/not_found/.test(m)?'المتابعة غير موجودة':/empty/.test(m)?'اكتب ملاحظة أو أضف ملفاً':'تعذّر تنفيذ العملية على الخادم'};
 async function fFlush(){if(fFlush.busy||!navigator.onLine||!window.AUTH||!AUTH.sb||!AUTH.active()||AUTH.offline)return;fFlush.busy=1;let changed=false;
  try{while(fq.length){const e=fq[0];
    if(e.fn==='_cmedia'){/* a chat photo / recording: upload first, then send the message */
@@ -1123,7 +1118,7 @@ const myDept=()=>((staff.workers||[]).find(w=>w.id===fMe())||{}).dept||'';
 const irepOf=(o,it)=>((IREP[o.id]||{}).items||{})[itemUid(it)]||{};
 const irepPending=(o,it)=>fq.some(e=>e.fn==='item_done'&&e.args.p_order===o.id&&e.args.p_item===itemUid(it));
 function subFollows(){if(!DB||subFollows.on||!window.AUTH||!AUTH.active())return;subFollows.on=1;
- try{DB.collection('ireps').onSnapshot(s=>{IREP={};s.docs.forEach(d=>{const x=d.data();if(x&&x.id)IREP[x.id]=x});store('asalat-ireps',IREP);if(view==='order')render(true)},()=>{})}catch(e){}
+ try{DB.collection('ireps').onSnapshot(s=>{const prev=IREP;IREP={};s.docs.forEach(d=>{const x=d.data();if(x&&x.id)IREP[x.id]=x});store('asalat-ireps',IREP);try{stAuto(prev)}catch(e){}if(view==='order')render(true)},()=>{})}catch(e){}
  try{DB.collection('follows').onSnapshot(s=>{fRemote=s.docs.map(d=>d.data()).filter(f=>f&&f.id);fReady=true;fSave();fRebuild();fRender()},()=>{})}catch(e){}
  /* money: the manager sees all; a delivery person sees the fee he must collect (database rule) */
  try{DB.collection('follow_fin').onSnapshot(s=>{ffin={};s.docs.forEach(d=>{const x=d.data();if(x&&x.id)ffin[x.id]=x});fSave();if(['follow','stats'].includes(view))fRender()},()=>{})}catch(e){}
@@ -1456,12 +1451,12 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-fabadd]')){e.pr
    ===================================================================== */
 const NK={oassign:'طلبية جديدة مسندة إليك',osheet:'تحديث ورقة التصنيع',oedit:'تعديل على طلبية مسندة إليك',orec:'تعليمات أو تسجيل جديد',opause:'إيقاف طلبية',oresume:'استئناف طلبية',ocancel:'إلغاء طلبية',
  assign:'متابعة جديدة مسندة إليك',edit:'تعديل متابعة',reply:'رد المدير على متابعة',note:'رد العامل على متابعة',problem:'إبلاغ عن مشكلة',postpone:'طلب تأجيل متابعة',done:'اكتمال تنفيذ متابعة',
- ready:'متابعة جاهزة للتوصيل',delivered:'تم تسليم متابعة',proposed:'متابعة جديدة سجّلها عامل',reopen:'إعادة فتح متابعة',late:'متابعة متأخرة عن موعدها',collect:'مبلغ للتحصيل قبل التسليم',collected:'تم تحصيل مبلغ متابعة',payok:'يمكن تسليم المتابعة',debt:'مبلغ متابعة لم يُحصَّل بعد',irep:'قسم أنهى عمله على منتج',iready:'منتج جاهز للاعتماد',irepx:'ألغى المدير إبلاغك',chat:'رسائل المحادثة',backup:'فشل النسخ الاحتياطي',test:'إشعار تجريبي',pushoff:'عامل أوقف الإشعارات'};
-const NT_MGR=['pushoff','irep','iready','problem','note','postpone','done','ready','delivered','collected','debt','proposed','late','backup'];
+ ready:'متابعة جاهزة للتوصيل',delivered:'تم تسليم متابعة',proposed:'متابعة جديدة سجّلها عامل',reopen:'إعادة فتح متابعة',late:'متابعة متأخرة عن موعدها',collect:'مبلغ للتحصيل قبل التسليم',collected:'تم تحصيل مبلغ متابعة',payok:'يمكن تسليم المتابعة',debt:'مبلغ متابعة لم يُحصَّل بعد',irep:'قسم أنهى عمله على منتج',istep:'مرحلة منجزة في منتج',istepx:'عامل ألغى مرحلة',iready:'منتج جاهز للاعتماد',irepx:'ألغى المدير مرحلة أبلغت بها',chat:'رسائل المحادثة',backup:'فشل النسخ الاحتياطي',test:'إشعار تجريبي',pushoff:'عامل أوقف الإشعارات'};
+const NT_MGR=['pushoff','istep','istepx','irep','iready','problem','note','postpone','done','ready','delivered','collected','debt','proposed','late','backup'];
 const NT_WRK=['oassign','oedit','osheet','orec','opause','oresume','ocancel','irepx','chat','assign','edit','reply','ready','collect','payok','reopen','late'];
 const NT_ICON=k=>k==='pushoff'?'bell-off':k[0]==='o'?'clipboard-list':k==='backup'?'archive':k==='test'?'bell':k==='late'?'clock':k==='problem'?'triangle-alert':'list-checks';
 const ntUnread=()=>fnotes.filter(n=>!n.read).length;
-const ntWhat=n=>n.fid?`${fNo(n)}${n.title?' · '+n.title:''}`:n.oid?`${n.dept?n.dept+' · ':''}${n.ono?'طلبية #'+String(n.ono).padStart(3,'0'):'طلبية'}${n.title?' · '+n.title:''}`:(n.title||'');
+const ntWhat=n=>n.fid?`${fNo(n)}${n.title?' · '+n.title:''}`:n.oid?`${n.dept?n.dept+(n.step?': '+n.step:'')+' · ':''}${n.ono?'طلبية #'+String(n.ono).padStart(3,'0'):'طلبية'}${n.title?' · '+n.title:''}`:(n.title||'');
 let NT={busy:false,dev:null};
 
 /* ---------- reading ---------- */
@@ -1510,7 +1505,7 @@ async function ntOff(quiet){try{const s=await ntSub();if(s){const ep=s.endpoint;
 async function ntTest(){const r=await AUTH.sb.rpc('notify_me',{p_kind:'test',p_text:'',p_eid:'t'+Date.now().toString(36)+rid(4)});toast(r.error?'تعذّر الإرسال الآن':'أُرسل إشعار تجريبي إلى أجهزتك')}
 /* kinds this account does not want on its devices (kept in users/<uid>, read by the server) */
 function ntPrefsOff(){const u=typeof me==='function'&&me();return(u&&Array.isArray(u.pushOff))?u.pushOff:[]}
-function ntPrefSet(k,on){const u=me();if(!u)return;const s=new Set(u.pushOff||[]);if(on)s.delete(k);else s.add(k);u.pushOff=[...s];putUser(u);render(true)}
+function ntPrefSet(k,on){const u=me();if(!u)return;const s=new Set(u.pushOff||[]);if(on)s.delete(k);else s.add(k);u.pushOff=[...s];if(typeof SET_HOLD==='undefined'||!SET_HOLD)putUser(u);render(true)}
 
 /* ---------- drawing ---------- */
 function bellBtn(){return `<button class="ib bell" data-view="notes" aria-label="الإشعارات"><i data-lucide="bell"></i><em class="bellcnt" data-bellcnt ${ntUnread()?'':'hidden'}>${ntUnread()>9?'9+':ntUnread()}</em></button>`}
@@ -1657,7 +1652,7 @@ function unsyncAlert(){const[k]=syncState(),pend=Object.keys(dirty).length||medi
 const MOREVIEWS=['more','staff','follows','follow','fedit','trash','backup','settings','xport','stats'];
 function tabOf(v){return v==='client'?'clients':v==='order'||v==='orders'||v==='chat'?'home':['follows','follow','fedit'].includes(v)?'follows':MOREVIEWS.includes(v)||v==='account'?'more':v}
 /* More */
-const MORE=[['follows','list-checks','المتابعات','MO09'],['trash','trash-2','سلة المحذوفات','MO04'],['backup','archive-restore','النسخ الاحتياطي','MO05'],['staff','users','العمال والصلاحيات','MO10'],['settings','settings','الإعدادات','MO06'],['xport','arrow-down-up','التصدير والاستيراد','MO07'],['stats','chart-column','الإحصائيات','MO08']];
+const MORE=[['follows','list-checks','المتابعات','MO09'],['trash','trash-2','سلة المحذوفات','MO04'],['backup','archive-restore','النسخ الاحتياطي','MO05'],['staff','users','العمال والصلاحيات','MO10'],['settings','settings','الإعدادات','MO06'],['xport','arrow-down-up','نقل البيانات','MO07'],['stats','chart-column','الإحصائيات','MO08']];
 function vMore(){const bk=bkIndex(),fail=bk.lastErr&&(!bk.lastOk||bk.lastErr.at>bk.lastOk);
  return `<h2>المزيد</h2><div class="mgrid">${MORE.filter(([v])=>CANW()?v!=='follows':v==='follows').map(([v,ic,n])=>`<button class="mtile" data-view="${v}"><i data-lucide="${ic}"></i><span>${n}</span>${v==='backup'&&fail?'<em class="mbad">فشل آخر نسخ</em>':''}${v==='trash'&&(trash.o.length+itTrashAll().length)?`<em>${trash.o.length+itTrashAll().length}</em>`:''}${v==='follows'&&(fUnseen()||follows.some(fLate))?`<em class="${follows.some(fLate)?'mbad':''}">${fUnseen()||follows.filter(fLate).length}</em>`:''}</button>`).join('')}</div>`}
 function itTrashHtml(q){const L=itTrashAll().filter(({o,x})=>!q||hMatch(o,q)||itemTitle(x).includes(q));if(!L.length)return'';
@@ -1780,9 +1775,9 @@ async function mediaFiles(d,miss){const out=[],map={};for(const o of[...(d.order
   for(const m of allMedia(o)){n++;try{const u=await mediaBytes(m);if(!u){miss.push(m.title||m.id);continue}const p=`${dir}/${String(n).padStart(2,'0')} ${safeName(m.title||(m.kind==='audio'?'ملاحظة صوتية':'فيديو'))}.${extOf(m)}`;out.push({name:p,data:u,store:true});map[m.id]=p}catch(e){miss.push(m.title||m.id)}}}
 return{out,map}}
 /* export */
-let XS={sel:{orders:1,clients:1,follows:1,meta:1},from:'',to:'',fmt:'xlsx',media:1,pw:'',busy:0,last:null};
+let XS={sel:{orders:1,trash:1,clients:1,follows:1,meta:1},from:'',to:'',fmt:'xlsx',media:1,pw:'',busy:0,last:null};
 function periodList(){const f=XS.from?new Date(XS.from+'T00:00:00').getTime():-Infinity,t=XS.to?new Date(XS.to+'T23:59:59').getTime():Infinity;return o=>{const c=oCreated(o);return c>=f&&c<=t}}
-async function buildExport(){const S=XS.sel,inP=periodList(),d=appSnapshot(false,S);if(d.orders){d.orders=d.orders.filter(inP);d.trashOrders=d.trashOrders.filter(inP)}if(XS.from||XS.to)d.period={from:XS.from||null,to:XS.to||null};
+async function buildExport(){const S0=XS.sel,S={...S0,orders:S0.orders||S0.trash},inP=periodList(),d=appSnapshot(false,S);if(d.orders){if(!S0.orders)d.orders=[];if(!S0.trash)d.trashOrders=[];d.orders=d.orders.filter(inP);d.trashOrders=d.trashOrders.filter(inP)}if(XS.from||XS.to)d.period={from:XS.from||null,to:XS.to||null};
  const T=tables(d),stamp=today(),miss=[];let name,data;const sheets=Object.entries(T).map(([k,rows])=>({name:TBN[k],rows}));if(!sheets.length&&!d.staff)throw Object.assign(new Error('x'),{code:'empty'});
  if(XS.fmt==='json'){name=`asalat-data-${stamp}.json`;data=enc8(JSON.stringify(d,null,1))}
  else if(XS.fmt==='xlsx'){name=`asalat-${stamp}.xlsx`;data=await xlsxBuild(sheets)}
@@ -1883,7 +1878,7 @@ setInterval(()=>{try{bkAuto()}catch(e){}},3600e3);
    ====================================================================== */
 const PERS=[['today','اليوم'],['yday','أمس'],['week','هذا الأسبوع'],['month','هذا الشهر'],['pmonth','الشهر السابق'],['year','هذه السنة'],['all','جميع الفترات'],['custom','فترة مخصصة']];
 const STS=[['exec','المنفذة (تم التنفيذ + تم التسليم)'],['wait','في انتظار التنفيذ'],['work','قيد التنفيذ'],['ready','تم التنفيذ'],['done','تم التسليم'],['canceled','ملغية'],['paused','موقوفة مؤقتاً'],['draft','مسودة'],['deleted','محذوفة'],['all','جميع الحالات']];
-let SS={per:'all',from:'',to:'',st:'exec',menu:null,drill:null};
+let SS={per:'all',from:'',to:'',st:'exec',menu:null,drill:null,tab:'ov'};
 function perRange(p,from,to){const n=new Date(),d0=x=>{const d=new Date(x);d.setHours(0,0,0,0);return d.getTime()},D=864e5,t=d0(n);
  if(p==='today')return[t,t+D-1];if(p==='yday')return[t-D,t-1];if(p==='week'){const w=(n.getDay()+6)%7;return[t-w*D,t+D-1]}if(p==='month')return[new Date(n.getFullYear(),n.getMonth(),1).getTime(),t+D-1];
  if(p==='pmonth')return[new Date(n.getFullYear(),n.getMonth()-1,1).getTime(),new Date(n.getFullYear(),n.getMonth(),1).getTime()-1];if(p==='year')return[new Date(n.getFullYear(),0,1).getTime(),t+D-1];
@@ -1921,25 +1916,39 @@ function bars(entries,unit=''){if(!entries.length)return'<p class="note">لا ت
  return `<div class="bars">${entries.slice(0,8).map(([k,v])=>`<div class="bar"><span class="bl">${esc(k)}</span><span class="bt"><i style="inline-size:${Math.max(4,v/mx*100)}%"></i></span><b>${v}${unit}</b></div>`).join('')}</div>`}
 function delta(cur,pre){if(pre==null)return'';const d=cur-pre;if(!pre&&!cur)return'';return `<small class="dl ${d>0?'up':d<0?'dn':''}">${d>0?'+':''}${Math.round(d*100)/100} <span>مقارنة بالفترة السابقة</span></small>`}
 function kpi(key,label,val,pre,unit=''){return `<button class="kpi" data-drill="${key}"><span>${label}</span><b>${val}${unit?` <small>${unit}</small>`:''}</b>${delta(typeof val==='number'?val:0,pre)}</button>`}
-function vStats(){if(!isAdmin())return lockView('الإحصائيات');const S=statsData(),R=S.R,P=S.prev;
+/* statistics page in tabs (13/12): totals card + cards (عام), rows (المنتجات), bars (الأشكال والمواد), columns (الشهور); same figures as before */
+const STABS=[['ov','عام'],['prod','المنتجات'],['shape','الأشكال والمواد'],['time','الشهور']];
+function dPct(cur,pre){if(pre==null)return'';cur=+cur||0;pre=+pre||0;if(!pre&&!cur)return'';const p=pre?Math.round((cur-pre)/pre*100):null;if(p===0)return'';const up=p==null?cur>0:p>0;
+ return `<small class="dp ${up?'up':'dn'}" title="مقارنة بالفترة السابقة"><i data-lucide="${up?'arrow-up':'arrow-down'}"></i>${p==null?'+'+cur:Math.abs(p)+'%'}</small>`}
+const k2=(key,ic,label,val,pre,unit='')=>`<button class="k2" data-drill="${key}"><span class="k2l"><i data-lucide="${ic}"></i>${label}</span><span class="k2v"><b>${val}</b>${unit?`<small>${unit}</small>`:''}${dPct(val,pre)}</span></button>`;
+const r2=(key,ic,label,val,pre,unit='')=>`<button class="r2"${key?` data-drill="${key}"`:''}><i data-lucide="${ic}"></i><span class="r2t">${esc(label)}</span>${dPct(val,pre)}<b>${val}${unit?` <small>${unit}</small>`:''}</b></button>`;
+function vStats(){if(!isAdmin())return lockView('الإحصائيات');const S=statsData(),R=S.R,P=S.prev,tab=SS.tab||'ov';
+ setTimeout(()=>{const c=document.querySelector('.schips .sch[aria-pressed=true]'),w=c&&c.parentNode;if(w)w.scrollLeft+=c.getBoundingClientRect().left-w.getBoundingClientRect().left-(w.clientWidth-c.offsetWidth)/2},0);
  const months={};S.rep.forEach(o=>{const d=new Date(stDate(o,ITST.includes(SS.st)?o.items.find(it=>itemOk(o,it,SS.st)):null,SS.st));const k=`${d.getFullYear()}/${String(d.getMonth()+1).padStart(2,'0')}`;months[k]=(months[k]||0)+1});
- return `<div class="srow"><button class="nav prev" data-view="more"><i data-lucide="chevron-right"></i>المزيد</button></div><h2 style="margin-top:10px">الإحصائيات</h2>
- <div class="sbtns"><div class="dd"><button class="btn" data-ssmenu="per" aria-haspopup="true" aria-expanded="${SS.menu==='per'}"><i data-lucide="calendar"></i><span>${esc(perLabel())}</span></button>${SS.menu==='per'?`<div class="ddm">${PERS.map(([k,n])=>`<button data-sper="${k}" aria-pressed="${SS.per===k}">${n}</button>`).join('')}${SS.per==='custom'||SS.cust?`<div class="cust"><label><small>من</small><input type="date" data-sfrom value="${esc(SS.from)}"></label><label><small>إلى</small><input type="date" data-sto value="${esc(SS.to)}"></label><button class="btn main" data-scust>تطبيق</button></div>`:''}</div>`:''}</div>
- <div class="dd"><button class="btn" data-ssmenu="st" aria-haspopup="true" aria-expanded="${SS.menu==='st'}"><i data-lucide="filter"></i><span>${esc(stLabel())}</span></button>${SS.menu==='st'?`<div class="ddm">${STS.map(([k,n])=>`<button data-sst="${k}" aria-pressed="${SS.st===k}">${n}</button>`).join('')}</div>`:''}</div></div>
- <h3 style="margin-top:14px">نظرة عامة على الفترة</h3><div class="kpis">${kpi('ov.total','إجمالي الطلبيات',S.ov.total)}${kpi('ov.complete','مكتملة التسجيل',S.ov.complete)}${kpi('ov.drafts','المسودات',S.ov.drafts)}${kpi('ov.deleted','المحذوفة',S.ov.deleted)}${kpi('ov.clients','الزبائن (دون تكرار)',S.ov.clients)}${kpi('ov.new','زبائن جدد',S.ov.newClients)}</div>
- <p class="note">«مكتملة التسجيل» لا تعني «منفذة». المحذوفات لا تدخل في أي إجمالي.</p>
- <h3 style="margin-top:14px">تقرير: <span>${esc(stLabel())}</span></h3><div class="kpis">${kpi('rep.orders','الطلبيات',R.orders,P&&P.orders)}${kpi('rep.salons','الصالونات',R.salons,P&&P.salons)}${kpi('rep.salonm','طول الصالونات',m2(R.salonCm),P&&m2(P.salonCm),'متر طولي')}${kpi('rep.curtains','الستائر',R.curtains,P&&P.curtains)}${kpi('rep.curtm','عرض الستائر',m2(R.curtainCm),P&&m2(P.curtainCm),'متر طولي')}${kpi('rep.clients','زبائن التقرير',R.clients,P&&P.clients)}</div>
- <h3 style="margin-top:14px">المنتجات والمكونات</h3><div class="kpis">${kpi('c.boxes','البوكسات',R.boxes,P&&P.boxes)}${kpi('c.arms','المساند',R.arms,P&&P.arms)}${kpi('c.big','الطاولات الكبيرة',R.bigTables,P&&P.bigTables)}${kpi('c.small','الطاولات الصغيرة',R.smallTables,P&&P.smallTables)}${topE(R.others).map(([k,v])=>kpi('o.'+k,k,v)).join('')}</div>
- ${!R.bigTables&&!R.smallTables?'<p class="note">الطاولات والبوكسات والمساند والمنتجات الأخرى تُحسب بكمياتها المسجلة في الطلبيات.</p>':''}
- <h3 style="margin-top:14px">أشكال الصالونات الأكثر طلباً</h3>${bars(topE(R.sShapes))}
- <h3 style="margin-top:14px">أشكال الستائر الأكثر طلباً</h3>${bars(topE(R.cShapes))}
- <h3 style="margin-top:14px">المواصفات والمواد الأكثر طلباً</h3>${bars([...topE(R.fabrics).map(([k,v])=>['قماش: '+k,v]),...topE(R.hw).map(([k,v])=>['حديد: '+k,v]),...topE(R.mount).map(([k,v])=>['تركيب: '+k,v]),...topE(R.corners).map(([k,v])=>['زاوية: '+k,v])].sort((a,b)=>b[1]-a[1]))}
- <h3 style="margin-top:14px">الطلبيات حسب الشهر</h3>${bars(Object.entries(months).sort())}
- <div class="row"><button class="btn" data-spdf><i data-lucide="file-down"></i>PDF</button><button class="btn" data-sxls><i data-lucide="sheet"></i>Excel</button></div>
- ${SS.drill?drillList(S):''}${fStatsHtml()}`}
+ const prevTotal=P?orders.filter(o=>inRange(o,P.range)).length:null;
+ const head=`<div class="srow"><button class="nav prev" data-view="more"><i data-lucide="chevron-right"></i>المزيد</button></div>
+ <div class="sthead"><h2>الإحصائيات</h2><span><button class="sico" data-spdf aria-label="PDF"><i data-lucide="file-down"></i></button><button class="sico" data-sxls aria-label="Excel"><i data-lucide="sheet"></i></button></span></div>
+ <div class="schips">${PERS.map(([k,n])=>`<button class="sch" data-sper="${k}" aria-pressed="${SS.per===k||(k==='custom'&&SS.cust)}">${n}</button>`).join('')}</div>
+ ${SS.per==='custom'||SS.cust?`<div class="scust"><label><small>من</small><input type="date" data-sfrom value="${esc(SS.from)}"></label><label><small>إلى</small><input type="date" data-sto value="${esc(SS.to)}"></label><button class="btn main" data-scust>تطبيق</button></div>`:''}
+ <div class="dd sstf"><button class="sch on" data-ssmenu="st" aria-haspopup="true" aria-expanded="${SS.menu==='st'}"><i data-lucide="filter"></i><span>${esc(stLabel())}</span></button>${SS.menu==='st'?`<div class="ddm">${STS.map(([k,n])=>`<button data-sst="${k}" aria-pressed="${SS.st===k}">${n}</button>`).join('')}</div>`:''}</div>
+ <div class="xtabs stabs" role="tablist">${STABS.map(([k,n])=>`<button role="tab" data-stab="${k}" aria-selected="${tab===k}">${n}</button>`).join('')}</div>`;
+ let body='';
+ if(tab==='ov'){const t=S.ov.total,g=prevTotal?Math.round((t-prevTotal)/prevTotal*100):null;
+  body=`<button class="shero" data-drill="ov.total"><span><small>إجمالي الطلبيات</small><b>${t}</b>${prevTotal!=null?`<small>مقابل ${prevTotal} في الفترة السابقة</small>`:''}</span>${g!=null?`<span class="shg"><b>${g>0?'+':''}${g}%</b><small>النمو</small></span>`:''}</button>
+  <h3 class="sth2">الطلبيات</h3><div class="k2s">${k2('ov.complete','circle-check','مكتملة التسجيل',S.ov.complete)}${k2('ov.drafts','file-pen-line','المسودات',S.ov.drafts)}${k2('ov.clients','users','الزبائن (دون تكرار)',S.ov.clients)}${k2('ov.new','user-plus','زبائن جدد',S.ov.newClients)}${k2('ov.deleted','trash-2','المحذوفة',S.ov.deleted)}${k2('rep.orders','clipboard-list','طلبيات التقرير',R.orders,P&&P.orders)}</div>
+  <h3 class="sth2">الصالونات والستائر</h3><div class="k2s">${k2('rep.salons','sofa','الصالونات',R.salons,P&&P.salons)}${k2('rep.salonm','ruler','طول الصالونات',m2(R.salonCm),P&&m2(P.salonCm),'م ط')}${k2('rep.curtains','blinds','الستائر',R.curtains,P&&P.curtains)}${k2('rep.curtm','ruler','عرض الستائر',m2(R.curtainCm),P&&m2(P.curtainCm),'م ط')}</div>
+  <p class="note">«مكتملة التسجيل» لا تعني «منفذة». المحذوفات لا تدخل في أي إجمالي. أرقام الصالونات والستائر حسب: <span>${esc(stLabel())}</span>.</p>${fStatsHtml()}`}
+ else if(tab==='prod')body=`<h3 class="sth2">تقرير: <span>${esc(stLabel())}</span></h3><div class="r2s">${r2('rep.orders','clipboard-list','الطلبيات',R.orders,P&&P.orders)}${r2('rep.salons','sofa','الصالونات',R.salons,P&&P.salons)}${r2('rep.salonm','ruler','طول الصالونات',m2(R.salonCm),P&&m2(P.salonCm),'م ط')}${r2('rep.curtains','blinds','الستائر',R.curtains,P&&P.curtains)}${r2('rep.curtm','ruler','عرض الستائر',m2(R.curtainCm),P&&m2(P.curtainCm),'م ط')}${r2('rep.clients','users','زبائن التقرير',R.clients,P&&P.clients)}</div>
+  <h3 class="sth2">المنتجات والمكونات</h3><div class="r2s">${r2('c.boxes','box','البوكسات',R.boxes,P&&P.boxes)}${r2('c.arms','armchair','المساند',R.arms,P&&P.arms)}${r2('c.big','table','الطاولات الكبيرة',R.bigTables,P&&P.bigTables)}${r2('c.small','table','الطاولات الصغيرة',R.smallTables,P&&P.smallTables)}${topE(R.others).map(([k,v])=>r2('o.'+k,'package',k,v)).join('')}</div>
+  <p class="note">الطاولات والبوكسات والمساند والمنتجات الأخرى تُحسب بكمياتها المسجلة في الطلبيات.</p>`;
+ else if(tab==='shape')body=`<h3 class="sth2">أشكال الصالونات الأكثر طلباً</h3>${bars(topE(R.sShapes))}<h3 class="sth2">أشكال الستائر الأكثر طلباً</h3>${bars(topE(R.cShapes))}<h3 class="sth2">المواصفات والمواد الأكثر طلباً</h3>${bars([...topE(R.fabrics).map(([k,v])=>['قماش: '+k,v]),...topE(R.hw).map(([k,v])=>['حديد: '+k,v]),...topE(R.mount).map(([k,v])=>['تركيب: '+k,v]),...topE(R.corners).map(([k,v])=>['زاوية: '+k,v])].sort((a,b)=>b[1]-a[1]))}`;
+ else{const M=Object.entries(months).sort(),mx=Math.max(1,...M.map(x=>x[1])),best=M.reduce((a,x)=>x[1]>(a?a[1]:-1)?x:a,null),avg=M.length?Math.round(M.reduce((t,x)=>t+x[1],0)/M.length*10)/10:0;
+  body=`<h3 class="sth2">الطلبيات حسب الشهر</h3>${M.length?`<div class="scols" dir="ltr">${M.map(([k,v],i)=>`<div class="scol"><small>${v}</small><i style="block-size:${Math.max(4,v/mx*110)}px"${i===M.length-1?' class="last"':''}></i><span>${k.slice(5)}/${k.slice(2,4)}</span></div>`).join('')}</div>
+  <div class="r2s" style="margin-top:10px">${r2('','chart-line','متوسط شهري',avg)}${best?r2('','trophy','أعلى شهر ('+best[0]+')',best[1]):''}</div>`:'<p class="note">لا توجد بيانات في هذه الفترة.</p>'}`}
+ return head+body+(SS.drill?drillList(S):'')}
 function drillSet(S,k){const L0=k.startsWith('ov.')?k==='ov.deleted'?S.dele:k==='ov.drafts'?S.live.filter(isDraft):k==='ov.complete'?S.live.filter(o=>o.status==='saved'):S.live:S.rep;
  if(k==='rep.salons'||k==='rep.salonm'||k==='c.boxes'||k==='c.arms')return L0.filter(o=>o.items.some(it=>it.type==='salon'));if(k==='rep.curtains'||k==='rep.curtm')return L0.filter(o=>o.items.some(it=>it.type==='curtain'));return L0}
-function drillList(S){const L0=drillSet(S,SS.drill);return `<div class="side" id="sdrill" style="margin-top:12px"><h3>التفاصيل (${L0.length})</h3>${L0.map(o=>`<button class="item" data-open="${o.id}" style="width:100%;text-align:start;cursor:pointer"><span class="grow"><b>${oNo(o)?esc(oNo(o))+' · ':''}${esc(dn(o.client))}</b><small>${esc(prodKinds(o))} · ${esc(stName(o))} · ${fmtDay(oCreated(o))}</small></span></button>`).join('')||'<p class="note">لا توجد طلبيات.</p>'}<button class="btn" data-sdrillx style="margin-top:8px">إغلاق</button></div>`}
+function drillList(S){const L0=drillSet(S,SS.drill);return `<div class="ssheet"><button class="ssbg" data-sdrillx aria-label="إغلاق"></button><div class="side" id="sdrill"><h3>التفاصيل (${L0.length})</h3>${L0.map(o=>`<button class="item" data-open="${o.id}" style="width:100%;text-align:start;cursor:pointer"><span class="grow"><b>${oNo(o)?esc(oNo(o))+' · ':''}${esc(dn(o.client))}</b><small>${esc(prodKinds(o))} · ${esc(stName(o))} · ${fmtDay(oCreated(o))}</small></span></button>`).join('')||'<p class="note">لا توجد طلبيات.</p>'}<button class="btn" data-sdrillx style="margin-top:8px">إغلاق</button></div></div>`}
 function statsRows(){const S=statsData(),R=S.R,P=S.prev,r=(a,b,c)=>[a,b,c==null?'':c];
  const sum=[['المؤشر','القيمة',P?'الفترة السابقة':''],r('الفترة',perLabel()),r('الحالة',stLabel()),r('إجمالي الطلبيات',S.ov.total),r('مكتملة التسجيل',S.ov.complete),r('المسودات',S.ov.drafts),r('المحذوفة',S.ov.deleted),r('الزبائن (دون تكرار)',S.ov.clients),r('زبائن جدد',S.ov.newClients),
   r('طلبيات التقرير',R.orders,P&&P.orders),r('الصالونات',R.salons,P&&P.salons),r('طول الصالونات (متر طولي)',m2(R.salonCm),P&&m2(P.salonCm)),r('الستائر',R.curtains,P&&P.curtains),r('عرض الستائر (متر طولي)',m2(R.curtainCm),P&&m2(P.curtainCm)),r('البوكسات',R.boxes,P&&P.boxes),r('المساند',R.arms,P&&P.arms),r('الطاولات الكبيرة',R.bigTables,P&&P.bigTables),r('الطاولات الصغيرة',R.smallTables,P&&P.smallTables),
@@ -1971,6 +1980,21 @@ function ask3({title,msg}){return new Promise(res=>{const el=$('#v6dlg');
 /* every unsaved edit form registers here: {dirty(), save(), discard()} */
 const EDITS=[];
 EDITS.push({dirty:coDirty,save:()=>{CO_EDIT=false;CO_SNAP=null;toast('تم حفظ بيانات الشركة')},discard:()=>{coRestore();CO_EDIT=false;CO_SNAP=null}});
+/* settings sections: changes wait for «حفظ التغييرات»; leaving asks to save or not (13/12) */
+let SET_HOLD=null;const HOLD_SECS=['display','drafts','notif','defaults','labels','perms'];
+const holdS=()=>{const o={};Object.keys(settings).forEach(k=>{if(k!=='at'&&k!=='_dirty')o[k]=settings[k]});return JSON.stringify(o)};
+const holdOff=()=>JSON.stringify((typeof me==='function'&&me()||{}).pushOff||[]);
+const holdNow=()=>holdS()+'|'+JSON.stringify(prefs)+'|'+holdOff();
+function holdStart(){SET_HOLD={s:holdS(),p:JSON.stringify(prefs),off:holdOff()};SET_HOLD.snap=SET_HOLD.s+'|'+SET_HOLD.p+'|'+SET_HOLD.off}
+const setDirty=()=>!!SET_HOLD&&holdNow()!==SET_HOLD.snap;
+async function holdSave(){const h=SET_HOLD;SET_HOLD=null;if(!h)return;clearTimeout(cTimer);if(holdS()!==h.s)await saveCompany();if(JSON.stringify(prefs)!==h.p)savePrefs();const u=me();if(u&&holdOff()!==h.off)putUser(u);toast('تم حفظ التغييرات')}
+function holdDiscard(){const h=SET_HOLD;SET_HOLD=null;if(!h)return;clearTimeout(cTimer);const S=JSON.parse(h.s),P=JSON.parse(h.p);
+ Object.keys(settings).forEach(k=>{if(!(k in S)&&k!=='at'&&k!=='_dirty')delete settings[k]});Object.assign(settings,S);
+ Object.keys(prefs).forEach(k=>{if(!(k in P))delete prefs[k]});Object.assign(prefs,P);const u=me();if(u)u.pushOff=JSON.parse(h.off);
+ store('asalat-settings',settings);store('asalat-prefs',prefs);applyTheme();if(typeof applyFont==='function')applyFont();applyLang();if(typeof startUnits==='function')startUnits()}
+EDITS.push({dirty:setDirty,save:holdSave,discard:holdDiscard});
+function holdBar(){const b=document.querySelector('[data-hsave]');if(!b)return;const d=setDirty();b.classList.toggle('main',d);b.setAttribute('aria-disabled',String(!d));const u=document.querySelector('[data-hundo]');if(u)u.hidden=!d}
+window.addEventListener('input',()=>setTimeout(holdBar,0));window.addEventListener('change',()=>setTimeout(holdBar,0));
 async function leaveOk(){const e=EDITS.find(x=>x.dirty());if(!e)return true;const r=await ask3({title:'تغييرات غير محفوظة',msg:'عدّلت بيانات ولم تحفظها. هل تريد حفظ التغييرات؟'});
  if(r==='stay')return false;if(r==='save')await e.save();else await e.discard();return true}
 window.addEventListener('click',async e=>{if(e.target.closest('[data-pref^="lang:"]'))LG_EDIT=false;
@@ -1980,34 +2004,48 @@ window.addEventListener('click',async e=>{if(e.target.closest('[data-pref^="lang
   else if(d.cosave!=null){CO_EDIT=false;CO_SNAP=null;toast('تم حفظ بيانات الشركة')}
   else if(d.cocancel!=null){if(coDirty())coRestore();CO_EDIT=false;CO_SNAP=null}
   render(true);return}
- const nav=e.target.closest('[data-view]');if(!nav||!EDITS.some(x=>x.dirty()))return;e.preventDefault();e.stopImmediatePropagation();
- if(await leaveOk())nav.click()},true);
+ const hb=e.target.closest('[data-hsave],[data-hundo]');if(hb){e.stopPropagation();if(hb.dataset.hsave!=null){if(!setDirty()){toast('لا توجد تغييرات للحفظ');return}await holdSave();SET_SEC=null}else{holdDiscard();holdStart()}render(true);scrollTo(0,0);return}
+ const ss=e.target.closest('[data-setsec]');if(ss){e.stopPropagation();if(!await leaveOk())return;SET_HOLD=null;SET_SEC=ss.dataset.setsec||null;DS_EDIT=false;if(HOLD_SECS.includes(SET_SEC))holdStart();render(true);scrollTo(0,0);return}
+ const nav=e.target.closest('[data-view]');if(!nav)return;if(!EDITS.some(x=>x.dirty())){SET_SEC=null;SET_HOLD=null;return}e.preventDefault();e.stopImmediatePropagation();
+ if(await leaveOk()){SET_SEC=null;SET_HOLD=null;nav.click()}},true);
 /* language: one compact card, on the account page of every user (decision of 08/12) */
 function langCard(){return `<div class="side"><h3>اللغة</h3><div class="item lgcard"><span class="ic"><i data-lucide="languages"></i></span><span class="grow"><b translate="no">${LANGS[langOf(prefs.lang)].n}</b></span>${LG_EDIT?`<div class="lgmini" role="group" aria-label="اللغة" translate="no">${Object.entries(LANGS).filter(([k,v])=>!v.hidden||k===prefs.lang).map(([k,v])=>`<button data-pref="lang:${k}" aria-pressed="${langOf(prefs.lang)===k}" title="${v.n}">${v.s}</button>`).join('')}</div>`:`<button class="btn" data-lgedit><i data-lucide="pencil"></i>تغيير</button>`}</div></div>`}
-function vSettings(){const A=isAdmin(),dis=A?'':'disabled',n=settings.notif||{};
- return `${back('more','المزيد')}<h2 style="margin-top:10px">الإعدادات</h2>
- 
- <h3 class="sth">العرض والقياس والترقيم</h3>
- ${!DS_EDIT?`<button class="item dsum" data-dsedit style="width:100%;text-align:start;align-items:center"><span class="grow"><span class="dsr"><span>حجم الخط</span><b>${{n:'متوسط',l:'كبير',xl:'كبير جداً'}[prefs.font||'n']}</b></span><span class="dsr"><span>وحدة القياس</span><b>${{cm:'سنتيمتر',m:'متر',in:'إنش'}[settings.unit||'cm']}</b></span><span class="dsr"><span>ترقيم الطلبيات</span><b dir="ltr">${esc((settings.numPrefix||'')+String(Math.max(+settings.numStart||1,1)).padStart(+settings.numPad||3,'0'))}</b></span></span><i data-lucide="pencil"></i></button>`:`<div class="side">
+/* settings as a grouped list with coloured icons; each row opens its own page (model 2, 13/12) */
+let SET_SEC=null;
+const numEx=()=>esc((settings.numPrefix||'')+String(Math.max(+settings.numStart||1,1)).padStart(+settings.numPad||3,'0'));
+function setSecs(A){const dis=A?'':'disabled',n=settings.notif||{},adm=v=>v?'المدير فقط':'لكل المستخدمين',sa=!!settings.statusAdmin,ca=!!settings.clientAdmin,C=typeof lblCfg==='function'?lblCfg():null;
+ return {
+ display:{t:'العرض والقياس والترقيم',ic:'type',c:1,sum:`${{n:'متوسط',l:'كبير',xl:'كبير جداً'}[prefs.font||'n']} · ${{cm:'سنتيمتر',m:'متر',in:'إنش'}[settings.unit||'cm']} · <bdi dir="ltr">${numEx()}</bdi>`,html:()=>`<div class="side">
  <span class="lbl">حجم الخط</span><div class="fsz" role="group" aria-label="حجم الخط">${[['n','متوسط',22],['l','كبير',28],['xl','كبير جداً',34]].map(([k,t,z])=>`<button data-pref="font:${k}" aria-pressed="${prefs.font===k}"><b style="font-size:${z}px">Aa</b><span>${t}</span></button>`).join('')}</div>
  <span class="lbl">وحدة القياس في الإحصائيات والتصدير</span><div class="segc">${[['cm','سنتيمتر'],['m','متر'],['in','إنش']].map(([v,t])=>`<button data-cunit="${v}" aria-pressed="${settings.unit===v}" ${dis}>${t}</button>`).join('')}</div><p class="note">المقاسات تُحفظ دائماً بالسنتيمتر. الوحدة المختارة تُطبَّق على العرض والإدخال وأوراق التصنيع.</p>
  <span class="lbl">ترقيم الطلبيات الجديدة</span><div class="grid2"><div><label class="lbl" for="np">البادئة</label><input id="np" data-cset="numPrefix" value="${esc(settings.numPrefix)}" dir="ltr" ${dis}></div><div><label class="lbl" for="nd">عدد الأرقام</label><input id="nd" data-cset="numPad" inputmode="numeric" dir="ltr" value="${esc(settings.numPad)}" ${dis}></div><div><label class="lbl" for="ns">يبدأ الترقيم من</label><input id="ns" data-cset="numStart" inputmode="numeric" dir="ltr" value="${esc(settings.numStart)}" ${dis}></div><div><span class="lbl">مثال</span><b class="nex" dir="ltr">${esc((settings.numPrefix||'')+String(Math.max(+settings.numStart||1,1)).padStart(+settings.numPad||3,'0'))}</b></div></div><p class="note">يُطبَّق على الطلبيات الجديدة فقط. أرقام الطلبيات السابقة وشكلها لا تتغير.</p>
- <div class="row"><button class="btn main" data-dsdone><i data-lucide="check"></i>تم</button></div></div>`}
- <h3 class="sth">بيانات الشركة</h3>
- ${!CO_EDIT?`<div class="item" style="align-items:center;flex-wrap:wrap"><span class="lprev" style="width:72px;height:52px;flex:none"><img src="${logoHero()}" alt=""></span><span class="grow" style="flex:1 1 55%;min-width:0"><b>${esc(settings.company||'—')}</b>${settings.cPhone?`<small style="display:block"><bdi dir="ltr">${esc(settings.cPhone)}</bdi></small>`:''}${settings.cEmail?`<small style="display:block;overflow-wrap:anywhere"><bdi dir="ltr">${esc(settings.cEmail)}</bdi></small>`:''}${settings.cAddr?`<small style="display:block">${esc(settings.cAddr)}</small>`:''}</span>${A?`<button class="btn" style="flex:1 0 100%;margin-top:8px" data-coedit><i data-lucide="pencil"></i>تعديل بيانات الشركة</button>`:''}</div>`:`
+</div>`},
+ drafts:{t:'حفظ المسودات',ic:'file-pen-line',c:3,sum:settings.draftSave==='auto'?'تلقائي':'اسألني',html:()=>`<span class="lbl">حفظ المسودات</span><div class="segc">${[['auto','تلقائي عند المغادرة'],['ask','اسألني عند المغادرة']].map(([v,t])=>`<button data-cdraft="${v}" aria-pressed="${settings.draftSave===v}" ${dis}>${t}</button>`).join('')}</div>
+ `},
+ notif:{t:'الإشعارات',ic:'bell',c:2,sum:'',html:()=>`<span class="lbl">الإشعارات داخل التطبيق</span>${[['backup','فشل النسخ الاحتياطي'],['sync','فشل مزامنة الإعدادات'],['unsynced','تنبيه البيانات غير المتزامنة'],['follow','تنبيهات المتابعات']].map(([k,t])=>`<label class="aopt"><input type="checkbox" data-notif="${k}" ${n[k]!==false?'checked':''} ${dis}><span><b>${t}</b></span></label>`).join('')}${ntPrefsHtml()}
+ `},
+ company:{t:'بيانات الشركة',ic:'building-2',c:1,sum:esc(settings.company||''),html:()=>`${!CO_EDIT?`<div class="item" style="align-items:center;flex-wrap:wrap"><span class="lprev" style="width:72px;height:52px;flex:none"><img src="${logoHero()}" alt=""></span><span class="grow" style="flex:1 1 55%;min-width:0"><b>${esc(settings.company||'—')}</b>${settings.cPhone?`<small style="display:block"><bdi dir="ltr">${esc(settings.cPhone)}</bdi></small>`:''}${settings.cEmail?`<small style="display:block;overflow-wrap:anywhere"><bdi dir="ltr">${esc(settings.cEmail)}</bdi></small>`:''}${settings.cAddr?`<small style="display:block">${esc(settings.cAddr)}</small>`:''}</span>${A?`<button class="btn" style="flex:1 0 100%;margin-top:8px" data-coedit><i data-lucide="pencil"></i>تعديل بيانات الشركة</button>`:''}</div>`:`
  ${[['company','اسم الشركة'],['cPhone','الهاتف'],['cAddr','العنوان'],['cEmail','البريد الإلكتروني']].map(([k,t])=>`<label class="lbl" for="cs_${k}">${t}</label><input id="cs_${k}" data-cset="${k}" value="${esc(settings[k]||'')}" ${dis} ${k==='cPhone'?'inputmode="tel" dir="ltr"':k==='cEmail'?'inputmode="email" dir="ltr"':''}>`).join('')}
  <span class="lbl">اللوغو</span><div class="logoset"><span class="lprev"><img src="${logoHero()}" alt="اللوغو الحالي"></span><button class="btn" data-logo ${dis}><i data-lucide="image-up"></i>تغيير اللوغو</button>${settings.logo?`<button class="btn" data-logox ${dis}>اللوغو الأصلي</button>`:''}</div>
  <span class="lbl">ألوان التطبيق</span><div class="grid2"><label class="clr"><input type="color" data-cset="green" value="${esc(settings.green)}" ${dis}><span>اللون الأساسي</span></label><label class="clr"><input type="color" data-cset="gold" value="${esc(settings.gold)}" ${dis}><span>لون التمييز</span></label></div>${settings.green!==CDEF.green||settings.gold!==CDEF.gold?`<button class="btn" data-colorx ${dis} style="margin-top:6px">الألوان الأصلية</button>`:''}
  <div class="row"><button class="btn main" data-cosave><i data-lucide="check"></i>حفظ</button><button class="btn" data-cocancel>إلغاء</button></div>`}
- <span class="lbl">صلاحية تغيير الحالات</span><div class="segc">${[[0,'لكل المستخدمين'],[1,'المدير فقط']].map(([v,t])=>`<button data-cstat="${v}" aria-pressed="${!!settings.statusAdmin===!!v}" ${dis}>${t}</button>`).join('')}</div><p class="note">مؤقت إلى أن تُعتمد مصفوفة الصلاحيات.</p>
+ `},
+ defaults:{t:'القيم الافتراضية',ic:'sliders-horizontal',c:2,sum:'',admin:1,html:()=>acWork().replace('<details class="side" data-acwork','<details class="side" data-acwork open')},
+ labels:{t:'ملصقات القطع',ic:'tag',c:3,sum:C?`<bdi dir="ltr">${C.w}×${C.h}</bdi> مم`:'',admin:1,html:()=>lblCard()},
+ perms:{t:'الصلاحيات',ic:'shield-check',c:4,sum:sa===ca?adm(sa):'مختلفة',html:()=>`<span class="lbl">صلاحية تغيير الحالات</span><div class="segc">${[[0,'لكل المستخدمين'],[1,'المدير فقط']].map(([v,t])=>`<button data-cstat="${v}" aria-pressed="${!!settings.statusAdmin===!!v}" ${dis}>${t}</button>`).join('')}</div><p class="note">مؤقت إلى أن تُعتمد مصفوفة الصلاحيات.</p>
  <span class="lbl">صلاحية إدارة الزبائن (حذف، دمج، أرشفة)</span><div class="segc">${[[0,'لكل المستخدمين'],[1,'المدير فقط']].map(([v,t])=>`<button data-ccli="${v}" aria-pressed="${!!settings.clientAdmin===!!v}" ${dis}>${t}</button>`).join('')}</div><p class="note">مؤقت إلى أن تُعتمد مصفوفة الصلاحيات.</p>
- <span class="lbl">حفظ المسودات</span><div class="segc">${[['auto','تلقائي عند المغادرة'],['ask','اسألني عند المغادرة']].map(([v,t])=>`<button data-cdraft="${v}" aria-pressed="${settings.draftSave===v}" ${dis}>${t}</button>`).join('')}</div>
- ${A?acWork()+lblCard():''}
- <span class="lbl">الإشعارات داخل التطبيق</span>${[['backup','فشل النسخ الاحتياطي'],['sync','فشل مزامنة الإعدادات'],['unsynced','تنبيه البيانات غير المتزامنة'],['follow','تنبيهات المتابعات']].map(([k,t])=>`<label class="aopt"><input type="checkbox" data-notif="${k}" ${n[k]!==false?'checked':''} ${dis}><span><b>${t}</b></span></label>`).join('')}${ntPrefsHtml()}
- <h3 class="sth">الاتصال والمزامنة</h3><p class="note">يعمل التطبيق دون إنترنت: كل تعديل يُحفظ على الهاتف أولاً، ثم يُرسل تلقائياً عند عودة الاتصال.</p>
+ `},
+ sync:{t:'الاتصال والمزامنة',ic:'refresh-cw',c:1,sum:dtm(prefs.lastSync),html:()=>`<p class="note">يعمل التطبيق دون إنترنت: كل تعديل يُحفظ على الهاتف أولاً، ثم يُرسل تلقائياً عند عودة الاتصال.</p>
  <div class="item"><span class="grow"><b>آخر مزامنة ناجحة</b><small>${dtm(prefs.lastSync)}</small></span><button class="btn" data-syncnow><i data-lucide="refresh-cw"></i>مزامنة الآن</button></div>
- <h3 class="sth">المدير</h3><div class="row">${settings.adminHash?`<button class="btn" data-adminpin>تغيير رمز المدير</button>${adminOK?'<button class="btn" data-adminlock>قفل صلاحية المدير</button>':''}`:'<button class="btn" data-adminpin>تعيين رمز المدير</button>'}</div>
- <h3 class="sth">استعادة الإعدادات الافتراضية</h3><p class="note">تُعيد الألوان واللوغو والوحدة والترقيم والإشعارات وإعداداتك الشخصية إلى الأصل. لا تُحذف أي طلبية أو زبون أو منتج.</p><button class="btn" data-sreset>استعادة الإعدادات الافتراضية</button>`}
+ `},
+ reset:{t:'استعادة الإعدادات الافتراضية',ic:'rotate-ccw',c:3,sum:'',html:()=>`<p class="note">تُعيد الألوان واللوغو والوحدة والترقيم والإشعارات وإعداداتك الشخصية إلى الأصل. لا تُحذف أي طلبية أو زبون أو منتج.</p><button class="btn" data-sreset>استعادة الإعدادات الافتراضية</button>`}}}
+const SET_GROUPS=[['عام',['display','drafts','notif']],['الشركة والإنتاج',['company','defaults','labels']],['الصلاحيات',['perms']],['النظام',['sync','reset']]];
+function vSettings(){const A=isAdmin(),S=setSecs(A),cur=SET_SEC&&S[SET_SEC]&&(A||!S[SET_SEC].admin)?S[SET_SEC]:null;if(!cur||!HOLD_SECS.includes(SET_SEC))SET_HOLD=null;else if(!SET_HOLD)holdStart();
+ if(!cur){SET_SEC=null;return `${back('more','المزيد')}<h2 style="margin-top:10px">الإعدادات</h2>
+ ${SET_GROUPS.map(([g,ids])=>{const L=ids.filter(id=>A||!S[id].admin);return L.length?`<h3 class="stg-h">${g}</h3><div class="stg-list">${L.map(id=>{const s=S[id];return `<button class="stg-row" data-setsec="${id}"><span class="stg-ic stg-c${s.c}"><i data-lucide="${s.ic}"></i></span><span class="stg-t"><b>${s.t}</b>${s.sum?`<small>${s.sum}</small>`:''}</span><i data-lucide="chevron-left" class="stg-go"></i></button>`}).join('')}</div>`:''}).join('')}`}
+ return `<div class="srow"><button class="nav prev" data-setsec=""><i data-lucide="chevron-right"></i>الإعدادات</button></div>
+ <div class="stg-head"><span class="stg-ic stg-c${cur.c} stg-big"><i data-lucide="${cur.ic}"></i></span><h2>${cur.t}</h2></div>
+ ${cur.html()}${HOLD_SECS.includes(SET_SEC)?`<div class="stg-bar"><button class="btn${setDirty()?' main':''}" data-hsave aria-disabled="${!setDirty()}"><i data-lucide="save"></i>حفظ التغييرات</button><button class="btn" data-hundo ${setDirty()?'':'hidden'}>تراجع</button></div>`:''}`}
 function vBackup(){if(!isAdmin())return lockView('النسخ الاحتياطي');const ix=bkIndex(),fail=ix.lastErr&&(!ix.lastOk||ix.lastErr.at>ix.lastOk),kn={auto:'تلقائية',manual:'يدوية',safety:'نسخة أمان'};
  return `${back('more','المزيد')}<h2 style="margin-top:10px">النسخ الاحتياطي</h2>
  <div class="side"><p style="margin:0"><b>المزامنة</b> ترسل كل تعديل فوراً إلى أجهزتك. <b>النسخة الاحتياطية</b> صورة مستقلة مشفّرة لكل البيانات في لحظة معينة، تُستعمل للرجوع إليها.</p></div>
@@ -2018,22 +2056,38 @@ function vBackup(){if(!isAdmin())return lockView('النسخ الاحتياطي'
  ${ix.list.map(e=>`<div class="item bk"><span class="ic"><i data-lucide="${ix.pinned===e.id?'pin':'archive'}"></i></span><span class="grow"><b>${dtm(e.at)} · <span>${kn[e.kind]||e.kind}</span>${ix.pinned===e.id?' · <span>دائمة</span>':''}</b><small>${esc(e.reason||'')}</small><small>${e.counts?`${e.counts.orders} <span>طلبية</span> · ${e.counts.clients} <span>زبون</span> · ${(e.media||[]).length} <span>ملف وسائط</span> · `:''}${mb(e.size||0)} · ${e.verified?'<span class="okc">تم التحقق ✓</span>':'<span>لم يُتحقق</span>'} · <span>مشفّرة</span></small></span>
   <span class="bka"><button class="btn" data-bkverify="${e.id}">تحقق</button><button class="btn" data-bkpin="${e.id}">${ix.pinned===e.id?'إلغاء التثبيت':'تثبيت'}</button><button class="btn" data-bkrestore="${e.id}">استرجاع</button></span></div>`).join('')||'<div class="empty">لا توجد نسخ بعد.</div>'}
  <p class="note">الاسترجاع يعيد كل البيانات إلى حالة النسخة المختارة، مع نسخة أمان قبله.</p>`}
-function vXport(){if(!isAdmin())return lockView('التصدير والاستيراد');const S=XS.sel,r=IMP;
- return `${back('more','المزيد')}<h2 style="margin-top:10px">التصدير والاستيراد</h2>
- <h3 class="sth">التصدير</h3><span class="lbl">البيانات</span>${[['orders','الطلبيات (مع المحذوفة)'],['clients','الزبائن'],['follows','المتابعات'],['meta','الأقسام والإعدادات']].map(([k,t])=>`<label class="aopt"><input type="checkbox" data-xsel="${k}" ${S[k]?'checked':''}><span><b>${t}</b></span></label>`).join('')}
- <span class="lbl">الفترة (حسب تاريخ الحالة)</span><div class="grid2"><label><small>من</small><input type="date" data-xfrom value="${esc(XS.from)}"></label><label><small>إلى</small><input type="date" data-xto value="${esc(XS.to)}"></label></div>
- <span class="lbl">الصيغة</span><div class="segc">${[['xlsx','Excel'],['csv','CSV'],['json','JSON'],['zip','ZIP شامل']].map(([v,t])=>`<button data-xfmt="${v}" aria-pressed="${XS.fmt===v}">${t}</button>`).join('')}</div>
- ${XS.fmt==='zip'?`<label class="aopt"><input type="checkbox" data-xmedia ${XS.media?'checked':''}><span><b>تضمين الصور والتسجيلات بصيغها الأصلية</b><small>قد يكون الملف كبيراً</small></span></label>`:''}
- <label class="lbl" for="xpw">كلمة مرور (اختياري)</label><input id="xpw" data-xpw type="password" value="${esc(XS.pw)}" autocomplete="new-password" dir="ltr"><p class="note">مع كلمة المرور يصبح الملف ZIP محمياً يُفتح في Windows وmacOS وبرامج الضغط.</p>
- <div class="row"><button class="btn main" data-xgo><i data-lucide="download"></i>تصدير</button></div>${XS.last?`<p class="okline">آخر تصدير: ${esc(XS.last.name)} · ${mb(XS.last.size)}</p>`:''}
- <h3 class="sth">الاستيراد</h3><p class="note">يقبل ملف تصدير التطبيق (JSON أو ZIP)، أو ملف Excel/CSV للزبائن. لا يُحذف أي شيء موجود، وتُنشأ نسخة أمان قبل الاستيراد.</p>
- <div class="row"><button class="btn" data-ximp><i data-lucide="upload"></i>اختيار ملف للاستيراد</button></div>
+/* «نقل البيانات» (was «التصدير والاستيراد», 13/12): two tabs, compact rows with switches, button fixed above the tab bar */
+let XTAB='ex';
+const xRow=(attr,ic,t,on,radio)=>`<button class="xr" ${attr} role="${radio?'radio':'switch'}" aria-checked="${!!on}"><i data-lucide="${ic}"></i><span class="xrt">${t}</span>${radio?`<i data-lucide="${on?'circle-check':'circle'}" class="xrd${on?' on':''}"></i>`:`<span class="xsw${on?' on':''}"></span>`}</button>`;
+const XDATA=[['orders','clipboard-list','الطلبيات'],['trash','trash-2','الطلبيات المحذوفة'],['clients','users','الزبائن'],['follows','list-checks','المتابعات'],['meta','settings','الأقسام والإعدادات']];
+const XFMT=[['xlsx','file-spreadsheet','Excel'],['csv','file-text','CSV'],['json','braces','JSON'],['zip','file-archive','ZIP شامل']];
+const xPer=()=>XS.per||(XS.from||XS.to?'custom':'all');
+function vXport(){if(!isAdmin())return lockView('نقل البيانات');const S=XS.sel,r=IMP,tab=XTAB,n=XDATA.filter(x=>S[x[0]]).length,all=n===XDATA.length;
+ const top=`${back('more','المزيد')}<h2 style="margin-top:6px">نقل البيانات</h2><div class="xtabs" role="tablist">${[['ex','download','التصدير'],['im','upload','الاستيراد']].map(([k,ic,t])=>`<button role="tab" data-xtab="${k}" aria-selected="${tab===k}"><i data-lucide="${ic}"></i>${t}</button>`).join('')}</div>`;
+ if(tab==='ex')return top+`
+ <div class="xh"><span>البيانات</span><button class="xlink" data-xall>${all?'إلغاء تحديد الكل':'تحديد الكل'}</button></div>
+ <div class="xl">${XDATA.map(([k,ic,t])=>xRow(`data-xs="${k}"`,ic,t,S[k])).join('')}</div>
+ <div class="xh"><span>الفترة</span></div>
+ <div class="xl">${xRow('data-xper="all"','calendar','كل الفترات',xPer()==='all',1)}${xRow('data-xper="custom"','calendar-range','فترة مخصصة',xPer()==='custom',1)}</div>
+ ${xPer()==='custom'?`<div class="xdates"><label><small>من</small><input type="date" data-xfrom value="${esc(XS.from)}"></label><label><small>إلى</small><input type="date" data-xto value="${esc(XS.to)}"></label></div><p class="note">حسب تاريخ حالة الطلبية.</p>`:''}
+ <div class="xh"><span>الصيغة</span></div>
+ <div class="xl">${XFMT.map(([v,ic,t])=>xRow(`data-xfmt="${v}"`,ic,t,XS.fmt===v,1)).join('')}${XS.fmt==='zip'?xRow('data-xmed','image','تضمين الصور والتسجيلات بصيغها الأصلية',XS.media):''}</div>
+ <div class="xh"><span>الحماية</span></div>
+ <div class="xl">${xRow('data-xprot','lock','حماية الملف بكلمة مرور',XS.prot)}</div>
+ ${XS.prot?`<input id="xpw" class="xpw" data-xpw type="password" value="${esc(XS.pw)}" autocomplete="new-password" dir="ltr" placeholder="كلمة المرور" aria-label="كلمة المرور"><p class="note">يصبح الملف ZIP محمياً يُفتح في Windows وmacOS وبرامج الضغط.</p>`:''}
+ ${XS.last?`<p class="okline">آخر تصدير: ${esc(XS.last.name)} · ${mb(XS.last.size)}</p>`:''}
+ <div class="xcta"><button class="btn${n?' main':''}" data-xgo aria-disabled="${!n}"><i data-lucide="download"></i>تصدير${n?` (${n})`:''}</button></div>`;
+ return top+`<p class="note xnote">يقبل ملف تصدير التطبيق (JSON أو ZIP)، أو ملف Excel/CSV للزبائن. لا يُحذف أي شيء موجود، وتُنشأ نسخة أمان قبل الاستيراد.</p>
  ${r?`<div class="side" id="impv"><h3>معاينة: <span dir="auto">${esc(r.name)}</span></h3>
   <table class="itab"><tr><th></th><th>جديد</th><th>مكرر</th></tr><tr><td>الطلبيات</td><td>${r.newO.length}</td><td>${r.dup.orders.length}</td></tr><tr><td>الزبائن</td><td>${r.newC.length}</td><td>${r.dup.clients.length}</td></tr>${(r.follows||[]).length?`<tr><td>المتابعات</td><td>${r.follows.filter(f=>![...follows,...ftrash].some(x=>x.id===f.id)).length}</td><td>${r.follows.filter(f=>[...follows,...ftrash].some(x=>x.id===f.id)).length}</td></tr>`:''}</table>
   ${r.renum?`<p class="note">${r.renum} <span>طلبية رقمها مستعمل هنا، ستأخذ رقماً جديداً.</span></p>`:''}${Object.keys(r.media).length?`<p class="note">${Object.keys(r.media).length} <span>ملف وسائط مرفق.</span></p>`:''}
   <ul class="ilist">${[...r.newO.map(o=>'طلبية: '+dn(o.client)),...r.newC.map(c=>'زبون: '+dn(c)+(c.phone?' · '+c.phone:''))].slice(0,12).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
-  <label class="aopt"><input type="checkbox" data-xupd ${r.upd?'checked':''}><span><b>تحديث العناصر المكررة بالنسخة المستوردة</b><small>بدون هذا الخيار تُتجاهل المكررات ولا يُستبدل شيء</small></span></label>
-  <div class="row"><button class="btn main" data-xapply ${r.newO.length+r.newC.length+(r.follows||[]).length+(r.upd?r.dup.orders.length+r.dup.clients.length:0)?'':'disabled'}>استيراد</button><button class="btn" data-xcancel>إلغاء</button></div></div>`:''}`}
+  <div class="xl">${xRow('data-xupdt','refresh-cw','تحديث العناصر المكررة بالنسخة المستوردة',r.upd)}</div><p class="note">بدون هذا الخيار تُتجاهل المكررات ولا يُستبدل شيء.</p></div>`:''}
+ <div class="xcta">${r?`<button class="btn main" data-xapply ${r.newO.length+r.newC.length+(r.follows||[]).length+(r.upd?r.dup.orders.length+r.dup.clients.length:0)?'':'disabled'}>استيراد</button><button class="btn" data-xcancel>إلغاء</button>`:`<button class="btn main" data-ximp><i data-lucide="upload"></i>اختيار ملف للاستيراد</button>`}</div>`}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-xtab],[data-xs],[data-xall],[data-xper],[data-xmed],[data-xprot],[data-xupdt]');if(!b||!b.closest('#app'))return;const d=b.dataset;
+ if(d.xtab)XTAB=d.xtab;else if(d.xs)XS.sel[d.xs]=XS.sel[d.xs]?0:1;else if(d.xall!=null){const on=!XDATA.every(x=>XS.sel[x[0]]);XDATA.forEach(x=>{XS.sel[x[0]]=on?1:0})}
+ else if(d.xper){XS.per=d.xper;if(d.xper==='all'){XS.from='';XS.to=''}}else if(d.xmed!=null)XS.media=XS.media?0:1;else if(d.xprot!=null){XS.prot=!XS.prot;if(!XS.prot)XS.pw=''}
+ else if(d.xupdt!=null&&IMP)IMP.upd=!IMP.upd;render(true)});
 
 /* V7 stage 1 */
 /* ======================================================================
@@ -2230,13 +2284,9 @@ function vOrderView(){const o=orders.find(x=>x.id===curOrder);if(!o)return `<div
 function dtItems(o){const add=`<div class="row"><button class="btn" data-dtadd="${o.id}"><i data-lucide="circle-plus"></i>إضافة منتج</button></div>`;if(!o.items.length)return'<div class="empty">لا توجد منتجات في هذه الطلبية.</div>'+add;
  return o.items.map((it,i)=>{const s=itStage(o,it),n=issues(it).length,cx=s==='canceled',sw=CANW()&&o.status==='saved';return `${sw?`<div class="sw dtsw${cx?' cx':''}" data-sw="${o.id}:${i}"><div class="acts">${cx?`<button class="a-res" data-icx="${o.id}:${i}:new"><i data-lucide="rotate-ccw"></i>استرجاع</button>`:`<button class="a-can" data-icx="${o.id}:${i}:canceled"><i data-lucide="ban"></i>إلغاء</button>`}<button class="a-del" data-dtidel="${o.id}:${i}"><i data-lucide="trash-2"></i>حذف</button></div><div class="item dtwrap">`:''}<details class="dtc${cx?' icx':''}"><summary><span class="dtfig">${itemMini(o,i)}<b>${i+1}. ${esc(itemTitle(it))}${qtyOf(it)>1?` <span class="qty">× ${qtyOf(it)}</span>`:''}</b></span><span class="dts">${o.status==='saved'?`<span class="stc st-${s}">${esc(itName(s))}</span>`:''}${n?`<button class="stc cx miss" data-dtmiss="${o.id}:${i}"><span>${n}</span> <span>معلومات ناقصة</span></button>`:''}</span></summary>
   <p class="note">${line(it)}</p>${it.note&&!isSimple(it)?`<p class="note">${esc(it.note)}</p>`:''}
-  ${o.status==='saved'?dtReps(o,it):''}${o.status==='saved'&&CANW()?`<span class="lbl">حالة المنتج</span><div class="segc iseg">${ISTS.map(([k,nm])=>`<button data-istset="${o.id}:${i}:${k}" aria-pressed="${s===k}" ${s===k?'disabled':''} title="${nm}">${k==='new'?'انتظار':nm}</button>`).join('')}</div>`:''}
+  ${o.status==='saved'?dtSteps(o,it):''}${o.status==='saved'&&CANW()?`<span class="lbl">حالة المنتج</span><div class="segc iseg">${ISTS.map(([k,nm])=>`<button data-istset="${o.id}:${i}:${k}" aria-pressed="${s===k}" ${s===k?'disabled':''} title="${nm}">${k==='new'?'انتظار':nm}</button>`).join('')}</div>`:''}
   <div class="row"><button class="btn" data-dtedit="${o.id}:${i}"><i data-lucide="pencil"></i>تعديل المنتج</button><button class="btn" data-sheet="${o.id}:${i}"><i data-lucide="file-text"></i>ورقة التصنيع</button>${o.status==='saved'?`<button class="btn" data-fadd="${o.id}:${itemUid(it)}"><i data-lucide="list-plus"></i>متابعة</button>`:''}<button class="kebab" data-dtidel="${o.id}:${i}" aria-label="حذف المنتج"><i data-lucide="trash-2"></i></button></div></details>${sw?'</div></div>':''}`}).join('')+add}
-/* departments' reports «أنهيت عملي» (ireports.sql): the worker reports, the manager sees and may cancel one */
-function dtReps(o,it){if(itStage(o,it)==='canceled')return'';const r=irepOf(o,it),ds=(staff.depts||[]).filter(d=>d.name);if(!ds.length)return'';const u=itemUid(it);
- if(!CANW()){const my=myDept();if(!my)return'';const done=r[my]||irepPending(o,it);
-  return done?`<div class="irdone"><i data-lucide="check"></i>تم الإبلاغ بإنهاء عملك</div>`:`<button class="btn irep" data-irep="${o.id}:${u}"><i data-lucide="check-check"></i>أنهيت عملي على هذا المنتج</button>`}
- return `<span class="lbl">إبلاغ الأقسام</span><div class="ireps">${ds.map(d=>r[d.id]?`<button class="irc ok" data-irepx="${o.id}:${u}:${d.id}" title="${esc(r[d.id].name||'')}">${esc(d.name)} ✓</button>`:`<span class="irc">${esc(d.name)} …</span>`).join('')}</div>`}
+/* departments' work steps: 13c-steps.js (isteps.sql) */
 function dtMiss(o,miss){const by={};miss.forEach(m=>{(by[m.i]=by[m.i]||[]).push(m.t)});
  return `<p class="note">المعلومات الناقصة محفوظة مع الطلبية، وتختفي تلقائياً عند استكمالها.</p>${Object.entries(by).map(([i,ts])=>`<div class="side rcard"><div class="rch"><b>${+i+1}. ${esc(itemTitle(o.items[i]))}</b><button class="btn main" data-dtfix="${o.id}:${i}"><i data-lucide="pencil"></i>استكمال</button></div><ul class="miss">${ts.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div>`).join('')}`}
 function dtMedia(o){const tg=DT.mt||'o',t='S:'+o.id+':'+tg,on=rec&&rec.tgt===t;
@@ -2287,9 +2337,6 @@ window.addEventListener('click',async e=>{const b=e.target.closest('button');if(
  if(d.cltoorder!=null){e.stopPropagation();curOrder=CLBACK.o;CLBACK=null;view='order';render();return}
  if(d.oclient){e.stopPropagation();const o=orders.find(x=>x.id===d.oclient),c=o&&dtClient(o);if(!c)return;openClient(c);CLBACK={o:o.id,c:c.id};view='client';render();return}
  if(d.icx){e.stopPropagation();const[id,i,to]=d.icx.split(':');setItemStatus(id,+i,to);return}
- if(d.irep){e.stopPropagation();const[id,u]=d.irep.split(':'),o=orders.find(x=>x.id===id),i=o?o.items.findIndex(x=>itemUid(x)===u):-1;if(i<0)return;const dn0=((staff.depts||[]).find(x=>x.id===myDept())||{}).name||'';
-  if(!(await askDlg({title:'هل أنهيت عملك على هذا المنتج؟',msg:`${i+1}. ${itemTitle(o.items[i])} · طلبية ${oNo(o).replace(/[⁦⁩]/g,'')}`,ok:'نعم، أنهيت'})))return;
-  fCall('item_done',{p_order:id,p_item:u,p_eid:null},null,null);render(true);toast('وصل إبلاغك للمدير');return}
  if(d.irepx){e.stopPropagation();const[id,u,dp]=d.irepx.split(':'),r=((IREP[id]||{}).items||{})[u]||{},dn0=((staff.depts||[]).find(x=>x.id===dp)||{}).name||'';if(!r[dp])return;
   if(!(await askDlg({title:`إلغاء إبلاغ ${dn0}؟`,msg:`أبلغ ${r[dp].name||'العامل'}. سيصله إشعار بالإلغاء.`,ok:'إلغاء الإبلاغ',cancel:'رجوع',danger:1})))return;
   delete r[dp];store('asalat-ireps',IREP);fCall('item_undo',{p_order:id,p_item:u,p_dept:dp},null,null);render(true);return}
@@ -2310,6 +2357,88 @@ document.addEventListener('toggle',e=>{const t=e.target;if(t&&t.dataset&&t.datas
 document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.dtmt!=null){DT.mt=t.value;render(true)}});
 
 /* V7 stage 4 */
+/* =====================================================================
+   Department work steps on a product (supabase/isteps.sql) — decision of 13/12, model ج:
+   each department has GROUPS of steps per product kind; the groups follow each other,
+   the steps inside a group in any order. The worker marks «تم التنفيذ» and may «إلغاء» a step he
+   marked; the manager sees a table and may cancel any step. A step moves the product status
+   forward (new → in progress → done) on the manager's app.
+   ===================================================================== */
+const SKIND=t=>t==='salon'?'salon':t==='curtain'?'curtain':'other';
+const SKINDS=[['salon','صالون'],['curtain','ستارة'],['other','منتجات أخرى']];
+const STEP_ONE=[['انتهى العمل']];
+const STEP_SEED=[[/نجار/,{salon:[['تقطيع الخشب'],['تجميع الهيكل'],['الصنفرة'],['جاهزة للصباغة']],curtain:[],other:[['تقطيع الخشب'],['تجميع الهيكل'],['الصنفرة'],['جاهزة للصباغة']]}],
+ [/صباغ|صبغ/,{salon:[['المعجون والتحضير'],['الطبقة الأساسية'],['الصباغة النهائية'],['جفّت وجاهزة']],curtain:[],other:[['المعجون والتحضير'],['الطبقة الأساسية'],['الصباغة النهائية'],['جفّت وجاهزة']]}],
+ [/خياط/,{salon:[['تفصيل القماش'],['الخياطة'],['الحشو والتلبيس'],['جاهزة للتسليم']],curtain:[['تفصيل القماش'],['الخياطة'],['الكي والحلقات'],['جاهزة للتسليم']],other:[]}],
+ [/مساعد/,{salon:[['قص الإسفنج'],['التغليف'],['جاهزة للتحميل']],curtain:[['تجهيز الحديد'],['التغليف']],other:[['التغليف']]}]];
+function stepSeed(name){const m=STEP_SEED.find(([re])=>re.test(name||''));return JSON.parse(JSON.stringify(m?m[1]:{salon:STEP_ONE,curtain:STEP_ONE,other:STEP_ONE}))}
+/* the groups of a department for a kind: no list = one step, [] = the department does not work on it */
+const deptSteps=(dep,kind)=>{const d=(staff.depts||[]).find(x=>x.id===dep),g=d&&d.steps&&d.steps[kind];return Array.isArray(g)?g.map(x=>Array.isArray(x)?x:[]):STEP_ONE};
+const stDepts=it=>(staff.depts||[]).filter(d=>d.name&&deptSteps(d.id,SKIND(it.type)).some(g=>g.length));
+const stWhen=t=>{const d=new Date(t);return fmtDay(t)+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+function stepState(o,it,dep){const G0=deptSteps(dep,SKIND(it.type)),rec=irepOf(o,it)[dep]||null,legacy=!!(rec&&rec.at&&!rec.s),u=itemUid(it);
+ let n=0;const G=G0.map(g=>g.map(name=>({name,i:n++}))).filter(g=>g.length),s=Object.assign({},legacy?{}:(rec&&rec.s)||{});
+ fq.forEach(e=>{const a=e.args||{};if(a.p_order!==o.id||a.p_item!==u)return;
+  if(e.fn==='item_step'&&dep===myDept())s[a.p_idx]={by:fMe(),at:e.at,pend:1};
+  if(e.fn==='item_step_undo'&&a.p_dept===dep){const gi=G.findIndex(g=>g.some(x=>x.i===a.p_idx));G.slice(gi).forEach((g,k)=>g.forEach(x=>{if(k>0||x.i===a.p_idx)delete s[x.i]}))}});
+ const all=G.flat(),done=legacy||(all.length>0&&all.every(x=>s[x.i]));return {G,s,done,legacy}}
+
+/* the product card: a table for the manager, the worker's own steps for a worker */
+function dtSteps(o,it){if(itStage(o,it)==='canceled')return'';const ds=stDepts(it);if(!ds.length)return'';const u=itemUid(it);
+ if(!CANW())return stWorker(o,it,u);
+ return `<span class="lbl">تقدم الأقسام</span><div class="stgrid">${ds.map(d=>{const S=stepState(o,it,d.id);
+  return `<div class="stgr"><b>${esc(d.name)}</b><div class="stcells">${S.G.map(g=>g.map(x=>{const r=S.s[x.i],ok=S.legacy||!!r;
+   const act=S.legacy?`data-irepx="${o.id}:${u}:${d.id}"`:r?`data-stx="${o.id}:${u}:${d.id}:${x.i}"`:'disabled';
+   return `<button class="stc2${ok?' ok':''}${g.length>1?' grp':''}" ${act}${r&&r.name?` title="${esc(r.name+' · '+stWhen(r.at))}"`:''}>${ok?'✓ ':''}${esc(x.name)}</button>`}).join('')).join('')}</div></div>`}).join('')}</div>`}
+function stWorker(o,it,u){const my=myDept();if(!my||!stDepts(it).some(d=>d.id===my))return'';const S=stepState(o,it,my);let open=true;
+ const rows=S.G.map(g=>{const can=open;const body=g.map(x=>{const r=S.s[x.i],ok=S.legacy||!!r;
+  return `<div class="sjrow${ok?' ok':can?' nx':''}"><span class="sjdot">${ok?'<i data-lucide="check"></i>':x.i+1}</span><span class="grow">${esc(x.name)}${r&&r.pend?'<small>بانتظار الاتصال</small>':r&&r.at?`<small>${stWhen(r.at)}${r.name?' · '+esc(r.name):''}</small>`:''}</span>${ok?(r&&r.by===fMe()&&!r.pend?`<button class="btn sjun" data-stu="${o.id}:${u}:${x.i}">إلغاء</button>`:''):can?`<button class="btn main sjgo" data-sto="${o.id}:${u}:${x.i}">تم التنفيذ</button>`:''}</div>`}).join('');
+  open=open&&g.every(x=>S.legacy||S.s[x.i]);return g.length>1?`<div class="sjgrp"><small>بأي ترتيب</small>${body}</div>`:body}).join('');
+ return `<span class="lbl">مراحل عملك</span><div class="sjlist">${rows}</div>${S.done?'<div class="irdone"><i data-lucide="check"></i>أنهيت كل مراحل عملك على هذا المنتج</div>':''}`}
+
+window.addEventListener('click',async e=>{const b=e.target.closest('[data-sto],[data-stu],[data-stx]');if(!b)return;e.stopPropagation();const d=b.dataset;
+ const[id,u,a3,a4]=(d.sto||d.stu||d.stx).split(':'),o=orders.find(x=>x.id===id),it=o&&o.items.find(x=>itemUid(x)===u);if(!it)return;
+ if(d.sto){fCall('item_step',{p_order:id,p_item:u,p_idx:+a3,p_eid:null},null,null);render(true);toast('وصل للمدير');return}
+ const dep=d.stx?a3:myDept(),idx=+(d.stx?a4:a3),S=stepState(o,it,dep),gi=S.G.findIndex(g=>g.some(x=>x.i===idx)),name=(S.G[gi]||[]).find(x=>x.i===idx).name,
+  later=S.G.slice(gi+1).flat().filter(x=>S.s[x.i]).length,dn0=((staff.depts||[]).find(x=>x.id===dep)||{}).name||'',r=S.s[idx]||{};
+ const msg=(d.stx?`${dn0} · ${r.name?'أنجزها '+r.name+'. سيصله إشعار بالإلغاء.':''}`:'سيصل المدير إشعار بالإلغاء.')+(later?` تُلغى معها مراحل المجموعات التي بعدها (${later}).`:'');
+ if(!(await askDlg({title:`إلغاء مرحلة «${name}»؟`,msg,ok:'إلغاء المرحلة',cancel:'رجوع',danger:1})))return;
+ if(d.stx){const rec=((IREP[id]||{}).items||{})[u]&&IREP[id].items[u][dep];if(rec&&rec.s){S.G.slice(gi).forEach((g,k)=>g.forEach(x=>{if(k>0||x.i===idx)delete rec.s[x.i]}));delete rec.done;store('asalat-ireps',IREP)}}
+ fCall('item_step_undo',{p_order:id,p_item:u,p_dept:dep,p_idx:idx},null,null);render(true)},true);
+
+/* the manager's app moves the product status forward when steps arrive (never backward) */
+function stAuto(prev){if(!CANW())return;orders.forEach(o=>{if(o.status!=='saved'||stageOf(o)==='paused'||isDraft(o))return;
+ if(JSON.stringify((prev[o.id]||{}).items||{})===JSON.stringify((IREP[o.id]||{}).items||{}))return;let ch=false;
+ o.items.forEach(it=>{const cur=itStage(o,it);if(cur!=='new'&&cur!=='work')return;const ds=stDepts(it);if(!ds.length)return;const r=irepOf(o,it);
+  if(!ds.some(d=>{const x=r[d.id];return x&&(x.at||(x.s&&Object.keys(x.s).length))}))return;
+  const to=ds.every(d=>stepState(o,it,d.id).done)?'ready':'work';if(to===cur)return;
+  if(!ch){o.items.forEach(x=>{if(!x.stage)x.stage=itStage(o,x)});ch=true}it.stage=to;it.dates=Object.assign({},it.dates);if(DKEY[to]&&!it.dates[DKEY[to]])it.dates[DKEY[to]]=Date.now()});
+ if(ch){reStage(o);o.ts=Date.now();upsertLocal(o);writeDoc('orders',o,true)}})}
+
+/* departments without steps get the suggested ones once (the manager's app) */
+function stSeedAll(){if(!CANW())return false;let ch=false;(staff.depts||[]).forEach(d=>{if(d.name&&!d.steps){d.steps=stepSeed(d.name);ch=true}});return ch}
+/* clean a department's steps before saving: no empty names, no empty groups */
+function stClean(d){if(!d||!d.steps)return;SKINDS.forEach(([k])=>{const g=d.steps[k];if(!Array.isArray(g))return;d.steps[k]=g.map(x=>(x||[]).map(s=>String(s||'').trim()).filter(Boolean)).filter(x=>x.length)})}
+
+/* the steps editor in a department's page */
+function stStepsEd(d){if(!d.steps)d.steps=stepSeed(d.name);const k=STV.sk||'salon',g=d.steps[k],on=!Array.isArray(g)||g.length>0,G=Array.isArray(g)?g:STEP_ONE;
+ return `<div class="stct">مراحل العمل</div><div class="stcard"><div class="segc">${SKINDS.map(([x,n])=>`<button data-sskind="${x}" aria-pressed="${k===x}">${n}</button>`).join('')}</div>
+ <div class="stit" style="margin-top:8px"><span>يعمل القسم على هذا النوع</span><button class="stsw" role="switch" aria-checked="${on}" aria-label="يعمل القسم على هذا النوع" data-sson="${k}"></button></div>
+ ${on?`<p class="note">المجموعات تُنفذ بالترتيب، والمراحل داخل المجموعة الواحدة بأي ترتيب.</p>${G.map((grp,gi)=>`<div class="ssgrp${grp.length>1?' multi':''}">${grp.length>1?'<small>بأي ترتيب</small>':''}${grp.map((s,i)=>`<div class="ssrow"><input data-sstep="${k}:${gi}:${i}" value="${esc(s)}" placeholder="اسم المرحلة" aria-label="اسم المرحلة">
+  ${grp.length>1?`<button class="btn sm" data-sssplit="${k}:${gi}:${i}" title="فصلها في مجموعة وحدها">فصل</button>`:gi>0?`<button class="btn sm" data-ssjoin="${k}:${gi}" title="ضمّها للمجموعة السابقة لتُنفذ بأي ترتيب معها">ضمّ للسابقة</button>`:''}<button class="btn sm" data-ssx="${k}:${gi}:${i}" aria-label="حذف المرحلة"><i data-lucide="x"></i></button></div>`).join('')}
+  ${grp.length>1?`<button class="btn sm ssadd" data-ssadd="${k}:${gi}"><i data-lucide="plus"></i>مرحلة في هذه المجموعة</button>`:''}</div>`).join('')}
+ <button class="btn" data-ssgrp="${k}"><i data-lucide="plus"></i>مرحلة جديدة</button>`:'<p class="note">لا تظهر لهذا القسم مراحل على هذا النوع من المنتجات.</p>'}</div>`}
+window.addEventListener('click',e=>{const b=e.target.closest('[data-sskind],[data-sson],[data-ssx],[data-ssadd],[data-ssgrp],[data-ssjoin],[data-sssplit]');if(!b||view!=='staff')return;const d=b.dataset,x=stCur();if(!x)return;e.stopPropagation();
+ if(!x.steps)x.steps=stepSeed(x.name);const P=(d.ssx||d.ssadd||d.ssjoin||d.sssplit||'').split(':'),k=P[0],gi=+P[1],i=+P[2],G=()=>{if(!Array.isArray(x.steps[k]))x.steps[k]=JSON.parse(JSON.stringify(STEP_ONE));return x.steps[k]};
+ if(d.sskind){STV.sk=d.sskind;render(true);return}
+ if(d.sson){const kk=d.sson,on=!Array.isArray(x.steps[kk])||x.steps[kk].length>0;x.steps[kk]=on?[]:(stepSeed(x.name)[kk]||[]).length?stepSeed(x.name)[kk]:JSON.parse(JSON.stringify(STEP_ONE))}
+ else if(d.ssx){const g=G();g[gi].splice(i,1);if(!g[gi].length)g.splice(gi,1)}
+ else if(d.ssadd){G()[gi].push('')}
+ else if(d.ssgrp){G().push([''])}
+ else if(d.ssjoin){const g=G();g[gi-1]=g[gi-1].concat(g[gi]);g.splice(gi,1)}
+ else if(d.sssplit){const g=G(),s=g[gi].splice(i,1)[0];g.splice(gi+1,0,[s])}
+ render(true);stMark();if(d.ssadd||d.ssgrp){setTimeout(()=>{const f=[...document.querySelectorAll('[data-sstep]')].filter(n=>!n.value).pop();f&&f.focus()},60)}},true);
+document.addEventListener('input',e=>{const t=e.target;if(!t.dataset||t.dataset.sstep==null||view!=='staff')return;const x=stCur();if(!x||!x.steps)return;const[k,gi,i]=t.dataset.sstep.split(':');if(Array.isArray(x.steps[k])&&x.steps[k][+gi])x.steps[k][+gi][+i]=t.value;stMark()});
 /* ======================================================================
    V7 · stage 4 — clients (CL01–CL32). Rejected: CL03, CL04, CL06, CL10, CL21, CL29.
    ====================================================================== */
@@ -2563,7 +2692,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button,[da
  if(d.syncnow!=null){doRefresh();return}
  if(d.oback!=null){goBack();return}
  if(d.unlock!=null){if(await needAdmin())render(true);return}
- if(d.adminpin!=null){setAdminPin();return}if(d.adminlock!=null){adminOK=false;render(true);toast('تم قفل صلاحية المدير');return}
+
  if(d.pref){const[k,v]=d.pref.split(':');prefs[k]=v;savePrefs();if(k==='font')applyFont();if(k==='theme')applyTheme();if(k==='lang'){applyLang();startTr()}render(true);return}
  if(d.cunit||d.cdraft||d.cstat||d.ccli){if(!(await needAdmin()))return;if(d.cunit){settings.unit=d.cunit;await saveCompany();startUnits();render(true);return}else if(d.cstat)settings.statusAdmin=d.cstat==='1';else if(d.ccli)settings.clientAdmin=d.ccli==='1';else settings.draftSave=d.cdraft;await saveCompany();render(true);return}
  if(d.logo!=null){pickLogo();return}if(d.logox!=null){if(!(await needAdmin()))return;settings.logo='';await saveCompany();render(true);return}
@@ -2574,11 +2703,12 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button,[da
  if(d.bkpin){bkPin(d.bkpin);return}if(d.bkrestore){bkRestore(d.bkrestore);return}
  if(d.xfmt){XS.fmt=d.xfmt;render(true);return}if(d.xgo!=null){doExport(b);return}if(d.ximp!=null){pickImport();return}if(d.xapply!=null){applyImport(b);return}if(d.xcancel!=null){IMP=null;render(true);return}
  if(d.exporder){exportOrder(d.exporder);return}
+ if(d.stab){SS.tab=d.stab;SS.menu=null;SS.drill=null;render(true);scrollTo(0,0);return}
  if(d.ssmenu){SS.menu=SS.menu===d.ssmenu?null:d.ssmenu;render(true);return}
  if(d.sper){if(d.sper==='custom'){SS.cust=1;render(true);return}SS.per=d.sper;SS.cust=0;SS.menu=null;SS.drill=null;render(true);return}
  if(d.scust!=null){SS.per='custom';SS.cust=0;SS.menu=null;render(true);return}
  if(d.sst){SS.st=d.sst;SS.menu=null;SS.drill=null;render(true);return}
- if(d.drill){SS.drill=d.drill;render(true);setTimeout(()=>{const el=$('#sdrill');el&&el.scrollIntoView({block:'start'})},30);return}if(d.sdrillx!=null){SS.drill=null;render(true);return}
+ if(d.drill){SS.drill=d.drill;render(true);return}if(d.sdrillx!=null){SS.drill=null;render(true);return}
  if(d.spdf!=null){statsPdf();return}if(d.sxls!=null){statsXls();return}});
 /* close the statistics menus when tapping outside */
 document.addEventListener('click',e=>{if(view==='stats'&&SS.menu&&!e.target.closest('.dd')){SS.menu=null;render(true)}},true);
@@ -2622,7 +2752,7 @@ function recSection(o,i,aud,sh){const it=o.items[i],{mine,gen}=shareRecs(o,it,au
  ${sh?`<div style="margin-top:10px;padding:10px;border:2px solid #D1AF82;border-radius:10px"><a data-href="${esc(base)}" style="color:#0A4040;font-weight:700;font-size:18px;text-decoration:underline">عرض جميع تسجيلات المنتج</a><div style="font-size:13px;color:#566866;margin-top:4px">الرابط يفتح صفحة التسجيلات في المتصفح، ثم يُطلب هذا الرمز.</div></div>`:''}</div>`}
 /* ---------- staff, assignment, durations (M04 / M05) ---------- */
 let staff=load('asalat-staff',{depts:[],workers:[]});
-function subStaff(){if(!DB||subStaff.on)return;subStaff.on=1;try{DB.doc('meta/staff').onSnapshot(s=>{if(s.exists){const d=s.data()||{};staff={depts:Array.isArray(d.depts)?d.depts:[],workers:Array.isArray(d.workers)?d.workers:[]};store('asalat-staff',staff);cMaskAll();if(['account','new','order'].includes(view)&&!document.querySelector('.sheet-bg:not([hidden])'))render(true)}},()=>{})}catch(e){}}
+function subStaff(){if(!DB||subStaff.on)return;subStaff.on=1;try{DB.doc('meta/staff').onSnapshot(s=>{if(s.exists){const d=s.data()||{};staff={depts:Array.isArray(d.depts)?d.depts:[],workers:Array.isArray(d.workers)?d.workers:[]};store('asalat-staff',staff);if(stSeedAll())stQuiet();cMaskAll();if(['account','new','order'].includes(view)&&!document.querySelector('.sheet-bg:not([hidden])'))render(true)}},()=>{})}catch(e){}}
 async function saveStaff(){if(!CANW()){toast('ليست لديك صلاحية لهذا الإجراء');return}store('asalat-staff',staff);if(!DB){toast('غير متصل بقاعدة البيانات');return}try{await DB.doc('meta/staff').set(JSON.parse(JSON.stringify(staff)));toast('تم الحفظ')}catch(e){toast('تعذّر الحفظ الآن، حاول لاحقاً')}}
 const rid=(n,a='abcdefghijkmnpqrstuvwxyz23456789')=>{const r=crypto.getRandomValues(new Uint8Array(n));return[...r].map(x=>a[x%a.length]).join('')};
 const audName=a=>a==='all'?'جميع الأقسام':a.startsWith('d:')?(staff.depts.find(d=>'d:'+d.id===a)||{name:'قسم محذوف'}).name:a.startsWith('w:')?(staff.workers.find(w=>'w:'+w.id===a)||{name:'عامل محذوف'}).name:a;
@@ -3471,10 +3601,11 @@ addEventListener('hashchange',()=>{if(/^#w-/i.test(location.hash))workerPage()})
 function render(keep){if(WM)return;document.body.classList.toggle('nocli',!cCan('file'));if(['clients','client'].includes(view)&&!cCan('file'))view='home';if(acGateOn()){document.body.classList.add('gate');$('#app').innerHTML=vLogin();icons();return}if(!CANW()&&NT.dev==null)ntCheck();if(ntGateOn()){document.body.classList.add('gate');$('#app').innerHTML=vNtGate();icons();return}document.body.classList.remove('gate');if(view==='login')view='home';if(view==='new'){order.resume={step,sstep,edit,tab,sv:4};store('asalat-draft',order)}
  document.querySelectorAll('.tabbar button').forEach(b=>{if(b.dataset.view===tabOf(view))b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});fabLabel();
  {const fb=document.querySelector('.tabbar [data-view=follows]');if(fb){const late=follows.filter(fLate).length,n=late||fUnseen();let em=fb.querySelector('em');if(!n){em&&em.remove()}else{if(!em){em=document.createElement('em');fb.appendChild(em)}em.textContent=n;em.className=late?'bad':''}}}
- const app=$('#app');
+ const app=$('#app'),dtOpen=keep&&view==='order'?[...app.querySelectorAll('details.dtc')].map(d=>d.open):null;
  if(view!=='new')app.innerHTML=(['home','orders','order','clients'].includes(view)?'':'')+({home:vHome,orders:vOrders,clients:vClients,client:vClientProfile,order:vOrderView,account:vAccount,trash:vTrash,more:vMore,backup:vBackup,settings:vSettings,staff:vStaff,chat:vChat,xport:vXport,stats:vStats,follows:vFollows,follow:vFollow,fedit:vFEdit,notes:vNotes})[view]();
  else if(edit!=null){const it=order.items[edit];app.innerHTML=it.type==='salon'?vSalon(it):isSimple(it)?vSimple(it):vCurtain(it)}
  else app.innerHTML=[vClient,vItems,vSummary][step]();
+ if(dtOpen)app.querySelectorAll('details.dtc').forEach((d,i)=>{if(dtOpen[i])d.open=true});
  if(FIX&&view==='new')fixMark(1);
  document.body.classList.toggle('chatv',view==='chat');if(view==='chat'){const bx=$('#cms');if(bx){bx.scrollTop=bx.scrollHeight;setTimeout(()=>{bx.scrollTop=bx.scrollHeight;hydrateMedia()},60)}}
  if(['home','orders','order','clients'].includes(view)&&Object.keys(conflicts).length){const cb=document.createElement('div');cb.innerHTML=conflictBox();const h=app.querySelector('.hero');(h?h.after(...cb.children):app.prepend(...cb.children))}drawAll();drawMinis();icons();hydrateMedia();ntBadge();{const sc=document.querySelector('.stage [aria-current=step]');if(sc&&sc.parentNode.scrollWidth>sc.parentNode.clientWidth)sc.parentNode.scrollLeft+=sc.getBoundingClientRect().left-sc.parentNode.getBoundingClientRect().left-(sc.parentNode.clientWidth-sc.offsetWidth)/2}if(view==='order')fitPages();updSync();if(uOn()!==!!uObs)startUnits();if(!keep)window.scrollTo(0,0)}

@@ -9,12 +9,12 @@
    ===================================================================== */
 const NK={oassign:'طلبية جديدة مسندة إليك',osheet:'تحديث ورقة التصنيع',oedit:'تعديل على طلبية مسندة إليك',orec:'تعليمات أو تسجيل جديد',opause:'إيقاف طلبية',oresume:'استئناف طلبية',ocancel:'إلغاء طلبية',
  assign:'متابعة جديدة مسندة إليك',edit:'تعديل متابعة',reply:'رد المدير على متابعة',note:'رد العامل على متابعة',problem:'إبلاغ عن مشكلة',postpone:'طلب تأجيل متابعة',done:'اكتمال تنفيذ متابعة',
- ready:'متابعة جاهزة للتوصيل',delivered:'تم تسليم متابعة',proposed:'متابعة جديدة سجّلها عامل',reopen:'إعادة فتح متابعة',late:'متابعة متأخرة عن موعدها',collect:'مبلغ للتحصيل قبل التسليم',collected:'تم تحصيل مبلغ متابعة',payok:'يمكن تسليم المتابعة',debt:'مبلغ متابعة لم يُحصَّل بعد',irep:'قسم أنهى عمله على منتج',iready:'منتج جاهز للاعتماد',irepx:'ألغى المدير إبلاغك',chat:'رسائل المحادثة',backup:'فشل النسخ الاحتياطي',test:'إشعار تجريبي',pushoff:'عامل أوقف الإشعارات'};
-const NT_MGR=['pushoff','irep','iready','problem','note','postpone','done','ready','delivered','collected','debt','proposed','late','backup'];
+ ready:'متابعة جاهزة للتوصيل',delivered:'تم تسليم متابعة',proposed:'متابعة جديدة سجّلها عامل',reopen:'إعادة فتح متابعة',late:'متابعة متأخرة عن موعدها',collect:'مبلغ للتحصيل قبل التسليم',collected:'تم تحصيل مبلغ متابعة',payok:'يمكن تسليم المتابعة',debt:'مبلغ متابعة لم يُحصَّل بعد',irep:'قسم أنهى عمله على منتج',istep:'مرحلة منجزة في منتج',istepx:'عامل ألغى مرحلة',iready:'منتج جاهز للاعتماد',irepx:'ألغى المدير مرحلة أبلغت بها',chat:'رسائل المحادثة',backup:'فشل النسخ الاحتياطي',test:'إشعار تجريبي',pushoff:'عامل أوقف الإشعارات'};
+const NT_MGR=['pushoff','istep','istepx','irep','iready','problem','note','postpone','done','ready','delivered','collected','debt','proposed','late','backup'];
 const NT_WRK=['oassign','oedit','osheet','orec','opause','oresume','ocancel','irepx','chat','assign','edit','reply','ready','collect','payok','reopen','late'];
 const NT_ICON=k=>k==='pushoff'?'bell-off':k[0]==='o'?'clipboard-list':k==='backup'?'archive':k==='test'?'bell':k==='late'?'clock':k==='problem'?'triangle-alert':'list-checks';
 const ntUnread=()=>fnotes.filter(n=>!n.read).length;
-const ntWhat=n=>n.fid?`${fNo(n)}${n.title?' · '+n.title:''}`:n.oid?`${n.dept?n.dept+' · ':''}${n.ono?'طلبية #'+String(n.ono).padStart(3,'0'):'طلبية'}${n.title?' · '+n.title:''}`:(n.title||'');
+const ntWhat=n=>n.fid?`${fNo(n)}${n.title?' · '+n.title:''}`:n.oid?`${n.dept?n.dept+(n.step?': '+n.step:'')+' · ':''}${n.ono?'طلبية #'+String(n.ono).padStart(3,'0'):'طلبية'}${n.title?' · '+n.title:''}`:(n.title||'');
 let NT={busy:false,dev:null};
 
 /* ---------- reading ---------- */
@@ -63,7 +63,7 @@ async function ntOff(quiet){try{const s=await ntSub();if(s){const ep=s.endpoint;
 async function ntTest(){const r=await AUTH.sb.rpc('notify_me',{p_kind:'test',p_text:'',p_eid:'t'+Date.now().toString(36)+rid(4)});toast(r.error?'تعذّر الإرسال الآن':'أُرسل إشعار تجريبي إلى أجهزتك')}
 /* kinds this account does not want on its devices (kept in users/<uid>, read by the server) */
 function ntPrefsOff(){const u=typeof me==='function'&&me();return(u&&Array.isArray(u.pushOff))?u.pushOff:[]}
-function ntPrefSet(k,on){const u=me();if(!u)return;const s=new Set(u.pushOff||[]);if(on)s.delete(k);else s.add(k);u.pushOff=[...s];putUser(u);render(true)}
+function ntPrefSet(k,on){const u=me();if(!u)return;const s=new Set(u.pushOff||[]);if(on)s.delete(k);else s.add(k);u.pushOff=[...s];if(typeof SET_HOLD==='undefined'||!SET_HOLD)putUser(u);render(true)}
 
 /* ---------- drawing ---------- */
 function bellBtn(){return `<button class="ib bell" data-view="notes" aria-label="الإشعارات"><i data-lucide="bell"></i><em class="bellcnt" data-bellcnt ${ntUnread()?'':'hidden'}>${ntUnread()>9?'9+':ntUnread()}</em></button>`}

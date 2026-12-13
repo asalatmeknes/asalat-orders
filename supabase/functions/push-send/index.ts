@@ -19,7 +19,7 @@ const TITLE: Record<string, string> = {
   problem: 'إبلاغ عن مشكلة', postpone: 'طلب تأجيل متابعة', done: 'اكتمال تنفيذ متابعة', ready: 'متابعة جاهزة للتوصيل',
   delivered: 'تم تسليم متابعة', proposed: 'متابعة جديدة سجّلها عامل', reopen: 'إعادة فتح متابعة', late: 'متابعة متأخرة عن موعدها',
   collect: 'مبلغ للتحصيل قبل التسليم', collected: 'تم تحصيل مبلغ متابعة', payok: 'يمكن تسليم المتابعة', debt: 'مبلغ متابعة لم يُحصَّل بعد',
-  irep: 'قسم أنهى عمله على منتج', iready: 'منتج جاهز للاعتماد', irepx: 'ألغى المدير إبلاغك',
+  irep: 'قسم أنهى عمله على منتج', istep: 'مرحلة منجزة في منتج', istepx: 'عامل ألغى مرحلة', iready: 'منتج جاهز للاعتماد', irepx: 'ألغى المدير مرحلة أبلغت بها',
   backup: 'فشل النسخ الاحتياطي', test: 'إشعار تجريبي', pushoff: 'عامل أوقف الإشعارات'
 };
 const pad = (n: unknown) => String(n ?? '').padStart(3, '0');
@@ -29,7 +29,7 @@ function message(n: Record<string, any>, id: string) {
     return JSON.stringify({ title: c > 1 ? `${c} رسائل جديدة` : 'رسالة جديدة', body: `طلبية #${pad(n.ono)}`, tag: 'chat-' + n.oid, renotify: true, url: '#c-' + n.oid });
   }
   const what = n.fid ? `م-${pad(n.no)}${n.title ? ' · ' + String(n.title).slice(0, 60) : ''}`
-    : n.oid ? `طلبية #${pad(n.ono)}` : n.k === 'pushoff' ? String(n.from || 'عامل').slice(0, 40) : n.k === 'test' ? 'الإشعارات تعمل على هذا الجهاز' : 'افتح التطبيق للتفاصيل';
+    : n.oid ? `طلبية #${pad(n.ono)}${n.dept ? ' · ' + String(n.dept).slice(0, 30) + (n.step ? ': ' + String(n.step).slice(0, 40) : '') : ''}` : n.k === 'pushoff' ? String(n.from || 'عامل').slice(0, 40) : n.k === 'test' ? 'الإشعارات تعمل على هذا الجهاز' : 'افتح التطبيق للتفاصيل';
   return JSON.stringify({ title: TITLE[n.k] || 'أصالة مكناس', body: what, tag: id, url: n.fid ? '#f-' + n.fid : n.oid ? '#o-' + n.oid : '#n' });
 }
 Deno.serve(async (req) => {
