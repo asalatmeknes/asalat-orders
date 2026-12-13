@@ -11,6 +11,9 @@
 --     is marked; «منتج جاهز» when every department concerned has finished
 --   ireps/<orderId>.items[<itemUid>][<deptId>] = {s:{<idx>:{n,by,name,at}}, done, by, name, at}
 --   (an older report {by,name,at} without s counts as the whole department finished)
+--   ireps/<orderId>.items[<itemUid>]._t = time of the last step change: every device works out the product
+--   status from the steps when they changed after the manager's last manual status (decision 13/12, model ب)
+--   steps are closed on a delivered / cancelled product and on a paused or cancelled order
 -- =====================================================================
 
 create or replace function public.item_kind(t text) returns text language sql immutable as $$
@@ -29,6 +32,11 @@ create or replace function public.dept_done(rec jsonb, groups jsonb) returns boo
      or (select count(*) from jsonb_array_elements(groups) g, jsonb_array_elements(g) x) =
         (select count(*) from jsonb_object_keys(coalesce(rec->'s','{}'::jsonb)))) $$;
 
+-- a product closed to steps: order cancelled or paused or delivered, product cancelled or delivered
+create or replace function public.item_locked(o jsonb, it jsonb) returns boolean language sql immutable as $$
+  select coalesce(o->>'status','') = 'canceled' or coalesce(o->>'stage','') in ('paused','done')
+      or coalesce(it->>'stage','') in ('canceled','done') $$;
+
 create or replace function public.item_step(p_order text, p_item text, p_idx int, p_eid text) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare o jsonb; it jsonb; kind text; dep text; dname text; r jsonb; rec jsonb; groups jsonb; g jsonb; n int := 0; gi int := 0;
@@ -43,6 +51,7 @@ begin
   if o is null then raise exception 'no_order'; end if;
   select x into it from jsonb_array_elements(coalesce(o->'items','[]'::jsonb)) x where x->>'uid' = p_item limit 1;
   if it is null then raise exception 'no_item'; end if;
+  if public.item_locked(o, it) then raise exception 'step_locked'; end if;
   kind := public.item_kind(it->>'type'); groups := public.dept_steps(dep, kind);
   if jsonb_array_length(groups) = 0 then raise exception 'not_concerned'; end if;
   -- the group of the step, and how many steps come before that group
@@ -62,7 +71,7 @@ begin
   rec := jsonb_set(rec, array['s', p_idx::text], jsonb_build_object('n', sname, 'by', public.my_worker_id(), 'name', public.my_name(), 'at', public.fnow()));
   done := public.dept_done(rec, groups);
   if done then rec := rec || jsonb_build_object('done', true, 'by', public.my_worker_id(), 'name', public.my_name(), 'at', public.fnow()); end if;
-  r := jsonb_set(r, array['items', p_item], coalesce(r->'items'->p_item, '{}'::jsonb) || jsonb_build_object(dep, rec), true);
+  r := jsonb_set(r, array['items', p_item], coalesce(r->'items'->p_item, '{}'::jsonb) || jsonb_build_object(dep, rec, '_t', public.fnow()), true);
   perform public.fput('ireps/' || p_order, r);
   ds := coalesce((select data->'depts' from public.docs where path = 'meta/staff'), '[]'::jsonb);
   dname := coalesce((select x->>'name' from jsonb_array_elements(ds) x where x->>'id' = dep limit 1), '');
@@ -89,9 +98,10 @@ begin
   select data into r from public.docs where path = 'ireps/' || p_order;
   rec := r->'items'->p_item->p_dept; st := rec->'s'->p_idx::text;
   if st is null then return jsonb_build_object('ok', true, 'none', true); end if;
-  if not mgr and coalesce(st->>'by','') <> public.my_worker_id() then raise exception 'not_yours'; end if;
   select data into o from public.docs where path = 'orders/' || p_order;
   select x into it from jsonb_array_elements(coalesce(o->'items','[]'::jsonb)) x where x->>'uid' = p_item limit 1;
+  if not mgr and public.item_locked(o, it) then raise exception 'step_locked'; end if;
+  if not mgr and coalesce(st->>'by','') <> public.my_worker_id() then raise exception 'not_yours'; end if;
   groups := public.dept_steps(p_dept, public.item_kind(it->>'type'));
   for g in select * from jsonb_array_elements(groups) loop      -- first step of the group after the cancelled step
     n := n + jsonb_array_length(g); if p_idx < n then cut := n; exit; end if;
@@ -100,6 +110,7 @@ begin
   if cut >= 0 then for k in select * from jsonb_object_keys(rec->'s') loop
     if k::int >= cut then rec := jsonb_set(rec, array['s'], (rec->'s') - k); end if; end loop; end if;
   r := jsonb_set(r, array['items', p_item, p_dept], rec);
+  r := jsonb_set(r, array['items', p_item, '_t'], to_jsonb(public.fnow()));
   perform public.fput('ireps/' || p_order, r);
   dname := coalesce((select d->>'name' from public.docs s, jsonb_array_elements(coalesce(s.data->'depts','[]'::jsonb)) d
                      where s.path = 'meta/staff' and d->>'id' = p_dept limit 1), '');
@@ -115,6 +126,41 @@ begin
   return jsonb_build_object('ok', true);
 end $$;
 
+-- the manager completes every remaining step of a product (p_fill) or clears them all; no notification
+create or replace function public.item_steps_set(p_order text, p_item text, p_fill boolean) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare o jsonb; it jsonb; kind text; r jsonb; cur jsonb; rec jsonb; d jsonb; g jsonb; x text; n int; groups jsonb;
+begin
+  if not public.is_manager() then raise exception 'forbidden'; end if;
+  select data into o from public.docs where path = 'orders/' || p_order;
+  if o is null then raise exception 'no_order'; end if;
+  select y into it from jsonb_array_elements(coalesce(o->'items','[]'::jsonb)) y where y->>'uid' = p_item limit 1;
+  if it is null then raise exception 'no_item'; end if;
+  kind := public.item_kind(it->>'type');
+  select data into r from public.docs where path = 'ireps/' || p_order;
+  r := coalesce(r, jsonb_build_object('id', p_order, 'items', '{}'::jsonb));
+  cur := jsonb_build_object('_t', public.fnow());
+  if p_fill then
+    for d in select * from jsonb_array_elements(coalesce((select data->'depts' from public.docs where path = 'meta/staff'), '[]'::jsonb)) loop
+      groups := public.dept_steps(d->>'id', kind); if jsonb_array_length(groups) = 0 then continue; end if;
+      rec := coalesce(r->'items'->p_item->(d->>'id'), '{}'::jsonb); if not rec ? 's' then rec := jsonb_build_object('s', '{}'::jsonb); end if;
+      n := 0;
+      for g in select * from jsonb_array_elements(groups) loop
+        for x in select * from jsonb_array_elements_text(g) loop
+          if not rec->'s' ? n::text then rec := jsonb_set(rec, array['s', n::text], jsonb_build_object('n', x, 'by', '', 'name', public.my_name(), 'at', public.fnow())); end if;
+          n := n + 1;
+        end loop;
+      end loop;
+      cur := cur || jsonb_build_object(d->>'id', rec || jsonb_build_object('done', true, 'by', '', 'name', public.my_name(), 'at', public.fnow()));
+    end loop;
+  end if;
+  r := jsonb_set(r, array['items', p_item], cur, true);
+  perform public.fput('ireps/' || p_order, r);
+  return jsonb_build_object('ok', true);
+end $$;
+
+revoke all on function public.item_steps_set(text,text,boolean) from public, anon;
+grant execute on function public.item_steps_set(text,text,boolean) to authenticated;
 revoke all on function public.item_step(text,text,int,text) from public, anon;
 revoke all on function public.item_step_undo(text,text,text,int) from public, anon;
 revoke all on function public.dept_steps(text,text) from public, anon;
