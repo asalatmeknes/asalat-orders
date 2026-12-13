@@ -1,6 +1,6 @@
 -- =====================================================================
 -- Asalat Orders — order chat (محادثة الطلبية)
--- Run AFTER ireports.sql (re-runnable). Adds:
+-- Run AFTER ireports.sql (re-runnable); then run drafts.sql again (it replaces docs_read). Adds:
 --   docs collection  chats/<msgId>   {id, order, by, w, name, to, kind, text, media, at}
 --        to = 'all' | 'd:<deptId>' | 'w:<workerId>' (manager) — 'mgr' (a worker writes to the manager only)
 --   table            chat_open        who has an order's chat open now (no notification for them)
