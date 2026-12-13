@@ -573,4 +573,3 @@ body.ro.nocli .tabbar{grid-template-columns:repeat(3,minmax(0,1fr))}
 /* the client's tracking link, in the manager's order page (13/12) */
 .clk{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;margin-top:10px;background:var(--bg)}
 .clk .grow{min-width:140px}.clk small{display:block;color:var(--mut)}.clic{width:36px;height:36px;border-radius:10px;background:var(--soft);display:grid;place-items:center;flex:none}
-.clk .btn.wa{background:#25d366;color:#fff;border-color:#25d366}

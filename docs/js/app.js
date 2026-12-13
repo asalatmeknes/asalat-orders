@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261213201229 from src/js/app (39 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261213223307 from src/js/app (39 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -2345,8 +2345,9 @@ function vSummary(){const miss=orderMissing(order),ok=order.items.filter(it=>!is
 async function approveOrder(){if(approving)return;if(!order.items.length){toast('أضف منتجاً واحداً على الأقل، أو احفظ الطلبية كمسودة');return}
  const miss=orderMissing(order);approving=true;
  try{const okk=await askDlg({title:'اعتماد الطلبية؟',msg:miss.length?`تحتوي الطلبية على ${miss.length} معلومات ناقصة. ستُحفظ مع الطلبية لاستكمالها لاحقاً.`:`${order.items.length} منتجات. ستصبح الطلبية «في انتظار التنفيذ».`,ok:'اعتماد'});if(!okk)return;
+  const first=!(order.dates&&order.dates.approved);
   linkClient();order.status='saved';if(!order.stage)order.stage='new';order.missing=miss;order.dates=Object.assign({},order.dates,{approved:order.dates&&order.dates.approved||Date.now()});save();persist(order,true);
-  const id=order.id;order=blank();step=0;edit=null;store('asalat-draft',order);toast('تم حفظ الطلبية');scrollMem.order=0;backView='orders';curOrder=id;view='order';render()}
+  const id=order.id;if(first&&typeof clOffer==='function')clOffer(id);order=blank();step=0;edit=null;store('asalat-draft',order);toast('تم حفظ الطلبية');scrollMem.order=0;backView='orders';curOrder=id;view='order';render()}
  finally{setTimeout(()=>{approving=false},600)}}
 function saveDraftLeave(){if(!hasContent(order)){toast('لا يوجد ما يُحفظ');return}save();persist(order,true);order=blank();step=0;edit=null;store('asalat-draft',order);view='home';render();toast('حُفظت المسودة')}
 /* keep the missing-info list of saved orders up to date */
@@ -2569,7 +2570,7 @@ document.addEventListener('input',e=>{const t=e.target;if(!t.dataset||t.dataset.
 const CL={};   /* order id → {token, opens, last} | null (no link) ; undefined = not loaded yet */
 const clUrl=t=>(ASALAT_CFG.appUrl||location.href.replace(/[#?].*$/,'').replace(/[^/]*$/,'')).replace(/\/?$/,'/')+'t/#'+t;
 function clLoad(oid){if(CL[oid]!==undefined||clLoad.busy[oid]||!(window.AUTH&&AUTH.sb)||!navigator.onLine)return;clLoad.busy[oid]=1;
- AUTH.sb.rpc('admin_client_link_info',{p_order:oid}).then(r=>{delete clLoad.busy[oid];if(r.error)return;CL[oid]=r.data||null;if(view==='order'&&curOrder===oid)render(true)},()=>{delete clLoad.busy[oid]})}
+ AUTH.sb.rpc('admin_client_link_info',{p_order:oid}).then(r=>{delete clLoad.busy[oid];if(r.error)return;CL[oid]=r.data&&r.data.token?r.data:null;if(view==='order'&&curOrder===oid)render(true)},()=>{delete clLoad.busy[oid]})}
 clLoad.busy={};
 function clCard(o){if(!CANW()||o.status!=='saved')return'';const L=CL[o.id];if(L===undefined)clLoad(o.id);
  const c=dtClient(o),ph=waNum((c&&c.phone)||o.client.phone||''),nm=String(dn(o.client)||'').trim();
@@ -2584,6 +2585,22 @@ window.addEventListener('click',async e=>{const b=e.target.closest('[data-clmake
   CL[d.clmake]={token:r.data.token,opens:r.data.opens||0,last_open:r.data.last_open||null};render(true);toast('الرابط جاهز. اضغط «إرسال بواتساب»');return}
  if(d.clstop){const y=await askDlg({title:'إيقاف رابط المتابعة؟',msg:'لن يفتح الرابط الذي أرسلته للزبون بعد الآن. يمكنك إنشاء رابط جديد لاحقاً.',ok:'إيقاف الرابط',danger:true});if(!y)return;
   const r=await AUTH.sb.rpc('admin_client_unlink',{p_order:d.clstop});if(r.error){toast('تعذّر الإيقاف الآن');return}CL[d.clstop]=null;render(true);toast('أُوقف الرابط')}});
+
+/* decision of 13/12 (trial): right after an order is approved for the first time, offer once to send the link.
+   The link is made first (waiting for the order to reach the server), so «إرسال بواتساب» is a plain link: no pop-up blocker.
+   «لاحقاً» sends nothing; the card in the order stays. No phone, offline, or an error: nothing is shown. */
+const clWaHref=(o,tok)=>{const c=dtClient(o),ph=waNum((c&&c.phone)||o.client.phone||''),nm=String(dn(o.client)||'').trim();
+ return `https://wa.me/${ph}?text=${encodeURIComponent(`السلام عليكم${nm&&nm!=='بدون اسم'?' '+nm:''}، يمكنك متابعة طلبيتك من هنا:\n${clUrl(tok)}`)}`};
+async function clOffer(oid){const o0=orders.find(x=>x.id===oid);if(!o0||!CANW()||!navigator.onLine||!(window.AUTH&&AUTH.sb))return;
+ const c=dtClient(o0);if(waNum((c&&c.phone)||o0.client.phone||'').length<8)return;
+ let r=null;for(let i=0;i<8;i++){await new Promise(z=>setTimeout(z,i?1500:600));r=await AUTH.sb.rpc('admin_client_link',{p_order:oid});if(!r.error)break;const m=String(r.error.message||'');if(!/not_found|not_approved/.test(m))return}
+ if(!r||r.error||!r.data||!r.data.token)return;CL[oid]={token:r.data.token,opens:r.data.opens||0,last_open:r.data.last_open||null};
+ const o=orders.find(x=>x.id===oid)||o0;if(view==='order'&&curOrder===oid)render(true);if($('#v6dlg')&&!$('#v6dlg').hidden)return;
+ const nm=String(dn(o.client)||'').trim();
+ const p=askDlg({title:'اعتُمدت الطلبية',msg:`إرسال رابط المتابعة إلى ${nm&&nm!=='بدون اسم'?nm:'الزبون'}؟ يرى حالة طلبيته ومنتجاته، بدون أسعار.`,
+  html:`<a class="btn wa clsendnow" href="${esc(clWaHref(o,r.data.token))}" target="_blank" rel="noopener"><i data-lucide="send"></i>إرسال بواتساب</a>`,ok:'لاحقاً',cancel:''});
+ const a=document.querySelector('#v6dlg .clsendnow'),k0=document.querySelector('#v6dlg [data-v6ok]');if(k0)k0.className='btn';if(window.lucide)try{lucide.createIcons()}catch(e){}
+ if(a)a.addEventListener('click',()=>setTimeout(()=>{const k=document.querySelector('#v6dlg [data-v6ok]');if(k)k.click()},50));await p}
 /* ======================================================================
    V7 · stage 4 — clients (CL01–CL32). Rejected: CL03, CL04, CL06, CL10, CL21, CL29.
    ====================================================================== */

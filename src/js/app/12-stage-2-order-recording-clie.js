@@ -61,8 +61,9 @@ function vSummary(){const miss=orderMissing(order),ok=order.items.filter(it=>!is
 async function approveOrder(){if(approving)return;if(!order.items.length){toast('أضف منتجاً واحداً على الأقل، أو احفظ الطلبية كمسودة');return}
  const miss=orderMissing(order);approving=true;
  try{const okk=await askDlg({title:'اعتماد الطلبية؟',msg:miss.length?`تحتوي الطلبية على ${miss.length} معلومات ناقصة. ستُحفظ مع الطلبية لاستكمالها لاحقاً.`:`${order.items.length} منتجات. ستصبح الطلبية «في انتظار التنفيذ».`,ok:'اعتماد'});if(!okk)return;
+  const first=!(order.dates&&order.dates.approved);
   linkClient();order.status='saved';if(!order.stage)order.stage='new';order.missing=miss;order.dates=Object.assign({},order.dates,{approved:order.dates&&order.dates.approved||Date.now()});save();persist(order,true);
-  const id=order.id;order=blank();step=0;edit=null;store('asalat-draft',order);toast('تم حفظ الطلبية');scrollMem.order=0;backView='orders';curOrder=id;view='order';render()}
+  const id=order.id;if(first&&typeof clOffer==='function')clOffer(id);order=blank();step=0;edit=null;store('asalat-draft',order);toast('تم حفظ الطلبية');scrollMem.order=0;backView='orders';curOrder=id;view='order';render()}
  finally{setTimeout(()=>{approving=false},600)}}
 function saveDraftLeave(){if(!hasContent(order)){toast('لا يوجد ما يُحفظ');return}save();persist(order,true);order=blank();step=0;edit=null;store('asalat-draft',order);view='home';render();toast('حُفظت المسودة')}
 /* keep the missing-info list of saved orders up to date */
