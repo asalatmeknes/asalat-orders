@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261213170625 from src/js/app (37 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261213171756 from src/js/app (37 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -1511,11 +1511,11 @@ function ntPrefSet(k,on){const u=me();if(!u)return;const s=new Set(u.pushOff||[]
 /* ---------- drawing ---------- */
 function bellBtn(){return `<button class="ib bell" data-view="notes" aria-label="الإشعارات"><i data-lucide="bell"></i><em class="bellcnt" data-bellcnt ${ntUnread()?'':'hidden'}>${ntUnread()>9?'9+':ntUnread()}</em></button>`}
 /* read ones stay a week; a test notification goes once it is read (the server removes them too) */
-const NT_DEL=new Set();
+const NT_DEL=new Set(),NT_PEND=new Map();
 const ntShown=n=>!NT_DEL.has(n.id)&&!(n.read&&(n.k==='test'||(n.at||0)<Date.now()-7*864e5));
 function vNotes(){const L=fnotes.filter(ntShown).sort((a,b)=>(b.at||0)-(a.at||0));
  return `${back('home','الرئيسية')}<div class="sechead nt-head"><h2>الإشعارات</h2>${ntUnread()?'<button class="btn" data-ntall><i data-lucide="check-check"></i>تحديد الكل كمقروء</button>':''}</div>
- ${L.map(n=>`${CANW()?`<div class="ntsw" data-ntsw="${esc(n.id)}"><div class="ntswbg" aria-hidden="true"><i data-lucide="trash-2"></i>مسح</div>`:''}<button class="item ntrow${n.read?'':' unread'}" data-ntopen="${esc(n.id)}"${CANW()?' aria-describedby="ntswhelp"':''}><span class="ic"><i data-lucide="${NT_ICON(n.k||'')}"></i></span><span class="grow"><b>${esc(NK[n.k]||'إشعار')}</b><small>${esc(ntWhat(n))}</small><small>${n.from?esc(n.from)+' · ':''}${fmtDay(n.at)} ${n.at?new Date(n.at).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):''}</small></span></button>${CANW()?'</div>':''}`).join('')||'<div class="empty">لا توجد إشعارات.</div>'}${CANW()&&L.length?'<span id="ntswhelp" hidden>اسحب الإشعار إلى اليسار لمسحه</span>':''}
+ ${L.map(n=>NT_PEND.has(n.id)?`<div class="ntghost" role="status"><span>مُسح الإشعار</span><button class="btn" data-ntundo="${esc(n.id)}">تراجع</button></div>`:`${CANW()?`<div class="ntsw" data-ntsw="${esc(n.id)}"><div class="ntswbg" aria-hidden="true"><i data-lucide="trash-2"></i>مسح</div>`:''}<button class="item ntrow${n.read?'':' unread'}" data-ntopen="${esc(n.id)}"${CANW()?' aria-describedby="ntswhelp"':''}><span class="ic"><i data-lucide="${NT_ICON(n.k||'')}"></i></span><span class="grow"><b>${esc(NK[n.k]||'إشعار')}</b><small>${esc(ntWhat(n))}</small><small>${n.from?esc(n.from)+' · ':''}${fmtDay(n.at)} ${n.at?new Date(n.at).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):''}</small></span></button>${CANW()?'</div>':''}`).join('')||'<div class="empty">لا توجد إشعارات.</div>'}${CANW()&&L.length?'<span id="ntswhelp" hidden>اسحب الإشعار إلى اليسار لمسحه</span>':''}
  <p class="note nt-foot">تبقى الإشعارات المقروءة أسبوعاً. وصول الإشعار إلى الهاتف لا يعني أنه قُرئ.</p>`}
 function ntDeviceHtml(){if(NT.dev==null)ntDevice().then(()=>{if(['account','settings'].includes(view))render(true)});const st=NT.dev;
  const txt={on:'مفعّلة على هذا الجهاز',off:'غير مفعّلة على هذا الجهاز',denied:'ممنوعة من إعدادات الهاتف أو المتصفح','ios-install':'على iPhone تعمل فقط من أيقونة التطبيق على الشاشة الرئيسية',unsupported:'هذا المتصفح لا يدعم الإشعارات'}[st]||'جارٍ التحقق…';
@@ -1558,13 +1558,14 @@ function vNtGate(){const g=NT_GATE[NT.dev]||NT_GATE.off;
  <div class="row" style="justify-content:center"><button class="btn" data-aclogout><i data-lucide="log-out"></i>تسجيل الخروج</button></div></div>`}
 window.addEventListener('click',e=>{const b=e.target.closest('[data-ntrecheck]');if(!b)return;e.stopPropagation();ntCheck().then(()=>{if(ntGateOn())toast(NT.dev==='denied'?'ما زالت الإشعارات ممنوعة في إعدادات الهاتف':'لم تُفعَّل الإشعارات بعد')})});
 
-/* the manager swipes a notification to the left to delete it (decision of 13/12); «تراجع» for 4 seconds, then it is deleted on the server */
-(()=>{let row=null,wrap=null,x0=0,y0=0,dx=0,on=false;const undoEl=()=>{let u=$('#ntundo');if(!u){u=document.createElement('div');u.id='ntundo';u.setAttribute('role','status');u.innerHTML='<span>مُسح الإشعار</span><button class="btn" data-ntundo>تراجع</button>';document.body.appendChild(u)}return u};
- const pend=new Map();
- function commit(id){pend.delete(id);if(!DB)return;DB.doc('fnotes/'+id).delete().catch(()=>{NT_DEL.delete(id);if(view==='notes')render(true);toast('تعذّر مسح الإشعار')})}
- function del(id){NT_DEL.add(id);if(view==='notes')render(true);const u=undoEl();u.dataset.id=id;u.classList.add('on');clearTimeout(pend.get('t'));
-  pend.forEach((t,k)=>{if(k!=='t'&&k!==id){clearTimeout(t);commit(k)}});pend.set(id,setTimeout(()=>commit(id),4000));pend.set('t',setTimeout(()=>u.classList.remove('on'),4000))}
- document.addEventListener('click',e=>{const b=e.target.closest('[data-ntundo]');if(!b)return;e.stopPropagation();const u=undoEl(),id=u.dataset.id;clearTimeout(pend.get(id));pend.delete(id);NT_DEL.delete(id);u.classList.remove('on');if(view==='notes')render(true)},true);
+/* the manager swipes a notification to the left to delete it (decision of 13/12): in its place «مُسح الإشعار · تراجع»
+   for 4 seconds (model أ), then it is deleted on the server */
+(()=>{let row=null,wrap=null,x0=0,y0=0,dx=0,on=false;
+ function commit(id){NT_PEND.delete(id);NT_DEL.add(id);if(view==='notes')render(true);if(!DB)return;DB.doc('fnotes/'+id).delete().catch(()=>{NT_DEL.delete(id);if(view==='notes')render(true);toast('تعذّر مسح الإشعار')})}
+ function del(id){if(NT_PEND.has(id))return;NT_PEND.set(id,setTimeout(()=>commit(id),4000));if(view==='notes')render(true)}
+ document.addEventListener('click',e=>{const b=e.target.closest('[data-ntundo]');if(!b)return;e.stopPropagation();const id=b.dataset.ntundo;clearTimeout(NT_PEND.get(id));NT_PEND.delete(id);if(view==='notes')render(true)},true);
+ /* leaving the page: the pending deletions are done at once */
+ window.addEventListener('pagehide',()=>{[...NT_PEND.keys()].forEach(id=>{clearTimeout(NT_PEND.get(id));commit(id)})});
  document.addEventListener('pointerdown',e=>{const r=e.target.closest('.ntsw .ntrow');if(!r||!CANW())return;row=r;wrap=r.parentElement;x0=e.clientX;y0=e.clientY;dx=0;on=false;row.style.transition='none'});
  document.addEventListener('pointermove',e=>{if(!row)return;const mx=e.clientX-x0,my=e.clientY-y0;if(!on){if(Math.abs(mx)<8)return;if(Math.abs(my)>Math.abs(mx)){row=null;return}on=true;try{row.setPointerCapture(e.pointerId)}catch(_){}}
   dx=Math.min(0,mx);row.style.transform=`translateX(${dx}px)`});
