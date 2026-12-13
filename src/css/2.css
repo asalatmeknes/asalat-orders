@@ -185,3 +185,5 @@ input.fixcur,.fixcur input{border-color:#e0643a}
 .acdel{margin-top:12px}.acdel summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 14px;border:1.5px solid var(--line);border-radius:14px;background:var(--bg);font-weight:600}
 .acdel summary::-webkit-details-marker{display:none}.acdel summary svg{width:18px;height:18px}.acdn{background:var(--soft);border-radius:9px;padding:0 8px;font-size:calc(13px*var(--fs,1))}
 .acdel[open] .acchev{transform:rotate(180deg)}.acdel[open] summary{margin-bottom:4px}
+.acsw{margin-top:6px}.acdrow{padding:8px 10px;gap:10px;min-height:56px}.acdrow small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.acdrow .grow{min-width:0}
+.acdrow .acrs{flex:none;min-height:40px;padding:0 14px;border-radius:20px;color:var(--pri);font-weight:600}.acsw.one .acts{width:110px}
