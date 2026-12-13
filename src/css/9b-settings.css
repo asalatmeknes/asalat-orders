@@ -12,3 +12,25 @@
 .stg-head{display:flex;align-items:center;gap:12px;margin:12px 0 16px}
 .stg-bar{position:sticky;bottom:calc(74px + env(safe-area-inset-bottom));z-index:3;display:flex;gap:8px;margin-top:18px;padding:10px 0;background:var(--bg)}
 .stg-bar .btn{flex:1;min-height:48px}.stg-bar [data-hsave]{flex:2}.stg-bar [data-hsave][aria-disabled=true]{opacity:.6}
+/* «نقل البيانات» page (13/12) */
+.xtabs{display:flex;border-bottom:1.5px solid var(--line);margin:8px 0 4px}
+.xtabs button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;background:none;border:0;border-bottom:2.5px solid transparent;margin-bottom:-1.5px;color:var(--mut);font:inherit;font-weight:600;cursor:pointer}
+.xtabs button svg{width:18px;height:18px}
+.xtabs button[aria-selected=true]{color:var(--green);border-bottom-color:var(--green);font-weight:700}
+.xh{display:flex;justify-content:space-between;align-items:center;font-size:.85em;font-weight:700;color:var(--mut);margin:14px 4px 6px}
+.xlink{background:none;border:0;padding:6px 0;color:var(--green);font:inherit;font-weight:600;cursor:pointer}
+.xl{background:var(--bg);border:1.5px solid var(--line);border-radius:14px;overflow:hidden}
+.xr{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:6px 12px;background:var(--bg);border:0;border-top:1px solid var(--line);color:var(--ink);font:inherit;text-align:start;cursor:pointer}
+.xr:first-child{border-top:0}.xr:active{background:var(--soft)}
+.xr>svg:first-child{flex:none;width:19px;height:19px;color:var(--green)}
+.xrt{flex:1;line-height:1.35}
+.xrd{flex:none;width:22px;height:22px;color:var(--line)}.xrd.on{color:var(--green)}
+.xsw{flex:none;width:40px;height:23px;border-radius:999px;background:var(--line);position:relative;transition:background .15s}
+.xsw::after{content:'';position:absolute;top:2.5px;inset-inline-start:2.5px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2);transition:inset-inline-start .15s}
+.xsw.on{background:var(--green)}.xsw.on::after{inset-inline-start:19.5px}
+.xdates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
+.xdates label{min-width:0;display:flex;flex-direction:column;gap:2px}.xdates input{width:100%;min-width:0;max-width:100%;box-sizing:border-box}
+.xpw{width:100%;box-sizing:border-box;margin-top:8px}
+.xnote{margin-top:12px}
+.xcta{position:sticky;bottom:calc(74px + env(safe-area-inset-bottom));z-index:3;display:flex;gap:8px;margin-top:16px;padding:8px 0;background:var(--bg)}
+.xcta .btn{flex:1;min-height:46px}.xcta [data-xapply]{flex:2}.xcta [aria-disabled=true]{opacity:.6}

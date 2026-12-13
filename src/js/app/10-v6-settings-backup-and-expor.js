@@ -93,21 +93,37 @@ function vBackup(){if(!isAdmin())return lockView('النسخ الاحتياطي'
  ${ix.list.map(e=>`<div class="item bk"><span class="ic"><i data-lucide="${ix.pinned===e.id?'pin':'archive'}"></i></span><span class="grow"><b>${dtm(e.at)} · <span>${kn[e.kind]||e.kind}</span>${ix.pinned===e.id?' · <span>دائمة</span>':''}</b><small>${esc(e.reason||'')}</small><small>${e.counts?`${e.counts.orders} <span>طلبية</span> · ${e.counts.clients} <span>زبون</span> · ${(e.media||[]).length} <span>ملف وسائط</span> · `:''}${mb(e.size||0)} · ${e.verified?'<span class="okc">تم التحقق ✓</span>':'<span>لم يُتحقق</span>'} · <span>مشفّرة</span></small></span>
   <span class="bka"><button class="btn" data-bkverify="${e.id}">تحقق</button><button class="btn" data-bkpin="${e.id}">${ix.pinned===e.id?'إلغاء التثبيت':'تثبيت'}</button><button class="btn" data-bkrestore="${e.id}">استرجاع</button></span></div>`).join('')||'<div class="empty">لا توجد نسخ بعد.</div>'}
  <p class="note">الاسترجاع يعيد كل البيانات إلى حالة النسخة المختارة، مع نسخة أمان قبله.</p>`}
-function vXport(){if(!isAdmin())return lockView('التصدير والاستيراد');const S=XS.sel,r=IMP;
- return `${back('more','المزيد')}<h2 style="margin-top:10px">التصدير والاستيراد</h2>
- <h3 class="sth">التصدير</h3><span class="lbl">البيانات</span>${[['orders','الطلبيات (مع المحذوفة)'],['clients','الزبائن'],['follows','المتابعات'],['meta','الأقسام والإعدادات']].map(([k,t])=>`<label class="aopt"><input type="checkbox" data-xsel="${k}" ${S[k]?'checked':''}><span><b>${t}</b></span></label>`).join('')}
- <span class="lbl">الفترة (حسب تاريخ الحالة)</span><div class="grid2"><label><small>من</small><input type="date" data-xfrom value="${esc(XS.from)}"></label><label><small>إلى</small><input type="date" data-xto value="${esc(XS.to)}"></label></div>
- <span class="lbl">الصيغة</span><div class="segc">${[['xlsx','Excel'],['csv','CSV'],['json','JSON'],['zip','ZIP شامل']].map(([v,t])=>`<button data-xfmt="${v}" aria-pressed="${XS.fmt===v}">${t}</button>`).join('')}</div>
- ${XS.fmt==='zip'?`<label class="aopt"><input type="checkbox" data-xmedia ${XS.media?'checked':''}><span><b>تضمين الصور والتسجيلات بصيغها الأصلية</b><small>قد يكون الملف كبيراً</small></span></label>`:''}
- <label class="lbl" for="xpw">كلمة مرور (اختياري)</label><input id="xpw" data-xpw type="password" value="${esc(XS.pw)}" autocomplete="new-password" dir="ltr"><p class="note">مع كلمة المرور يصبح الملف ZIP محمياً يُفتح في Windows وmacOS وبرامج الضغط.</p>
- <div class="row"><button class="btn main" data-xgo><i data-lucide="download"></i>تصدير</button></div>${XS.last?`<p class="okline">آخر تصدير: ${esc(XS.last.name)} · ${mb(XS.last.size)}</p>`:''}
- <h3 class="sth">الاستيراد</h3><p class="note">يقبل ملف تصدير التطبيق (JSON أو ZIP)، أو ملف Excel/CSV للزبائن. لا يُحذف أي شيء موجود، وتُنشأ نسخة أمان قبل الاستيراد.</p>
- <div class="row"><button class="btn" data-ximp><i data-lucide="upload"></i>اختيار ملف للاستيراد</button></div>
+/* «نقل البيانات» (was «التصدير والاستيراد», 13/12): two tabs, compact rows with switches, button fixed above the tab bar */
+let XTAB='ex';
+const xRow=(attr,ic,t,on,radio)=>`<button class="xr" ${attr} role="${radio?'radio':'switch'}" aria-checked="${!!on}"><i data-lucide="${ic}"></i><span class="xrt">${t}</span>${radio?`<i data-lucide="${on?'circle-check':'circle'}" class="xrd${on?' on':''}"></i>`:`<span class="xsw${on?' on':''}"></span>`}</button>`;
+const XDATA=[['orders','clipboard-list','الطلبيات'],['trash','trash-2','الطلبيات المحذوفة'],['clients','users','الزبائن'],['follows','list-checks','المتابعات'],['meta','settings','الأقسام والإعدادات']];
+const XFMT=[['xlsx','file-spreadsheet','Excel'],['csv','file-text','CSV'],['json','braces','JSON'],['zip','file-archive','ZIP شامل']];
+const xPer=()=>XS.per||(XS.from||XS.to?'custom':'all');
+function vXport(){if(!isAdmin())return lockView('نقل البيانات');const S=XS.sel,r=IMP,tab=XTAB,n=XDATA.filter(x=>S[x[0]]).length,all=n===XDATA.length;
+ const top=`${back('more','المزيد')}<h2 style="margin-top:6px">نقل البيانات</h2><div class="xtabs" role="tablist">${[['ex','download','التصدير'],['im','upload','الاستيراد']].map(([k,ic,t])=>`<button role="tab" data-xtab="${k}" aria-selected="${tab===k}"><i data-lucide="${ic}"></i>${t}</button>`).join('')}</div>`;
+ if(tab==='ex')return top+`
+ <div class="xh"><span>البيانات</span><button class="xlink" data-xall>${all?'إلغاء تحديد الكل':'تحديد الكل'}</button></div>
+ <div class="xl">${XDATA.map(([k,ic,t])=>xRow(`data-xs="${k}"`,ic,t,S[k])).join('')}</div>
+ <div class="xh"><span>الفترة</span></div>
+ <div class="xl">${xRow('data-xper="all"','calendar','كل الفترات',xPer()==='all',1)}${xRow('data-xper="custom"','calendar-range','فترة مخصصة',xPer()==='custom',1)}</div>
+ ${xPer()==='custom'?`<div class="xdates"><label><small>من</small><input type="date" data-xfrom value="${esc(XS.from)}"></label><label><small>إلى</small><input type="date" data-xto value="${esc(XS.to)}"></label></div><p class="note">حسب تاريخ حالة الطلبية.</p>`:''}
+ <div class="xh"><span>الصيغة</span></div>
+ <div class="xl">${XFMT.map(([v,ic,t])=>xRow(`data-xfmt="${v}"`,ic,t,XS.fmt===v,1)).join('')}${XS.fmt==='zip'?xRow('data-xmed','image','تضمين الصور والتسجيلات بصيغها الأصلية',XS.media):''}</div>
+ <div class="xh"><span>الحماية</span></div>
+ <div class="xl">${xRow('data-xprot','lock','حماية الملف بكلمة مرور',XS.prot)}</div>
+ ${XS.prot?`<input id="xpw" class="xpw" data-xpw type="password" value="${esc(XS.pw)}" autocomplete="new-password" dir="ltr" placeholder="كلمة المرور" aria-label="كلمة المرور"><p class="note">يصبح الملف ZIP محمياً يُفتح في Windows وmacOS وبرامج الضغط.</p>`:''}
+ ${XS.last?`<p class="okline">آخر تصدير: ${esc(XS.last.name)} · ${mb(XS.last.size)}</p>`:''}
+ <div class="xcta"><button class="btn${n?' main':''}" data-xgo aria-disabled="${!n}"><i data-lucide="download"></i>تصدير${n?` (${n})`:''}</button></div>`;
+ return top+`<p class="note xnote">يقبل ملف تصدير التطبيق (JSON أو ZIP)، أو ملف Excel/CSV للزبائن. لا يُحذف أي شيء موجود، وتُنشأ نسخة أمان قبل الاستيراد.</p>
  ${r?`<div class="side" id="impv"><h3>معاينة: <span dir="auto">${esc(r.name)}</span></h3>
   <table class="itab"><tr><th></th><th>جديد</th><th>مكرر</th></tr><tr><td>الطلبيات</td><td>${r.newO.length}</td><td>${r.dup.orders.length}</td></tr><tr><td>الزبائن</td><td>${r.newC.length}</td><td>${r.dup.clients.length}</td></tr>${(r.follows||[]).length?`<tr><td>المتابعات</td><td>${r.follows.filter(f=>![...follows,...ftrash].some(x=>x.id===f.id)).length}</td><td>${r.follows.filter(f=>[...follows,...ftrash].some(x=>x.id===f.id)).length}</td></tr>`:''}</table>
   ${r.renum?`<p class="note">${r.renum} <span>طلبية رقمها مستعمل هنا، ستأخذ رقماً جديداً.</span></p>`:''}${Object.keys(r.media).length?`<p class="note">${Object.keys(r.media).length} <span>ملف وسائط مرفق.</span></p>`:''}
   <ul class="ilist">${[...r.newO.map(o=>'طلبية: '+dn(o.client)),...r.newC.map(c=>'زبون: '+dn(c)+(c.phone?' · '+c.phone:''))].slice(0,12).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
-  <label class="aopt"><input type="checkbox" data-xupd ${r.upd?'checked':''}><span><b>تحديث العناصر المكررة بالنسخة المستوردة</b><small>بدون هذا الخيار تُتجاهل المكررات ولا يُستبدل شيء</small></span></label>
-  <div class="row"><button class="btn main" data-xapply ${r.newO.length+r.newC.length+(r.follows||[]).length+(r.upd?r.dup.orders.length+r.dup.clients.length:0)?'':'disabled'}>استيراد</button><button class="btn" data-xcancel>إلغاء</button></div></div>`:''}`}
+  <div class="xl">${xRow('data-xupdt','refresh-cw','تحديث العناصر المكررة بالنسخة المستوردة',r.upd)}</div><p class="note">بدون هذا الخيار تُتجاهل المكررات ولا يُستبدل شيء.</p></div>`:''}
+ <div class="xcta">${r?`<button class="btn main" data-xapply ${r.newO.length+r.newC.length+(r.follows||[]).length+(r.upd?r.dup.orders.length+r.dup.clients.length:0)?'':'disabled'}>استيراد</button><button class="btn" data-xcancel>إلغاء</button>`:`<button class="btn main" data-ximp><i data-lucide="upload"></i>اختيار ملف للاستيراد</button>`}</div>`}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-xtab],[data-xs],[data-xall],[data-xper],[data-xmed],[data-xprot],[data-xupdt]');if(!b||!b.closest('#app'))return;const d=b.dataset;
+ if(d.xtab)XTAB=d.xtab;else if(d.xs)XS.sel[d.xs]=XS.sel[d.xs]?0:1;else if(d.xall!=null){const on=!XDATA.every(x=>XS.sel[x[0]]);XDATA.forEach(x=>{XS.sel[x[0]]=on?1:0})}
+ else if(d.xper){XS.per=d.xper;if(d.xper==='all'){XS.from='';XS.to=''}}else if(d.xmed!=null)XS.media=XS.media?0:1;else if(d.xprot!=null){XS.prot=!XS.prot;if(!XS.prot)XS.pw=''}
+ else if(d.xupdt!=null&&IMP)IMP.upd=!IMP.upd;render(true)});
 
 /* V7 stage 1 */
