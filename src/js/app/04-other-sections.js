@@ -94,7 +94,7 @@ function stNtHtml(w,i){const off=Array.isArray(w.pushOff)?w.pushOff:[];return `<
 let STV={tab:'w',sel:null,orig:null},stTm=0;
 const stCur=()=>{const S=STV.sel;return S?(S[0]==='w'?staff.workers:staff.depts).find(x=>x.id===S[1]):null};
 const stDirty=()=>{const x=stCur();if(!x)return false;if(STV.orig==null)return !!String(x.name||'').trim();return JSON.stringify(x)!==STV.orig};
-function stSaveNow(){const x=stCur();if(x&&!String(x.name||'').trim()){toast('اكتب الاسم أولاً');return false}STV.orig=x?JSON.stringify(x):null;store('asalat-staff',staff);saveStaff();const b=document.querySelector('[data-stsave2]');if(b)b.disabled=true;return true}
+function stSaveNow(){const x=stCur();if(x&&!String(x.name||'').trim()){toast('اكتب الاسم أولاً');return false}if(x&&STV.sel&&STV.sel[0]==='d'){if(!x.steps)x.steps=stepSeed(x.name);stClean(x)}STV.orig=x?JSON.stringify(x):null;store('asalat-staff',staff);saveStaff();const b=document.querySelector('[data-stsave2]');if(b)b.disabled=true;return true}
 function stDiscard(){const S=STV.sel;if(!S)return;const k=S[0]==='w'?'workers':'depts',i=staff[k].findIndex(x=>x.id===S[1]);if(i<0)return;if(STV.orig==null)staff[k].splice(i,1);else staff[k][i]=JSON.parse(STV.orig)}
 /* leaving a worker / department page with unsaved changes: ask (save / don't save) */
 async function stLeave(go){if(view!=='staff'||!STV.sel||!stDirty()){STV.sel=null;go();return}const y=await askDlg({title:'حفظ التغييرات؟',msg:'عدّلت بيانات '+(stCur().name||'')+' ولم تحفظها.',ok:'حفظ',cancel:'عدم الحفظ'});if(y){if(!stSaveNow())return}else stDiscard();STV.sel=null;STV.orig=null;go()}
@@ -117,6 +117,7 @@ function vStaff(){const S=STV.sel;
   <div class="stct">الاسم</div><div class="stcard"><label class="stit"><span>اسم القسم</span><input data-stdf="name" value="${esc(d.name||'')}" placeholder="اسم القسم"></label></div>
   <div class="stct">ما يراه عمال القسم عن الزبون</div><div class="stcard">${CINFO.map(([k,n])=>`<div class="stit"><span>${n}</span>${stSw(c[k]!==false,'ci:'+k,n)}</div>`).join('')}</div>
 
+  ${stStepsEd(d)}
   <div class="stct">العمال: ${ws.map(w=>esc(w.name)).join('، ')||'لا أحد'}</div>
   <button class="btn stdel" data-stdel="depts:${i}"><i data-lucide="trash-2"></i>حذف القسم</button>${stSaveBar()}`}STV.sel=null}
  const W=staff.workers,D=staff.depts,ini=n=>esc(String(n||'؟').trim().charAt(0)||'؟');

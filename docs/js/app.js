@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261213100904 from src/js/app (36 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261213121910 from src/js/app (37 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -792,7 +792,7 @@ function stNtHtml(w,i){const off=Array.isArray(w.pushOff)?w.pushOff:[];return `<
 let STV={tab:'w',sel:null,orig:null},stTm=0;
 const stCur=()=>{const S=STV.sel;return S?(S[0]==='w'?staff.workers:staff.depts).find(x=>x.id===S[1]):null};
 const stDirty=()=>{const x=stCur();if(!x)return false;if(STV.orig==null)return !!String(x.name||'').trim();return JSON.stringify(x)!==STV.orig};
-function stSaveNow(){const x=stCur();if(x&&!String(x.name||'').trim()){toast('اكتب الاسم أولاً');return false}STV.orig=x?JSON.stringify(x):null;store('asalat-staff',staff);saveStaff();const b=document.querySelector('[data-stsave2]');if(b)b.disabled=true;return true}
+function stSaveNow(){const x=stCur();if(x&&!String(x.name||'').trim()){toast('اكتب الاسم أولاً');return false}if(x&&STV.sel&&STV.sel[0]==='d'){if(!x.steps)x.steps=stepSeed(x.name);stClean(x)}STV.orig=x?JSON.stringify(x):null;store('asalat-staff',staff);saveStaff();const b=document.querySelector('[data-stsave2]');if(b)b.disabled=true;return true}
 function stDiscard(){const S=STV.sel;if(!S)return;const k=S[0]==='w'?'workers':'depts',i=staff[k].findIndex(x=>x.id===S[1]);if(i<0)return;if(STV.orig==null)staff[k].splice(i,1);else staff[k][i]=JSON.parse(STV.orig)}
 /* leaving a worker / department page with unsaved changes: ask (save / don't save) */
 async function stLeave(go){if(view!=='staff'||!STV.sel||!stDirty()){STV.sel=null;go();return}const y=await askDlg({title:'حفظ التغييرات؟',msg:'عدّلت بيانات '+(stCur().name||'')+' ولم تحفظها.',ok:'حفظ',cancel:'عدم الحفظ'});if(y){if(!stSaveNow())return}else stDiscard();STV.sel=null;STV.orig=null;go()}
@@ -815,6 +815,7 @@ function vStaff(){const S=STV.sel;
   <div class="stct">الاسم</div><div class="stcard"><label class="stit"><span>اسم القسم</span><input data-stdf="name" value="${esc(d.name||'')}" placeholder="اسم القسم"></label></div>
   <div class="stct">ما يراه عمال القسم عن الزبون</div><div class="stcard">${CINFO.map(([k,n])=>`<div class="stit"><span>${n}</span>${stSw(c[k]!==false,'ci:'+k,n)}</div>`).join('')}</div>
 
+  ${stStepsEd(d)}
   <div class="stct">العمال: ${ws.map(w=>esc(w.name)).join('، ')||'لا أحد'}</div>
   <button class="btn stdel" data-stdel="depts:${i}"><i data-lucide="trash-2"></i>حذف القسم</button>${stSaveBar()}`}STV.sel=null}
  const W=staff.workers,D=staff.depts,ini=n=>esc(String(n||'؟').trim().charAt(0)||'؟');
@@ -1088,7 +1089,7 @@ const fRenderViews=['follows','follow','order','home','more','orders','trash','s
 function fRender(){if(fRenderViews.includes(view)&&!document.querySelector('#v6dlg:not([hidden])')&&![...document.querySelectorAll('audio,video')].some(m=>!m.paused)&&!(view==='follow'&&document.activeElement&&document.activeElement.matches('textarea,input'))&&!rec)render(true);updMoreBadge()}
 function fCall(fn,args,fid,local,extra){/* a double tap sends one call */const fk=fn+fid+JSON.stringify(args||{})+JSON.stringify(extra&&extra.media?extra.media.map(m=>m.id):'');if(fCall.last&&fCall.last.k===fk&&Date.now()-fCall.last.t<800)return;fCall.last={k:fk,t:Date.now()};
  const e={eid:'e'+Date.now().toString(36)+rid(6),fn,args:args||{},fid,local,at:Date.now(),...(extra||{})};if(fn==='follow_act'||'p_eid' in e.args)e.args.p_eid=e.eid;fq.push(e);fSave();fRebuild();fRender();fFlush();return e}
-const fErr=e=>{const m=(e&&e.message)||'';return /not_collector/.test(m)?'هذا العامل غير مخوّل بتحصيل المبالغ':/forbidden/.test(m)?'لا تملك صلاحية هذا الإجراء':/bad_step/.test(m)?'لا يمكن الانتقال إلى هذه المرحلة الآن':/no_order/.test(m)?'الطلبية غير موجودة':/locked/.test(m)?'المحادثة مقفلة: الطلبية مُسلَّمة':/no_dept/.test(m)?'لم يُحدَّد قسمك. اطلب من المدير تحديده.':/no_item/.test(m)?'المنتج غير موجود في الطلبية':/not_found/.test(m)?'المتابعة غير موجودة':/empty/.test(m)?'اكتب ملاحظة أو أضف ملفاً':'تعذّر تنفيذ العملية على الخادم'};
+const fErr=e=>{const m=(e&&e.message)||'';return /earlier_group/.test(m)?'أنهِ مراحل المجموعة السابقة أولاً':/not_yours/.test(m)?'لا يمكنك إلغاء مرحلة أبلغ بها عامل آخر':/not_concerned|no_step/.test(m)?'هذه المرحلة لم تعد موجودة، أعد فتح الطلبية':/not_collector/.test(m)?'هذا العامل غير مخوّل بتحصيل المبالغ':/forbidden/.test(m)?'لا تملك صلاحية هذا الإجراء':/bad_step/.test(m)?'لا يمكن الانتقال إلى هذه المرحلة الآن':/no_order/.test(m)?'الطلبية غير موجودة':/locked/.test(m)?'المحادثة مقفلة: الطلبية مُسلَّمة':/no_dept/.test(m)?'لم يُحدَّد قسمك. اطلب من المدير تحديده.':/no_item/.test(m)?'المنتج غير موجود في الطلبية':/not_found/.test(m)?'المتابعة غير موجودة':/empty/.test(m)?'اكتب ملاحظة أو أضف ملفاً':'تعذّر تنفيذ العملية على الخادم'};
 async function fFlush(){if(fFlush.busy||!navigator.onLine||!window.AUTH||!AUTH.sb||!AUTH.active()||AUTH.offline)return;fFlush.busy=1;let changed=false;
  try{while(fq.length){const e=fq[0];
    if(e.fn==='_cmedia'){/* a chat photo / recording: upload first, then send the message */
@@ -1117,7 +1118,7 @@ const myDept=()=>((staff.workers||[]).find(w=>w.id===fMe())||{}).dept||'';
 const irepOf=(o,it)=>((IREP[o.id]||{}).items||{})[itemUid(it)]||{};
 const irepPending=(o,it)=>fq.some(e=>e.fn==='item_done'&&e.args.p_order===o.id&&e.args.p_item===itemUid(it));
 function subFollows(){if(!DB||subFollows.on||!window.AUTH||!AUTH.active())return;subFollows.on=1;
- try{DB.collection('ireps').onSnapshot(s=>{IREP={};s.docs.forEach(d=>{const x=d.data();if(x&&x.id)IREP[x.id]=x});store('asalat-ireps',IREP);if(view==='order')render(true)},()=>{})}catch(e){}
+ try{DB.collection('ireps').onSnapshot(s=>{const prev=IREP;IREP={};s.docs.forEach(d=>{const x=d.data();if(x&&x.id)IREP[x.id]=x});store('asalat-ireps',IREP);try{stAuto(prev)}catch(e){}if(view==='order')render(true)},()=>{})}catch(e){}
  try{DB.collection('follows').onSnapshot(s=>{fRemote=s.docs.map(d=>d.data()).filter(f=>f&&f.id);fReady=true;fSave();fRebuild();fRender()},()=>{})}catch(e){}
  /* money: the manager sees all; a delivery person sees the fee he must collect (database rule) */
  try{DB.collection('follow_fin').onSnapshot(s=>{ffin={};s.docs.forEach(d=>{const x=d.data();if(x&&x.id)ffin[x.id]=x});fSave();if(['follow','stats'].includes(view))fRender()},()=>{})}catch(e){}
@@ -1450,12 +1451,12 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-fabadd]')){e.pr
    ===================================================================== */
 const NK={oassign:'طلبية جديدة مسندة إليك',osheet:'تحديث ورقة التصنيع',oedit:'تعديل على طلبية مسندة إليك',orec:'تعليمات أو تسجيل جديد',opause:'إيقاف طلبية',oresume:'استئناف طلبية',ocancel:'إلغاء طلبية',
  assign:'متابعة جديدة مسندة إليك',edit:'تعديل متابعة',reply:'رد المدير على متابعة',note:'رد العامل على متابعة',problem:'إبلاغ عن مشكلة',postpone:'طلب تأجيل متابعة',done:'اكتمال تنفيذ متابعة',
- ready:'متابعة جاهزة للتوصيل',delivered:'تم تسليم متابعة',proposed:'متابعة جديدة سجّلها عامل',reopen:'إعادة فتح متابعة',late:'متابعة متأخرة عن موعدها',collect:'مبلغ للتحصيل قبل التسليم',collected:'تم تحصيل مبلغ متابعة',payok:'يمكن تسليم المتابعة',debt:'مبلغ متابعة لم يُحصَّل بعد',irep:'قسم أنهى عمله على منتج',iready:'منتج جاهز للاعتماد',irepx:'ألغى المدير إبلاغك',chat:'رسائل المحادثة',backup:'فشل النسخ الاحتياطي',test:'إشعار تجريبي',pushoff:'عامل أوقف الإشعارات'};
-const NT_MGR=['pushoff','irep','iready','problem','note','postpone','done','ready','delivered','collected','debt','proposed','late','backup'];
+ ready:'متابعة جاهزة للتوصيل',delivered:'تم تسليم متابعة',proposed:'متابعة جديدة سجّلها عامل',reopen:'إعادة فتح متابعة',late:'متابعة متأخرة عن موعدها',collect:'مبلغ للتحصيل قبل التسليم',collected:'تم تحصيل مبلغ متابعة',payok:'يمكن تسليم المتابعة',debt:'مبلغ متابعة لم يُحصَّل بعد',irep:'قسم أنهى عمله على منتج',istep:'مرحلة منجزة في منتج',istepx:'عامل ألغى مرحلة',iready:'منتج جاهز للاعتماد',irepx:'ألغى المدير مرحلة أبلغت بها',chat:'رسائل المحادثة',backup:'فشل النسخ الاحتياطي',test:'إشعار تجريبي',pushoff:'عامل أوقف الإشعارات'};
+const NT_MGR=['pushoff','istep','istepx','irep','iready','problem','note','postpone','done','ready','delivered','collected','debt','proposed','late','backup'];
 const NT_WRK=['oassign','oedit','osheet','orec','opause','oresume','ocancel','irepx','chat','assign','edit','reply','ready','collect','payok','reopen','late'];
 const NT_ICON=k=>k==='pushoff'?'bell-off':k[0]==='o'?'clipboard-list':k==='backup'?'archive':k==='test'?'bell':k==='late'?'clock':k==='problem'?'triangle-alert':'list-checks';
 const ntUnread=()=>fnotes.filter(n=>!n.read).length;
-const ntWhat=n=>n.fid?`${fNo(n)}${n.title?' · '+n.title:''}`:n.oid?`${n.dept?n.dept+' · ':''}${n.ono?'طلبية #'+String(n.ono).padStart(3,'0'):'طلبية'}${n.title?' · '+n.title:''}`:(n.title||'');
+const ntWhat=n=>n.fid?`${fNo(n)}${n.title?' · '+n.title:''}`:n.oid?`${n.dept?n.dept+(n.step?': '+n.step:'')+' · ':''}${n.ono?'طلبية #'+String(n.ono).padStart(3,'0'):'طلبية'}${n.title?' · '+n.title:''}`:(n.title||'');
 let NT={busy:false,dev:null};
 
 /* ---------- reading ---------- */
@@ -2279,13 +2280,9 @@ function vOrderView(){const o=orders.find(x=>x.id===curOrder);if(!o)return `<div
 function dtItems(o){const add=`<div class="row"><button class="btn" data-dtadd="${o.id}"><i data-lucide="circle-plus"></i>إضافة منتج</button></div>`;if(!o.items.length)return'<div class="empty">لا توجد منتجات في هذه الطلبية.</div>'+add;
  return o.items.map((it,i)=>{const s=itStage(o,it),n=issues(it).length,cx=s==='canceled',sw=CANW()&&o.status==='saved';return `${sw?`<div class="sw dtsw${cx?' cx':''}" data-sw="${o.id}:${i}"><div class="acts">${cx?`<button class="a-res" data-icx="${o.id}:${i}:new"><i data-lucide="rotate-ccw"></i>استرجاع</button>`:`<button class="a-can" data-icx="${o.id}:${i}:canceled"><i data-lucide="ban"></i>إلغاء</button>`}<button class="a-del" data-dtidel="${o.id}:${i}"><i data-lucide="trash-2"></i>حذف</button></div><div class="item dtwrap">`:''}<details class="dtc${cx?' icx':''}"><summary><span class="dtfig">${itemMini(o,i)}<b>${i+1}. ${esc(itemTitle(it))}${qtyOf(it)>1?` <span class="qty">× ${qtyOf(it)}</span>`:''}</b></span><span class="dts">${o.status==='saved'?`<span class="stc st-${s}">${esc(itName(s))}</span>`:''}${n?`<button class="stc cx miss" data-dtmiss="${o.id}:${i}"><span>${n}</span> <span>معلومات ناقصة</span></button>`:''}</span></summary>
   <p class="note">${line(it)}</p>${it.note&&!isSimple(it)?`<p class="note">${esc(it.note)}</p>`:''}
-  ${o.status==='saved'?dtReps(o,it):''}${o.status==='saved'&&CANW()?`<span class="lbl">حالة المنتج</span><div class="segc iseg">${ISTS.map(([k,nm])=>`<button data-istset="${o.id}:${i}:${k}" aria-pressed="${s===k}" ${s===k?'disabled':''} title="${nm}">${k==='new'?'انتظار':nm}</button>`).join('')}</div>`:''}
+  ${o.status==='saved'?dtSteps(o,it):''}${o.status==='saved'&&CANW()?`<span class="lbl">حالة المنتج</span><div class="segc iseg">${ISTS.map(([k,nm])=>`<button data-istset="${o.id}:${i}:${k}" aria-pressed="${s===k}" ${s===k?'disabled':''} title="${nm}">${k==='new'?'انتظار':nm}</button>`).join('')}</div>`:''}
   <div class="row"><button class="btn" data-dtedit="${o.id}:${i}"><i data-lucide="pencil"></i>تعديل المنتج</button><button class="btn" data-sheet="${o.id}:${i}"><i data-lucide="file-text"></i>ورقة التصنيع</button>${o.status==='saved'?`<button class="btn" data-fadd="${o.id}:${itemUid(it)}"><i data-lucide="list-plus"></i>متابعة</button>`:''}<button class="kebab" data-dtidel="${o.id}:${i}" aria-label="حذف المنتج"><i data-lucide="trash-2"></i></button></div></details>${sw?'</div></div>':''}`}).join('')+add}
-/* departments' reports «أنهيت عملي» (ireports.sql): the worker reports, the manager sees and may cancel one */
-function dtReps(o,it){if(itStage(o,it)==='canceled')return'';const r=irepOf(o,it),ds=(staff.depts||[]).filter(d=>d.name);if(!ds.length)return'';const u=itemUid(it);
- if(!CANW()){const my=myDept();if(!my)return'';const done=r[my]||irepPending(o,it);
-  return done?`<div class="irdone"><i data-lucide="check"></i>تم الإبلاغ بإنهاء عملك</div>`:`<button class="btn irep" data-irep="${o.id}:${u}"><i data-lucide="check-check"></i>أنهيت عملي على هذا المنتج</button>`}
- return `<span class="lbl">إبلاغ الأقسام</span><div class="ireps">${ds.map(d=>r[d.id]?`<button class="irc ok" data-irepx="${o.id}:${u}:${d.id}" title="${esc(r[d.id].name||'')}">${esc(d.name)} ✓</button>`:`<span class="irc">${esc(d.name)} …</span>`).join('')}</div>`}
+/* departments' work steps: 13c-steps.js (isteps.sql) */
 function dtMiss(o,miss){const by={};miss.forEach(m=>{(by[m.i]=by[m.i]||[]).push(m.t)});
  return `<p class="note">المعلومات الناقصة محفوظة مع الطلبية، وتختفي تلقائياً عند استكمالها.</p>${Object.entries(by).map(([i,ts])=>`<div class="side rcard"><div class="rch"><b>${+i+1}. ${esc(itemTitle(o.items[i]))}</b><button class="btn main" data-dtfix="${o.id}:${i}"><i data-lucide="pencil"></i>استكمال</button></div><ul class="miss">${ts.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div>`).join('')}`}
 function dtMedia(o){const tg=DT.mt||'o',t='S:'+o.id+':'+tg,on=rec&&rec.tgt===t;
@@ -2336,9 +2333,6 @@ window.addEventListener('click',async e=>{const b=e.target.closest('button');if(
  if(d.cltoorder!=null){e.stopPropagation();curOrder=CLBACK.o;CLBACK=null;view='order';render();return}
  if(d.oclient){e.stopPropagation();const o=orders.find(x=>x.id===d.oclient),c=o&&dtClient(o);if(!c)return;openClient(c);CLBACK={o:o.id,c:c.id};view='client';render();return}
  if(d.icx){e.stopPropagation();const[id,i,to]=d.icx.split(':');setItemStatus(id,+i,to);return}
- if(d.irep){e.stopPropagation();const[id,u]=d.irep.split(':'),o=orders.find(x=>x.id===id),i=o?o.items.findIndex(x=>itemUid(x)===u):-1;if(i<0)return;const dn0=((staff.depts||[]).find(x=>x.id===myDept())||{}).name||'';
-  if(!(await askDlg({title:'هل أنهيت عملك على هذا المنتج؟',msg:`${i+1}. ${itemTitle(o.items[i])} · طلبية ${oNo(o).replace(/[⁦⁩]/g,'')}`,ok:'نعم، أنهيت'})))return;
-  fCall('item_done',{p_order:id,p_item:u,p_eid:null},null,null);render(true);toast('وصل إبلاغك للمدير');return}
  if(d.irepx){e.stopPropagation();const[id,u,dp]=d.irepx.split(':'),r=((IREP[id]||{}).items||{})[u]||{},dn0=((staff.depts||[]).find(x=>x.id===dp)||{}).name||'';if(!r[dp])return;
   if(!(await askDlg({title:`إلغاء إبلاغ ${dn0}؟`,msg:`أبلغ ${r[dp].name||'العامل'}. سيصله إشعار بالإلغاء.`,ok:'إلغاء الإبلاغ',cancel:'رجوع',danger:1})))return;
   delete r[dp];store('asalat-ireps',IREP);fCall('item_undo',{p_order:id,p_item:u,p_dept:dp},null,null);render(true);return}
@@ -2359,6 +2353,88 @@ document.addEventListener('toggle',e=>{const t=e.target;if(t&&t.dataset&&t.datas
 document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.dtmt!=null){DT.mt=t.value;render(true)}});
 
 /* V7 stage 4 */
+/* =====================================================================
+   Department work steps on a product (supabase/isteps.sql) — decision of 13/12, model ج:
+   each department has GROUPS of steps per product kind; the groups follow each other,
+   the steps inside a group in any order. The worker marks «تم التنفيذ» and may «إلغاء» a step he
+   marked; the manager sees a table and may cancel any step. A step moves the product status
+   forward (new → in progress → done) on the manager's app.
+   ===================================================================== */
+const SKIND=t=>t==='salon'?'salon':t==='curtain'?'curtain':'other';
+const SKINDS=[['salon','صالون'],['curtain','ستارة'],['other','منتجات أخرى']];
+const STEP_ONE=[['انتهى العمل']];
+const STEP_SEED=[[/نجار/,{salon:[['تقطيع الخشب'],['تجميع الهيكل'],['الصنفرة'],['جاهزة للصباغة']],curtain:[],other:[['تقطيع الخشب'],['تجميع الهيكل'],['الصنفرة'],['جاهزة للصباغة']]}],
+ [/صباغ|صبغ/,{salon:[['المعجون والتحضير'],['الطبقة الأساسية'],['الصباغة النهائية'],['جفّت وجاهزة']],curtain:[],other:[['المعجون والتحضير'],['الطبقة الأساسية'],['الصباغة النهائية'],['جفّت وجاهزة']]}],
+ [/خياط/,{salon:[['تفصيل القماش'],['الخياطة'],['الحشو والتلبيس'],['جاهزة للتسليم']],curtain:[['تفصيل القماش'],['الخياطة'],['الكي والحلقات'],['جاهزة للتسليم']],other:[]}],
+ [/مساعد/,{salon:[['قص الإسفنج'],['التغليف'],['جاهزة للتحميل']],curtain:[['تجهيز الحديد'],['التغليف']],other:[['التغليف']]}]];
+function stepSeed(name){const m=STEP_SEED.find(([re])=>re.test(name||''));return JSON.parse(JSON.stringify(m?m[1]:{salon:STEP_ONE,curtain:STEP_ONE,other:STEP_ONE}))}
+/* the groups of a department for a kind: no list = one step, [] = the department does not work on it */
+const deptSteps=(dep,kind)=>{const d=(staff.depts||[]).find(x=>x.id===dep),g=d&&d.steps&&d.steps[kind];return Array.isArray(g)?g.map(x=>Array.isArray(x)?x:[]):STEP_ONE};
+const stDepts=it=>(staff.depts||[]).filter(d=>d.name&&deptSteps(d.id,SKIND(it.type)).some(g=>g.length));
+const stWhen=t=>{const d=new Date(t);return fmtDay(t)+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+function stepState(o,it,dep){const G0=deptSteps(dep,SKIND(it.type)),rec=irepOf(o,it)[dep]||null,legacy=!!(rec&&rec.at&&!rec.s),u=itemUid(it);
+ let n=0;const G=G0.map(g=>g.map(name=>({name,i:n++}))).filter(g=>g.length),s=Object.assign({},legacy?{}:(rec&&rec.s)||{});
+ fq.forEach(e=>{const a=e.args||{};if(a.p_order!==o.id||a.p_item!==u)return;
+  if(e.fn==='item_step'&&dep===myDept())s[a.p_idx]={by:fMe(),at:e.at,pend:1};
+  if(e.fn==='item_step_undo'&&a.p_dept===dep){const gi=G.findIndex(g=>g.some(x=>x.i===a.p_idx));G.slice(gi).forEach((g,k)=>g.forEach(x=>{if(k>0||x.i===a.p_idx)delete s[x.i]}))}});
+ const all=G.flat(),done=legacy||(all.length>0&&all.every(x=>s[x.i]));return {G,s,done,legacy}}
+
+/* the product card: a table for the manager, the worker's own steps for a worker */
+function dtSteps(o,it){if(itStage(o,it)==='canceled')return'';const ds=stDepts(it);if(!ds.length)return'';const u=itemUid(it);
+ if(!CANW())return stWorker(o,it,u);
+ return `<span class="lbl">تقدم الأقسام</span><div class="stgrid">${ds.map(d=>{const S=stepState(o,it,d.id);
+  return `<div class="stgr"><b>${esc(d.name)}</b><div class="stcells">${S.G.map(g=>g.map(x=>{const r=S.s[x.i],ok=S.legacy||!!r;
+   const act=S.legacy?`data-irepx="${o.id}:${u}:${d.id}"`:r?`data-stx="${o.id}:${u}:${d.id}:${x.i}"`:'disabled';
+   return `<button class="stc2${ok?' ok':''}${g.length>1?' grp':''}" ${act}${r&&r.name?` title="${esc(r.name+' · '+stWhen(r.at))}"`:''}>${ok?'✓ ':''}${esc(x.name)}</button>`}).join('')).join('')}</div></div>`}).join('')}</div>`}
+function stWorker(o,it,u){const my=myDept();if(!my||!stDepts(it).some(d=>d.id===my))return'';const S=stepState(o,it,my);let open=true;
+ const rows=S.G.map(g=>{const can=open;const body=g.map(x=>{const r=S.s[x.i],ok=S.legacy||!!r;
+  return `<div class="sjrow${ok?' ok':can?' nx':''}"><span class="sjdot">${ok?'<i data-lucide="check"></i>':x.i+1}</span><span class="grow">${esc(x.name)}${r&&r.pend?'<small>بانتظار الاتصال</small>':r&&r.at?`<small>${stWhen(r.at)}${r.name?' · '+esc(r.name):''}</small>`:''}</span>${ok?(r&&r.by===fMe()&&!r.pend?`<button class="btn sjun" data-stu="${o.id}:${u}:${x.i}">إلغاء</button>`:''):can?`<button class="btn main sjgo" data-sto="${o.id}:${u}:${x.i}">تم التنفيذ</button>`:''}</div>`}).join('');
+  open=open&&g.every(x=>S.legacy||S.s[x.i]);return g.length>1?`<div class="sjgrp"><small>بأي ترتيب</small>${body}</div>`:body}).join('');
+ return `<span class="lbl">مراحل عملك</span><div class="sjlist">${rows}</div>${S.done?'<div class="irdone"><i data-lucide="check"></i>أنهيت كل مراحل عملك على هذا المنتج</div>':''}`}
+
+window.addEventListener('click',async e=>{const b=e.target.closest('[data-sto],[data-stu],[data-stx]');if(!b)return;e.stopPropagation();const d=b.dataset;
+ const[id,u,a3,a4]=(d.sto||d.stu||d.stx).split(':'),o=orders.find(x=>x.id===id),it=o&&o.items.find(x=>itemUid(x)===u);if(!it)return;
+ if(d.sto){fCall('item_step',{p_order:id,p_item:u,p_idx:+a3,p_eid:null},null,null);render(true);toast('وصل للمدير');return}
+ const dep=d.stx?a3:myDept(),idx=+(d.stx?a4:a3),S=stepState(o,it,dep),gi=S.G.findIndex(g=>g.some(x=>x.i===idx)),name=(S.G[gi]||[]).find(x=>x.i===idx).name,
+  later=S.G.slice(gi+1).flat().filter(x=>S.s[x.i]).length,dn0=((staff.depts||[]).find(x=>x.id===dep)||{}).name||'',r=S.s[idx]||{};
+ const msg=(d.stx?`${dn0} · ${r.name?'أنجزها '+r.name+'. سيصله إشعار بالإلغاء.':''}`:'سيصل المدير إشعار بالإلغاء.')+(later?` تُلغى معها مراحل المجموعات التي بعدها (${later}).`:'');
+ if(!(await askDlg({title:`إلغاء مرحلة «${name}»؟`,msg,ok:'إلغاء المرحلة',cancel:'رجوع',danger:1})))return;
+ if(d.stx){const rec=((IREP[id]||{}).items||{})[u]&&IREP[id].items[u][dep];if(rec&&rec.s){S.G.slice(gi).forEach((g,k)=>g.forEach(x=>{if(k>0||x.i===idx)delete rec.s[x.i]}));delete rec.done;store('asalat-ireps',IREP)}}
+ fCall('item_step_undo',{p_order:id,p_item:u,p_dept:dep,p_idx:idx},null,null);render(true)},true);
+
+/* the manager's app moves the product status forward when steps arrive (never backward) */
+function stAuto(prev){if(!CANW())return;orders.forEach(o=>{if(o.status!=='saved'||stageOf(o)==='paused'||isDraft(o))return;
+ if(JSON.stringify((prev[o.id]||{}).items||{})===JSON.stringify((IREP[o.id]||{}).items||{}))return;let ch=false;
+ o.items.forEach(it=>{const cur=itStage(o,it);if(cur!=='new'&&cur!=='work')return;const ds=stDepts(it);if(!ds.length)return;const r=irepOf(o,it);
+  if(!ds.some(d=>{const x=r[d.id];return x&&(x.at||(x.s&&Object.keys(x.s).length))}))return;
+  const to=ds.every(d=>stepState(o,it,d.id).done)?'ready':'work';if(to===cur)return;
+  if(!ch){o.items.forEach(x=>{if(!x.stage)x.stage=itStage(o,x)});ch=true}it.stage=to;it.dates=Object.assign({},it.dates);if(DKEY[to]&&!it.dates[DKEY[to]])it.dates[DKEY[to]]=Date.now()});
+ if(ch){reStage(o);o.ts=Date.now();upsertLocal(o);writeDoc('orders',o,true)}})}
+
+/* departments without steps get the suggested ones once (the manager's app) */
+function stSeedAll(){if(!CANW())return false;let ch=false;(staff.depts||[]).forEach(d=>{if(d.name&&!d.steps){d.steps=stepSeed(d.name);ch=true}});return ch}
+/* clean a department's steps before saving: no empty names, no empty groups */
+function stClean(d){if(!d||!d.steps)return;SKINDS.forEach(([k])=>{const g=d.steps[k];if(!Array.isArray(g))return;d.steps[k]=g.map(x=>(x||[]).map(s=>String(s||'').trim()).filter(Boolean)).filter(x=>x.length)})}
+
+/* the steps editor in a department's page */
+function stStepsEd(d){if(!d.steps)d.steps=stepSeed(d.name);const k=STV.sk||'salon',g=d.steps[k],on=!Array.isArray(g)||g.length>0,G=Array.isArray(g)?g:STEP_ONE;
+ return `<div class="stct">مراحل العمل</div><div class="stcard"><div class="segc">${SKINDS.map(([x,n])=>`<button data-sskind="${x}" aria-pressed="${k===x}">${n}</button>`).join('')}</div>
+ <div class="stit" style="margin-top:8px"><span>يعمل القسم على هذا النوع</span><button class="stsw" role="switch" aria-checked="${on}" aria-label="يعمل القسم على هذا النوع" data-sson="${k}"></button></div>
+ ${on?`<p class="note">المجموعات تُنفذ بالترتيب، والمراحل داخل المجموعة الواحدة بأي ترتيب.</p>${G.map((grp,gi)=>`<div class="ssgrp${grp.length>1?' multi':''}">${grp.length>1?'<small>بأي ترتيب</small>':''}${grp.map((s,i)=>`<div class="ssrow"><input data-sstep="${k}:${gi}:${i}" value="${esc(s)}" placeholder="اسم المرحلة" aria-label="اسم المرحلة">
+  ${grp.length>1?`<button class="btn sm" data-sssplit="${k}:${gi}:${i}" title="فصلها في مجموعة وحدها">فصل</button>`:gi>0?`<button class="btn sm" data-ssjoin="${k}:${gi}" title="ضمّها للمجموعة السابقة لتُنفذ بأي ترتيب معها">ضمّ للسابقة</button>`:''}<button class="btn sm" data-ssx="${k}:${gi}:${i}" aria-label="حذف المرحلة"><i data-lucide="x"></i></button></div>`).join('')}
+  ${grp.length>1?`<button class="btn sm ssadd" data-ssadd="${k}:${gi}"><i data-lucide="plus"></i>مرحلة في هذه المجموعة</button>`:''}</div>`).join('')}
+ <button class="btn" data-ssgrp="${k}"><i data-lucide="plus"></i>مرحلة جديدة</button>`:'<p class="note">لا تظهر لهذا القسم مراحل على هذا النوع من المنتجات.</p>'}</div>`}
+window.addEventListener('click',e=>{const b=e.target.closest('[data-sskind],[data-sson],[data-ssx],[data-ssadd],[data-ssgrp],[data-ssjoin],[data-sssplit]');if(!b||view!=='staff')return;const d=b.dataset,x=stCur();if(!x)return;e.stopPropagation();
+ if(!x.steps)x.steps=stepSeed(x.name);const P=(d.ssx||d.ssadd||d.ssjoin||d.sssplit||'').split(':'),k=P[0],gi=+P[1],i=+P[2],G=()=>{if(!Array.isArray(x.steps[k]))x.steps[k]=JSON.parse(JSON.stringify(STEP_ONE));return x.steps[k]};
+ if(d.sskind){STV.sk=d.sskind;render(true);return}
+ if(d.sson){const kk=d.sson,on=!Array.isArray(x.steps[kk])||x.steps[kk].length>0;x.steps[kk]=on?[]:(stepSeed(x.name)[kk]||[]).length?stepSeed(x.name)[kk]:JSON.parse(JSON.stringify(STEP_ONE))}
+ else if(d.ssx){const g=G();g[gi].splice(i,1);if(!g[gi].length)g.splice(gi,1)}
+ else if(d.ssadd){G()[gi].push('')}
+ else if(d.ssgrp){G().push([''])}
+ else if(d.ssjoin){const g=G();g[gi-1]=g[gi-1].concat(g[gi]);g.splice(gi,1)}
+ else if(d.sssplit){const g=G(),s=g[gi].splice(i,1)[0];g.splice(gi+1,0,[s])}
+ render(true);stMark();if(d.ssadd||d.ssgrp){setTimeout(()=>{const f=[...document.querySelectorAll('[data-sstep]')].filter(n=>!n.value).pop();f&&f.focus()},60)}},true);
+document.addEventListener('input',e=>{const t=e.target;if(!t.dataset||t.dataset.sstep==null||view!=='staff')return;const x=stCur();if(!x||!x.steps)return;const[k,gi,i]=t.dataset.sstep.split(':');if(Array.isArray(x.steps[k])&&x.steps[k][+gi])x.steps[k][+gi][+i]=t.value;stMark()});
 /* ======================================================================
    V7 · stage 4 — clients (CL01–CL32). Rejected: CL03, CL04, CL06, CL10, CL21, CL29.
    ====================================================================== */
@@ -2672,7 +2748,7 @@ function recSection(o,i,aud,sh){const it=o.items[i],{mine,gen}=shareRecs(o,it,au
  ${sh?`<div style="margin-top:10px;padding:10px;border:2px solid #D1AF82;border-radius:10px"><a data-href="${esc(base)}" style="color:#0A4040;font-weight:700;font-size:18px;text-decoration:underline">عرض جميع تسجيلات المنتج</a><div style="font-size:13px;color:#566866;margin-top:4px">الرابط يفتح صفحة التسجيلات في المتصفح، ثم يُطلب هذا الرمز.</div></div>`:''}</div>`}
 /* ---------- staff, assignment, durations (M04 / M05) ---------- */
 let staff=load('asalat-staff',{depts:[],workers:[]});
-function subStaff(){if(!DB||subStaff.on)return;subStaff.on=1;try{DB.doc('meta/staff').onSnapshot(s=>{if(s.exists){const d=s.data()||{};staff={depts:Array.isArray(d.depts)?d.depts:[],workers:Array.isArray(d.workers)?d.workers:[]};store('asalat-staff',staff);cMaskAll();if(['account','new','order'].includes(view)&&!document.querySelector('.sheet-bg:not([hidden])'))render(true)}},()=>{})}catch(e){}}
+function subStaff(){if(!DB||subStaff.on)return;subStaff.on=1;try{DB.doc('meta/staff').onSnapshot(s=>{if(s.exists){const d=s.data()||{};staff={depts:Array.isArray(d.depts)?d.depts:[],workers:Array.isArray(d.workers)?d.workers:[]};store('asalat-staff',staff);if(stSeedAll())stQuiet();cMaskAll();if(['account','new','order'].includes(view)&&!document.querySelector('.sheet-bg:not([hidden])'))render(true)}},()=>{})}catch(e){}}
 async function saveStaff(){if(!CANW()){toast('ليست لديك صلاحية لهذا الإجراء');return}store('asalat-staff',staff);if(!DB){toast('غير متصل بقاعدة البيانات');return}try{await DB.doc('meta/staff').set(JSON.parse(JSON.stringify(staff)));toast('تم الحفظ')}catch(e){toast('تعذّر الحفظ الآن، حاول لاحقاً')}}
 const rid=(n,a='abcdefghijkmnpqrstuvwxyz23456789')=>{const r=crypto.getRandomValues(new Uint8Array(n));return[...r].map(x=>a[x%a.length]).join('')};
 const audName=a=>a==='all'?'جميع الأقسام':a.startsWith('d:')?(staff.depts.find(d=>'d:'+d.id===a)||{name:'قسم محذوف'}).name:a.startsWith('w:')?(staff.workers.find(w=>'w:'+w.id===a)||{name:'عامل محذوف'}).name:a;
@@ -3521,10 +3597,11 @@ addEventListener('hashchange',()=>{if(/^#w-/i.test(location.hash))workerPage()})
 function render(keep){if(WM)return;document.body.classList.toggle('nocli',!cCan('file'));if(['clients','client'].includes(view)&&!cCan('file'))view='home';if(acGateOn()){document.body.classList.add('gate');$('#app').innerHTML=vLogin();icons();return}if(!CANW()&&NT.dev==null)ntCheck();if(ntGateOn()){document.body.classList.add('gate');$('#app').innerHTML=vNtGate();icons();return}document.body.classList.remove('gate');if(view==='login')view='home';if(view==='new'){order.resume={step,sstep,edit,tab,sv:4};store('asalat-draft',order)}
  document.querySelectorAll('.tabbar button').forEach(b=>{if(b.dataset.view===tabOf(view))b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});fabLabel();
  {const fb=document.querySelector('.tabbar [data-view=follows]');if(fb){const late=follows.filter(fLate).length,n=late||fUnseen();let em=fb.querySelector('em');if(!n){em&&em.remove()}else{if(!em){em=document.createElement('em');fb.appendChild(em)}em.textContent=n;em.className=late?'bad':''}}}
- const app=$('#app');
+ const app=$('#app'),dtOpen=keep&&view==='order'?[...app.querySelectorAll('details.dtc')].map(d=>d.open):null;
  if(view!=='new')app.innerHTML=(['home','orders','order','clients'].includes(view)?'':'')+({home:vHome,orders:vOrders,clients:vClients,client:vClientProfile,order:vOrderView,account:vAccount,trash:vTrash,more:vMore,backup:vBackup,settings:vSettings,staff:vStaff,chat:vChat,xport:vXport,stats:vStats,follows:vFollows,follow:vFollow,fedit:vFEdit,notes:vNotes})[view]();
  else if(edit!=null){const it=order.items[edit];app.innerHTML=it.type==='salon'?vSalon(it):isSimple(it)?vSimple(it):vCurtain(it)}
  else app.innerHTML=[vClient,vItems,vSummary][step]();
+ if(dtOpen)app.querySelectorAll('details.dtc').forEach((d,i)=>{if(dtOpen[i])d.open=true});
  if(FIX&&view==='new')fixMark(1);
  document.body.classList.toggle('chatv',view==='chat');if(view==='chat'){const bx=$('#cms');if(bx){bx.scrollTop=bx.scrollHeight;setTimeout(()=>{bx.scrollTop=bx.scrollHeight;hydrateMedia()},60)}}
  if(['home','orders','order','clients'].includes(view)&&Object.keys(conflicts).length){const cb=document.createElement('div');cb.innerHTML=conflictBox();const h=app.querySelector('.hero');(h?h.after(...cb.children):app.prepend(...cb.children))}drawAll();drawMinis();icons();hydrateMedia();ntBadge();{const sc=document.querySelector('.stage [aria-current=step]');if(sc&&sc.parentNode.scrollWidth>sc.parentNode.clientWidth)sc.parentNode.scrollLeft+=sc.getBoundingClientRect().left-sc.parentNode.getBoundingClientRect().left-(sc.parentNode.clientWidth-sc.offsetWidth)/2}if(view==='order')fitPages();updSync();if(uOn()!==!!uObs)startUnits();if(!keep)window.scrollTo(0,0)}

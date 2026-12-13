@@ -509,3 +509,30 @@ body.ro.nocli .tabbar{grid-template-columns:repeat(3,minmax(0,1fr))}
 .ssheet{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;justify-content:flex-end}
 .ssbg{flex:1;border:0;background:rgba(20,30,28,.45);cursor:pointer}
 .ssheet #sdrill{margin:0;border-radius:20px 20px 0 0;max-height:72vh;overflow-y:auto;padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+
+/* department work steps (13c-steps.js) */
+.stgrid{margin:2px 0 8px}
+.stgr{display:grid;grid-template-columns:64px minmax(0,1fr);gap:6px;align-items:start;margin:5px 0}
+.stgr>b{font-size:calc(13px*var(--fs,1));padding-top:6px}
+.stcells{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}
+.stc2{font:inherit;font-size:calc(11px*var(--fs,1));line-height:1.25;border:0;border-radius:8px;padding:5px 3px;min-height:36px;background:var(--soft);color:var(--mut)}
+.stc2:disabled{opacity:1;cursor:default}
+.stc2.grp{outline:1.5px dashed var(--line);outline-offset:-2px}
+.stc2.ok{background:light-dark(#eaf3de,#1c3008);color:light-dark(#27500a,#c0dd97);cursor:pointer;outline-color:light-dark(#bcd9ab,#3b6a1a)}
+.sjlist{margin:2px 0 8px}
+.sjrow{display:flex;align-items:center;gap:8px;padding:8px;border:1.5px solid var(--line);border-radius:12px;margin-bottom:6px;background:var(--bg)}
+.sjrow .grow{min-width:0}.sjrow small{display:block;color:var(--mut);font-size:calc(12px*var(--fs,1))}
+.sjrow.ok{background:light-dark(#f1f8ec,#16260a);border-color:light-dark(#bcd9ab,#3b6a1a)}
+.sjrow.nx{border-color:var(--pri)}
+.sjdot{width:26px;height:26px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;flex:none;color:var(--mut);font-size:calc(13px*var(--fs,1))}
+.sjdot svg{width:15px;height:15px}
+.sjrow.ok .sjdot{background:var(--good);border-color:var(--good);color:#fff}
+.sjrow.nx .sjdot{border-color:var(--pri);color:var(--pri)}
+.sjrow .btn{min-height:40px;padding:0 12px;flex:none}
+.sjrow .sjun{color:var(--bad)}
+.sjgrp{border:1.5px dashed var(--line);border-radius:14px;padding:6px 6px 0;margin-bottom:6px}
+.sjgrp>small,.ssgrp>small{display:block;color:var(--mut);font-size:calc(12px*var(--fs,1));margin:0 4px 4px}
+.ssgrp{margin-top:8px}.ssgrp.multi{border:1.5px dashed var(--line);border-radius:14px;padding:6px}
+.ssrow{display:flex;gap:6px;align-items:center;margin-bottom:6px}.ssrow input{flex:1;min-width:0;margin:0}
+.ssrow .btn{min-height:40px;padding:0 10px;flex:none;font-size:calc(13px*var(--fs,1))}
+.ssadd{min-height:36px;font-size:calc(13px*var(--fs,1));color:var(--mut)}
