@@ -94,8 +94,10 @@ function stNtHtml(w,i){const off=Array.isArray(w.pushOff)?w.pushOff:[];return `<
 /* decision of 09/12: lists, and one page per worker / department with labelled switches; every change is saved at once */
 let STV={tab:'w',sel:null,orig:null},stTm=0;
 const stCur=()=>{const S=STV.sel;return S?(S[0]==='w'?staff.workers:staff.depts).find(x=>x.id===S[1]):null};
-const stDirty=()=>{const x=stCur();if(!x)return false;if(STV.orig==null)return !!String(x.name||'').trim();return JSON.stringify(x)!==STV.orig};
-function stSaveNow(){const x=stCur();if(x&&!String(x.name||'').trim()){toast('اكتب الاسم أولاً');return false}if(x&&STV.sel&&STV.sel[0]==='d'){if(!x.steps)x.steps=stepSeed(x.name);stClean(x)}if(x&&STV.sel&&STV.sel[0]==='w'){const p=acOf(x.id),o=STV.orig?JSON.parse(STV.orig):{};if(p&&o.name!==x.name&&String(x.name||'').trim())AUTH.setProfile(p.uid,{name:x.name.trim()}).catch(()=>{})}STV.orig=x?JSON.stringify(x):null;store('asalat-staff',staff);saveStaff();const b=document.querySelector('[data-stsave2]');if(b)b.disabled=true;return true}
+/* compare with the keys sorted: the server may give the same object back with its keys in another order */
+const stCanon=v=>JSON.stringify(v,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.keys(x).sort().map(n=>[n,x[n]])):x);
+const stDirty=()=>{const x=stCur();if(!x)return false;if(STV.orig==null)return !!String(x.name||'').trim();return stCanon(x)!==stCanon(JSON.parse(STV.orig))};
+function stSaveNow(){const x=stCur();if(x&&!String(x.name||'').trim()){toast('اكتب الاسم أولاً');return false}if(x&&STV.sel&&(STV.sel[0]==='d'||STV.sel[0]==='sp')){if(!x.steps)x.steps=stepSeed(x.name);stClean(x)}if(x&&STV.sel&&STV.sel[0]==='w'){const p=acOf(x.id),o=STV.orig?JSON.parse(STV.orig):{};if(p&&o.name!==x.name&&String(x.name||'').trim())AUTH.setProfile(p.uid,{name:x.name.trim()}).catch(()=>{})}STV.orig=x?JSON.stringify(x):null;store('asalat-staff',staff);saveStaff();const b=document.querySelector('[data-stsave2]');if(b)b.disabled=true;return true}
 function stDiscard(){const S=STV.sel;if(!S)return;const k=S[0]==='w'?'workers':'depts',i=staff[k].findIndex(x=>x.id===S[1]);if(i<0)return;if(STV.orig==null)staff[k].splice(i,1);else staff[k][i]=JSON.parse(STV.orig)}
 /* leaving a worker / department page with unsaved changes: ask (save / don't save) */
 async function stLeave(go){if(view!=='staff'||!STV.sel||!stDirty()){STV.sel=null;go();return}const y=await askDlg({title:'حفظ التغييرات؟',msg:'عدّلت بيانات '+(stCur().name||'')+' ولم تحفظها.',ok:'حفظ',cancel:'عدم الحفظ'});if(y){if(!stSaveNow())return}else stDiscard();STV.sel=null;STV.orig=null;go()}
@@ -115,23 +117,34 @@ function vStaff(){const S=STV.sel;
   <p class="note">تبقى كل الإشعارات ظاهرة له في الجرس داخل التطبيق.</p>
   <div class="stct">ما يراه عن الزبون: حسب قسمه${w.dept?' ('+esc(dName(w.dept))+')':''}</div>
   <button class="btn stdel" data-stdel="workers:${staff.workers.indexOf(w)}"><i data-lucide="trash-2"></i>حذف العامل وحسابه</button>${stSaveBar()}`}STV.sel=null}
+ if(S&&S[0]==='sp'){const d=staff.depts.find(x=>x.id===S[1]);if(d)return vSteps(d);STV.sel=null}
  if(S&&S[0]==='d'){const i=staff.depts.findIndex(x=>x.id===S[1]),d=staff.depts[i];if(d){const c=d.cinfo||{},ws=staff.workers.filter(w=>w.dept===d.id);
   return `<div class="srow"><button class="nav prev" data-stback><i data-lucide="chevron-right"></i>الأقسام</button></div><h2 style="margin-top:10px">قسم ${esc(d.name||'جديد')}</h2>
   <div class="stct">الاسم</div><div class="stcard"><label class="stit"><span>اسم القسم</span><input data-stdf="name" value="${esc(d.name||'')}" placeholder="اسم القسم"></label></div>
   <div class="stct">ما يراه عمال القسم عن الزبون</div><div class="stcard">${CINFO.map(([k,n])=>`<div class="stit"><span>${n}</span>${stSw(c[k]!==false,'ci:'+k,n)}</div>`).join('')}</div>
 
-  ${stStepsEd(d)}
+  <div class="stct">مراحل العمل</div><button class="strow" data-spgo="${esc(d.id)}"><span class="grow"><b>مراحل عمل قسم ${esc(d.name||'')}</b><small>تُعدَّل من الإعدادات ← مراحل العمل</small></span><i data-lucide="chevron-left"></i></button>
   <div class="stct">العمال: ${ws.map(w=>esc(w.name)).join('، ')||'لا أحد'}</div>
   <button class="btn stdel" data-stdel="depts:${i}"><i data-lucide="trash-2"></i>حذف القسم</button>${stSaveBar()}`}STV.sel=null}
  const W=staff.workers,D=staff.depts,ini=n=>esc(String(n||'؟').trim().charAt(0)||'؟');
  const list=STV.tab==='w'?stWaitingHtml()+(acWaiting().length?'<div class="stct">العمال</div>':'')+W.map(w=>`<button class="strow" data-stopen="w:${esc(w.id)}"><span class="stav">${ini(w.name)}</span><span class="grow"><b>${esc(w.name||'عامل بدون اسم')}</b><small>${esc(dName(w.dept)||'بدون قسم')}${w.collect?'<span class="stbd">يحصّل المبالغ</span>':''}${stAccBadge(w)}</small></span><i data-lucide="chevron-left"></i></button>`).join('')+`<button class="btn stadd" data-stnew="w"><i data-lucide="user-plus"></i>عامل جديد</button>${stGoneHtml()}`
   :D.map(d=>{const c=d.cinfo||{},sees=CINFO.filter(([k])=>c[k]!==false).map(x=>x[1]);return `<button class="strow" data-stopen="d:${esc(d.id)}"><span class="stav">${ini(d.name)}</span><span class="grow"><b>${esc(d.name||'قسم بدون اسم')}</b><small>${W.filter(w=>w.dept===d.id).length} عمال · يرى: ${esc(sees.join('، ')||'لا شيء')}</small></span><i data-lucide="chevron-left"></i></button>`}).join('')+`<button class="btn stadd" data-stnew="d"><i data-lucide="plus"></i>إضافة قسم</button>`;
  return `${back('more','المزيد')}<h2 style="margin-top:10px">العمال والصلاحيات</h2><div class="segc sttabs"><button data-sttab="w" aria-pressed="${STV.tab==='w'}">العمال (${W.length})</button><button data-sttab="d" aria-pressed="${STV.tab==='d'}">الأقسام (${D.length})</button></div>${list}`}
+/* decision of 13/12 (model أ): the work steps have their own page, opened from the settings («الشركة والإنتاج» ← مراحل العمل);
+   on top the department, under it the product kind; same editor and save bar as before */
+function spOpen(dep){const D=(staff.depts||[]).filter(d=>d.name);const id=dep||(STV.sel&&STV.sel[0]==='sp'&&STV.sel[1])||(D[0]&&D[0].id);if(!id){toast('أضف قسماً أولاً من «العمال والصلاحيات»');return}
+ view='staff';STV.sel=['sp',id];const x=stCur();if(x&&!x.steps)x.steps=stepSeed(x.name);STV.orig=x?JSON.stringify(x):null;render();window.scrollTo(0,0)}
+function vSteps(d){const D=(staff.depts||[]).filter(x=>x.name);
+ return `<div class="srow"><button class="nav prev" data-stback><i data-lucide="chevron-right"></i>الإعدادات</button></div><h2 style="margin-top:10px">مراحل العمل</h2>
+ <div class="spdeps" role="group" aria-label="القسم">${D.map(x=>`<button data-spdep="${esc(x.id)}" aria-pressed="${x.id===d.id}">${esc(x.name)}</button>`).join('')}</div>${stStepsEd(d).replace('<div class="stct">مراحل العمل</div>','')}${stSaveBar()}`}
+window.addEventListener('click',e=>{const b=e.target.closest('[data-spdep],[data-spgo]');if(!b||!b.closest('#app')||view!=='staff')return;e.stopPropagation();const d=b.dataset;
+ if(d.spgo){stLeave(()=>spOpen(d.spgo));return}
+ if(d.spdep===STV.sel[1])return;stLeave(()=>spOpen(d.spdep))},true);
 window.addEventListener('click',e=>{const b=e.target.closest('[data-sttab],[data-stopen],[data-stback],[data-stnew],[data-stsw],[data-stsave2]');if(!b||!b.closest('#app')||view!=='staff')return;const d=b.dataset;
  if(d.sttab){STV.tab=d.sttab;render(true);return}
  if(d.stsave2!=null){stSaveNow();return}
  if(d.stopen){STV.sel=d.stopen.split(':');const x=stCur();STV.orig=x?JSON.stringify(x):null;render();return}
- if(d.stback!=null){const S=STV.sel;if(S&&STV.orig==null&&!stDirty()){stDiscard()}stLeave(()=>render());return}
+ if(d.stback!=null){const S=STV.sel;if(S&&S[0]==='sp'){stLeave(()=>{view='settings';SET_SEC=null;render()});return}if(S&&STV.orig==null&&!stDirty()){stDiscard()}stLeave(()=>render());return}
  if(d.stnew==='w'){STV.sel=['nw'];STV.nw={name:'',dept:'',phone:'',pw:''};render();setTimeout(()=>{const f=document.querySelector('[data-stnw=name]');f&&f.focus()},80);return}
  if(d.stnew){const id=rid(8);staff.depts.push({id,name:''});STV.sel=[d.stnew,id];STV.orig=null;render();setTimeout(()=>{const f=document.querySelector('[data-stwf=name],[data-stdf=name]');f&&f.focus()},80);return}
  if(d.stsw){const S=STV.sel;if(!S)return;const[g,k]=d.stsw.split(':');
