@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0A4040">
+<title>متابعة طلبيتك — أصالة مكناس</title>
+<link rel="icon" href="../icons/favicon-32.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+<!-- Asalat Orders — the client's tracking page (decision of 13/12). Public, no account: it reads ONE order
+     through client_view(token) (supabase/client_link.sql). What it shows is decided in that function. -->
+<style>
+:root{color-scheme:light;--g:#0A4040;--gold:#D1AF82;--ink:#163a3a;--mut:#6b7a78;--line:#e6dfd2;--ok:#1d7a46;--okbg:#e1f1e7;--wk:#a85a0c;--wkbg:#fbecd9}
+*{box-sizing:border-box}body{margin:0;background:#F7F5F0;color:var(--ink);font-family:Tajawal,system-ui,sans-serif;font-size:16px;line-height:1.6}
+.top{background:var(--g);color:#fff;text-align:center;padding:calc(22px + env(safe-area-inset-top)) 16px 18px}.lg{width:52px;height:52px;border-radius:14px;background:#fff;margin:0 auto 8px;display:grid;place-items:center;overflow:hidden}.lg img{width:44px;height:44px}
+.top b{display:block;font-size:19px}.top small{color:var(--gold);font-size:14px}
+main{max-width:520px;margin:0 auto;padding:14px 14px calc(24px + env(safe-area-inset-bottom))}
+.hi{font-size:18px;font-weight:700;margin:4px 2px 12px}
+.cd{background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.cd h2{font-size:16px;margin:0 0 10px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}.cd h2 small{font-weight:400;color:var(--mut);font-size:12.5px}
+.tl{display:flex;justify-content:space-between;position:relative;margin:6px 0 2px;padding:0;list-style:none}
+.tl::before{content:'';position:absolute;top:13px;right:12.5%;left:12.5%;height:3px;background:var(--line)}
+.tl .fill{position:absolute;top:13px;right:12.5%;height:3px;background:#2f7a52}
+.tl li{position:relative;width:25%;text-align:center;font-size:13px;color:var(--mut)}
+.tl li i{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--line);margin:0 auto 4px;font-style:normal;color:#fff;font-size:14px}
+.tl li.on i{background:#2f7a52}.tl li.cur i{background:var(--gold);box-shadow:0 0 0 5px #d1af8240}.tl li.on,.tl li.cur{color:var(--ink);font-weight:700}
+.big{font-size:17px;font-weight:700}
+.it{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid #f1ece2}.it:last-child{border:0;padding-bottom:2px}
+.it .g{flex:1;min-width:0}.it b{display:block;font-size:15px}.it small{color:var(--mut);font-size:13px}
+.chip{font-size:13px;border-radius:12px;padding:2px 10px;white-space:nowrap;background:#eee;color:#555}.chip.ready,.chip.done{background:var(--okbg);color:var(--ok)}.chip.work{background:var(--wkbg);color:var(--wk)}
+.note{background:var(--wkbg);color:var(--wk);border-radius:12px;padding:10px 12px;margin-bottom:12px;font-weight:500}
+.wa{display:flex;align-items:center;justify-content:center;gap:8px;background:#25d366;color:#fff;border-radius:14px;padding:13px;font-weight:700;text-decoration:none;font-size:16px;min-height:48px}
+.ft{text-align:center;font-size:12px;color:#999;margin-top:14px}
+.msg{text-align:center;padding:40px 18px;color:var(--mut)}.msg b{display:block;color:var(--ink);font-size:18px;margin-bottom:6px}
+.load{height:120px;border-radius:16px;background:linear-gradient(90deg,#eee8dc,#f6f2ea,#eee8dc);background-size:200% 100%;animation:sh 1.2s infinite}@keyframes sh{to{background-position:-200% 0}}
+</style>
+</head>
+<body>
+<header class="top"><div class="lg"><img src="../icons/icon-192.png" alt=""></div><b id="co">أصالة مكناس للأثاث</b><small>متابعة طلبيتك</small></header>
+<main id="m" aria-live="polite"><div class="load" aria-label="جارٍ التحميل"></div></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="../js/config.js"></script>
+<script>
+(async () => {
+  const m = document.getElementById('m');
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const fail = (t, s) => { m.innerHTML = `<div class="msg"><b>${t}</b>${s || ''}</div>`; };
+  const tk = decodeURIComponent((location.hash || '').slice(1)).trim();
+  if (!tk) return fail('الرابط غير مكتمل', 'افتح الرابط كما وصلك في واتساب.');
+  let j = null;
+  try {
+    const sb = supabase.createClient(ASALAT_CFG.url, ASALAT_CFG.key, { auth: { persistSession: false, autoRefreshToken: false } });
+    const r = await sb.rpc('client_view', { p_token: tk });
+    if (r.error) throw r.error; j = r.data;
+  } catch (e) { return fail('تعذّر التحميل الآن', 'تحقّق من الاتصال بالإنترنت ثم أعد فتح الرابط.'); }
+  if (!j || !j.ok) return fail(j && j.expired ? 'انتهت صلاحية هذا الرابط' : 'هذا الرابط غير صالح', 'للاستفسار تواصل معنا مباشرة.');
+  if (j.company) document.getElementById('co').textContent = j.company;
+  const STEPS = ['مؤكدة', 'قيد التنفيذ', 'جاهزة', 'مُسلّمة'], IDX = { new: 0, work: 1, ready: 2, done: 3 };
+  const IST = { new: 'في الانتظار', work: 'قيد التنفيذ', ready: 'جاهز', done: 'تم التسليم', paused: 'متوقف' };
+  const KIND = it => it.type === 'salon' ? 'صالون مغربي' : it.type === 'curtain' ? 'ستارة' : (it.name || 'منتج');
+  const cur = IDX[j.stage] != null ? IDX[j.stage] : 0, pct = cur / 3 * 75;
+  const waNum = p => { let d = String(p || '').replace(/\D/g, ''); if (d.startsWith('00')) d = d.slice(2); if (d.startsWith('0')) d = '971' + d.slice(1); return d; };
+  const ph = waNum(j.phone), no = j.no != null ? String(j.nopre || '') + String(j.no).padStart(+j.nopad || 3, '0') : '';
+  const first = String(j.name || '').trim();
+  const t = new Date(j.at || Date.now()), at = String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0');
+  m.innerHTML = `${first ? `<div class="hi">مرحباً ${esc(first)}</div>` : ''}
+  ${j.stage === 'canceled' ? '<div class="note">أُلغيت هذه الطلبية. للاستفسار تواصل معنا.</div>' : j.stage === 'paused' ? '<div class="note">العمل على طلبيتك متوقف مؤقتاً. سنتواصل معك.</div>' : ''}
+  ${j.stage === 'canceled' ? '' : `<section class="cd"><h2>حالة الطلبية <small>آخر تحديث: ${at}</small></h2>
+   <ol class="tl"><span class="fill" style="width:${pct}%"></span>${STEPS.map((x, i) => `<li class="${i < cur || (j.stage === 'done' && i === 3) ? 'on' : i === cur ? 'cur' : ''}"><i>${i < cur || (j.stage === 'done' && i === 3) ? '✓' : ''}</i>${x}</li>`).join('')}</ol></section>
+  <section class="cd"><h2>التسليم</h2><div class="big">${j.stage === 'done' ? 'تم تسليم طلبيتك. شكراً لثقتك.' : j.stage === 'ready' ? 'طلبيتك جاهزة، سنتواصل معك لتحديد موعد التسليم.' : 'سنتواصل معك عندما تجهز طلبيتك.'}</div></section>`}
+  <section class="cd"><h2>المنتجات <small>${(j.items || []).length}</small></h2>${(j.items || []).map(it => `<div class="it"><span class="g"><b>${esc(KIND(it))}</b>${it.room ? `<small>${esc(it.room)}</small>` : ''}</span>${j.stage === 'canceled' ? '' : `<span class="chip ${esc(it.stage)}">${IST[it.stage] || ''}</span>`}</div>`).join('') || '<div class="it"><span class="g"><small>لا توجد منتجات</small></span></div>'}</section>
+  ${ph.length >= 8 ? `<a class="wa" href="https://wa.me/${ph}?text=${encodeURIComponent('السلام عليكم، بخصوص طلبيتي ' + no)}" target="_blank" rel="noopener">تواصل معنا عبر واتساب</a>` : ''}
+  <p class="ft">${no ? 'طلبية رقم ' + esc(no) + ' · ' : ''}هذا الرابط خاص بك، لا تشاركه.</p>`;
+})();
+</script>
+</body>
+</html>

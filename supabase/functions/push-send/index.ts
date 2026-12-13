@@ -20,7 +20,7 @@ const TITLE: Record<string, string> = {
   delivered: 'تم تسليم متابعة', proposed: 'متابعة جديدة سجّلها عامل', reopen: 'إعادة فتح متابعة', late: 'متابعة متأخرة عن موعدها',
   collect: 'مبلغ للتحصيل قبل التسليم', collected: 'تم تحصيل مبلغ متابعة', payok: 'يمكن تسليم المتابعة', debt: 'مبلغ متابعة لم يُحصَّل بعد',
   irep: 'قسم أنهى عمله على منتج', istep: 'مرحلة منجزة في منتج', newacc: 'عامل جديد ينتظر الموافقة', istepx: 'عامل ألغى مرحلة', iready: 'منتج جاهز للاعتماد', irepx: 'ألغى المدير مرحلة أبلغت بها',
-  backup: 'فشل النسخ الاحتياطي', test: 'إشعار تجريبي', pushoff: 'عامل أوقف الإشعارات'
+  cview: 'الزبون فتح رابط المتابعة', backup: 'فشل النسخ الاحتياطي', test: 'إشعار تجريبي', pushoff: 'عامل أوقف الإشعارات'
 };
 const pad = (n: unknown) => String(n ?? '').padStart(3, '0');
 function message(n: Record<string, any>, id: string) {
