@@ -20,13 +20,13 @@ const TITLE: Record<string, string> = {
   delivered: 'تم تسليم متابعة', proposed: 'متابعة جديدة سجّلها عامل', reopen: 'إعادة فتح متابعة', late: 'متابعة متأخرة عن موعدها',
   collect: 'مبلغ للتحصيل قبل التسليم', collected: 'تم تحصيل مبلغ متابعة', payok: 'يمكن تسليم المتابعة', debt: 'مبلغ متابعة لم يُحصَّل بعد',
   irep: 'قسم أنهى عمله على منتج', istep: 'مرحلة منجزة في منتج', newacc: 'عامل جديد ينتظر الموافقة', istepx: 'عامل ألغى مرحلة', iready: 'منتج جاهز للاعتماد', irepx: 'ألغى المدير مرحلة أبلغت بها',
-  backup: 'فشل النسخ الاحتياطي', test: 'إشعار تجريبي', pushoff: 'عامل أوقف الإشعارات'
+  cview: 'الزبون فتح رابط المتابعة', backup: 'فشل النسخ الاحتياطي', test: 'إشعار تجريبي', pushoff: 'عامل أوقف الإشعارات'
 };
 const pad = (n: unknown) => String(n ?? '').padStart(3, '0');
 function message(n: Record<string, any>, id: string) {
   if (n.k === 'chat') {   // one notification per order, replaced (and ringing) at each new message; never the text
     const c = Number(n.cnt) || 1;
-    return JSON.stringify({ title: c > 1 ? `${c} رسائل جديدة` : 'رسالة جديدة', body: `طلبية #${pad(n.ono)}`, tag: 'chat-' + n.oid, renotify: true, url: '#c-' + n.oid });
+    return JSON.stringify({ title: String(n.from || 'رسالة جديدة').slice(0, 40), body: `رسالة جديدة في محادثة طلبية${c > 1 ? ` (${c})` : ''}`, tag: 'chat-' + n.oid, renotify: true, url: '#c-' + n.oid });
   }
   const what = n.fid ? `م-${pad(n.no)}${n.title ? ' · ' + String(n.title).slice(0, 60) : ''}`
     : n.oid ? `طلبية #${pad(n.ono)}${n.dept ? ' · ' + String(n.dept).slice(0, 30) + (n.step ? ': ' + String(n.step).slice(0, 40) : '') : ''}` : n.k === 'pushoff' ? String(n.from || 'عامل').slice(0, 40) : n.k === 'test' ? 'الإشعارات تعمل على هذا الجهاز' : 'افتح التطبيق للتفاصيل';

@@ -1,0 +1,105 @@
+-- =====================================================================
+-- Asalat Orders — order tracking link for the client (decision of 13/12)
+-- Run AFTER schema.sql, push.sql (re-runnable).
+-- The manager makes a secret link for ONE order and sends it by WhatsApp. The client opens a small
+-- public page (docs/t/) with no app and no account; that page calls client_view(token), which returns
+-- only what the client may see: no prices, no workers, no internal notes, no chat.
+--   table     client_links   one secret token per order (no policy: only through the functions below)
+--   functions admin_client_link(order) / admin_client_unlink(order)   manager only
+--             client_view(token)                                       anyone with the link
+-- Each opening is counted; the manager is told «فتح الزبون رابط المتابعة» (k='cview'), at most once
+-- every 30 minutes per order. The link stops 30 days after delivery, or when the manager stops it.
+-- What the page shows will be decided later: change client_view only.
+-- =====================================================================
+create table if not exists public.client_links(
+  order_id   text primary key,
+  token      text not null unique,
+  created_at timestamptz not null default now(),
+  opens      int not null default 0,
+  last_open  timestamptz,
+  told_at    timestamptz
+);
+alter table public.client_links enable row level security;   -- no policy on purpose
+revoke all on public.client_links from anon, authenticated;
+
+-- the manager: make (or give back) the order's link; p_new = a fresh token, the old link stops
+create or replace function public.admin_client_link(p_order text, p_new boolean default false) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare o jsonb; t text; l public.client_links;
+begin
+  if not public.is_manager() then raise exception 'forbidden'; end if;
+  select data into o from public.docs where path = 'orders/' || p_order;
+  if o is null then raise exception 'not_found'; end if;
+  if coalesce(o->>'status','') <> 'saved' then raise exception 'not_approved'; end if;
+  select * into l from public.client_links where order_id = p_order;
+  if l.order_id is null or p_new then
+    t := replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '');   -- 64 random hex characters
+    insert into public.client_links(order_id, token) values (p_order, t)
+    on conflict (order_id) do update set token = excluded.token, created_at = now(), opens = 0, last_open = null, told_at = null;
+    select * into l from public.client_links where order_id = p_order;
+  end if;
+  return jsonb_build_object('token', l.token, 'opens', l.opens, 'last_open', extract(epoch from l.last_open) * 1000);
+end $$;
+
+-- the manager: the order's link and how many times it was opened ({} = no link)
+create or replace function public.admin_client_link_info(p_order text) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare l public.client_links;
+begin
+  if not public.is_manager() then raise exception 'forbidden'; end if;
+  select * into l from public.client_links where order_id = p_order;
+  if l.order_id is null then return '{}'::jsonb; end if;
+  return jsonb_build_object('token', l.token, 'opens', l.opens, 'last_open', extract(epoch from l.last_open) * 1000);
+end $$;
+
+-- the manager: stop the link
+create or replace function public.admin_client_unlink(p_order text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_manager() then raise exception 'forbidden'; end if;
+  delete from public.client_links where order_id = p_order;
+end $$;
+
+-- the client's page: only what the client may see
+create or replace function public.client_view(p_token text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare l public.client_links; o jsonb; s jsonb; it jsonb; items jsonb := '[]'::jsonb; st text; ost text; del bigint; nm text;
+begin
+  if p_token is null or length(p_token) < 40 then return jsonb_build_object('ok', false); end if;
+  select * into l from public.client_links where token = p_token;
+  if l.order_id is null then return jsonb_build_object('ok', false); end if;
+  select data into o from public.docs where path = 'orders/' || l.order_id;
+  if o is null or coalesce(o->>'status','') not in ('saved','canceled') then return jsonb_build_object('ok', false); end if;
+  del := nullif(o->'dates'->>'delivered','')::bigint;
+  if coalesce(o->>'stage','') = 'done' and del is not null and del < public.fnow() - 30::bigint * 86400000 then
+    return jsonb_build_object('ok', false, 'expired', true);
+  end if;
+  ost := case when o->>'status' = 'canceled' then 'canceled' when o->>'stage' = 'paused' then 'paused'
+              when o->>'stage' in ('work','ready','done') then o->>'stage' else 'new' end;
+  for it in select * from jsonb_array_elements(coalesce(o->'items','[]'::jsonb)) loop
+    st := coalesce(nullif(it->>'stage',''), ost);
+    if st = 'canceled' then continue; end if;
+    items := items || jsonb_build_array(jsonb_build_object(
+      'type', coalesce(it->>'type',''), 'name', coalesce(it->>'name',''), 'room', coalesce(it->>'room',''),
+      'stage', case when st in ('work','ready','done','paused') then st else 'new' end));
+  end loop;
+  s := coalesce((select data from public.docs where path = 'meta/settings'), '{}'::jsonb);
+  nm := coalesce(nullif(o->'client'->>'nick',''), nullif(o->'client'->>'name',''), '');
+  -- counted, and the manager told (not when the manager opens it himself, at most once in 30 minutes)
+  if not public.is_manager() then
+    update public.client_links set opens = opens + 1, last_open = now() where order_id = l.order_id;
+    if l.told_at is null or l.told_at < now() - interval '30 minutes' then
+      update public.client_links set told_at = now() where order_id = l.order_id;
+      perform public.fput('fnotes/n' || replace(gen_random_uuid()::text,'-',''), jsonb_build_object(
+        'k', 'cview', 'to', 'mgr', 'oid', l.order_id, 'ono', o->'no', 'title', nm, 'from', nm, 'at', public.fnow()));
+    end if;
+  end if;
+  return jsonb_build_object('ok', true, 'name', nm, 'no', o->'no', 'stage', ost, 'items', items,
+    'company', coalesce(s->>'company',''), 'phone', coalesce(s->>'cPhone',''),
+    'nopre', coalesce(s->>'numPrefix',''), 'nopad', coalesce(s->>'numPad','3'), 'at', public.fnow());
+end $$;
+
+revoke all on function public.admin_client_link(text, boolean), public.admin_client_link_info(text), public.admin_client_unlink(text),
+  public.client_view(text) from public, anon;
+grant execute on function public.admin_client_link(text, boolean), public.admin_client_link_info(text), public.admin_client_unlink(text) to authenticated;
+grant execute on function public.client_view(text) to anon, authenticated;

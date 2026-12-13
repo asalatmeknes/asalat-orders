@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261213184816 from src/js/app (38 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261213223307 from src/js/app (39 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -792,8 +792,10 @@ function stNtHtml(w,i){const off=Array.isArray(w.pushOff)?w.pushOff:[];return `<
 /* decision of 09/12: lists, and one page per worker / department with labelled switches; every change is saved at once */
 let STV={tab:'w',sel:null,orig:null},stTm=0;
 const stCur=()=>{const S=STV.sel;return S?(S[0]==='w'?staff.workers:staff.depts).find(x=>x.id===S[1]):null};
-const stDirty=()=>{const x=stCur();if(!x)return false;if(STV.orig==null)return !!String(x.name||'').trim();return JSON.stringify(x)!==STV.orig};
-function stSaveNow(){const x=stCur();if(x&&!String(x.name||'').trim()){toast('اكتب الاسم أولاً');return false}if(x&&STV.sel&&STV.sel[0]==='d'){if(!x.steps)x.steps=stepSeed(x.name);stClean(x)}if(x&&STV.sel&&STV.sel[0]==='w'){const p=acOf(x.id),o=STV.orig?JSON.parse(STV.orig):{};if(p&&o.name!==x.name&&String(x.name||'').trim())AUTH.setProfile(p.uid,{name:x.name.trim()}).catch(()=>{})}STV.orig=x?JSON.stringify(x):null;store('asalat-staff',staff);saveStaff();const b=document.querySelector('[data-stsave2]');if(b)b.disabled=true;return true}
+/* compare with the keys sorted: the server may give the same object back with its keys in another order */
+const stCanon=v=>JSON.stringify(v,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.keys(x).sort().map(n=>[n,x[n]])):x);
+const stDirty=()=>{const x=stCur();if(!x)return false;if(STV.orig==null)return !!String(x.name||'').trim();return stCanon(x)!==stCanon(JSON.parse(STV.orig))};
+function stSaveNow(){const x=stCur();if(x&&!String(x.name||'').trim()){toast('اكتب الاسم أولاً');return false}if(x&&STV.sel&&(STV.sel[0]==='d'||STV.sel[0]==='sp')){if(!x.steps)x.steps=stepSeed(x.name);stClean(x)}if(x&&STV.sel&&STV.sel[0]==='w'){const p=acOf(x.id),o=STV.orig?JSON.parse(STV.orig):{};if(p&&o.name!==x.name&&String(x.name||'').trim())AUTH.setProfile(p.uid,{name:x.name.trim()}).catch(()=>{})}STV.orig=x?JSON.stringify(x):null;store('asalat-staff',staff);saveStaff();const b=document.querySelector('[data-stsave2]');if(b)b.disabled=true;return true}
 function stDiscard(){const S=STV.sel;if(!S)return;const k=S[0]==='w'?'workers':'depts',i=staff[k].findIndex(x=>x.id===S[1]);if(i<0)return;if(STV.orig==null)staff[k].splice(i,1);else staff[k][i]=JSON.parse(STV.orig)}
 /* leaving a worker / department page with unsaved changes: ask (save / don't save) */
 async function stLeave(go){if(view!=='staff'||!STV.sel||!stDirty()){STV.sel=null;go();return}const y=await askDlg({title:'حفظ التغييرات؟',msg:'عدّلت بيانات '+(stCur().name||'')+' ولم تحفظها.',ok:'حفظ',cancel:'عدم الحفظ'});if(y){if(!stSaveNow())return}else stDiscard();STV.sel=null;STV.orig=null;go()}
@@ -813,23 +815,34 @@ function vStaff(){const S=STV.sel;
   <p class="note">تبقى كل الإشعارات ظاهرة له في الجرس داخل التطبيق.</p>
   <div class="stct">ما يراه عن الزبون: حسب قسمه${w.dept?' ('+esc(dName(w.dept))+')':''}</div>
   <button class="btn stdel" data-stdel="workers:${staff.workers.indexOf(w)}"><i data-lucide="trash-2"></i>حذف العامل وحسابه</button>${stSaveBar()}`}STV.sel=null}
+ if(S&&S[0]==='sp'){const d=staff.depts.find(x=>x.id===S[1]);if(d)return vSteps(d);STV.sel=null}
  if(S&&S[0]==='d'){const i=staff.depts.findIndex(x=>x.id===S[1]),d=staff.depts[i];if(d){const c=d.cinfo||{},ws=staff.workers.filter(w=>w.dept===d.id);
   return `<div class="srow"><button class="nav prev" data-stback><i data-lucide="chevron-right"></i>الأقسام</button></div><h2 style="margin-top:10px">قسم ${esc(d.name||'جديد')}</h2>
   <div class="stct">الاسم</div><div class="stcard"><label class="stit"><span>اسم القسم</span><input data-stdf="name" value="${esc(d.name||'')}" placeholder="اسم القسم"></label></div>
   <div class="stct">ما يراه عمال القسم عن الزبون</div><div class="stcard">${CINFO.map(([k,n])=>`<div class="stit"><span>${n}</span>${stSw(c[k]!==false,'ci:'+k,n)}</div>`).join('')}</div>
 
-  ${stStepsEd(d)}
+  <div class="stct">مراحل العمل</div><button class="strow" data-spgo="${esc(d.id)}"><span class="grow"><b>مراحل عمل قسم ${esc(d.name||'')}</b><small>تُعدَّل من الإعدادات ← مراحل العمل</small></span><i data-lucide="chevron-left"></i></button>
   <div class="stct">العمال: ${ws.map(w=>esc(w.name)).join('، ')||'لا أحد'}</div>
   <button class="btn stdel" data-stdel="depts:${i}"><i data-lucide="trash-2"></i>حذف القسم</button>${stSaveBar()}`}STV.sel=null}
  const W=staff.workers,D=staff.depts,ini=n=>esc(String(n||'؟').trim().charAt(0)||'؟');
  const list=STV.tab==='w'?stWaitingHtml()+(acWaiting().length?'<div class="stct">العمال</div>':'')+W.map(w=>`<button class="strow" data-stopen="w:${esc(w.id)}"><span class="stav">${ini(w.name)}</span><span class="grow"><b>${esc(w.name||'عامل بدون اسم')}</b><small>${esc(dName(w.dept)||'بدون قسم')}${w.collect?'<span class="stbd">يحصّل المبالغ</span>':''}${stAccBadge(w)}</small></span><i data-lucide="chevron-left"></i></button>`).join('')+`<button class="btn stadd" data-stnew="w"><i data-lucide="user-plus"></i>عامل جديد</button>${stGoneHtml()}`
   :D.map(d=>{const c=d.cinfo||{},sees=CINFO.filter(([k])=>c[k]!==false).map(x=>x[1]);return `<button class="strow" data-stopen="d:${esc(d.id)}"><span class="stav">${ini(d.name)}</span><span class="grow"><b>${esc(d.name||'قسم بدون اسم')}</b><small>${W.filter(w=>w.dept===d.id).length} عمال · يرى: ${esc(sees.join('، ')||'لا شيء')}</small></span><i data-lucide="chevron-left"></i></button>`}).join('')+`<button class="btn stadd" data-stnew="d"><i data-lucide="plus"></i>إضافة قسم</button>`;
  return `${back('more','المزيد')}<h2 style="margin-top:10px">العمال والصلاحيات</h2><div class="segc sttabs"><button data-sttab="w" aria-pressed="${STV.tab==='w'}">العمال (${W.length})</button><button data-sttab="d" aria-pressed="${STV.tab==='d'}">الأقسام (${D.length})</button></div>${list}`}
+/* decision of 13/12 (model أ): the work steps have their own page, opened from the settings («الشركة والإنتاج» ← مراحل العمل);
+   on top the department, under it the product kind; same editor and save bar as before */
+function spOpen(dep){const D=(staff.depts||[]).filter(d=>d.name);const id=dep||(STV.sel&&STV.sel[0]==='sp'&&STV.sel[1])||(D[0]&&D[0].id);if(!id){toast('أضف قسماً أولاً من «العمال والصلاحيات»');return}
+ view='staff';STV.sel=['sp',id];const x=stCur();if(x&&!x.steps)x.steps=stepSeed(x.name);STV.orig=x?JSON.stringify(x):null;render();window.scrollTo(0,0)}
+function vSteps(d){const D=(staff.depts||[]).filter(x=>x.name);
+ return `<div class="srow"><button class="nav prev" data-stback><i data-lucide="chevron-right"></i>الإعدادات</button></div><h2 style="margin-top:10px">مراحل العمل</h2>
+ <div class="spdeps" role="group" aria-label="القسم">${D.map(x=>`<button data-spdep="${esc(x.id)}" aria-pressed="${x.id===d.id}">${esc(x.name)}</button>`).join('')}</div>${stStepsEd(d).replace('<div class="stct">مراحل العمل</div>','')}${stSaveBar()}`}
+window.addEventListener('click',e=>{const b=e.target.closest('[data-spdep],[data-spgo]');if(!b||!b.closest('#app')||view!=='staff')return;e.stopPropagation();const d=b.dataset;
+ if(d.spgo){stLeave(()=>spOpen(d.spgo));return}
+ if(d.spdep===STV.sel[1])return;stLeave(()=>spOpen(d.spdep))},true);
 window.addEventListener('click',e=>{const b=e.target.closest('[data-sttab],[data-stopen],[data-stback],[data-stnew],[data-stsw],[data-stsave2]');if(!b||!b.closest('#app')||view!=='staff')return;const d=b.dataset;
  if(d.sttab){STV.tab=d.sttab;render(true);return}
  if(d.stsave2!=null){stSaveNow();return}
  if(d.stopen){STV.sel=d.stopen.split(':');const x=stCur();STV.orig=x?JSON.stringify(x):null;render();return}
- if(d.stback!=null){const S=STV.sel;if(S&&STV.orig==null&&!stDirty()){stDiscard()}stLeave(()=>render());return}
+ if(d.stback!=null){const S=STV.sel;if(S&&S[0]==='sp'){stLeave(()=>{view='settings';SET_SEC=null;render()});return}if(S&&STV.orig==null&&!stDirty()){stDiscard()}stLeave(()=>render());return}
  if(d.stnew==='w'){STV.sel=['nw'];STV.nw={name:'',dept:'',phone:'',pw:''};render();setTimeout(()=>{const f=document.querySelector('[data-stnw=name]');f&&f.focus()},80);return}
  if(d.stnew){const id=rid(8);staff.depts.push({id,name:''});STV.sel=[d.stnew,id];STV.orig=null;render();setTimeout(()=>{const f=document.querySelector('[data-stwf=name],[data-stdf=name]');f&&f.focus()},80);return}
  if(d.stsw){const S=STV.sel;if(!S)return;const[g,k]=d.stsw.split(':');
@@ -1100,7 +1113,7 @@ function fPayLocal(x,act,got,st){x={...x};const amt=+x.amount||0;
 const wCollects=id=>!!(staff.workers.find(w=>w.id===id)||{}).collect;
 const fCollector=f=>{const me=fMe();return !!me&&wCollects(me)&&(f.deliver?f.deliver===me:f.worker===me)};
 const FOPEN=s=>!['closed','canceled'].includes(s);
-let fRemote=load('asalat-follows-r',[]),ffin=load('asalat-ffin',{}),fnotes=load('asalat-fnotes',[]),fq=load('asalat-fq',[]),follows=[],ftrash=[],curFollow=null,fReady=false,FE=null,FD={menu:false,pdf:null};
+let fRemote=load('asalat-follows-r',[]),ffin=load('asalat-ffin',{}),fnotes=load('asalat-fnotes',[]),CNOTES=load('asalat-cnotes',[]),fq=load('asalat-fq',[]),follows=[],ftrash=[],curFollow=null,fReady=false,FE=null,FD={menu:false,pdf:null};
 let FF={q:'',chip:'open',menu:'',dept:'',worker:'',st:'',type:'',per:'all',sort:'pri',notes:false};
 const fMgr=()=>CANW();
 const fMe=()=>(window.AUTH&&AUTH.profile&&AUTH.profile.worker_id)||'';
@@ -1187,7 +1200,7 @@ function subFollows(){if(!DB||subFollows.on||!window.AUTH||!AUTH.active())return
  /* money: the manager sees all; a delivery person sees the fee he must collect (database rule) */
  try{DB.collection('follow_fin').onSnapshot(s=>{ffin={};s.docs.forEach(d=>{const x=d.data();if(x&&x.id)ffin[x.id]=x});fSave();if(['follow','stats'].includes(view))fRender()},()=>{})}catch(e){}
  try{DB.collection('fnotes').onSnapshot(s=>{const prev=new Set(fnotes.map(n=>n.id)),first=!subFollows.notesLoaded;subFollows.notesLoaded=1;
-  fnotes=s.docs.map(d=>({...d.data(),id:d.id})).filter(n=>n&&n.k&&n.k!=='chat').sort((a,b)=>b.at-a.at);store('asalat-fnotes',fnotes);
+  const all=s.docs.map(d=>({...d.data(),id:d.id})).filter(n=>n&&n.k);CNOTES=all.filter(n=>n.k==='chat'&&!CN_GONE.has(n.oid+'|'+n.at)).sort((a,b)=>b.at-a.at);store('asalat-cnotes',CNOTES);fnotes=all.filter(n=>n.k!=='chat').sort((a,b)=>b.at-a.at);store('asalat-fnotes',fnotes);
   const fresh=fnotes.filter(n=>!prev.has(n.id)&&!n.read);if(!first&&fresh.length&&(settings.notif||{}).follow!==false)toast((NK[fresh[0].k]||'إشعار جديد')+(ntWhat(fresh[0])?' · '+ntWhat(fresh[0]):''));ntBadge();if(['notes','follows','home'].includes(view))fRender()},()=>{})}catch(e){}
  fFlush()}
 /* late follow-ups: checked once a day by the database (push.sql, follow_late_scan) */
@@ -1515,11 +1528,21 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-fabadd]')){e.pr
    ===================================================================== */
 const NK={oassign:'طلبية جديدة مسندة إليك',osheet:'تحديث ورقة التصنيع',oedit:'تعديل على طلبية مسندة إليك',orec:'تعليمات أو تسجيل جديد',opause:'إيقاف طلبية',oresume:'استئناف طلبية',ocancel:'إلغاء طلبية',
  assign:'متابعة جديدة مسندة إليك',edit:'تعديل متابعة',reply:'رد المدير على متابعة',note:'رد العامل على متابعة',problem:'إبلاغ عن مشكلة',postpone:'طلب تأجيل متابعة',done:'اكتمال تنفيذ متابعة',
- ready:'متابعة جاهزة للتوصيل',delivered:'تم تسليم متابعة',proposed:'متابعة جديدة سجّلها عامل',reopen:'إعادة فتح متابعة',late:'متابعة متأخرة عن موعدها',collect:'مبلغ للتحصيل قبل التسليم',collected:'تم تحصيل مبلغ متابعة',payok:'يمكن تسليم المتابعة',debt:'مبلغ متابعة لم يُحصَّل بعد',irep:'قسم أنهى عمله على منتج',istep:'مرحلة منجزة في منتج',newacc:'عامل جديد ينتظر الموافقة',istepx:'عامل ألغى مرحلة',iready:'منتج جاهز للاعتماد',irepx:'ألغى المدير مرحلة أبلغت بها',chat:'رسائل المحادثة',backup:'فشل النسخ الاحتياطي',test:'إشعار تجريبي',pushoff:'عامل أوقف الإشعارات'};
-const NT_MGR=['newacc','pushoff','istep','istepx','irep','iready','problem','note','postpone','done','ready','delivered','collected','debt','proposed','late','backup'];
+ ready:'متابعة جاهزة للتوصيل',delivered:'تم تسليم متابعة',proposed:'متابعة جديدة سجّلها عامل',reopen:'إعادة فتح متابعة',late:'متابعة متأخرة عن موعدها',collect:'مبلغ للتحصيل قبل التسليم',collected:'تم تحصيل مبلغ متابعة',payok:'يمكن تسليم المتابعة',debt:'مبلغ متابعة لم يُحصَّل بعد',irep:'قسم أنهى عمله على منتج',istep:'مرحلة منجزة في منتج',newacc:'عامل جديد ينتظر الموافقة',istepx:'عامل ألغى مرحلة',iready:'منتج جاهز للاعتماد',irepx:'ألغى المدير مرحلة أبلغت بها',chat:'رسائل المحادثة',cview:'الزبون فتح رابط المتابعة',backup:'فشل النسخ الاحتياطي',test:'إشعار تجريبي',pushoff:'عامل أوقف الإشعارات'};
+const NT_MGR=['cview','newacc','pushoff','istep','istepx','irep','iready','problem','note','postpone','done','ready','delivered','collected','debt','proposed','late','backup'];
 const NT_WRK=['oassign','oedit','osheet','orec','opause','oresume','ocancel','irepx','chat','assign','edit','reply','ready','collect','payok','reopen','late'];
-const NT_ICON=k=>k==='newacc'?'user-plus':k==='pushoff'?'bell-off':k[0]==='o'?'clipboard-list':k==='backup'?'archive':k==='test'?'bell':k==='late'?'clock':k==='problem'?'triangle-alert':'list-checks';
-const ntUnread=()=>fnotes.filter(n=>!n.read).length;
+const NT_ICON=k=>k==='cview'?'eye':k==='newacc'?'user-plus':k==='pushoff'?'bell-off':k[0]==='o'?'clipboard-list':k==='backup'?'archive':k==='test'?'bell':k==='late'?'clock':k==='problem'?'triangle-alert':'list-checks';
+const ntUnread=()=>fnotes.filter(n=>!n.read).length+CNOTES.reduce((a,n)=>a+(+n.cnt||1),0);
+/* chat notifications (decision of 13/12, model ب): one row per order chat, in a «المحادثات» section at the top of the bell page,
+   named by the client; tapping opens the chat, and opening it removes the row (the server deletes it: chat_presence) */
+const CN_GONE=new Set();
+function cnClear(oid){const L=CNOTES.filter(n=>n.oid===oid);if(!L.length)return;L.forEach(n=>CN_GONE.add(n.oid+'|'+n.at));CNOTES=CNOTES.filter(n=>n.oid!==oid);store('asalat-cnotes',CNOTES);ntBadge()}
+const cnName=n=>{const o=orders.find(x=>x.id===n.oid);return o?dn(o.client):'طلبية #'+String(n.ono||'').padStart(3,'0')};
+function cnLast(n){const me=typeof chMe==='function'?chMe():'',L=(typeof chOf==='function'?chOf(n.oid):[]).filter(c=>c.by!==me),m=L[L.length-1];
+ if(!m)return n.from||'';const t=m.kind==='text'?m.text:m.kind==='image'?'📷 صورة':m.kind==='video'?'🎬 فيديو':m.kind==='audio'?'🎤 رسالة صوتية':'📎 ملف';return (m.name||n.from||'')+': '+t}
+const cnTime=at=>at?(new Date(at).toDateString()===new Date().toDateString()?'':fmtDay(at)+' ')+new Date(at).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):'';
+function cnHtml(){if(!CNOTES.length)return '';const tot=CNOTES.reduce((a,n)=>a+(+n.cnt||1),0);
+ return `<div class="ntsec">المحادثات <span>(${tot} غير مقروءة)</span></div>${CNOTES.map(n=>`<button class="item ntrow unread cnrow" data-cnopen="${esc(n.oid)}"><span class="cnav">${esc(String(n.from||'؟').trim().charAt(0))}</span><span class="grow"><b>${esc(cnName(n))}</b><small>${esc(cnLast(n))}</small></span><span class="cnend"><small>${cnTime(n.at)}</small><em class="cncnt">${+n.cnt||1}</em></span></button>`).join('')}<div class="ntsec">إشعارات أخرى</div>`}
 const ntWhat=n=>n.fid?`${fNo(n)}${n.title?' · '+n.title:''}`:n.oid?`${n.dept?n.dept+(n.step?': '+n.step:'')+' · ':''}${n.ono?'طلبية #'+String(n.ono).padStart(3,'0'):'طلبية'}${n.title?' · '+n.title:''}`:(n.title||'');
 let NT={busy:false,dev:null};
 
@@ -1529,10 +1552,10 @@ function ntRead(ids){ids=ids.filter(id=>{const n=fnotes.find(x=>x.id===id);retur
 function ntBadge(){const n=ntUnread();document.querySelectorAll('[data-bellcnt]').forEach(e=>{e.textContent=n>9?'9+':n;e.hidden=!n});try{if(navigator.setAppBadge){if(n)navigator.setAppBadge(n);else navigator.clearAppBadge()}}catch(e){}}
 /* open what a notification is about (also used by the links that the phone notifications carry) */
 function ntOpen(target){const m=String(target||'').match(/^#?(f|o|n|c)-?([A-Za-z0-9_-]*)$/);if(!m)return false;
- const go=()=>{if(m[1]==='c'){if(!orders.some(o=>o.id===m[2]))return false;CH.back='home';backView='home';chOpen(m[2]);return true}if(m[1]==='f'){if(!follows.some(f=>f.id===m[2])&&!ftrash.some(f=>f.id===m[2]))return false;FD={menu:false,pdf:null,from:'follows'};curFollow=m[2];view='follow';render();return true}
+ const go=()=>{if(m[1]==='c'){if(!orders.some(o=>o.id===m[2]))return false;cnClear(m[2]);chPresence(m[2],true);CH.back='home';backView='home';chOpen(m[2]);return true}if(m[1]==='f'){if(!follows.some(f=>f.id===m[2])&&!ftrash.some(f=>f.id===m[2]))return false;FD={menu:false,pdf:null,from:'follows'};curFollow=m[2];view='follow';render();return true}
   if(m[1]==='o'){if(!orders.some(o=>o.id===m[2]))return false;goOrder(m[2]);return true}view='notes';render();return true};
  if(go())return true;let t=0;const iv=setInterval(()=>{if(go()||++t>40)clearInterval(iv)},500);return true}
-function ntHash(){if(/^#(f-|o-|n$)/.test(location.hash)){const h=location.hash;try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}ntOpen(h)}}
+function ntHash(){if(/^#(f-|o-|c-|n$)/.test(location.hash)){const h=location.hash;try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}ntOpen(h)}}
 addEventListener('hashchange',ntHash);
 if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='open')ntOpen(e.data.url)});
 
@@ -1577,8 +1600,8 @@ function bellBtn(){return `<button class="ib bell" data-view="notes" aria-label=
 const NT_DEL=new Set(),NT_PEND=new Map();
 const ntShown=n=>!NT_DEL.has(n.id)&&!(n.read&&(n.k==='test'||(n.at||0)<Date.now()-7*864e5));
 function vNotes(){const L=fnotes.filter(ntShown).sort((a,b)=>(b.at||0)-(a.at||0));
- return `${back('home','الرئيسية')}<div class="sechead nt-head"><h2>الإشعارات</h2>${ntUnread()?'<button class="btn" data-ntall><i data-lucide="check-check"></i>تحديد الكل كمقروء</button>':''}</div>
- ${L.map(n=>NT_PEND.has(n.id)?`<div class="ntghost" role="status"><span>مُسح الإشعار</span><button class="btn" data-ntundo="${esc(n.id)}">تراجع</button></div>`:`${CANW()?`<div class="ntsw" data-ntsw="${esc(n.id)}"><div class="ntswbg" aria-hidden="true"><i data-lucide="trash-2"></i>مسح</div>`:''}<button class="item ntrow${n.read?'':' unread'}" data-ntopen="${esc(n.id)}"${CANW()?' aria-describedby="ntswhelp"':''}><span class="ic"><i data-lucide="${NT_ICON(n.k||'')}"></i></span><span class="grow"><b>${esc(NK[n.k]||'إشعار')}</b><small>${esc(ntWhat(n))}</small><small>${n.from?esc(n.from)+' · ':''}${fmtDay(n.at)} ${n.at?new Date(n.at).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):''}</small></span></button>${CANW()?'</div>':''}`).join('')||'<div class="empty">لا توجد إشعارات.</div>'}${CANW()&&L.length?'<span id="ntswhelp" hidden>اسحب الإشعار إلى اليسار لمسحه</span>':''}
+ return `${back('home','الرئيسية')}<div class="sechead nt-head"><h2>الإشعارات</h2>${fnotes.some(n=>!n.read)?'<button class="btn" data-ntall><i data-lucide="check-check"></i>تحديد الكل كمقروء</button>':''}</div>
+ ${cnHtml()}${L.map(n=>NT_PEND.has(n.id)?`<div class="ntghost" role="status"><span>مُسح الإشعار</span><button class="btn" data-ntundo="${esc(n.id)}">تراجع</button></div>`:`${CANW()?`<div class="ntsw" data-ntsw="${esc(n.id)}"><div class="ntswbg" aria-hidden="true"><i data-lucide="trash-2"></i>مسح</div>`:''}<button class="item ntrow${n.read?'':' unread'}" data-ntopen="${esc(n.id)}"${CANW()?' aria-describedby="ntswhelp"':''}><span class="ic"><i data-lucide="${NT_ICON(n.k||'')}"></i></span><span class="grow"><b>${esc(NK[n.k]||'إشعار')}</b><small>${esc(ntWhat(n))}</small><small>${n.from?esc(n.from)+' · ':''}${fmtDay(n.at)} ${n.at?new Date(n.at).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):''}</small></span></button>${CANW()?'</div>':''}`).join('')||(CNOTES.length?'<div class="empty">لا توجد إشعارات أخرى.</div>':'<div class="empty">لا توجد إشعارات.</div>')}${CANW()&&L.length?'<span id="ntswhelp" hidden>اسحب الإشعار إلى اليسار لمسحه</span>':''}
  <p class="note nt-foot">تبقى الإشعارات المقروءة أسبوعاً. وصول الإشعار إلى الهاتف لا يعني أنه قُرئ.</p>`}
 function ntDeviceHtml(){if(NT.dev==null)ntDevice().then(()=>{if(['account','settings'].includes(view))render(true)});const st=NT.dev;
  const txt={on:'مفعّلة على هذا الجهاز',off:'غير مفعّلة على هذا الجهاز',denied:'ممنوعة من إعدادات الهاتف أو المتصفح','ios-install':'على iPhone تعمل فقط من أيقونة التطبيق على الشاشة الرئيسية',unsupported:'هذا المتصفح لا يدعم الإشعارات'}[st]||'جارٍ التحقق…';
@@ -1589,7 +1612,7 @@ function ntPrefsHtml(){const off=ntPrefsOff(),L=CANW()?NT_MGR:NT_WRK;
  return `<div class="side"><h3>أنواع الإشعارات التي تصل إلى أجهزتي</h3>${L.map(k=>`<label class="aopt"><input type="checkbox" data-ntpref="${k}" data-ffree ${off.includes(k)?'':'checked'}><span><b>${esc(NK[k])}</b></span></label>`).join('')}<p class="note">تبقى كل الإشعارات ظاهرة في الجرس داخل التطبيق.</p></div>`}
 
 /* ---------- events ---------- */
-window.addEventListener('click',async e=>{const b=e.target.closest('[data-ntopen],[data-ntall],[data-nton],[data-ntoff],[data-nttest]');if(!b||!b.closest('#app'))return;const d=b.dataset;e.stopPropagation();
+window.addEventListener('click',async e=>{const c=e.target.closest('[data-cnopen]');if(c&&c.closest('#app')){e.stopPropagation();ntOpen('c-'+c.dataset.cnopen);return}const b=e.target.closest('[data-ntopen],[data-ntall],[data-nton],[data-ntoff],[data-nttest]');if(!b||!b.closest('#app'))return;const d=b.dataset;e.stopPropagation();
  if(d.ntopen!=null){if(Date.now()-(NT.swiped||0)<500)return;const n=fnotes.find(x=>x.id===d.ntopen);if(!n)return;ntRead([n.id]);if(n.k==='newacc'){view='staff';STV.tab='w';STV.sel=null;render();window.scrollTo(0,0);return}if(!ntOpen(n.fid?'f-'+n.fid:n.oid?'o-'+n.oid:''))render(true);return}
  if(d.ntall!=null){ntRead(fnotes.map(n=>n.id));render(true);return}
  if(d.nton!=null){ntOn();return}if(d.ntoff!=null){ntOff();return}if(d.nttest!=null){ntTest();return}});
@@ -1660,7 +1683,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&CH.on){chP
 async function chClean(){if(!fMgr()||!DB||Date.now()-CH.clean<6*36e5)return;CH.clean=Date.now();const lim=Date.now()-30*864e5;
  const old=CHATS.filter(c=>{const o=orders.find(x=>x.id===c.order)||(trash.o||[]).find(x=>x.id===c.order);if(!o)return (c.at||0)<lim;return stageOf(o)==='done'&&((o.dates||{}).delivered||o.ts||0)<lim});
  for(const c of old){try{for(const p of ((c.media||{}).parts||[]))await ASSETS.delete(p).catch(()=>{});await DB.collection('chats').doc(c.id).delete()}catch(e){}}}
-function chOpen(oid){curChat=oid;CH.att=[];view='chat';chSeen();render()}
+function chOpen(oid){if(typeof cnClear==='function')cnClear(oid);curChat=oid;CH.att=[];view='chat';chSeen();render()}
 function chBubble(c){const me=c.by===chMe(),M=fMgr(),pend=!!c.pend;const tag=c.to==='all'?'<span class="cto all">للجميع</span>':M||me?`<span class="cto">${esc(chTo(c.to))}</span>`:'<span class="cto">خاصة بك</span>';
  const body=c.kind==='text'?`<div class="ctx">${esc(c.text).replace(/\n/g,'<br>')}</div>`:fMediaHtml([c.media||{}])+(c.text?`<div class="ctx">${esc(c.text)}</div>`:'');
  const d=new Date(c.at||Date.now()),tm=`${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`;
@@ -2065,7 +2088,7 @@ function ask3({title,msg}){return new Promise(res=>{const el=$('#v6dlg');
 const EDITS=[];
 EDITS.push({dirty:coDirty,save:()=>{CO_EDIT=false;CO_SNAP=null;toast('تم حفظ بيانات الشركة')},discard:()=>{coRestore();CO_EDIT=false;CO_SNAP=null}});
 /* settings sections: changes wait for «حفظ التغييرات»; leaving asks to save or not (13/12) */
-let SET_HOLD=null;const HOLD_SECS=['display','drafts','notif','defaults','labels','perms'];
+let SET_HOLD=null;const HOLD_SECS=['display','drafts','notif','defaults','labels'];
 const holdS=()=>{const o={};Object.keys(settings).forEach(k=>{if(k!=='at'&&k!=='_dirty')o[k]=settings[k]});return JSON.stringify(o)};
 const holdOff=()=>JSON.stringify((typeof me==='function'&&me()||{}).pushOff||[]);
 const holdNow=()=>holdS()+'|'+JSON.stringify(prefs)+'|'+holdOff();
@@ -2089,7 +2112,7 @@ window.addEventListener('click',async e=>{if(e.target.closest('[data-pref^="lang
   else if(d.cocancel!=null){if(coDirty())coRestore();CO_EDIT=false;CO_SNAP=null}
   render(true);return}
  const hb=e.target.closest('[data-hsave],[data-hundo]');if(hb){e.stopPropagation();if(hb.dataset.hsave!=null){if(!setDirty()){toast('لا توجد تغييرات للحفظ');return}await holdSave();SET_SEC=null}else{holdDiscard();holdStart()}render(true);scrollTo(0,0);return}
- const ss=e.target.closest('[data-setsec]');if(ss){e.stopPropagation();if(!await leaveOk())return;SET_HOLD=null;SET_SEC=ss.dataset.setsec||null;DS_EDIT=false;if(HOLD_SECS.includes(SET_SEC))holdStart();render(true);scrollTo(0,0);return}
+ const ss=e.target.closest('[data-setsec]');if(ss){e.stopPropagation();if(!await leaveOk())return;if(ss.dataset.setsec==='steps'){SET_HOLD=null;SET_SEC=null;spOpen();return}SET_HOLD=null;SET_SEC=ss.dataset.setsec||null;DS_EDIT=false;if(HOLD_SECS.includes(SET_SEC))holdStart();render(true);scrollTo(0,0);return}
  const nav=e.target.closest('[data-view]');if(!nav)return;if(!EDITS.some(x=>x.dirty())){SET_SEC=null;SET_HOLD=null;return}e.preventDefault();e.stopImmediatePropagation();
  if(await leaveOk()){SET_SEC=null;SET_HOLD=null;nav.click()}},true);
 /* language: one compact card, on the account page of every user (decision of 08/12) */
@@ -2099,8 +2122,7 @@ let SET_SEC=null;
 const numEx=()=>esc((settings.numPrefix||'')+String(Math.max(+settings.numStart||1,1)).padStart(+settings.numPad||3,'0'));
 function setSecs(A){const dis=A?'':'disabled',n=settings.notif||{},adm=v=>v?'المدير فقط':'لكل المستخدمين',sa=!!settings.statusAdmin,ca=!!settings.clientAdmin,C=typeof lblCfg==='function'?lblCfg():null;
  return {
- display:{t:'العرض والقياس والترقيم',ic:'type',c:1,sum:`${{n:'متوسط',l:'كبير',xl:'كبير جداً'}[prefs.font||'n']} · ${{cm:'سنتيمتر',m:'متر',in:'إنش'}[settings.unit||'cm']} · <bdi dir="ltr">${numEx()}</bdi>`,html:()=>`<div class="side">
- <span class="lbl">حجم الخط</span><div class="fsz" role="group" aria-label="حجم الخط">${[['n','متوسط',22],['l','كبير',28],['xl','كبير جداً',34]].map(([k,t,z])=>`<button data-pref="font:${k}" aria-pressed="${prefs.font===k}"><b style="font-size:${z}px">Aa</b><span>${t}</span></button>`).join('')}</div>
+ display:{t:'العرض والقياس والترقيم',ic:'type',c:1,sum:`${{cm:'سنتيمتر',m:'متر',in:'إنش'}[settings.unit||'cm']} · <bdi dir="ltr">${numEx()}</bdi>`,html:()=>`<div class="side">
  <span class="lbl">وحدة القياس في الإحصائيات والتصدير</span><div class="segc">${[['cm','سنتيمتر'],['m','متر'],['in','إنش']].map(([v,t])=>`<button data-cunit="${v}" aria-pressed="${settings.unit===v}" ${dis}>${t}</button>`).join('')}</div><p class="note">المقاسات تُحفظ دائماً بالسنتيمتر. الوحدة المختارة تُطبَّق على العرض والإدخال وأوراق التصنيع.</p>
  <span class="lbl">ترقيم الطلبيات الجديدة</span><div class="grid2"><div><label class="lbl" for="np">البادئة</label><input id="np" data-cset="numPrefix" value="${esc(settings.numPrefix)}" dir="ltr" ${dis}></div><div><label class="lbl" for="nd">عدد الأرقام</label><input id="nd" data-cset="numPad" inputmode="numeric" dir="ltr" value="${esc(settings.numPad)}" ${dis}></div><div><label class="lbl" for="ns">يبدأ الترقيم من</label><input id="ns" data-cset="numStart" inputmode="numeric" dir="ltr" value="${esc(settings.numStart)}" ${dis}></div><div><span class="lbl">مثال</span><b class="nex" dir="ltr">${esc((settings.numPrefix||'')+String(Math.max(+settings.numStart||1,1)).padStart(+settings.numPad||3,'0'))}</b></div></div><p class="note">يُطبَّق على الطلبيات الجديدة فقط. أرقام الطلبيات السابقة وشكلها لا تتغير.</p>
 </div>`},
@@ -2115,15 +2137,13 @@ function setSecs(A){const dis=A?'':'disabled',n=settings.notif||{},adm=v=>v?'ا�
  <div class="row"><button class="btn main" data-cosave><i data-lucide="check"></i>حفظ</button><button class="btn" data-cocancel>إلغاء</button></div>`}
  `},
  defaults:{t:'القيم الافتراضية',ic:'sliders-horizontal',c:2,sum:'',admin:1,html:()=>acWork().replace('<details class="side" data-acwork','<details class="side" data-acwork open')},
+ steps:{t:'مراحل العمل',ic:'list-checks',c:3,admin:1,sum:(()=>{const D=(staff.depts||[]).filter(d=>d.name);let n=0;D.forEach(d=>SKINDS.forEach(([k])=>deptSteps(d.id,k).forEach(g=>n+=g.length)));return D.length+' أقسام · '+n+' مرحلة'})(),html:()=>''},
  labels:{t:'ملصقات القطع',ic:'tag',c:3,sum:C?`<bdi dir="ltr">${C.w}×${C.h}</bdi> مم`:'',admin:1,html:()=>lblCard()},
- perms:{t:'الصلاحيات',ic:'shield-check',c:4,sum:sa===ca?adm(sa):'مختلفة',html:()=>`<span class="lbl">صلاحية تغيير الحالات</span><div class="segc">${[[0,'لكل المستخدمين'],[1,'المدير فقط']].map(([v,t])=>`<button data-cstat="${v}" aria-pressed="${!!settings.statusAdmin===!!v}" ${dis}>${t}</button>`).join('')}</div><p class="note">مؤقت إلى أن تُعتمد مصفوفة الصلاحيات.</p>
- <span class="lbl">صلاحية إدارة الزبائن (حذف، دمج، أرشفة)</span><div class="segc">${[[0,'لكل المستخدمين'],[1,'المدير فقط']].map(([v,t])=>`<button data-ccli="${v}" aria-pressed="${!!settings.clientAdmin===!!v}" ${dis}>${t}</button>`).join('')}</div><p class="note">مؤقت إلى أن تُعتمد مصفوفة الصلاحيات.</p>
- `},
  sync:{t:'الاتصال والمزامنة',ic:'refresh-cw',c:1,sum:dtm(prefs.lastSync),html:()=>`<p class="note">يعمل التطبيق دون إنترنت: كل تعديل يُحفظ على الهاتف أولاً، ثم يُرسل تلقائياً عند عودة الاتصال.</p>
  <div class="item"><span class="grow"><b>آخر مزامنة ناجحة</b><small>${dtm(prefs.lastSync)}</small></span><button class="btn" data-syncnow><i data-lucide="refresh-cw"></i>مزامنة الآن</button></div>
  `},
  reset:{t:'استعادة الإعدادات الافتراضية',ic:'rotate-ccw',c:3,sum:'',html:()=>`<p class="note">تُعيد الألوان واللوغو والوحدة والترقيم والإشعارات وإعداداتك الشخصية إلى الأصل. لا تُحذف أي طلبية أو زبون أو منتج.</p><button class="btn" data-sreset>استعادة الإعدادات الافتراضية</button>`}}}
-const SET_GROUPS=[['عام',['display','drafts','notif']],['الشركة والإنتاج',['company','defaults','labels']],['الصلاحيات',['perms']],['النظام',['sync','reset']]];
+const SET_GROUPS=[['عام',['display','drafts','notif']],['الشركة والإنتاج',['company','steps','defaults','labels']],['النظام',['sync','reset']]];
 function vSettings(){const A=isAdmin(),S=setSecs(A),cur=SET_SEC&&S[SET_SEC]&&(A||!S[SET_SEC].admin)?S[SET_SEC]:null;if(!cur||!HOLD_SECS.includes(SET_SEC))SET_HOLD=null;else if(!SET_HOLD)holdStart();
  if(!cur){SET_SEC=null;return `${back('more','المزيد')}<h2 style="margin-top:10px">الإعدادات</h2>
  ${SET_GROUPS.map(([g,ids])=>{const L=ids.filter(id=>A||!S[id].admin);return L.length?`<h3 class="stg-h">${g}</h3><div class="stg-list">${L.map(id=>{const s=S[id];return `<button class="stg-row" data-setsec="${id}"><span class="stg-ic stg-c${s.c}"><i data-lucide="${s.ic}"></i></span><span class="stg-t"><b>${s.t}</b>${s.sum?`<small>${s.sum}</small>`:''}</span><i data-lucide="chevron-left" class="stg-go"></i></button>`}).join('')}</div>`:''}).join('')}`}
@@ -2325,8 +2345,9 @@ function vSummary(){const miss=orderMissing(order),ok=order.items.filter(it=>!is
 async function approveOrder(){if(approving)return;if(!order.items.length){toast('أضف منتجاً واحداً على الأقل، أو احفظ الطلبية كمسودة');return}
  const miss=orderMissing(order);approving=true;
  try{const okk=await askDlg({title:'اعتماد الطلبية؟',msg:miss.length?`تحتوي الطلبية على ${miss.length} معلومات ناقصة. ستُحفظ مع الطلبية لاستكمالها لاحقاً.`:`${order.items.length} منتجات. ستصبح الطلبية «في انتظار التنفيذ».`,ok:'اعتماد'});if(!okk)return;
+  const first=!(order.dates&&order.dates.approved);
   linkClient();order.status='saved';if(!order.stage)order.stage='new';order.missing=miss;order.dates=Object.assign({},order.dates,{approved:order.dates&&order.dates.approved||Date.now()});save();persist(order,true);
-  const id=order.id;order=blank();step=0;edit=null;store('asalat-draft',order);toast('تم حفظ الطلبية');scrollMem.order=0;backView='orders';curOrder=id;view='order';render()}
+  const id=order.id;if(first&&typeof clOffer==='function')clOffer(id);order=blank();step=0;edit=null;store('asalat-draft',order);toast('تم حفظ الطلبية');scrollMem.order=0;backView='orders';curOrder=id;view='order';render()}
  finally{setTimeout(()=>{approving=false},600)}}
 function saveDraftLeave(){if(!hasContent(order)){toast('لا يوجد ما يُحفظ');return}save();persist(order,true);order=blank();step=0;edit=null;store('asalat-draft',order);view='home';render();toast('حُفظت المسودة')}
 /* keep the missing-info list of saved orders up to date */
@@ -2366,7 +2387,7 @@ function vOrderView(){const o=orders.find(x=>x.id===curOrder);if(!o)return `<div
  <div class="dthead"><h2>${oNo(o)?`<span class="dtno">${oNo(o)}</span> `:''}${dtClient(o)&&cCan('file')?`<button class="dtcli" data-oclient="${o.id}">${esc(dn(o.client))}<i data-lucide="contact-round"></i></button>`:esc(dn(o.client))}</h2>${o.client.phone?`<small><bdi dir="ltr">${esc(o.client.phone)}</bdi></small>`:''}
  <div class="dtst">${saved||o.status==='canceled'?stChip(o):`<span class="stc dr">مسودة</span>`}${dtSync(o)}</div>
  ${saved&&act.length?`<div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="${act.length}" aria-valuenow="${done}"><i style="inline-size:${Math.round(done/act.length*100)}%"></i></div><small><b>${done}</b> <span>من</span> <b>${act.length}</b> <span>منتجات تم تنفيذها أو تسليمها</span></small>`:''}
- ${odates(o)}<small class="dtmod">آخر تعديل: <b>${dtDay(o.ts)}</b></small>${saved||o.status==='canceled'?`<button class="btn chatb" data-chat="${o.id}"><i data-lucide="message-circle"></i>المحادثة${chUnread(o.id)?`<span class="ccnt">${chUnread(o.id)}</span>`:''}</button>`:''}</div>
+ ${odates(o)}<small class="dtmod">آخر تعديل: <b>${dtDay(o.ts)}</b></small>${saved||o.status==='canceled'?`<button class="btn chatb" data-chat="${o.id}"><i data-lucide="message-circle"></i>المحادثة${chUnread(o.id)?`<span class="ccnt">${chUnread(o.id)}</span>`:''}</button>`:''}${typeof clCard==='function'?clCard(o):''}</div>
  <div class="dttabs" role="tablist">${tabs.map(([k,n,c])=>`<button role="tab" data-dttab="${k}" aria-selected="${DT.tab===k}">${n}${c!==''?` <span class="cnt">${c}</span>`:''}</button>`).join('')}</div>
  <div class="dtpane">${DT.tab==='items'?dtItems(o):DT.tab==='miss'?fTab(o,miss):DT.tab==='media'?dtMedia(o):dtSheets(o,miss)}</div>`}
 function dtItems(o){const add=`<div class="row"><button class="btn" data-dtadd="${o.id}"><i data-lucide="circle-plus"></i>إضافة منتج</button></div>`;if(!o.items.length)return'<div class="empty">لا توجد منتجات في هذه الطلبية.</div>'+add;
@@ -2531,7 +2552,7 @@ function stStepsEd(d){if(!d.steps)d.steps=stepSeed(d.name);const k=STV.sk||'salo
   ${grp.length>1?`<button class="btn sm ssadd" data-ssadd="${k}:${gi}"><i data-lucide="plus"></i>مرحلة في هذه المجموعة</button>`:''}</div>`).join('')}
  <button class="btn" data-ssgrp="${k}"><i data-lucide="plus"></i>مرحلة جديدة</button>`:'<p class="note">لا تظهر لهذا القسم مراحل على هذا النوع من المنتجات.</p>'}</div>`}
 window.addEventListener('click',e=>{const b=e.target.closest('[data-sskind],[data-sson],[data-ssx],[data-ssadd],[data-ssgrp],[data-ssjoin],[data-sssplit]');if(!b||view!=='staff')return;const d=b.dataset,x=stCur();if(!x)return;e.stopPropagation();
- if(!x.steps)x.steps=stepSeed(x.name);const P=(d.ssx||d.ssadd||d.ssjoin||d.sssplit||'').split(':'),k=P[0],gi=+P[1],i=+P[2],G=()=>{if(!Array.isArray(x.steps[k]))x.steps[k]=JSON.parse(JSON.stringify(STEP_ONE));return x.steps[k]};
+ if(!x.steps)x.steps=stepSeed(x.name);const P=(d.ssx||d.ssadd||d.ssjoin||d.sssplit||d.ssgrp||'').split(':'),k=P[0],gi=+P[1],i=+P[2],G=()=>{if(!Array.isArray(x.steps[k]))x.steps[k]=JSON.parse(JSON.stringify(STEP_ONE));return x.steps[k]};
  if(d.sskind){STV.sk=d.sskind;render(true);return}
  if(d.sson){const kk=d.sson,on=!Array.isArray(x.steps[kk])||x.steps[kk].length>0;x.steps[kk]=on?[]:(stepSeed(x.name)[kk]||[]).length?stepSeed(x.name)[kk]:JSON.parse(JSON.stringify(STEP_ONE))}
  else if(d.ssx){const g=G();g[gi].splice(i,1);if(!g[gi].length)g.splice(gi,1)}
@@ -2541,6 +2562,45 @@ window.addEventListener('click',e=>{const b=e.target.closest('[data-sskind],[dat
  else if(d.sssplit){const g=G(),s=g[gi].splice(i,1)[0];g.splice(gi+1,0,[s])}
  render(true);stMark();if(d.ssadd||d.ssgrp){setTimeout(()=>{const f=[...document.querySelectorAll('[data-sstep]')].filter(n=>!n.value).pop();f&&f.focus()},60)}},true);
 document.addEventListener('input',e=>{const t=e.target;if(!t.dataset||t.dataset.sstep==null||view!=='staff')return;const x=stCur();if(!x||!x.steps)return;const[k,gi,i]=t.dataset.sstep.split(':');if(Array.isArray(x.steps[k])&&x.steps[k][+gi])x.steps[k][+gi][+i]=t.value;stMark()});
+/* =====================================================================
+   The client's tracking link (decision of 13/12). The manager makes a secret link for one approved order
+   and sends it by WhatsApp; the client opens docs/t/ (no app, no account). Server: supabase/client_link.sql.
+   The manager is told each time the client opens it (k='cview', at most once in 30 minutes per order).
+   ===================================================================== */
+const CL={};   /* order id → {token, opens, last} | null (no link) ; undefined = not loaded yet */
+const clUrl=t=>(ASALAT_CFG.appUrl||location.href.replace(/[#?].*$/,'').replace(/[^/]*$/,'')).replace(/\/?$/,'/')+'t/#'+t;
+function clLoad(oid){if(CL[oid]!==undefined||clLoad.busy[oid]||!(window.AUTH&&AUTH.sb)||!navigator.onLine)return;clLoad.busy[oid]=1;
+ AUTH.sb.rpc('admin_client_link_info',{p_order:oid}).then(r=>{delete clLoad.busy[oid];if(r.error)return;CL[oid]=r.data&&r.data.token?r.data:null;if(view==='order'&&curOrder===oid)render(true)},()=>{delete clLoad.busy[oid]})}
+clLoad.busy={};
+function clCard(o){if(!CANW()||o.status!=='saved')return'';const L=CL[o.id];if(L===undefined)clLoad(o.id);
+ const c=dtClient(o),ph=waNum((c&&c.phone)||o.client.phone||''),nm=String(dn(o.client)||'').trim();
+ const info=L===undefined?'…':!L?'لم يُرسل بعد':L.opens?`فتحه الزبون ${L.opens} ${L.opens===1?'مرة':L.opens<11?'مرات':'مرة'}، آخرها ${dtDay(L.last_open)} ${new Date(L.last_open).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}`:'لم يفتحه الزبون بعد';
+ const txt=L&&L.token?`السلام عليكم${nm&&nm!=='بدون اسم'?' '+nm:''}، يمكنك متابعة طلبيتك من هنا:\n${clUrl(L.token)}`:'';
+ return `<div class="clk"><span class="clic"><i data-lucide="link"></i></span><span class="grow"><b>رابط المتابعة للزبون</b><small data-clinfo>${esc(info)}</small></span>
+ ${L&&L.token?`<a class="btn wa" href="https://wa.me/${esc(ph)}?text=${encodeURIComponent(txt)}" target="_blank" rel="noopener"><i data-lucide="send"></i>إرسال بواتساب</a><button class="btn sm" data-clstop="${esc(o.id)}" aria-label="إيقاف الرابط">إيقاف</button>`
+  :L===null?`<button class="btn" data-clmake="${esc(o.id)}"><i data-lucide="link"></i>إنشاء الرابط</button>`:''}</div>`}
+window.addEventListener('click',async e=>{const b=e.target.closest('[data-clmake],[data-clstop]');if(!b||!b.closest('#app'))return;e.stopPropagation();const d=b.dataset;
+ if(!navigator.onLine){toast('يحتاج اتصالاً بالإنترنت');return}
+ if(d.clmake){b.disabled=true;const r=await AUTH.sb.rpc('admin_client_link',{p_order:d.clmake});if(r.error){b.disabled=false;toast(String(r.error.message||'').includes('not_approved')?'اعتمد الطلبية أولاً':'تعذّر إنشاء الرابط الآن');return}
+  CL[d.clmake]={token:r.data.token,opens:r.data.opens||0,last_open:r.data.last_open||null};render(true);toast('الرابط جاهز. اضغط «إرسال بواتساب»');return}
+ if(d.clstop){const y=await askDlg({title:'إيقاف رابط المتابعة؟',msg:'لن يفتح الرابط الذي أرسلته للزبون بعد الآن. يمكنك إنشاء رابط جديد لاحقاً.',ok:'إيقاف الرابط',danger:true});if(!y)return;
+  const r=await AUTH.sb.rpc('admin_client_unlink',{p_order:d.clstop});if(r.error){toast('تعذّر الإيقاف الآن');return}CL[d.clstop]=null;render(true);toast('أُوقف الرابط')}});
+
+/* decision of 13/12 (trial): right after an order is approved for the first time, offer once to send the link.
+   The link is made first (waiting for the order to reach the server), so «إرسال بواتساب» is a plain link: no pop-up blocker.
+   «لاحقاً» sends nothing; the card in the order stays. No phone, offline, or an error: nothing is shown. */
+const clWaHref=(o,tok)=>{const c=dtClient(o),ph=waNum((c&&c.phone)||o.client.phone||''),nm=String(dn(o.client)||'').trim();
+ return `https://wa.me/${ph}?text=${encodeURIComponent(`السلام عليكم${nm&&nm!=='بدون اسم'?' '+nm:''}، يمكنك متابعة طلبيتك من هنا:\n${clUrl(tok)}`)}`};
+async function clOffer(oid){const o0=orders.find(x=>x.id===oid);if(!o0||!CANW()||!navigator.onLine||!(window.AUTH&&AUTH.sb))return;
+ const c=dtClient(o0);if(waNum((c&&c.phone)||o0.client.phone||'').length<8)return;
+ let r=null;for(let i=0;i<8;i++){await new Promise(z=>setTimeout(z,i?1500:600));r=await AUTH.sb.rpc('admin_client_link',{p_order:oid});if(!r.error)break;const m=String(r.error.message||'');if(!/not_found|not_approved/.test(m))return}
+ if(!r||r.error||!r.data||!r.data.token)return;CL[oid]={token:r.data.token,opens:r.data.opens||0,last_open:r.data.last_open||null};
+ const o=orders.find(x=>x.id===oid)||o0;if(view==='order'&&curOrder===oid)render(true);if($('#v6dlg')&&!$('#v6dlg').hidden)return;
+ const nm=String(dn(o.client)||'').trim();
+ const p=askDlg({title:'اعتُمدت الطلبية',msg:`إرسال رابط المتابعة إلى ${nm&&nm!=='بدون اسم'?nm:'الزبون'}؟ يرى حالة طلبيته ومنتجاته، بدون أسعار.`,
+  html:`<a class="btn wa clsendnow" href="${esc(clWaHref(o,r.data.token))}" target="_blank" rel="noopener"><i data-lucide="send"></i>إرسال بواتساب</a>`,ok:'لاحقاً',cancel:''});
+ const a=document.querySelector('#v6dlg .clsendnow'),k0=document.querySelector('#v6dlg [data-v6ok]');if(k0)k0.className='btn';if(window.lucide)try{lucide.createIcons()}catch(e){}
+ if(a)a.addEventListener('click',()=>setTimeout(()=>{const k=document.querySelector('#v6dlg [data-v6ok]');if(k)k.click()},50));await p}
 /* ======================================================================
    V7 · stage 4 — clients (CL01–CL32). Rejected: CL03, CL04, CL06, CL10, CL21, CL29.
    ====================================================================== */
@@ -2696,23 +2756,19 @@ function vAccount(){const u=me();if(!u)return '<h2>الحساب</h2>';
  <div class="dd"><button class="kebab" data-acmenu aria-label="خيارات الحساب" aria-haspopup="true" aria-expanded="${!!acUI.menu}"><i data-lucide="ellipsis-vertical"></i></button>${acUI.menu?`<div class="ddm" style="inset-inline-start:auto;inset-inline-end:0"><button data-acedit><i data-lucide="pencil"></i> تعديل البيانات الشخصية</button><button data-acphoto><i data-lucide="camera"></i> الصورة الشخصية</button></div>`:''}</div></div>
  ${acUI.edit?`<div class="side"><h3>البيانات الشخصية</h3><label class="lbl" for="acn">الاسم</label><input id="acn" data-acf="name" value="${esc(u.name)}"><label class="lbl" for="acp">رقم الهاتف (للدخول)</label><input id="acp" data-acf="phone" value="${esc(u.phone)}" inputmode="tel" dir="ltr" lang="en"><label class="lbl" for="ace">البريد الإلكتروني</label><input id="ace" data-acf="email" value="${esc(u.email)}" type="email" dir="ltr" lang="en">
  <div class="row"><button class="btn main" data-acsave><i data-lucide="save"></i>حفظ</button><button class="btn" data-aceditx>إلغاء</button></div><p class="note">بعد تغيير الهاتف يكون الدخول بالرقم الجديد.</p></div>`:''}
- ${langCard()}${mgr?themeCard():acPrefs()}${ntDeviceHtml()}
+ ${langCard()}${acPrefs()}${ntDeviceHtml()}
  <div class="side"><h3>الأمان</h3><div class="row"><button class="btn" data-acpw><i data-lucide="key-round"></i>تغيير كلمة المرور</button></div><p class="note">الدخول بالبصمة والتحقق بخطوتين مؤجلان.</p></div>
  <div class="side"><h3>الأجهزة المتصلة (${devs.length})</h3>${devs.map(([id,d])=>`<div class="item"><span class="ic"><i data-lucide="smartphone"></i></span><span class="grow"><b>${esc(d.name||'جهاز')}${id===DEV?' · هذا الجهاز':''}</b><small>آخر استعمال: ${dtDay(d.last)}</small></span>${id===DEV?'':`<button class="btn" data-acdevx="${id}">إزالة</button>`}</div>`).join('')}<p class="note">يمكن الدخول من عدة أجهزة. الجهاز المُزال يخرج من الحساب عند اتصاله.</p></div>
- ${mgr?acWorkers():''}
  <div class="row"><button class="btn" data-aclogout><i data-lucide="log-out"></i>تسجيل الخروج</button></div>`}
-/* decision of 10/12: the manager chooses light / dark on his account page (moved from the settings page) */
-function themeCard(){return `<div class="side"><h3>المظهر</h3><div class="segc">${[['auto','حسب الهاتف'],['light','فاتح'],['dark','داكن']].map(([k,n])=>`<button data-pref="theme:${k}" aria-pressed="${(prefs.theme||'auto')===k}">${n}</button>`).join('')}</div><p class="note">خاص بك على هذا الجهاز، ولا يغيّر شيئاً عند العمال.</p></div>`}
-function acPrefs(){return `<div class="side"><h3>تفضيلاتي</h3><span class="lbl">حجم الخط</span><div class="fsz" role="group" aria-label="حجم الخط">${[['n','متوسط',22],['l','كبير',28],['xl','كبير جداً',34]].map(([k,n,z])=>`<button data-fsz="${k}" aria-pressed="${(prefs.font||'n')===k}"><b style="font-size:${z}px">Aa</b><span>${n}</span></button>`).join('')}</div>
-
- <span class="lbl">المظهر</span><div class="segc">${[['auto','حسب الهاتف'],['light','فاتح'],['dark','داكن']].map(([k,n])=>`<button data-pref="theme:${k}" aria-pressed="${(prefs.theme||'auto')===k}">${n}</button>`).join('')}</div>${me()?'<p class="note">تُحفظ مع حسابك وتعود على أي جهاز تدخل منه.</p>':''}</div>`}
+/* decision of 13/12: font size and theme on the account page (manager and workers), one row each with small buttons */
+function acPrefs(){return `<div class="side"><h3>تفضيلاتي</h3><div class="acpr"><span>حجم الخط</span><div class="acseg" role="group" aria-label="حجم الخط">${[['n','متوسط',14],['l','كبير',17],['xl','كبير جداً',20]].map(([k,n,z])=>`<button data-fsz="${k}" aria-label="${n}" title="${n}" aria-pressed="${(prefs.font||'n')===k}"><b style="font-size:${z}px">Aa</b></button>`).join('')}</div></div>
+ <div class="acpr"><span>المظهر</span><div class="acseg" role="group" aria-label="المظهر">${[['auto','حسب الهاتف','sun-moon'],['light','فاتح','sun'],['dark','داكن','moon']].map(([k,n,ic])=>`<button data-pref="theme:${k}" aria-label="${n}" title="${n}" aria-pressed="${(prefs.theme||'auto')===k}"><i data-lucide="${ic}"></i></button>`).join('')}</div></div><p class="note">${me()?'تُحفظ مع حسابك وتعود على أي جهاز تدخل منه.':'خاصة بك على هذا الجهاز.'}</p></div>`}
 function acWork(){return `<details class="side" data-acwork ${acUI.work?'open':''}><summary><b>القيم الافتراضية</b></summary>
  <h3 style="margin-top:18px">القيم الافتراضية للصالون الجديد</h3>
  <div class="grid2">${[['sd','depth','عمق الجلسة'],['sh','height','ارتفاع القاعدة'],['sc','corner','مقاس الزاوية'],['sb','box','عرض البوكس'],['sa','arm','عرض المسند'],['sbt','backT','سمك الظهر'],['sbh','backH','ارتفاع الظهر']].map(([id,k,l])=>`<div><label class="lbl" for="${id}">${l}</label><div class="unit"><input id="${id}" data-set="${k}" inputmode="decimal" lang="en" dir="ltr" value="${esc(settings[k])}"><span>cm</span></div></div>`).join('')}</div>${tmEditor()}</details>`}
 /* AC20–AC23: accounts (manager). Permissions: manager = everything; worker = read only (decision of 08/12) */
-function acWorkers(){const n=acWaiting().length;return `<div class="side"><h3>حسابات العمال</h3><p class="note" style="margin-top:0">صارت حسابات العمال في صفحة «العمال والصلاحيات»، مع أقسامهم وصلاحياتهم.</p><button class="btn" data-acgostaff><i data-lucide="users"></i>العمال والصلاحيات${n?` <span class="acdn">${n} بانتظار الموافقة</span>`:''}</button></div>`}
 window.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||!b.closest('#app'))return;const d=b.dataset,v=id=>{const x=document.getElementById(id);return x?x.value:''};
- const hit=k=>d[k]!=null;if(!['acmenu','acedit','aceditx','actab','aclogin','acforgot','acreg','acregok','acregx','acsave','acphoto','acpw','acdevx','aclogout','acsusp','acok','actmp','acdel','acrestore','acpurge','acnewworker','acgostaff'].some(hit))return;e.stopPropagation();
+ const hit=k=>d[k]!=null;if(!['acmenu','acedit','aceditx','actab','aclogin','acforgot','acreg','acregok','acregx','acsave','acphoto','acpw','acdevx','aclogout','acsusp','acok','actmp','acdel','acrestore','acpurge','acnewworker'].some(hit))return;e.stopPropagation();
  const P=uid=>(AUTH.profiles||[]).find(x=>x.uid===uid);
  try{
  if(hit('acmenu')){acUI.menu=!acUI.menu;render(true)}
@@ -2735,7 +2791,7 @@ window.addEventListener('click',async e=>{const b=e.target.closest('button');if(
  else if(hit('acok')){const p=P(d.acok);if(!p)return;await AUTH.setProfile(p.uid,{status:'active',role:'worker'});render(true);toast('تم تفعيل حساب '+(p.name||''))}
  else if(hit('acsusp')){const p=P(d.acsusp);if(!p)return;const on=p.status!=='suspended';if(!(await askDlg({title:on?'إيقاف حساب العامل؟':'إعادة تفعيل الحساب؟',msg:on?`${p.name} لن يستطيع الدخول، ويخرج فوراً من أجهزته. لا تُحذف أي بيانات.`:`${p.name} يستطيع الدخول من جديد.`,ok:on?'إيقاف':'إعادة التفعيل'})))return;await AUTH.setProfile(p.uid,{status:on?'suspended':'active'});render(true)}
  else if(hit('acpurge')){const p=P(d.acpurge);if(!p)return;if(!(await askDlg({title:`حذف ${p.name||'الحساب'} نهائياً؟`,msg:'لا يمكن استرجاعه أبداً. يتحرر رقم هاتفه لحساب جديد. الطلبيات والمراحل والرسائل القديمة تبقى باسمه.',ok:'حذف نهائي',cancel:'رجوع',danger:1})))return;try{await AUTH.purgeProfile(p.uid);await stReloadStaff();toast('حُذف حساب '+(p.name||'')+' نهائياً')}catch(err){toast('تعذّر الحذف النهائي')}render(true)}
- else if(hit('acgostaff')){view='staff';STV.tab='w';STV.sel=null;render();window.scrollTo(0,0)}
+
  else if(hit('acrestore')){const p=P(d.acrestore);if(!p)return;if(!(await askDlg({title:`استرجاع ${p.name||''}؟`,msg:'يرجع العامل وحسابه، ويدخل بنفس رقمه وكلمة مروره. لا تتغير أي بيانات.',ok:'استرجاع',cancel:'رجوع'})))return;try{const r=await AUTH.restoreAccount(p.uid);await stReloadStaff();toast(r&&r.state==='pending'?'رجع الحساب: اختر قسمه في «بانتظار الموافقة»':'رجع '+(p.name||'')+' وحسابه')}catch(err){toast('تعذّر الاسترجاع')}render(true)}
  else if(hit('acdel')){const p=P(d.acdel);if(!p)return;if(!(await askDlg({title:'حذف حساب العامل؟',msg:`${p.name} لن يستطيع الدخول بعد الآن. لا تُحذف أي طلبيات أو بيانات.`,ok:'حذف',danger:1})))return;await AUTH.setProfile(p.uid,{status:'deleted'});render(true)}
  else if(hit('actmp')){const p=P(d.actmp);if(!p)return;const pw=await askDlg({title:'كلمة مرور مؤقتة لـ '+(p.name||''),msg:'6 أحرف على الأقل. أعطها للعامل، ويغيّرها من صفحة الحساب بعد الدخول.',input:'text',ok:'حفظ'});if(pw==null)return;if(pw.length<6){toast('كلمة المرور 6 أحرف على الأقل');return}await AUTH.setPassword(p.uid,pw);toast('تم حفظ كلمة المرور المؤقتة')}

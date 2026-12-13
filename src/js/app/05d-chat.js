@@ -23,7 +23,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&CH.on){chP
 async function chClean(){if(!fMgr()||!DB||Date.now()-CH.clean<6*36e5)return;CH.clean=Date.now();const lim=Date.now()-30*864e5;
  const old=CHATS.filter(c=>{const o=orders.find(x=>x.id===c.order)||(trash.o||[]).find(x=>x.id===c.order);if(!o)return (c.at||0)<lim;return stageOf(o)==='done'&&((o.dates||{}).delivered||o.ts||0)<lim});
  for(const c of old){try{for(const p of ((c.media||{}).parts||[]))await ASSETS.delete(p).catch(()=>{});await DB.collection('chats').doc(c.id).delete()}catch(e){}}}
-function chOpen(oid){curChat=oid;CH.att=[];view='chat';chSeen();render()}
+function chOpen(oid){if(typeof cnClear==='function')cnClear(oid);curChat=oid;CH.att=[];view='chat';chSeen();render()}
 function chBubble(c){const me=c.by===chMe(),M=fMgr(),pend=!!c.pend;const tag=c.to==='all'?'<span class="cto all">للجميع</span>':M||me?`<span class="cto">${esc(chTo(c.to))}</span>`:'<span class="cto">خاصة بك</span>';
  const body=c.kind==='text'?`<div class="ctx">${esc(c.text).replace(/\n/g,'<br>')}</div>`:fMediaHtml([c.media||{}])+(c.text?`<div class="ctx">${esc(c.text)}</div>`:'');
  const d=new Date(c.at||Date.now()),tm=`${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`;

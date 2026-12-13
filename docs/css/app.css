@@ -172,6 +172,12 @@ body.gate .tabbar,body.gate #ualert{display:none!important}.login{max-width:440p
 
 button.saved{background:var(--good,#2e7d32)!important;border-color:var(--good,#2e7d32)!important;color:#fff!important;transition:background .2s}
 
+/* account page «تفضيلاتي»: one row per choice, small segmented buttons (13/12) */
+.acpr{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0}.acpr>span{color:var(--mut)}
+.acseg{display:flex;gap:4px;background:var(--soft);border-radius:12px;padding:3px}
+.acseg button{min-width:44px;min-height:40px;border:0;border-radius:9px;background:transparent;color:var(--ink);cursor:pointer;display:grid;place-items:center;padding:0 8px}
+.acseg button[aria-pressed=true]{background:var(--pri);color:var(--onpri)}.acseg svg{width:18px;height:18px}
+
 
 .plan{position:relative;height:300px;background:var(--soft);border-radius:16px;margin-top:6px}
 .plan svg{position:absolute;inset:0;width:100%;height:100%}
@@ -416,6 +422,14 @@ input.fixcur,.fixcur input{border-color:#e0643a}
 .ntswbg svg{width:18px;height:18px}
 .ntghost{display:flex;justify-content:space-between;align-items:center;gap:8px;border:1.5px dashed var(--line);border-radius:var(--r,16px);padding:6px 6px 6px 14px;margin-bottom:8px;color:var(--mut);min-height:56px}.ntghost .btn{min-height:44px;color:var(--pri);font-weight:700}
 
+/* chat notifications (model ب): a «المحادثات» section at the top of the bell page */
+.ntsec{font-size:.8rem;color:var(--mut);margin:12px 2px 6px}.ntsec span{font-weight:400}
+.cnrow{align-items:center}.cnrow small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cnrow .grow{min-width:0}
+.cnav{width:40px;height:40px;border-radius:50%;background:var(--pri);color:var(--onpri);display:grid;place-items:center;font-weight:700;flex:none}
+.cnend{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:none}.cnend small{font-size:.72rem}
+.cncnt{font-style:normal;background:var(--bad);color:#fff;border-radius:10px;font-size:.72rem;padding:1px 7px;min-width:20px;text-align:center}
+.cnrow.unread b::after{display:none}
+
 /* read-only accounts (workers): editing controls are hidden */
 body.ro .tabbar [data-view="new"], body.ro :is([data-add],[data-addclient],[data-addmid],[data-approve],[data-askdel],[data-askdelc],[data-bknow],[data-bkrestore],[data-cdraft],[data-cfadd],[data-cfdel],[data-clarch],[data-clarchive],[data-clmerge],[data-delclient],[data-delitem],[data-delmid],[data-delorder],[data-dtadd],[data-dtdel],[data-dtedit],[data-dtfix],[data-dtidel],[data-dtmenu],[data-edit],[data-editclient],[data-editorder],[data-idel],[data-mdel],[data-mto],[data-neworder],[data-omenu],[data-pedit],[data-pimg],[data-pimgdel],[data-pnew],[data-psadd],[data-psdel],[data-purge],[data-rec],[data-restore],[data-resume],[data-saveclient],[data-savedraft],[data-shnew],[data-shrev],[data-stadd],[data-stdel],[data-untrash]) { display: none !important; }
 body.ro [data-ost] { pointer-events: none; }
@@ -551,3 +565,11 @@ body.ro.nocli .tabbar{grid-template-columns:repeat(3,minmax(0,1fr))}
 .ssrow .btn{min-height:40px;padding:0 10px;flex:none;font-size:calc(13px*var(--fs,1))}
 .ssadd{min-height:36px;font-size:calc(13px*var(--fs,1));color:var(--mut)}
 .stchoose{display:flex;flex-direction:column;gap:8px;margin-top:12px}.stchoose .btn{width:100%;justify-content:center}
+
+/* the work steps page (settings ← مراحل العمل): departments as pills on top */
+.spdeps{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 4px}.spdeps button{border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:20px;padding:8px 16px;min-height:40px;cursor:pointer}
+.spdeps button[aria-pressed=true]{background:var(--pri);color:var(--onpri);border-color:var(--pri);font-weight:700}
+
+/* the client's tracking link, in the manager's order page (13/12) */
+.clk{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;margin-top:10px;background:var(--bg)}
+.clk .grow{min-width:140px}.clk small{display:block;color:var(--mut)}.clic{width:36px;height:36px;border-radius:10px;background:var(--soft);display:grid;place-items:center;flex:none}
