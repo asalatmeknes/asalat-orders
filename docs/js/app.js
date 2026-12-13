@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261213173602 from src/js/app (37 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261213180135 from src/js/app (38 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -793,7 +793,7 @@ function stNtHtml(w,i){const off=Array.isArray(w.pushOff)?w.pushOff:[];return `<
 let STV={tab:'w',sel:null,orig:null},stTm=0;
 const stCur=()=>{const S=STV.sel;return S?(S[0]==='w'?staff.workers:staff.depts).find(x=>x.id===S[1]):null};
 const stDirty=()=>{const x=stCur();if(!x)return false;if(STV.orig==null)return !!String(x.name||'').trim();return JSON.stringify(x)!==STV.orig};
-function stSaveNow(){const x=stCur();if(x&&!String(x.name||'').trim()){toast('اكتب الاسم أولاً');return false}if(x&&STV.sel&&STV.sel[0]==='d'){if(!x.steps)x.steps=stepSeed(x.name);stClean(x)}STV.orig=x?JSON.stringify(x):null;store('asalat-staff',staff);saveStaff();const b=document.querySelector('[data-stsave2]');if(b)b.disabled=true;return true}
+function stSaveNow(){const x=stCur();if(x&&!String(x.name||'').trim()){toast('اكتب الاسم أولاً');return false}if(x&&STV.sel&&STV.sel[0]==='d'){if(!x.steps)x.steps=stepSeed(x.name);stClean(x)}if(x&&STV.sel&&STV.sel[0]==='w'){const p=acOf(x.id),o=STV.orig?JSON.parse(STV.orig):{};if(p&&o.name!==x.name&&String(x.name||'').trim())AUTH.setProfile(p.uid,{name:x.name.trim()}).catch(()=>{})}STV.orig=x?JSON.stringify(x):null;store('asalat-staff',staff);saveStaff();const b=document.querySelector('[data-stsave2]');if(b)b.disabled=true;return true}
 function stDiscard(){const S=STV.sel;if(!S)return;const k=S[0]==='w'?'workers':'depts',i=staff[k].findIndex(x=>x.id===S[1]);if(i<0)return;if(STV.orig==null)staff[k].splice(i,1);else staff[k][i]=JSON.parse(STV.orig)}
 /* leaving a worker / department page with unsaved changes: ask (save / don't save) */
 async function stLeave(go){if(view!=='staff'||!STV.sel||!stDirty()){STV.sel=null;go();return}const y=await askDlg({title:'حفظ التغييرات؟',msg:'عدّلت بيانات '+(stCur().name||'')+' ولم تحفظها.',ok:'حفظ',cancel:'عدم الحفظ'});if(y){if(!stSaveNow())return}else stDiscard();STV.sel=null;STV.orig=null;go()}
@@ -801,16 +801,18 @@ function stQuiet(){store('asalat-staff',staff);clearTimeout(stTm);stTm=setTimeou
 const stSw=(on,a,lbl)=>`<button class="stsw" role="switch" aria-checked="${!!on}" aria-label="${esc(lbl)}" data-stsw="${a}"></button>`;
 const stSaveBar=()=>`<div class="stsavebar"><button class="btn main" data-stsave2 ${stDirty()?'':'disabled'}><i data-lucide="check"></i>حفظ التغييرات</button></div>`;
 function vStaff(){const S=STV.sel;
+ if(S&&S[0]==='nw')return vStaffNew();
  if(S&&S[0]==='w'){const w=staff.workers.find(x=>x.id===S[1]);if(w){const off=Array.isArray(w.pushOff)?w.pushOff:[];
   return `<div class="srow"><button class="nav prev" data-stback><i data-lucide="chevron-right"></i>العمال</button></div><h2 style="margin-top:10px">${esc(w.name||'عامل جديد')}</h2>
   <div class="stct">المعلومات</div><div class="stcard"><label class="stit"><span>الاسم</span><input data-stwf="name" value="${esc(w.name||'')}" placeholder="اسم العامل"></label>
   <label class="stit"><span>القسم</span><select data-stwf="dept"><option value="">بدون قسم</option>${staff.depts.map(d=>`<option value="${esc(d.id)}" ${w.dept===d.id?'selected':''}>${esc(d.name||'قسم بدون اسم')}</option>`).join('')}</select></label></div>
+  ${stAccCard(w)}
   <div class="stct">الصلاحيات</div><div class="stcard"><div class="stit"><span>تحصيل المبالغ من الزبائن<small>يمكن اختياره مسؤولاً عن التحصيل</small></span>${stSw(w.collect,'col','تحصيل المبالغ')}</div></div>
   <div class="stct">الإشعارات على هاتفه</div><div class="stcard"><div class="stit"><span>معفى من الإشعارات<small>${w.pushExempt?'يدخل التطبيق دون تفعيل الإشعارات':'لا يدخل التطبيق إلا بعد تفعيل الإشعارات على هاتفه'}</small></span>${stSw(!!w.pushExempt,'ex','معفى من الإشعارات')}</div></div>
   <div class="stct">الإشعارات التي تصله على هاتفه</div><div class="stcard">${NT_WRK.map(k=>`<div class="stit"><span>${esc(NK[k]||k)}</span>${stSw(!off.includes(k),'nt:'+k,NK[k]||k)}</div>`).join('')}</div>
   <p class="note">تبقى كل الإشعارات ظاهرة له في الجرس داخل التطبيق.</p>
   <div class="stct">ما يراه عن الزبون: حسب قسمه${w.dept?' ('+esc(dName(w.dept))+')':''}</div>
-  <button class="btn stdel" data-stdel="workers:${staff.workers.indexOf(w)}"><i data-lucide="trash-2"></i>حذف العامل</button>${stSaveBar()}`}STV.sel=null}
+  <button class="btn stdel" data-stdel="workers:${staff.workers.indexOf(w)}"><i data-lucide="trash-2"></i>حذف العامل وحسابه</button>${stSaveBar()}`}STV.sel=null}
  if(S&&S[0]==='d'){const i=staff.depts.findIndex(x=>x.id===S[1]),d=staff.depts[i];if(d){const c=d.cinfo||{},ws=staff.workers.filter(w=>w.dept===d.id);
   return `<div class="srow"><button class="nav prev" data-stback><i data-lucide="chevron-right"></i>الأقسام</button></div><h2 style="margin-top:10px">قسم ${esc(d.name||'جديد')}</h2>
   <div class="stct">الاسم</div><div class="stcard"><label class="stit"><span>اسم القسم</span><input data-stdf="name" value="${esc(d.name||'')}" placeholder="اسم القسم"></label></div>
@@ -820,7 +822,7 @@ function vStaff(){const S=STV.sel;
   <div class="stct">العمال: ${ws.map(w=>esc(w.name)).join('، ')||'لا أحد'}</div>
   <button class="btn stdel" data-stdel="depts:${i}"><i data-lucide="trash-2"></i>حذف القسم</button>${stSaveBar()}`}STV.sel=null}
  const W=staff.workers,D=staff.depts,ini=n=>esc(String(n||'؟').trim().charAt(0)||'؟');
- const list=STV.tab==='w'?W.map(w=>`<button class="strow" data-stopen="w:${esc(w.id)}"><span class="stav">${ini(w.name)}</span><span class="grow"><b>${esc(w.name||'عامل بدون اسم')}</b><small>${esc(dName(w.dept)||'بدون قسم')}${w.collect?'<span class="stbd">يحصّل المبالغ</span>':''}</small></span><i data-lucide="chevron-left"></i></button>`).join('')+`<button class="btn stadd" data-stnew="w"><i data-lucide="plus"></i>إضافة عامل</button>`
+ const list=STV.tab==='w'?stWaitingHtml()+(acWaiting().length?'<div class="stct">العمال</div>':'')+W.map(w=>`<button class="strow" data-stopen="w:${esc(w.id)}"><span class="stav">${ini(w.name)}</span><span class="grow"><b>${esc(w.name||'عامل بدون اسم')}</b><small>${esc(dName(w.dept)||'بدون قسم')}${w.collect?'<span class="stbd">يحصّل المبالغ</span>':''}${stAccBadge(w)}</small></span><i data-lucide="chevron-left"></i></button>`).join('')+`<button class="btn stadd" data-stnew="w"><i data-lucide="user-plus"></i>عامل جديد</button>${stGoneHtml()}`
   :D.map(d=>{const c=d.cinfo||{},sees=CINFO.filter(([k])=>c[k]!==false).map(x=>x[1]);return `<button class="strow" data-stopen="d:${esc(d.id)}"><span class="stav">${ini(d.name)}</span><span class="grow"><b>${esc(d.name||'قسم بدون اسم')}</b><small>${W.filter(w=>w.dept===d.id).length} عمال · يرى: ${esc(sees.join('، ')||'لا شيء')}</small></span><i data-lucide="chevron-left"></i></button>`}).join('')+`<button class="btn stadd" data-stnew="d"><i data-lucide="plus"></i>إضافة قسم</button>`;
  return `${back('more','المزيد')}<h2 style="margin-top:10px">العمال والصلاحيات</h2><div class="segc sttabs"><button data-sttab="w" aria-pressed="${STV.tab==='w'}">العمال (${W.length})</button><button data-sttab="d" aria-pressed="${STV.tab==='d'}">الأقسام (${D.length})</button></div>${list}`}
 window.addEventListener('click',e=>{const b=e.target.closest('[data-sttab],[data-stopen],[data-stback],[data-stnew],[data-stsw],[data-stsave2]');if(!b||!b.closest('#app')||view!=='staff')return;const d=b.dataset;
@@ -828,7 +830,8 @@ window.addEventListener('click',e=>{const b=e.target.closest('[data-sttab],[data
  if(d.stsave2!=null){stSaveNow();return}
  if(d.stopen){STV.sel=d.stopen.split(':');const x=stCur();STV.orig=x?JSON.stringify(x):null;render();return}
  if(d.stback!=null){const S=STV.sel;if(S&&STV.orig==null&&!stDirty()){stDiscard()}stLeave(()=>render());return}
- if(d.stnew){const id=rid(8);if(d.stnew==='w')staff.workers.push({id,name:'',dept:''});else staff.depts.push({id,name:''});STV.sel=[d.stnew,id];STV.orig=null;render();setTimeout(()=>{const f=document.querySelector('[data-stwf=name],[data-stdf=name]');f&&f.focus()},80);return}
+ if(d.stnew==='w'){STV.sel=['nw'];STV.nw={name:'',dept:'',phone:'',pw:''};render();setTimeout(()=>{const f=document.querySelector('[data-stnw=name]');f&&f.focus()},80);return}
+ if(d.stnew){const id=rid(8);staff.depts.push({id,name:''});STV.sel=[d.stnew,id];STV.orig=null;render();setTimeout(()=>{const f=document.querySelector('[data-stwf=name],[data-stdf=name]');f&&f.focus()},80);return}
  if(d.stsw){const S=STV.sel;if(!S)return;const[g,k]=d.stsw.split(':');
   if(S[0]==='w'){const w=staff.workers.find(x=>x.id===S[1]);if(!w)return;if(g==='col')w.collect=!w.collect;else if(g==='ex')w.pushExempt=!w.pushExempt;else{const off=new Set(Array.isArray(w.pushOff)?w.pushOff:[]);off.has(k)?off.delete(k):off.add(k);w.pushOff=[...off]}}
   else{const x=staff.depts.find(y=>y.id===S[1]);if(!x)return;x.cinfo=Object.assign({},x.cinfo);x.cinfo[k]=x.cinfo[k]===false;}
@@ -936,6 +939,66 @@ const CRAW={o:null,c:null};
 function cMaskAll(){if(!myCinfo())return;orders=cMaskOrders(CRAW.o||orders);clients=cMaskClients(CRAW.c||clients);store('asalat-orders',orders);store('asalat-clients',clients)}
 function stCiHtml(d,i){const c=d.cinfo||{};return `<div class="stnt"><b>ما يراه عمال ${esc(d.name||'القسم')} عن الزبون</b>${CINFO.map(([k,n])=>`<label class="aopt"><input type="checkbox" data-stcik="${i}:${k}" ${c[k]===false?'':'checked'}><span><b>${n}</b></span></label>`).join('')}<p class="note">اضغط «حفظ» لاعتماد التغيير.</p></div>`}
 let STCI=null;
+/* =====================================================================
+   A worker and his login account are one thing (accounts.sql, decision of 13/12):
+   - «العمال والصلاحيات» shows each worker with his account; «عامل جديد» creates both, linked
+   - registrations wait for the manager at the top: choose the department, approve
+   - an account without a worker (or a worker without an account) is shown to be fixed
+   - removing a worker deletes his account (both restorable), «الحسابات المحذوفة» are here
+   ===================================================================== */
+const acOf=wid=>wid?(AUTH.profiles||[]).find(p=>p.worker_id===wid&&p.role!=='manager'&&p.status!=='deleted'):null;
+const acMine=p=>window.AUTH&&AUTH.user&&p.uid===AUTH.user.id;
+const acWaiting=()=>(AUTH.profiles||[]).filter(p=>p.role!=='manager'&&!acMine(p)&&(p.status==='pending'||((p.status==='active'||p.status==='suspended')&&!staff.workers.some(w=>w.id===p.worker_id))));
+const acGoneList=()=>(AUTH.profiles||[]).filter(p=>p.role!=='manager'&&!acMine(p)&&p.status==='deleted');
+function stAccBadge(w){const p=acOf(w.id);return !p?'<span class="stbd stwarn">بدون حساب</span>':p.status==='suspended'?'<span class="stbd stwarn">موقوف</span>':''}
+const stDeptOpts=sel=>`<option value="">اختر القسم…</option>${staff.depts.map(d=>`<option value="${esc(d.id)}" ${sel===d.id?'selected':''}>${esc(d.name||'قسم بدون اسم')}</option>`).join('')}`;
+
+/* top of the workers list: registrations to approve, accounts to link */
+function stWaitingHtml(){const L=acWaiting();if(!L.length)return'';
+ return `<div class="stct">بانتظار الموافقة (${L.length})</div>${L.map(p=>{const pend=p.status==='pending';return `<div class="stpend"><b>${esc(p.name||'—')}</b> <small dir="ltr">${esc(p.phone||p.email||'')}</small>
+  <small class="stpendwhy">${pend?'سجّل بنفسه وينتظر موافقتك':'حساب غير مربوط بعامل: لا تظهر له مراحل قسمه'}</small>
+  <select data-stpd="${p.uid}" aria-label="قسم ${esc(p.name||'')}">${stDeptOpts('')}</select>
+  <div class="row" style="margin:8px 0 0;gap:6px">${pend?`<button class="btn dang" data-strej="${p.uid}">رفض</button>`:''}<button class="btn main" data-stapr="${p.uid}">${pend?'موافقة':'ربط'}</button></div></div>`}).join('')}`}
+
+/* bottom of the workers list: deleted accounts (restore / swipe to delete for good) */
+function stGoneHtml(){const D=acGoneList();if(!D.length)return'';
+ return `<details class="acdel"><summary><i data-lucide="archive"></i>الحسابات المحذوفة <span class="acdn">${D.length}</span><i data-lucide="chevron-down" class="acchev"></i></summary>${D.map(p=>{const wk=(staff.gone||[]).find(w=>w.id===p.worker_id)||staff.workers.find(w=>w.id===p.worker_id);
+  return `<div class="sw one acsw"><div class="acts"><button class="a-del" data-acpurge="${p.uid}"><i data-lucide="trash-2"></i>حذف نهائي</button></div><div class="item acdrow"><span class="grow"><b>${esc(p.name||'—')}</b><small><span dir="ltr">${esc(p.phone||p.email||'')}</span>${wk&&wk.dept?' · '+esc(dName(wk.dept)):''}${p.updated_at?' · حُذف '+fmtDay(new Date(p.updated_at).getTime()):''}</small></span><button class="btn acrs" data-acrestore="${p.uid}">استرجاع</button></div></div>`}).join('')}</details>`}
+
+/* the account card in a worker's page */
+function stAccCard(w){const p=acOf(w.id);
+ if(!p)return `<div class="stct">حساب الدخول</div><div class="stcard"><p class="note" style="margin:0 0 8px">ليس له حساب دخول بعد. لكل عامل حساب.</p><button class="btn main" data-stmkacc="${esc(w.id)}"><i data-lucide="user-plus"></i>إنشاء حساب له</button></div>`;
+ const st={active:'نشط · قراءة فقط',suspended:'موقوف'}[p.status]||p.status;
+ return `<div class="stct">حساب الدخول</div><div class="stcard"><div class="stit"><span>الهاتف</span><b dir="ltr">${esc(p.phone||p.email||'')}</b></div><div class="stit"><span>الحالة</span><b>${esc(st)}</b></div>
+  <div class="row" style="margin:8px 0 0;gap:6px"><button class="btn" data-acsusp="${p.uid}">${p.status==='suspended'?'إعادة التفعيل':'إيقاف'}</button><button class="btn" data-actmp="${p.uid}">كلمة مرور مؤقتة</button></div></div>`}
+
+/* «عامل جديد»: the worker and his account together */
+function vStaffNew(){const f=STV.nw||(STV.nw={name:'',dept:'',phone:'',pw:''});
+ return `<div class="srow"><button class="nav prev" data-stnwback><i data-lucide="chevron-right"></i>العمال</button></div><h2 style="margin-top:10px">عامل جديد</h2>
+ <div class="stcard"><label class="stit"><span>الاسم</span><input data-stnw="name" value="${esc(f.name)}" placeholder="اسم العامل"></label>
+ <label class="stit"><span>القسم</span><select data-stnw="dept">${stDeptOpts(f.dept)}</select></label>
+ <label class="stit"><span>الهاتف<small>يستعمله للدخول</small></span><input data-stnw="phone" dir="ltr" inputmode="tel" value="${esc(f.phone)}" placeholder="05xxxxxxxx"></label>
+ <label class="stit"><span>كلمة مرور مؤقتة<small>6 أحرف على الأقل، يغيّرها بعد الدخول</small></span><input data-stnw="pw" value="${esc(f.pw)}" autocomplete="off"></label></div>
+ <button class="btn main" data-stnwsave style="width:100%;margin-top:12px"><i data-lucide="user-plus"></i>إضافة العامل وحسابه</button>
+ <p class="note">يُنشأ العامل وحسابه معاً، مربوطين. يدخل العامل بهذا الهاتف وكلمة المرور.</p>`}
+
+async function stReloadStaff(){try{if(DB){const s=await DB.doc('meta/staff').get();const d=s&&s.exists?s.data()||{}:null;if(d){staff={depts:Array.isArray(d.depts)?d.depts:[],workers:Array.isArray(d.workers)?d.workers:[],gone:Array.isArray(d.gone)?d.gone:[]};store('asalat-staff',staff)}}}catch(e){}}
+const stAccErr=e=>{const m=(e&&(e.message||e.code))||'';return /no_dept/.test(m)?'اختر القسم أولاً':/worker_taken/.test(m)?'هذا العامل مربوط بحساب آخر':/taken/.test(m)?'هذا الهاتف مستعمل في حساب آخر':/phone/.test(m)?'رقم الهاتف غير صحيح':/short/.test(m)?'كلمة المرور 6 أحرف على الأقل':'تعذّر الحفظ، حاول لاحقاً'};
+
+window.addEventListener('click',async e=>{const b=e.target.closest('[data-stapr],[data-strej],[data-stnwsave],[data-stnwback],[data-stmkacc]');if(!b||!b.closest('#app')||view!=='staff')return;e.stopPropagation();const d=b.dataset;
+ if(d.stnwback!=null){STV.sel=null;STV.nw=null;render();return}
+ if(d.stapr){const p=(AUTH.profiles||[]).find(x=>x.uid===d.stapr),sel=document.querySelector(`[data-stpd="${d.stapr}"]`),dep=sel&&sel.value;if(!p)return;if(!dep){toast('اختر القسم أولاً');sel&&sel.focus();return}
+  b.disabled=true;try{await AUTH.linkWorker(p.uid,dep,p.name,p.worker_id||'');await stReloadStaff();toast((p.status==='pending'?'وافقت على ':'رُبط ')+(p.name||'')+' · '+dName(dep))}catch(er){toast(stAccErr(er));b.disabled=false}render(true);return}
+ if(d.strej){const p=(AUTH.profiles||[]).find(x=>x.uid===d.strej);if(!p)return;if(!(await askDlg({title:`رفض طلب ${p.name||''}؟`,msg:'لا يستطيع الدخول. يبقى في «الحسابات المحذوفة» ويمكن استرجاعه.',ok:'رفض',cancel:'رجوع',danger:1})))return;
+  try{await AUTH.setProfile(p.uid,{status:'deleted'});toast('رُفض طلب '+(p.name||''))}catch(er){toast(stAccErr(er))}render(true);return}
+ if(d.stnwsave!=null){const f=STV.nw||{};if(!String(f.name||'').trim()){toast('اكتب الاسم أولاً');return}if(!f.dept){toast('اختر القسم أولاً');return}
+  b.disabled=true;try{await AUTH.createWorker({name:f.name.trim(),phone:f.phone,pw:f.pw,dept:f.dept});await stReloadStaff();toast('أُضيف '+f.name.trim()+' وحسابه');STV.nw=null;STV.sel=null}catch(er){toast(stAccErr(er));b.disabled=false}render(true);return}
+ if(d.stmkacc){const w=staff.workers.find(x=>x.id===d.stmkacc);if(!w)return;if(!w.dept){toast('اختر قسمه واحفظ أولاً');return}
+  const ph=await askDlg({title:'هاتف '+(w.name||'العامل'),msg:'يستعمله للدخول.',input:'text',ok:'متابعة'});if(!ph)return;
+  const pw=await askDlg({title:'كلمة مرور مؤقتة',msg:'6 أحرف على الأقل. يغيّرها العامل بعد الدخول.',input:'text',ok:'إنشاء'});if(pw==null)return;
+  try{await AUTH.createWorker({name:w.name,phone:ph,pw,workerId:w.id,dept:w.dept});await stReloadStaff();toast('أُنشئ حساب '+(w.name||''))}catch(er){toast(stAccErr(er))}render(true);return}},true);
+document.addEventListener('input',e=>{const t=e.target;if(view!=='staff'||!t.dataset||t.dataset.stnw==null)return;(STV.nw||(STV.nw={}))[t.dataset.stnw]=t.value});
+document.addEventListener('change',e=>{const t=e.target;if(view!=='staff'||!t.dataset||t.dataset.stnw==null)return;(STV.nw||(STV.nw={}))[t.dataset.stnw]=t.value});
 /* ======================================================================
    V6 — core: personal prefs, company settings (synced), admin PIN, dialogs,
    language layer (AR RTL / FR, EN LTR)
@@ -1452,10 +1515,10 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-fabadd]')){e.pr
    ===================================================================== */
 const NK={oassign:'طلبية جديدة مسندة إليك',osheet:'تحديث ورقة التصنيع',oedit:'تعديل على طلبية مسندة إليك',orec:'تعليمات أو تسجيل جديد',opause:'إيقاف طلبية',oresume:'استئناف طلبية',ocancel:'إلغاء طلبية',
  assign:'متابعة جديدة مسندة إليك',edit:'تعديل متابعة',reply:'رد المدير على متابعة',note:'رد العامل على متابعة',problem:'إبلاغ عن مشكلة',postpone:'طلب تأجيل متابعة',done:'اكتمال تنفيذ متابعة',
- ready:'متابعة جاهزة للتوصيل',delivered:'تم تسليم متابعة',proposed:'متابعة جديدة سجّلها عامل',reopen:'إعادة فتح متابعة',late:'متابعة متأخرة عن موعدها',collect:'مبلغ للتحصيل قبل التسليم',collected:'تم تحصيل مبلغ متابعة',payok:'يمكن تسليم المتابعة',debt:'مبلغ متابعة لم يُحصَّل بعد',irep:'قسم أنهى عمله على منتج',istep:'مرحلة منجزة في منتج',istepx:'عامل ألغى مرحلة',iready:'منتج جاهز للاعتماد',irepx:'ألغى المدير مرحلة أبلغت بها',chat:'رسائل المحادثة',backup:'فشل النسخ الاحتياطي',test:'إشعار تجريبي',pushoff:'عامل أوقف الإشعارات'};
-const NT_MGR=['pushoff','istep','istepx','irep','iready','problem','note','postpone','done','ready','delivered','collected','debt','proposed','late','backup'];
+ ready:'متابعة جاهزة للتوصيل',delivered:'تم تسليم متابعة',proposed:'متابعة جديدة سجّلها عامل',reopen:'إعادة فتح متابعة',late:'متابعة متأخرة عن موعدها',collect:'مبلغ للتحصيل قبل التسليم',collected:'تم تحصيل مبلغ متابعة',payok:'يمكن تسليم المتابعة',debt:'مبلغ متابعة لم يُحصَّل بعد',irep:'قسم أنهى عمله على منتج',istep:'مرحلة منجزة في منتج',newacc:'عامل جديد ينتظر الموافقة',istepx:'عامل ألغى مرحلة',iready:'منتج جاهز للاعتماد',irepx:'ألغى المدير مرحلة أبلغت بها',chat:'رسائل المحادثة',backup:'فشل النسخ الاحتياطي',test:'إشعار تجريبي',pushoff:'عامل أوقف الإشعارات'};
+const NT_MGR=['newacc','pushoff','istep','istepx','irep','iready','problem','note','postpone','done','ready','delivered','collected','debt','proposed','late','backup'];
 const NT_WRK=['oassign','oedit','osheet','orec','opause','oresume','ocancel','irepx','chat','assign','edit','reply','ready','collect','payok','reopen','late'];
-const NT_ICON=k=>k==='pushoff'?'bell-off':k[0]==='o'?'clipboard-list':k==='backup'?'archive':k==='test'?'bell':k==='late'?'clock':k==='problem'?'triangle-alert':'list-checks';
+const NT_ICON=k=>k==='newacc'?'user-plus':k==='pushoff'?'bell-off':k[0]==='o'?'clipboard-list':k==='backup'?'archive':k==='test'?'bell':k==='late'?'clock':k==='problem'?'triangle-alert':'list-checks';
 const ntUnread=()=>fnotes.filter(n=>!n.read).length;
 const ntWhat=n=>n.fid?`${fNo(n)}${n.title?' · '+n.title:''}`:n.oid?`${n.dept?n.dept+(n.step?': '+n.step:'')+' · ':''}${n.ono?'طلبية #'+String(n.ono).padStart(3,'0'):'طلبية'}${n.title?' · '+n.title:''}`:(n.title||'');
 let NT={busy:false,dev:null};
@@ -1527,7 +1590,7 @@ function ntPrefsHtml(){const off=ntPrefsOff(),L=CANW()?NT_MGR:NT_WRK;
 
 /* ---------- events ---------- */
 window.addEventListener('click',async e=>{const b=e.target.closest('[data-ntopen],[data-ntall],[data-nton],[data-ntoff],[data-nttest]');if(!b||!b.closest('#app'))return;const d=b.dataset;e.stopPropagation();
- if(d.ntopen!=null){if(Date.now()-(NT.swiped||0)<500)return;const n=fnotes.find(x=>x.id===d.ntopen);if(!n)return;ntRead([n.id]);if(!ntOpen(n.fid?'f-'+n.fid:n.oid?'o-'+n.oid:''))render(true);return}
+ if(d.ntopen!=null){if(Date.now()-(NT.swiped||0)<500)return;const n=fnotes.find(x=>x.id===d.ntopen);if(!n)return;ntRead([n.id]);if(n.k==='newacc'){view='staff';STV.tab='w';STV.sel=null;render();window.scrollTo(0,0);return}if(!ntOpen(n.fid?'f-'+n.fid:n.oid?'o-'+n.oid:''))render(true);return}
  if(d.ntall!=null){ntRead(fnotes.map(n=>n.id));render(true);return}
  if(d.nton!=null){ntOn();return}if(d.ntoff!=null){ntOff();return}if(d.nttest!=null){ntTest();return}});
 window.addEventListener('change',e=>{const t=e.target;if(t.matches&&t.matches('[data-ntpref]'))ntPrefSet(t.dataset.ntpref,t.checked)});
@@ -2647,13 +2710,9 @@ function acWork(){return `<details class="side" data-acwork ${acUI.work?'open':'
  <h3 style="margin-top:18px">القيم الافتراضية للصالون الجديد</h3>
  <div class="grid2">${[['sd','depth','عمق الجلسة'],['sh','height','ارتفاع القاعدة'],['sc','corner','مقاس الزاوية'],['sb','box','عرض البوكس'],['sa','arm','عرض المسند'],['sbt','backT','سمك الظهر'],['sbh','backH','ارتفاع الظهر']].map(([id,k,l])=>`<div><label class="lbl" for="${id}">${l}</label><div class="unit"><input id="${id}" data-set="${k}" inputmode="decimal" lang="en" dir="ltr" value="${esc(settings[k])}"><span>cm</span></div></div>`).join('')}</div>${tmEditor()}</details>`}
 /* AC20–AC23: accounts (manager). Permissions: manager = everything; worker = read only (decision of 08/12) */
-function acWorkers(){const P=(AUTH.profiles||[]).filter(p=>p.uid!==AUTH.user.id&&p.status!=='deleted');const st={pending:'<span class="hot">بانتظار الموافقة</span>',active:'نشط · قراءة فقط',suspended:'<span class="hot">موقوف</span>'};
- return `<div class="side"><h3>حسابات العمال</h3>${P.map(p=>{const wk=staff.workers.find(w=>w.id===p.worker_id);return `<div class="item" style="flex-wrap:wrap"><span class="ic"><i data-lucide="${p.status==='active'?'user':p.status==='pending'?'user-plus':'user-x'}"></i></span><span class="grow" style="flex:1 1 60%"><b>${esc(p.name||'—')}</b><small><span dir="ltr">${esc(p.phone||p.email||'')}</span>${wk?' · '+esc(wk.name):''} · ${st[p.status]||esc(p.status)}</small></span>
-  <span class="row" style="margin:6px 0 0;gap:6px;flex-wrap:wrap;width:100%">${p.status==='pending'?`<button class="btn main" data-acok="${p.uid}">تفعيل</button>`:`<button class="btn" data-acsusp="${p.uid}">${p.status==='suspended'?'إعادة التفعيل':'إيقاف'}</button>`}<button class="btn" data-actmp="${p.uid}">كلمة مرور مؤقتة</button><button class="btn dang" data-acdel="${p.uid}">حذف</button></span></div>`}).join('')||'<p class="note">لا توجد حسابات عمال بعد.</p>'}
-${(()=>{const D=(AUTH.profiles||[]).filter(p=>p.uid!==AUTH.user.id&&p.status==='deleted'&&p.role!=='manager');return D.length?`<details class="acdel"><summary><i data-lucide="archive"></i>الحسابات المحذوفة <span class="acdn">${D.length}</span><i data-lucide="chevron-down" class="acchev"></i></summary>${D.map(p=>{const wk=staff.workers.find(w=>w.id===p.worker_id);return `<div class="sw one acsw"><div class="acts"><button class="a-del" data-acpurge="${p.uid}"><i data-lucide="trash-2"></i>حذف نهائي</button></div><div class="item acdrow"><span class="grow"><b>${esc(p.name||'—')}</b><small><span dir="ltr">${esc(p.phone||p.email||'')}</span>${wk?' · '+esc(wk.name):' · غير مربوط'}${p.updated_at?' · حُذف '+fmtDay(new Date(p.updated_at).getTime()):''}</small></span><button class="btn acrs" data-acrestore="${p.uid}">استرجاع</button></div></div>`}).join('')}</details>`:''})()}
- <div class="row"><button class="btn" data-acnewworker><i data-lucide="user-plus"></i>حساب عامل جديد</button></div><p class="note">العامل يرى الطلبيات والأوراق دون أي تعديل. إيقاف الحساب أو حذفه لا يحذف أي بيانات. إذا نسي العامل كلمة المرور، أعطه كلمة مرور مؤقتة.</p></div>`}
+function acWorkers(){const n=acWaiting().length;return `<div class="side"><h3>حسابات العمال</h3><p class="note" style="margin-top:0">صارت حسابات العمال في صفحة «العمال والصلاحيات»، مع أقسامهم وصلاحياتهم.</p><button class="btn" data-acgostaff><i data-lucide="users"></i>العمال والصلاحيات${n?` <span class="acdn">${n} بانتظار الموافقة</span>`:''}</button></div>`}
 window.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||!b.closest('#app'))return;const d=b.dataset,v=id=>{const x=document.getElementById(id);return x?x.value:''};
- const hit=k=>d[k]!=null;if(!['acmenu','acedit','aceditx','actab','aclogin','acforgot','acreg','acregok','acregx','acsave','acphoto','acpw','acdevx','aclogout','acsusp','acok','actmp','acdel','acrestore','acpurge','acnewworker'].some(hit))return;e.stopPropagation();
+ const hit=k=>d[k]!=null;if(!['acmenu','acedit','aceditx','actab','aclogin','acforgot','acreg','acregok','acregx','acsave','acphoto','acpw','acdevx','aclogout','acsusp','acok','actmp','acdel','acrestore','acpurge','acnewworker','acgostaff'].some(hit))return;e.stopPropagation();
  const P=uid=>(AUTH.profiles||[]).find(x=>x.uid===uid);
  try{
  if(hit('acmenu')){acUI.menu=!acUI.menu;render(true)}
@@ -2675,8 +2734,9 @@ window.addEventListener('click',async e=>{const b=e.target.closest('button');if(
  else if(hit('aclogout'))await acLogout();
  else if(hit('acok')){const p=P(d.acok);if(!p)return;await AUTH.setProfile(p.uid,{status:'active',role:'worker'});render(true);toast('تم تفعيل حساب '+(p.name||''))}
  else if(hit('acsusp')){const p=P(d.acsusp);if(!p)return;const on=p.status!=='suspended';if(!(await askDlg({title:on?'إيقاف حساب العامل؟':'إعادة تفعيل الحساب؟',msg:on?`${p.name} لن يستطيع الدخول، ويخرج فوراً من أجهزته. لا تُحذف أي بيانات.`:`${p.name} يستطيع الدخول من جديد.`,ok:on?'إيقاف':'إعادة التفعيل'})))return;await AUTH.setProfile(p.uid,{status:on?'suspended':'active'});render(true)}
- else if(hit('acpurge')){const p=P(d.acpurge);if(!p)return;if(!(await askDlg({title:`حذف ${p.name||'الحساب'} نهائياً؟`,msg:'لا يمكن استرجاعه أبداً. يتحرر رقم هاتفه لحساب جديد. الطلبيات والمراحل والرسائل القديمة تبقى باسمه.',ok:'حذف نهائي',cancel:'رجوع',danger:1})))return;try{await AUTH.purgeProfile(p.uid);toast('حُذف حساب '+(p.name||'')+' نهائياً')}catch(err){toast('تعذّر الحذف النهائي')}render(true)}
- else if(hit('acrestore')){const p=P(d.acrestore);if(!p)return;if(!(await askDlg({title:`استرجاع حساب ${p.name||''}؟`,msg:'يرجع نشطاً ويدخل بنفس رقمه وكلمة مروره. لا تتغير أي بيانات.',ok:'استرجاع'})))return;try{await AUTH.setProfile(p.uid,{status:'active',role:'worker'});toast('رجع حساب '+(p.name||'')+' نشطاً')}catch(err){toast('تعذّر الاسترجاع')}render(true)}
+ else if(hit('acpurge')){const p=P(d.acpurge);if(!p)return;if(!(await askDlg({title:`حذف ${p.name||'الحساب'} نهائياً؟`,msg:'لا يمكن استرجاعه أبداً. يتحرر رقم هاتفه لحساب جديد. الطلبيات والمراحل والرسائل القديمة تبقى باسمه.',ok:'حذف نهائي',cancel:'رجوع',danger:1})))return;try{await AUTH.purgeProfile(p.uid);await stReloadStaff();toast('حُذف حساب '+(p.name||'')+' نهائياً')}catch(err){toast('تعذّر الحذف النهائي')}render(true)}
+ else if(hit('acgostaff')){view='staff';STV.tab='w';STV.sel=null;render();window.scrollTo(0,0)}
+ else if(hit('acrestore')){const p=P(d.acrestore);if(!p)return;if(!(await askDlg({title:`استرجاع ${p.name||''}؟`,msg:'يرجع العامل وحسابه، ويدخل بنفس رقمه وكلمة مروره. لا تتغير أي بيانات.',ok:'استرجاع',cancel:'رجوع'})))return;try{const r=await AUTH.restoreAccount(p.uid);await stReloadStaff();toast(r&&r.state==='pending'?'رجع الحساب: اختر قسمه في «بانتظار الموافقة»':'رجع '+(p.name||'')+' وحسابه')}catch(err){toast('تعذّر الاسترجاع')}render(true)}
  else if(hit('acdel')){const p=P(d.acdel);if(!p)return;if(!(await askDlg({title:'حذف حساب العامل؟',msg:`${p.name} لن يستطيع الدخول بعد الآن. لا تُحذف أي طلبيات أو بيانات.`,ok:'حذف',danger:1})))return;await AUTH.setProfile(p.uid,{status:'deleted'});render(true)}
  else if(hit('actmp')){const p=P(d.actmp);if(!p)return;const pw=await askDlg({title:'كلمة مرور مؤقتة لـ '+(p.name||''),msg:'6 أحرف على الأقل. أعطها للعامل، ويغيّرها من صفحة الحساب بعد الدخول.',input:'text',ok:'حفظ'});if(pw==null)return;if(pw.length<6){toast('كلمة المرور 6 أحرف على الأقل');return}await AUTH.setPassword(p.uid,pw);toast('تم حفظ كلمة المرور المؤقتة')}
  else if(hit('acnewworker')){const name=await askDlg({title:'حساب عامل جديد',msg:'اسم العامل',input:'text',ok:'متابعة'});if(!name)return;const ph=await askDlg({title:'هاتف العامل',msg:'يستعمله للدخول.',input:'text',ok:'متابعة'});if(!ph)return;if(normPhone(ph).length<8){toast('أدخل رقم هاتف صحيحاً');return}
@@ -2794,7 +2854,7 @@ function recSection(o,i,aud,sh){const it=o.items[i],{mine,gen}=shareRecs(o,it,au
  ${sh?`<div style="margin-top:10px;padding:10px;border:2px solid #D1AF82;border-radius:10px"><a data-href="${esc(base)}" style="color:#0A4040;font-weight:700;font-size:18px;text-decoration:underline">عرض جميع تسجيلات المنتج</a><div style="font-size:13px;color:#566866;margin-top:4px">الرابط يفتح صفحة التسجيلات في المتصفح، ثم يُطلب هذا الرمز.</div></div>`:''}</div>`}
 /* ---------- staff, assignment, durations (M04 / M05) ---------- */
 let staff=load('asalat-staff',{depts:[],workers:[]});
-function subStaff(){if(!DB||subStaff.on)return;subStaff.on=1;try{DB.doc('meta/staff').onSnapshot(s=>{if(s.exists){const d=s.data()||{};staff={depts:Array.isArray(d.depts)?d.depts:[],workers:Array.isArray(d.workers)?d.workers:[]};store('asalat-staff',staff);if(stSeedAll())stQuiet();cMaskAll();if(['account','new','order'].includes(view)&&!document.querySelector('.sheet-bg:not([hidden])'))render(true)}},()=>{})}catch(e){}}
+function subStaff(){if(!DB||subStaff.on)return;subStaff.on=1;try{DB.doc('meta/staff').onSnapshot(s=>{if(s.exists){const d=s.data()||{};staff={depts:Array.isArray(d.depts)?d.depts:[],workers:Array.isArray(d.workers)?d.workers:[],gone:Array.isArray(d.gone)?d.gone:[]};store('asalat-staff',staff);if(stSeedAll())stQuiet();cMaskAll();if(['account','new','order'].includes(view)&&!document.querySelector('.sheet-bg:not([hidden])'))render(true)}},()=>{})}catch(e){}}
 async function saveStaff(){if(!CANW()){toast('ليست لديك صلاحية لهذا الإجراء');return}store('asalat-staff',staff);if(!DB){toast('غير متصل بقاعدة البيانات');return}try{await DB.doc('meta/staff').set(JSON.parse(JSON.stringify(staff)));toast('تم الحفظ')}catch(e){toast('تعذّر الحفظ الآن، حاول لاحقاً')}}
 const rid=(n,a='abcdefghijkmnpqrstuvwxyz23456789')=>{const r=crypto.getRandomValues(new Uint8Array(n));return[...r].map(x=>a[x%a.length]).join('')};
 const audName=a=>a==='all'?'جميع الأقسام':a.startsWith('d:')?(staff.depts.find(d=>'d:'+d.id===a)||{name:'قسم محذوف'}).name:a.startsWith('w:')?(staff.workers.find(w=>'w:'+w.id===a)||{name:'عامل محذوف'}).name:a;
@@ -3796,6 +3856,8 @@ document.addEventListener('click',e=>{const t=e.target;
   else if(d.stnt!=null){STNT=STNT===+d.stnt?null:+d.stnt;render(true)}
   else if(d.stcol!=null){const w=staff.workers[+d.stcol];if(w){w.collect=!w.collect;store('asalat-staff',staff);render(true)}}
   else if(d.stadd){staff[d.stadd].push(d.stadd==='depts'?{id:rid(8),name:''}:{id:rid(8),name:'',dept:''});store('asalat-staff',staff);render(true)}
+  else if(d.stdel&&d.stdel.startsWith('workers:')){const w=staff.workers[+d.stdel.split(':')[1]];if(!w)return;askDlg({title:`حذف ${w.name||'العامل'} وحسابه؟`,msg:'يختفي من القائمة ولا يستطيع الدخول. لا تُحذف الطلبيات ولا المراحل. يمكن استرجاعه من «الحسابات المحذوفة».',ok:'حذف',cancel:'رجوع',danger:1}).then(async y=>{if(!y)return;
+   try{await AUTH.removeWorker(w.id);await stReloadStaff();toast('حُذف '+(w.name||''));STV.sel=null;STV.orig=null}catch(er){toast(stAccErr(er))}render(true)})}
   else if(d.stdel){const[k,i]=d.stdel.split(':');askDlg(k==='workers'?{title:'حذف العامل؟',msg:`${(staff.workers[+i]||{}).name||'هذا العامل'} سيُحذف من القائمة. اضغط «حفظ الأقسام والعمال» لتأكيد الحذف.`,ok:'حذف',danger:1}:{title:'حذف القسم؟',msg:`${(staff.depts[+i]||{}).name||'هذا القسم'} سيُحذف من القائمة. اضغط «حفظ الأقسام والعمال» لتأكيد الحذف.`,ok:'حذف',danger:1}).then(y=>{if(!y)return;staff[k].splice(+i,1);stQuiet();render(true)})}
   else if(d.stsave!=null){staff.depts=staff.depts.filter(x=>x.name.trim());staff.workers=staff.workers.filter(x=>x.name.trim());saveStaff();render(true)}
   return}

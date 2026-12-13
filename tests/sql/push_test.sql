@@ -21,7 +21,7 @@ select 'P07 recording for everyone = everyone on this order' t, (public.order_no
 select 'P08 recording for the carpentry dept reaches w2' t, (public.order_notify('o1','rec','["d:d2"]',null,'e7')->>'sent')::int=1 ok;
 select 'P09 manager backup failure reaches his own devices' t, (public.notify_me('backup','تعذّر رفع النسخة','e8')->>'ok')::bool ok;
 reset role;
-select 'P10 every new notification calls the Edge Function once, with the secret' t, (select count(*) from net.calls)=(select count(*) from docs where col='fnotes') and bool_and(headers->>'x-push-secret'='s3cret') ok from net.calls;
+select 'P10 every new notification calls the Edge Function once, with the secret' t, (select count(*) from net.calls)=(select count(*) from docs where col='fnotes' and data->>'k'<>'newacc') and bool_and(headers->>'x-push-secret'='s3cret') ok from net.calls;
 select 'P11 no money / details in the call (path only)' t, bool_and(body ? 'path' and not body ? 'data') ok from net.calls;
 set role authenticated;
 select pg_temp.as_user('22222222-2222-2222-2222-222222222222');
