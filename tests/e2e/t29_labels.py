@@ -20,7 +20,7 @@ with sync_playwright() as p:
     E(A, "(()=>{document.querySelector('#v6dlg .main,#v6dlg [data-ok]')&&document.querySelector('#v6dlg .main,#v6dlg [data-ok]').click();return 1})()"); A.wait_for_timeout(1500)
     ok('the viewer opens with the labels', E(A, "!!(PV&&PV.bytes)") or E(A, "!!document.querySelector('.pvbox,#pv:not([hidden])')"))
     print('— settings card')
-    E(A, "(()=>{try{pvClose()}catch(e){}view='settings';render();return 1})()"); A.wait_for_timeout(400)
+    E(A, "(()=>{try{pvClose()}catch(e){}view='settings';SET_SEC='labels';render();return 1})()"); A.wait_for_timeout(400)
     E(A, "(()=>{const d=document.querySelector('[data-acwork]');if(d)d.open=true;return 1})()")
     ok('settings: «ملصقات القطع» card', A.locator('[data-lblsz]').count() == 4)
     A.click('[data-lblsz="100x50"]'); A.wait_for_timeout(200)
