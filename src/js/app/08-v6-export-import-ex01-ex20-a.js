@@ -29,9 +29,9 @@ async function mediaFiles(d,miss){const out=[],map={};for(const o of[...(d.order
   for(const m of allMedia(o)){n++;try{const u=await mediaBytes(m);if(!u){miss.push(m.title||m.id);continue}const p=`${dir}/${String(n).padStart(2,'0')} ${safeName(m.title||(m.kind==='audio'?'ملاحظة صوتية':'فيديو'))}.${extOf(m)}`;out.push({name:p,data:u,store:true});map[m.id]=p}catch(e){miss.push(m.title||m.id)}}}
 return{out,map}}
 /* export */
-let XS={sel:{orders:1,clients:1,follows:1,meta:1},from:'',to:'',fmt:'xlsx',media:1,pw:'',busy:0,last:null};
+let XS={sel:{orders:1,trash:1,clients:1,follows:1,meta:1},from:'',to:'',fmt:'xlsx',media:1,pw:'',busy:0,last:null};
 function periodList(){const f=XS.from?new Date(XS.from+'T00:00:00').getTime():-Infinity,t=XS.to?new Date(XS.to+'T23:59:59').getTime():Infinity;return o=>{const c=oCreated(o);return c>=f&&c<=t}}
-async function buildExport(){const S=XS.sel,inP=periodList(),d=appSnapshot(false,S);if(d.orders){d.orders=d.orders.filter(inP);d.trashOrders=d.trashOrders.filter(inP)}if(XS.from||XS.to)d.period={from:XS.from||null,to:XS.to||null};
+async function buildExport(){const S0=XS.sel,S={...S0,orders:S0.orders||S0.trash},inP=periodList(),d=appSnapshot(false,S);if(d.orders){if(!S0.orders)d.orders=[];if(!S0.trash)d.trashOrders=[];d.orders=d.orders.filter(inP);d.trashOrders=d.trashOrders.filter(inP)}if(XS.from||XS.to)d.period={from:XS.from||null,to:XS.to||null};
  const T=tables(d),stamp=today(),miss=[];let name,data;const sheets=Object.entries(T).map(([k,rows])=>({name:TBN[k],rows}));if(!sheets.length&&!d.staff)throw Object.assign(new Error('x'),{code:'empty'});
  if(XS.fmt==='json'){name=`asalat-data-${stamp}.json`;data=enc8(JSON.stringify(d,null,1))}
  else if(XS.fmt==='xlsx'){name=`asalat-${stamp}.xlsx`;data=await xlsxBuild(sheets)}

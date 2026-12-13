@@ -17,6 +17,21 @@ function ask3({title,msg}){return new Promise(res=>{const el=$('#v6dlg');
 /* every unsaved edit form registers here: {dirty(), save(), discard()} */
 const EDITS=[];
 EDITS.push({dirty:coDirty,save:()=>{CO_EDIT=false;CO_SNAP=null;toast('تم حفظ بيانات الشركة')},discard:()=>{coRestore();CO_EDIT=false;CO_SNAP=null}});
+/* settings sections: changes wait for «حفظ التغييرات»; leaving asks to save or not (13/12) */
+let SET_HOLD=null;const HOLD_SECS=['display','drafts','notif','defaults','labels','perms'];
+const holdS=()=>{const o={};Object.keys(settings).forEach(k=>{if(k!=='at'&&k!=='_dirty')o[k]=settings[k]});return JSON.stringify(o)};
+const holdOff=()=>JSON.stringify((typeof me==='function'&&me()||{}).pushOff||[]);
+const holdNow=()=>holdS()+'|'+JSON.stringify(prefs)+'|'+holdOff();
+function holdStart(){SET_HOLD={s:holdS(),p:JSON.stringify(prefs),off:holdOff()};SET_HOLD.snap=SET_HOLD.s+'|'+SET_HOLD.p+'|'+SET_HOLD.off}
+const setDirty=()=>!!SET_HOLD&&holdNow()!==SET_HOLD.snap;
+async function holdSave(){const h=SET_HOLD;SET_HOLD=null;if(!h)return;clearTimeout(cTimer);if(holdS()!==h.s)await saveCompany();if(JSON.stringify(prefs)!==h.p)savePrefs();const u=me();if(u&&holdOff()!==h.off)putUser(u);toast('تم حفظ التغييرات')}
+function holdDiscard(){const h=SET_HOLD;SET_HOLD=null;if(!h)return;clearTimeout(cTimer);const S=JSON.parse(h.s),P=JSON.parse(h.p);
+ Object.keys(settings).forEach(k=>{if(!(k in S)&&k!=='at'&&k!=='_dirty')delete settings[k]});Object.assign(settings,S);
+ Object.keys(prefs).forEach(k=>{if(!(k in P))delete prefs[k]});Object.assign(prefs,P);const u=me();if(u)u.pushOff=JSON.parse(h.off);
+ store('asalat-settings',settings);store('asalat-prefs',prefs);applyTheme();if(typeof applyFont==='function')applyFont();applyLang();if(typeof startUnits==='function')startUnits()}
+EDITS.push({dirty:setDirty,save:holdSave,discard:holdDiscard});
+function holdBar(){const b=document.querySelector('[data-hsave]');if(!b)return;const d=setDirty();b.classList.toggle('main',d);b.setAttribute('aria-disabled',String(!d));const u=document.querySelector('[data-hundo]');if(u)u.hidden=!d}
+window.addEventListener('input',()=>setTimeout(holdBar,0));window.addEventListener('change',()=>setTimeout(holdBar,0));
 async function leaveOk(){const e=EDITS.find(x=>x.dirty());if(!e)return true;const r=await ask3({title:'تغييرات غير محفوظة',msg:'عدّلت بيانات ولم تحفظها. هل تريد حفظ التغييرات؟'});
  if(r==='stay')return false;if(r==='save')await e.save();else await e.discard();return true}
 window.addEventListener('click',async e=>{if(e.target.closest('[data-pref^="lang:"]'))LG_EDIT=false;
@@ -26,9 +41,10 @@ window.addEventListener('click',async e=>{if(e.target.closest('[data-pref^="lang
   else if(d.cosave!=null){CO_EDIT=false;CO_SNAP=null;toast('تم حفظ بيانات الشركة')}
   else if(d.cocancel!=null){if(coDirty())coRestore();CO_EDIT=false;CO_SNAP=null}
   render(true);return}
- const ss=e.target.closest('[data-setsec]');if(ss){e.stopPropagation();if(!await leaveOk())return;SET_SEC=ss.dataset.setsec||null;DS_EDIT=false;render(true);scrollTo(0,0);return}
- const nav=e.target.closest('[data-view]');if(!nav)return;if(!EDITS.some(x=>x.dirty())){SET_SEC=null;return}e.preventDefault();e.stopImmediatePropagation();
- if(await leaveOk()){SET_SEC=null;nav.click()}},true);
+ const hb=e.target.closest('[data-hsave],[data-hundo]');if(hb){e.stopPropagation();if(hb.dataset.hsave!=null){if(!setDirty()){toast('لا توجد تغييرات للحفظ');return}await holdSave();SET_SEC=null}else{holdDiscard();holdStart()}render(true);scrollTo(0,0);return}
+ const ss=e.target.closest('[data-setsec]');if(ss){e.stopPropagation();if(!await leaveOk())return;SET_HOLD=null;SET_SEC=ss.dataset.setsec||null;DS_EDIT=false;if(HOLD_SECS.includes(SET_SEC))holdStart();render(true);scrollTo(0,0);return}
+ const nav=e.target.closest('[data-view]');if(!nav)return;if(!EDITS.some(x=>x.dirty())){SET_SEC=null;SET_HOLD=null;return}e.preventDefault();e.stopImmediatePropagation();
+ if(await leaveOk()){SET_SEC=null;SET_HOLD=null;nav.click()}},true);
 /* language: one compact card, on the account page of every user (decision of 08/12) */
 function langCard(){return `<div class="side"><h3>اللغة</h3><div class="item lgcard"><span class="ic"><i data-lucide="languages"></i></span><span class="grow"><b translate="no">${LANGS[langOf(prefs.lang)].n}</b></span>${LG_EDIT?`<div class="lgmini" role="group" aria-label="اللغة" translate="no">${Object.entries(LANGS).filter(([k,v])=>!v.hidden||k===prefs.lang).map(([k,v])=>`<button data-pref="lang:${k}" aria-pressed="${langOf(prefs.lang)===k}" title="${v.n}">${v.s}</button>`).join('')}</div>`:`<button class="btn" data-lgedit><i data-lucide="pencil"></i>تغيير</button>`}</div></div>`}
 /* settings as a grouped list with coloured icons; each row opens its own page (model 2, 13/12) */
@@ -56,19 +72,17 @@ function setSecs(A){const dis=A?'':'disabled',n=settings.notif||{},adm=v=>v?'ا�
  perms:{t:'الصلاحيات',ic:'shield-check',c:4,sum:sa===ca?adm(sa):'مختلفة',html:()=>`<span class="lbl">صلاحية تغيير الحالات</span><div class="segc">${[[0,'لكل المستخدمين'],[1,'المدير فقط']].map(([v,t])=>`<button data-cstat="${v}" aria-pressed="${!!settings.statusAdmin===!!v}" ${dis}>${t}</button>`).join('')}</div><p class="note">مؤقت إلى أن تُعتمد مصفوفة الصلاحيات.</p>
  <span class="lbl">صلاحية إدارة الزبائن (حذف، دمج، أرشفة)</span><div class="segc">${[[0,'لكل المستخدمين'],[1,'المدير فقط']].map(([v,t])=>`<button data-ccli="${v}" aria-pressed="${!!settings.clientAdmin===!!v}" ${dis}>${t}</button>`).join('')}</div><p class="note">مؤقت إلى أن تُعتمد مصفوفة الصلاحيات.</p>
  `},
- admin:{t:'رمز المدير',ic:'key-round',c:4,sum:settings.adminHash?'مُعيَّن':'غير مُعيَّن',html:()=>`<div class="row">${settings.adminHash?`<button class="btn" data-adminpin>تغيير رمز المدير</button>${adminOK?'<button class="btn" data-adminlock>قفل صلاحية المدير</button>':''}`:'<button class="btn" data-adminpin>تعيين رمز المدير</button>'}</div>
- `},
  sync:{t:'الاتصال والمزامنة',ic:'refresh-cw',c:1,sum:dtm(prefs.lastSync),html:()=>`<p class="note">يعمل التطبيق دون إنترنت: كل تعديل يُحفظ على الهاتف أولاً، ثم يُرسل تلقائياً عند عودة الاتصال.</p>
  <div class="item"><span class="grow"><b>آخر مزامنة ناجحة</b><small>${dtm(prefs.lastSync)}</small></span><button class="btn" data-syncnow><i data-lucide="refresh-cw"></i>مزامنة الآن</button></div>
  `},
  reset:{t:'استعادة الإعدادات الافتراضية',ic:'rotate-ccw',c:3,sum:'',html:()=>`<p class="note">تُعيد الألوان واللوغو والوحدة والترقيم والإشعارات وإعداداتك الشخصية إلى الأصل. لا تُحذف أي طلبية أو زبون أو منتج.</p><button class="btn" data-sreset>استعادة الإعدادات الافتراضية</button>`}}}
-const SET_GROUPS=[['عام',['display','drafts','notif']],['الشركة والإنتاج',['company','defaults','labels']],['الصلاحيات والأمان',['perms','admin']],['النظام',['sync','reset']]];
-function vSettings(){const A=isAdmin(),S=setSecs(A),cur=SET_SEC&&S[SET_SEC]&&(A||!S[SET_SEC].admin)?S[SET_SEC]:null;
+const SET_GROUPS=[['عام',['display','drafts','notif']],['الشركة والإنتاج',['company','defaults','labels']],['الصلاحيات',['perms']],['النظام',['sync','reset']]];
+function vSettings(){const A=isAdmin(),S=setSecs(A),cur=SET_SEC&&S[SET_SEC]&&(A||!S[SET_SEC].admin)?S[SET_SEC]:null;if(!cur||!HOLD_SECS.includes(SET_SEC))SET_HOLD=null;else if(!SET_HOLD)holdStart();
  if(!cur){SET_SEC=null;return `${back('more','المزيد')}<h2 style="margin-top:10px">الإعدادات</h2>
  ${SET_GROUPS.map(([g,ids])=>{const L=ids.filter(id=>A||!S[id].admin);return L.length?`<h3 class="stg-h">${g}</h3><div class="stg-list">${L.map(id=>{const s=S[id];return `<button class="stg-row" data-setsec="${id}"><span class="stg-ic stg-c${s.c}"><i data-lucide="${s.ic}"></i></span><span class="stg-t"><b>${s.t}</b>${s.sum?`<small>${s.sum}</small>`:''}</span><i data-lucide="chevron-left" class="stg-go"></i></button>`}).join('')}</div>`:''}).join('')}`}
  return `<div class="srow"><button class="nav prev" data-setsec=""><i data-lucide="chevron-right"></i>الإعدادات</button></div>
  <div class="stg-head"><span class="stg-ic stg-c${cur.c} stg-big"><i data-lucide="${cur.ic}"></i></span><h2>${cur.t}</h2></div>
- ${cur.html()}`}
+ ${cur.html()}${HOLD_SECS.includes(SET_SEC)?`<div class="stg-bar"><button class="btn${setDirty()?' main':''}" data-hsave aria-disabled="${!setDirty()}"><i data-lucide="save"></i>حفظ التغييرات</button><button class="btn" data-hundo ${setDirty()?'':'hidden'}>تراجع</button></div>`:''}`}
 function vBackup(){if(!isAdmin())return lockView('النسخ الاحتياطي');const ix=bkIndex(),fail=ix.lastErr&&(!ix.lastOk||ix.lastErr.at>ix.lastOk),kn={auto:'تلقائية',manual:'يدوية',safety:'نسخة أمان'};
  return `${back('more','المزيد')}<h2 style="margin-top:10px">النسخ الاحتياطي</h2>
  <div class="side"><p style="margin:0"><b>المزامنة</b> ترسل كل تعديل فوراً إلى أجهزتك. <b>النسخة الاحتياطية</b> صورة مستقلة مشفّرة لكل البيانات في لحظة معينة، تُستعمل للرجوع إليها.</p></div>
@@ -79,21 +93,37 @@ function vBackup(){if(!isAdmin())return lockView('النسخ الاحتياطي'
  ${ix.list.map(e=>`<div class="item bk"><span class="ic"><i data-lucide="${ix.pinned===e.id?'pin':'archive'}"></i></span><span class="grow"><b>${dtm(e.at)} · <span>${kn[e.kind]||e.kind}</span>${ix.pinned===e.id?' · <span>دائمة</span>':''}</b><small>${esc(e.reason||'')}</small><small>${e.counts?`${e.counts.orders} <span>طلبية</span> · ${e.counts.clients} <span>زبون</span> · ${(e.media||[]).length} <span>ملف وسائط</span> · `:''}${mb(e.size||0)} · ${e.verified?'<span class="okc">تم التحقق ✓</span>':'<span>لم يُتحقق</span>'} · <span>مشفّرة</span></small></span>
   <span class="bka"><button class="btn" data-bkverify="${e.id}">تحقق</button><button class="btn" data-bkpin="${e.id}">${ix.pinned===e.id?'إلغاء التثبيت':'تثبيت'}</button><button class="btn" data-bkrestore="${e.id}">استرجاع</button></span></div>`).join('')||'<div class="empty">لا توجد نسخ بعد.</div>'}
  <p class="note">الاسترجاع يعيد كل البيانات إلى حالة النسخة المختارة، مع نسخة أمان قبله.</p>`}
-function vXport(){if(!isAdmin())return lockView('التصدير والاستيراد');const S=XS.sel,r=IMP;
- return `${back('more','المزيد')}<h2 style="margin-top:10px">التصدير والاستيراد</h2>
- <h3 class="sth">التصدير</h3><span class="lbl">البيانات</span>${[['orders','الطلبيات (مع المحذوفة)'],['clients','الزبائن'],['follows','المتابعات'],['meta','الأقسام والإعدادات']].map(([k,t])=>`<label class="aopt"><input type="checkbox" data-xsel="${k}" ${S[k]?'checked':''}><span><b>${t}</b></span></label>`).join('')}
- <span class="lbl">الفترة (حسب تاريخ الحالة)</span><div class="grid2"><label><small>من</small><input type="date" data-xfrom value="${esc(XS.from)}"></label><label><small>إلى</small><input type="date" data-xto value="${esc(XS.to)}"></label></div>
- <span class="lbl">الصيغة</span><div class="segc">${[['xlsx','Excel'],['csv','CSV'],['json','JSON'],['zip','ZIP شامل']].map(([v,t])=>`<button data-xfmt="${v}" aria-pressed="${XS.fmt===v}">${t}</button>`).join('')}</div>
- ${XS.fmt==='zip'?`<label class="aopt"><input type="checkbox" data-xmedia ${XS.media?'checked':''}><span><b>تضمين الصور والتسجيلات بصيغها الأصلية</b><small>قد يكون الملف كبيراً</small></span></label>`:''}
- <label class="lbl" for="xpw">كلمة مرور (اختياري)</label><input id="xpw" data-xpw type="password" value="${esc(XS.pw)}" autocomplete="new-password" dir="ltr"><p class="note">مع كلمة المرور يصبح الملف ZIP محمياً يُفتح في Windows وmacOS وبرامج الضغط.</p>
- <div class="row"><button class="btn main" data-xgo><i data-lucide="download"></i>تصدير</button></div>${XS.last?`<p class="okline">آخر تصدير: ${esc(XS.last.name)} · ${mb(XS.last.size)}</p>`:''}
- <h3 class="sth">الاستيراد</h3><p class="note">يقبل ملف تصدير التطبيق (JSON أو ZIP)، أو ملف Excel/CSV للزبائن. لا يُحذف أي شيء موجود، وتُنشأ نسخة أمان قبل الاستيراد.</p>
- <div class="row"><button class="btn" data-ximp><i data-lucide="upload"></i>اختيار ملف للاستيراد</button></div>
+/* «نقل البيانات» (was «التصدير والاستيراد», 13/12): two tabs, compact rows with switches, button fixed above the tab bar */
+let XTAB='ex';
+const xRow=(attr,ic,t,on,radio)=>`<button class="xr" ${attr} role="${radio?'radio':'switch'}" aria-checked="${!!on}"><i data-lucide="${ic}"></i><span class="xrt">${t}</span>${radio?`<i data-lucide="${on?'circle-check':'circle'}" class="xrd${on?' on':''}"></i>`:`<span class="xsw${on?' on':''}"></span>`}</button>`;
+const XDATA=[['orders','clipboard-list','الطلبيات'],['trash','trash-2','الطلبيات المحذوفة'],['clients','users','الزبائن'],['follows','list-checks','المتابعات'],['meta','settings','الأقسام والإعدادات']];
+const XFMT=[['xlsx','file-spreadsheet','Excel'],['csv','file-text','CSV'],['json','braces','JSON'],['zip','file-archive','ZIP شامل']];
+const xPer=()=>XS.per||(XS.from||XS.to?'custom':'all');
+function vXport(){if(!isAdmin())return lockView('نقل البيانات');const S=XS.sel,r=IMP,tab=XTAB,n=XDATA.filter(x=>S[x[0]]).length,all=n===XDATA.length;
+ const top=`${back('more','المزيد')}<h2 style="margin-top:6px">نقل البيانات</h2><div class="xtabs" role="tablist">${[['ex','download','التصدير'],['im','upload','الاستيراد']].map(([k,ic,t])=>`<button role="tab" data-xtab="${k}" aria-selected="${tab===k}"><i data-lucide="${ic}"></i>${t}</button>`).join('')}</div>`;
+ if(tab==='ex')return top+`
+ <div class="xh"><span>البيانات</span><button class="xlink" data-xall>${all?'إلغاء تحديد الكل':'تحديد الكل'}</button></div>
+ <div class="xl">${XDATA.map(([k,ic,t])=>xRow(`data-xs="${k}"`,ic,t,S[k])).join('')}</div>
+ <div class="xh"><span>الفترة</span></div>
+ <div class="xl">${xRow('data-xper="all"','calendar','كل الفترات',xPer()==='all',1)}${xRow('data-xper="custom"','calendar-range','فترة مخصصة',xPer()==='custom',1)}</div>
+ ${xPer()==='custom'?`<div class="xdates"><label><small>من</small><input type="date" data-xfrom value="${esc(XS.from)}"></label><label><small>إلى</small><input type="date" data-xto value="${esc(XS.to)}"></label></div><p class="note">حسب تاريخ حالة الطلبية.</p>`:''}
+ <div class="xh"><span>الصيغة</span></div>
+ <div class="xl">${XFMT.map(([v,ic,t])=>xRow(`data-xfmt="${v}"`,ic,t,XS.fmt===v,1)).join('')}${XS.fmt==='zip'?xRow('data-xmed','image','تضمين الصور والتسجيلات بصيغها الأصلية',XS.media):''}</div>
+ <div class="xh"><span>الحماية</span></div>
+ <div class="xl">${xRow('data-xprot','lock','حماية الملف بكلمة مرور',XS.prot)}</div>
+ ${XS.prot?`<input id="xpw" class="xpw" data-xpw type="password" value="${esc(XS.pw)}" autocomplete="new-password" dir="ltr" placeholder="كلمة المرور" aria-label="كلمة المرور"><p class="note">يصبح الملف ZIP محمياً يُفتح في Windows وmacOS وبرامج الضغط.</p>`:''}
+ ${XS.last?`<p class="okline">آخر تصدير: ${esc(XS.last.name)} · ${mb(XS.last.size)}</p>`:''}
+ <div class="xcta"><button class="btn${n?' main':''}" data-xgo aria-disabled="${!n}"><i data-lucide="download"></i>تصدير${n?` (${n})`:''}</button></div>`;
+ return top+`<p class="note xnote">يقبل ملف تصدير التطبيق (JSON أو ZIP)، أو ملف Excel/CSV للزبائن. لا يُحذف أي شيء موجود، وتُنشأ نسخة أمان قبل الاستيراد.</p>
  ${r?`<div class="side" id="impv"><h3>معاينة: <span dir="auto">${esc(r.name)}</span></h3>
   <table class="itab"><tr><th></th><th>جديد</th><th>مكرر</th></tr><tr><td>الطلبيات</td><td>${r.newO.length}</td><td>${r.dup.orders.length}</td></tr><tr><td>الزبائن</td><td>${r.newC.length}</td><td>${r.dup.clients.length}</td></tr>${(r.follows||[]).length?`<tr><td>المتابعات</td><td>${r.follows.filter(f=>![...follows,...ftrash].some(x=>x.id===f.id)).length}</td><td>${r.follows.filter(f=>[...follows,...ftrash].some(x=>x.id===f.id)).length}</td></tr>`:''}</table>
   ${r.renum?`<p class="note">${r.renum} <span>طلبية رقمها مستعمل هنا، ستأخذ رقماً جديداً.</span></p>`:''}${Object.keys(r.media).length?`<p class="note">${Object.keys(r.media).length} <span>ملف وسائط مرفق.</span></p>`:''}
   <ul class="ilist">${[...r.newO.map(o=>'طلبية: '+dn(o.client)),...r.newC.map(c=>'زبون: '+dn(c)+(c.phone?' · '+c.phone:''))].slice(0,12).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
-  <label class="aopt"><input type="checkbox" data-xupd ${r.upd?'checked':''}><span><b>تحديث العناصر المكررة بالنسخة المستوردة</b><small>بدون هذا الخيار تُتجاهل المكررات ولا يُستبدل شيء</small></span></label>
-  <div class="row"><button class="btn main" data-xapply ${r.newO.length+r.newC.length+(r.follows||[]).length+(r.upd?r.dup.orders.length+r.dup.clients.length:0)?'':'disabled'}>استيراد</button><button class="btn" data-xcancel>إلغاء</button></div></div>`:''}`}
+  <div class="xl">${xRow('data-xupdt','refresh-cw','تحديث العناصر المكررة بالنسخة المستوردة',r.upd)}</div><p class="note">بدون هذا الخيار تُتجاهل المكررات ولا يُستبدل شيء.</p></div>`:''}
+ <div class="xcta">${r?`<button class="btn main" data-xapply ${r.newO.length+r.newC.length+(r.follows||[]).length+(r.upd?r.dup.orders.length+r.dup.clients.length:0)?'':'disabled'}>استيراد</button><button class="btn" data-xcancel>إلغاء</button>`:`<button class="btn main" data-ximp><i data-lucide="upload"></i>اختيار ملف للاستيراد</button>`}</div>`}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-xtab],[data-xs],[data-xall],[data-xper],[data-xmed],[data-xprot],[data-xupdt]');if(!b||!b.closest('#app'))return;const d=b.dataset;
+ if(d.xtab)XTAB=d.xtab;else if(d.xs)XS.sel[d.xs]=XS.sel[d.xs]?0:1;else if(d.xall!=null){const on=!XDATA.every(x=>XS.sel[x[0]]);XDATA.forEach(x=>{XS.sel[x[0]]=on?1:0})}
+ else if(d.xper){XS.per=d.xper;if(d.xper==='all'){XS.from='';XS.to=''}}else if(d.xmed!=null)XS.media=XS.media?0:1;else if(d.xprot!=null){XS.prot=!XS.prot;if(!XS.prot)XS.pw=''}
+ else if(d.xupdt!=null&&IMP)IMP.upd=!IMP.upd;render(true)});
 
 /* V7 stage 1 */

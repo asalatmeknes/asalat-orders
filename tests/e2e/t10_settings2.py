@@ -11,7 +11,7 @@ with sync_playwright() as p:
     ok('tap opens the section page with its controls', A.query_selector('[data-cunit]') is not None and A.query_selector('[data-pref^="font:"]') is not None and A.query_selector('#np') is not None)
     A.click('[data-cunit=m]'); A.wait_for_timeout(300)
     ok('dark mode no longer in settings (moved to the account page, 10/12)', A.query_selector('[data-pref^="theme:"]') is None)
-    A.click('.srow [data-setsec]'); A.wait_for_timeout(300)
+    A.click('[data-hsave]'); A.wait_for_timeout(300)
     t = A.inner_text('[data-setsec=display]'); ok('summary updated', 'متر' in t and 'الوضع الليلي' not in t, t)
     ok('language no longer in settings', A.query_selector('[data-lgedit]') is None)
     E(A, "(()=>{view='account';render();return 1})()"); A.wait_for_timeout(300)
