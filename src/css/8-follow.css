@@ -47,5 +47,4 @@
 .ntsw .ntrow{position:relative;margin:0;touch-action:pan-y;background:var(--card,var(--bg))}
 .ntswbg{position:absolute;inset:0;background:var(--bad);color:#fff;display:flex;align-items:center;justify-content:flex-end;gap:6px;padding:0 18px;font-weight:600}
 .ntswbg svg{width:18px;height:18px}
-#ntundo{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:60;background:var(--pri);color:#fff;border-radius:14px;padding:8px 8px 8px 14px;display:flex;justify-content:space-between;align-items:center;gap:8px;transform:translateY(200%);transition:transform .2s;max-width:520px;margin:auto}
-#ntundo.on{transform:none}#ntundo .btn{min-height:40px;background:transparent;color:var(--gold,#E9C98F);border:0;font-weight:700}
+.ntghost{display:flex;justify-content:space-between;align-items:center;gap:8px;border:1.5px dashed var(--line);border-radius:var(--r,16px);padding:6px 6px 6px 14px;margin-bottom:8px;color:var(--mut);min-height:56px}.ntghost .btn{min-height:44px;color:var(--pri);font-weight:700}
