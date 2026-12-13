@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261213223307 from src/js/app (39 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261213225140 from src/js/app (39 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -1532,17 +1532,21 @@ const NK={oassign:'طلبية جديدة مسندة إليك',osheet:'تحديث
 const NT_MGR=['cview','newacc','pushoff','istep','istepx','irep','iready','problem','note','postpone','done','ready','delivered','collected','debt','proposed','late','backup'];
 const NT_WRK=['oassign','oedit','osheet','orec','opause','oresume','ocancel','irepx','chat','assign','edit','reply','ready','collect','payok','reopen','late'];
 const NT_ICON=k=>k==='cview'?'eye':k==='newacc'?'user-plus':k==='pushoff'?'bell-off':k[0]==='o'?'clipboard-list':k==='backup'?'archive':k==='test'?'bell':k==='late'?'clock':k==='problem'?'triangle-alert':'list-checks';
-const ntUnread=()=>fnotes.filter(n=>!n.read).length+CNOTES.reduce((a,n)=>a+(+n.cnt||1),0);
+const NT_DEL=new Set(),NT_PEND=new Map();
+const cnLive=()=>CNOTES.filter(n=>!NT_DEL.has(n.id));
+const ntUnread=()=>fnotes.filter(n=>!n.read).length+cnLive().filter(n=>!NT_PEND.has(n.id)).reduce((a,n)=>a+(+n.cnt||1),0);
 /* chat notifications (decision of 13/12, model ب): one row per order chat, in a «المحادثات» section at the top of the bell page,
    named by the client; tapping opens the chat, and opening it removes the row (the server deletes it: chat_presence) */
 const CN_GONE=new Set();
 function cnClear(oid){const L=CNOTES.filter(n=>n.oid===oid);if(!L.length)return;L.forEach(n=>CN_GONE.add(n.oid+'|'+n.at));CNOTES=CNOTES.filter(n=>n.oid!==oid);store('asalat-cnotes',CNOTES);ntBadge()}
-const cnName=n=>{const o=orders.find(x=>x.id===n.oid);return o?dn(o.client):'طلبية #'+String(n.ono||'').padStart(3,'0')};
+const cnName=n=>{const o=orders.find(x=>x.id===n.oid);return o?dn(o.client):'طلبية #'+String(n.ono||'').padStart(3,'0')+' · لم تعد موجودة'};
 function cnLast(n){const me=typeof chMe==='function'?chMe():'',L=(typeof chOf==='function'?chOf(n.oid):[]).filter(c=>c.by!==me),m=L[L.length-1];
  if(!m)return n.from||'';const t=m.kind==='text'?m.text:m.kind==='image'?'📷 صورة':m.kind==='video'?'🎬 فيديو':m.kind==='audio'?'🎤 رسالة صوتية':'📎 ملف';return (m.name||n.from||'')+': '+t}
 const cnTime=at=>at?(new Date(at).toDateString()===new Date().toDateString()?'':fmtDay(at)+' ')+new Date(at).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):'';
-function cnHtml(){if(!CNOTES.length)return '';const tot=CNOTES.reduce((a,n)=>a+(+n.cnt||1),0);
- return `<div class="ntsec">المحادثات <span>(${tot} غير مقروءة)</span></div>${CNOTES.map(n=>`<button class="item ntrow unread cnrow" data-cnopen="${esc(n.oid)}"><span class="cnav">${esc(String(n.from||'؟').trim().charAt(0))}</span><span class="grow"><b>${esc(cnName(n))}</b><small>${esc(cnLast(n))}</small></span><span class="cnend"><small>${cnTime(n.at)}</small><em class="cncnt">${+n.cnt||1}</em></span></button>`).join('')}<div class="ntsec">إشعارات أخرى</div>`}
+/* 13/12: the manager swipes a chat row to delete it too, like the other notifications (same «مُسح الإشعار · تراجع») */
+function cnHtml(){const L=cnLive();if(!L.length)return '';const tot=L.filter(n=>!NT_PEND.has(n.id)).reduce((a,n)=>a+(+n.cnt||1),0);
+ return `<div class="ntsec">المحادثات <span>(${tot} غير مقروءة)</span></div>${L.map(n=>NT_PEND.has(n.id)?`<div class="ntghost" role="status"><span>مُسح الإشعار</span><button class="btn" data-ntundo="${esc(n.id)}">تراجع</button></div>`
+  :`${CANW()?`<div class="ntsw" data-ntsw="${esc(n.id)}"><div class="ntswbg" aria-hidden="true"><i data-lucide="trash-2"></i>مسح</div>`:''}<button class="item ntrow unread cnrow" data-cnopen="${esc(n.oid)}" data-cnid="${esc(n.id)}"${CANW()?' aria-describedby="ntswhelp"':''}><span class="cnav">${esc(String(n.from||'؟').trim().charAt(0))}</span><span class="grow"><b>${esc(cnName(n))}</b><small>${esc(cnLast(n))}</small></span><span class="cnend"><small>${cnTime(n.at)}</small><em class="cncnt">${+n.cnt||1}</em></span></button>${CANW()?'</div>':''}`).join('')}<div class="ntsec">إشعارات أخرى</div>`}
 const ntWhat=n=>n.fid?`${fNo(n)}${n.title?' · '+n.title:''}`:n.oid?`${n.dept?n.dept+(n.step?': '+n.step:'')+' · ':''}${n.ono?'طلبية #'+String(n.ono).padStart(3,'0'):'طلبية'}${n.title?' · '+n.title:''}`:(n.title||'');
 let NT={busy:false,dev:null};
 
@@ -1597,7 +1601,6 @@ function ntPrefSet(k,on){const u=me();if(!u)return;const s=new Set(u.pushOff||[]
 /* ---------- drawing ---------- */
 function bellBtn(){return `<button class="ib bell" data-view="notes" aria-label="الإشعارات"><i data-lucide="bell"></i><em class="bellcnt" data-bellcnt ${ntUnread()?'':'hidden'}>${ntUnread()>9?'9+':ntUnread()}</em></button>`}
 /* read ones stay a week; a test notification goes once it is read (the server removes them too) */
-const NT_DEL=new Set(),NT_PEND=new Map();
 const ntShown=n=>!NT_DEL.has(n.id)&&!(n.read&&(n.k==='test'||(n.at||0)<Date.now()-7*864e5));
 function vNotes(){const L=fnotes.filter(ntShown).sort((a,b)=>(b.at||0)-(a.at||0));
  return `${back('home','الرئيسية')}<div class="sechead nt-head"><h2>الإشعارات</h2>${fnotes.some(n=>!n.read)?'<button class="btn" data-ntall><i data-lucide="check-check"></i>تحديد الكل كمقروء</button>':''}</div>
@@ -1612,7 +1615,7 @@ function ntPrefsHtml(){const off=ntPrefsOff(),L=CANW()?NT_MGR:NT_WRK;
  return `<div class="side"><h3>أنواع الإشعارات التي تصل إلى أجهزتي</h3>${L.map(k=>`<label class="aopt"><input type="checkbox" data-ntpref="${k}" data-ffree ${off.includes(k)?'':'checked'}><span><b>${esc(NK[k])}</b></span></label>`).join('')}<p class="note">تبقى كل الإشعارات ظاهرة في الجرس داخل التطبيق.</p></div>`}
 
 /* ---------- events ---------- */
-window.addEventListener('click',async e=>{const c=e.target.closest('[data-cnopen]');if(c&&c.closest('#app')){e.stopPropagation();ntOpen('c-'+c.dataset.cnopen);return}const b=e.target.closest('[data-ntopen],[data-ntall],[data-nton],[data-ntoff],[data-nttest]');if(!b||!b.closest('#app'))return;const d=b.dataset;e.stopPropagation();
+window.addEventListener('click',async e=>{const c=e.target.closest('[data-cnopen]');if(c&&c.closest('#app')){e.stopPropagation();if(Date.now()-(NT.swiped||0)<500)return;if(!orders.some(x=>x.id===c.dataset.cnopen)){toast('هذه الطلبية لم تعد موجودة');if(CANW())NT_PEND.set(c.dataset.cnid,setTimeout(()=>{NT_PEND.delete(c.dataset.cnid);NT_DEL.add(c.dataset.cnid);ntBadge();if(view==='notes')render(true);DB&&DB.doc('fnotes/'+c.dataset.cnid).delete().catch(()=>{})},0));return}ntOpen('c-'+c.dataset.cnopen);return}const b=e.target.closest('[data-ntopen],[data-ntall],[data-nton],[data-ntoff],[data-nttest]');if(!b||!b.closest('#app'))return;const d=b.dataset;e.stopPropagation();
  if(d.ntopen!=null){if(Date.now()-(NT.swiped||0)<500)return;const n=fnotes.find(x=>x.id===d.ntopen);if(!n)return;ntRead([n.id]);if(n.k==='newacc'){view='staff';STV.tab='w';STV.sel=null;render();window.scrollTo(0,0);return}if(!ntOpen(n.fid?'f-'+n.fid:n.oid?'o-'+n.oid:''))render(true);return}
  if(d.ntall!=null){ntRead(fnotes.map(n=>n.id));render(true);return}
  if(d.nton!=null){ntOn();return}if(d.ntoff!=null){ntOff();return}if(d.nttest!=null){ntTest();return}});
