@@ -6,7 +6,7 @@ const APPV='V7';
 let prefs=Object.assign({font:'n',theme:'auto',lang:'ar',lastSync:0},load('asalat-prefs',{}));
 const savePrefs=()=>{store('asalat-prefs',prefs);if(typeof session!=='undefined'&&session)acSavePrefs()};
 const CDEF={company:'أصالة مكناس',cPhone:'',cAddr:'',cEmail:'',logo:'',green:'#0A4040',gold:'#D1AF82',unit:'cm',numPrefix:'#',numPad:3,numStart:1,draftSave:'auto',notif:{backup:true,sync:true,unsynced:true},depth:'75',height:'27',corner:'80',arm:'10',box:'40',backT:'4',backH:'78',tmodels:[]};
-const CKEYS=[...Object.keys(CDEF),'adminHash','adminSalt','at'];
+const CKEYS=[...Object.keys(CDEF),'at'];
 Object.keys(CDEF).forEach(k=>{if(settings[k]==null||settings[k]==='')settings[k]=JSON.parse(JSON.stringify(CDEF[k]))});
 const logoHero=()=>settings.logo||LOGO_GOLD,logoDoc=()=>settings.logo||LOGO;
 function applyTheme(){const r=document.documentElement,g=settings.green||CDEF.green,o=settings.gold||CDEF.gold;
@@ -22,15 +22,9 @@ async function saveCompany(){if(!CANW())return;settings.at=Date.now();settings._
 function subSettings(){if(!DB||subSettings.on)return;subSettings.on=1;try{DB.doc('meta/settings').onSnapshot(s=>{if(!s.exists){if(settings._dirty||settings.at)saveCompany();return}const d=s.data()||{};
   if(settings._dirty&&(settings.at||0)>=(d.at||0)){saveCompany();return}
   CKEYS.forEach(k=>{if(k in d)settings[k]=d[k]});delete settings._dirty;store('asalat-settings',settings);applyTheme();if(['settings','home','more','backup','stats'].includes(view)&&!document.querySelector('#v6dlg:not([hidden])'))render(true)},()=>{})}catch(e){}}
-/* admin (ST17, TR14, BK14, EX19, IS23): PIN set by the manager; without a PIN the app is open */
-let adminOK=false;
+/* admin rights come from the account role (manager); the old manager PIN was removed on 13/12 */
 const isAdmin=()=>CANW();
-async function pinHash(pin,salt){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(String(pin)),'PBKDF2',false,['deriveBits']);return b64e(await crypto.subtle.deriveBits({name:'PBKDF2',salt:b64d(salt),iterations:120000,hash:'SHA-256'},k,256))}
-async function needAdmin(){if(isAdmin())return true;toast('هذا الإجراء من صلاحيات المدير');return false;const pin=await askDlg({title:'صلاحية المدير',msg:'هذا الإجراء من صلاحيات المدير. أدخل رمز المدير.',input:'password',ok:'دخول'});if(pin==null)return false;
- if(await pinHash(pin,settings.adminSalt)===settings.adminHash){adminOK=true;toast('تم الدخول بصلاحية المدير');return true}toast('رمز المدير غير صحيح');return false}
-async function setAdminPin(){if(!(await needAdmin()))return;const a=await askDlg({title:'رمز المدير',msg:'اختر رمزاً من 4 أرقام أو أكثر. يُطلب عند الحذف النهائي والنسخ الاحتياطي والتصدير والاستيراد والإحصائيات وإعدادات الشركة.',input:'password',ok:'متابعة'});if(a==null)return;
- if(String(a).length<4){toast('الرمز قصير، 4 أرقام على الأقل');return}const b=await askDlg({title:'تأكيد الرمز',msg:'أعد كتابة الرمز.',input:'password',ok:'حفظ'});if(b==null)return;if(a!==b){toast('الرمزان غير متطابقين');return}
- const salt=b64e(crypto.getRandomValues(new Uint8Array(16)));settings.adminSalt=salt;settings.adminHash=await pinHash(a,salt);adminOK=true;await saveCompany();render(true);toast('تم حفظ رمز المدير')}
+async function needAdmin(){if(isAdmin())return true;toast('هذا الإجراء من صلاحيات المدير');return false}
 /* generic dialog */
 function askDlg({title,msg,input,ok='موافق',cancel='إلغاء',danger,value='',html=''}){return new Promise(res=>{const el=$('#v6dlg');
  el.innerHTML=`<div class="v6box" role="alertdialog" aria-modal="true" aria-labelledby="v6t" aria-describedby="v6m"><h3 id="v6t"></h3><p id="v6m"></p>${html}${input?`<input id="v6i" type="${input}" ${input==='password'?'inputmode="numeric" autocomplete="off"':''} dir="auto">`:''}<div class="row"><button class="btn ${danger?'dang':'main'}" data-v6ok></button>${cancel?'<button class="btn" data-v6no></button>':''}</div></div>`;

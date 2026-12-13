@@ -56,13 +56,11 @@ function setSecs(A){const dis=A?'':'disabled',n=settings.notif||{},adm=v=>v?'ا�
  perms:{t:'الصلاحيات',ic:'shield-check',c:4,sum:sa===ca?adm(sa):'مختلفة',html:()=>`<span class="lbl">صلاحية تغيير الحالات</span><div class="segc">${[[0,'لكل المستخدمين'],[1,'المدير فقط']].map(([v,t])=>`<button data-cstat="${v}" aria-pressed="${!!settings.statusAdmin===!!v}" ${dis}>${t}</button>`).join('')}</div><p class="note">مؤقت إلى أن تُعتمد مصفوفة الصلاحيات.</p>
  <span class="lbl">صلاحية إدارة الزبائن (حذف، دمج، أرشفة)</span><div class="segc">${[[0,'لكل المستخدمين'],[1,'المدير فقط']].map(([v,t])=>`<button data-ccli="${v}" aria-pressed="${!!settings.clientAdmin===!!v}" ${dis}>${t}</button>`).join('')}</div><p class="note">مؤقت إلى أن تُعتمد مصفوفة الصلاحيات.</p>
  `},
- admin:{t:'رمز المدير',ic:'key-round',c:4,sum:settings.adminHash?'مُعيَّن':'غير مُعيَّن',html:()=>`<div class="row">${settings.adminHash?`<button class="btn" data-adminpin>تغيير رمز المدير</button>${adminOK?'<button class="btn" data-adminlock>قفل صلاحية المدير</button>':''}`:'<button class="btn" data-adminpin>تعيين رمز المدير</button>'}</div>
- `},
  sync:{t:'الاتصال والمزامنة',ic:'refresh-cw',c:1,sum:dtm(prefs.lastSync),html:()=>`<p class="note">يعمل التطبيق دون إنترنت: كل تعديل يُحفظ على الهاتف أولاً، ثم يُرسل تلقائياً عند عودة الاتصال.</p>
  <div class="item"><span class="grow"><b>آخر مزامنة ناجحة</b><small>${dtm(prefs.lastSync)}</small></span><button class="btn" data-syncnow><i data-lucide="refresh-cw"></i>مزامنة الآن</button></div>
  `},
  reset:{t:'استعادة الإعدادات الافتراضية',ic:'rotate-ccw',c:3,sum:'',html:()=>`<p class="note">تُعيد الألوان واللوغو والوحدة والترقيم والإشعارات وإعداداتك الشخصية إلى الأصل. لا تُحذف أي طلبية أو زبون أو منتج.</p><button class="btn" data-sreset>استعادة الإعدادات الافتراضية</button>`}}}
-const SET_GROUPS=[['عام',['display','drafts','notif']],['الشركة والإنتاج',['company','defaults','labels']],['الصلاحيات والأمان',['perms','admin']],['النظام',['sync','reset']]];
+const SET_GROUPS=[['عام',['display','drafts','notif']],['الشركة والإنتاج',['company','defaults','labels']],['الصلاحيات',['perms']],['النظام',['sync','reset']]];
 function vSettings(){const A=isAdmin(),S=setSecs(A),cur=SET_SEC&&S[SET_SEC]&&(A||!S[SET_SEC].admin)?S[SET_SEC]:null;
  if(!cur){SET_SEC=null;return `${back('more','المزيد')}<h2 style="margin-top:10px">الإعدادات</h2>
  ${SET_GROUPS.map(([g,ids])=>{const L=ids.filter(id=>A||!S[id].admin);return L.length?`<h3 class="stg-h">${g}</h3><div class="stg-list">${L.map(id=>{const s=S[id];return `<button class="stg-row" data-setsec="${id}"><span class="stg-ic stg-c${s.c}"><i data-lucide="${s.ic}"></i></span><span class="stg-t"><b>${s.t}</b>${s.sum?`<small>${s.sum}</small>`:''}</span><i data-lucide="chevron-left" class="stg-go"></i></button>`}).join('')}</div>`:''}).join('')}`}

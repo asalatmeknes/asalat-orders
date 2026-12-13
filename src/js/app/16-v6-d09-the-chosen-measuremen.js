@@ -39,7 +39,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button,[da
  if(d.syncnow!=null){doRefresh();return}
  if(d.oback!=null){goBack();return}
  if(d.unlock!=null){if(await needAdmin())render(true);return}
- if(d.adminpin!=null){setAdminPin();return}if(d.adminlock!=null){adminOK=false;render(true);toast('تم قفل صلاحية المدير');return}
+
  if(d.pref){const[k,v]=d.pref.split(':');prefs[k]=v;savePrefs();if(k==='font')applyFont();if(k==='theme')applyTheme();if(k==='lang'){applyLang();startTr()}render(true);return}
  if(d.cunit||d.cdraft||d.cstat||d.ccli){if(!(await needAdmin()))return;if(d.cunit){settings.unit=d.cunit;await saveCompany();startUnits();render(true);return}else if(d.cstat)settings.statusAdmin=d.cstat==='1';else if(d.ccli)settings.clientAdmin=d.ccli==='1';else settings.draftSave=d.cdraft;await saveCompany();render(true);return}
  if(d.logo!=null){pickLogo();return}if(d.logox!=null){if(!(await needAdmin()))return;settings.logo='';await saveCompany();render(true);return}

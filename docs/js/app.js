@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261213013941 from src/js/app (36 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261213081541 from src/js/app (36 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -942,7 +942,7 @@ const APPV='V7';
 let prefs=Object.assign({font:'n',theme:'auto',lang:'ar',lastSync:0},load('asalat-prefs',{}));
 const savePrefs=()=>{store('asalat-prefs',prefs);if(typeof session!=='undefined'&&session)acSavePrefs()};
 const CDEF={company:'أصالة مكناس',cPhone:'',cAddr:'',cEmail:'',logo:'',green:'#0A4040',gold:'#D1AF82',unit:'cm',numPrefix:'#',numPad:3,numStart:1,draftSave:'auto',notif:{backup:true,sync:true,unsynced:true},depth:'75',height:'27',corner:'80',arm:'10',box:'40',backT:'4',backH:'78',tmodels:[]};
-const CKEYS=[...Object.keys(CDEF),'adminHash','adminSalt','at'];
+const CKEYS=[...Object.keys(CDEF),'at'];
 Object.keys(CDEF).forEach(k=>{if(settings[k]==null||settings[k]==='')settings[k]=JSON.parse(JSON.stringify(CDEF[k]))});
 const logoHero=()=>settings.logo||LOGO_GOLD,logoDoc=()=>settings.logo||LOGO;
 function applyTheme(){const r=document.documentElement,g=settings.green||CDEF.green,o=settings.gold||CDEF.gold;
@@ -958,15 +958,9 @@ async function saveCompany(){if(!CANW())return;settings.at=Date.now();settings._
 function subSettings(){if(!DB||subSettings.on)return;subSettings.on=1;try{DB.doc('meta/settings').onSnapshot(s=>{if(!s.exists){if(settings._dirty||settings.at)saveCompany();return}const d=s.data()||{};
   if(settings._dirty&&(settings.at||0)>=(d.at||0)){saveCompany();return}
   CKEYS.forEach(k=>{if(k in d)settings[k]=d[k]});delete settings._dirty;store('asalat-settings',settings);applyTheme();if(['settings','home','more','backup','stats'].includes(view)&&!document.querySelector('#v6dlg:not([hidden])'))render(true)},()=>{})}catch(e){}}
-/* admin (ST17, TR14, BK14, EX19, IS23): PIN set by the manager; without a PIN the app is open */
-let adminOK=false;
+/* admin rights come from the account role (manager); the old manager PIN was removed on 13/12 */
 const isAdmin=()=>CANW();
-async function pinHash(pin,salt){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(String(pin)),'PBKDF2',false,['deriveBits']);return b64e(await crypto.subtle.deriveBits({name:'PBKDF2',salt:b64d(salt),iterations:120000,hash:'SHA-256'},k,256))}
-async function needAdmin(){if(isAdmin())return true;toast('هذا الإجراء من صلاحيات المدير');return false;const pin=await askDlg({title:'صلاحية المدير',msg:'هذا الإجراء من صلاحيات المدير. أدخل رمز المدير.',input:'password',ok:'دخول'});if(pin==null)return false;
- if(await pinHash(pin,settings.adminSalt)===settings.adminHash){adminOK=true;toast('تم الدخول بصلاحية المدير');return true}toast('رمز المدير غير صحيح');return false}
-async function setAdminPin(){if(!(await needAdmin()))return;const a=await askDlg({title:'رمز المدير',msg:'اختر رمزاً من 4 أرقام أو أكثر. يُطلب عند الحذف النهائي والنسخ الاحتياطي والتصدير والاستيراد والإحصائيات وإعدادات الشركة.',input:'password',ok:'متابعة'});if(a==null)return;
- if(String(a).length<4){toast('الرمز قصير، 4 أرقام على الأقل');return}const b=await askDlg({title:'تأكيد الرمز',msg:'أعد كتابة الرمز.',input:'password',ok:'حفظ'});if(b==null)return;if(a!==b){toast('الرمزان غير متطابقين');return}
- const salt=b64e(crypto.getRandomValues(new Uint8Array(16)));settings.adminSalt=salt;settings.adminHash=await pinHash(a,salt);adminOK=true;await saveCompany();render(true);toast('تم حفظ رمز المدير')}
+async function needAdmin(){if(isAdmin())return true;toast('هذا الإجراء من صلاحيات المدير');return false}
 /* generic dialog */
 function askDlg({title,msg,input,ok='موافق',cancel='إلغاء',danger,value='',html=''}){return new Promise(res=>{const el=$('#v6dlg');
  el.innerHTML=`<div class="v6box" role="alertdialog" aria-modal="true" aria-labelledby="v6t" aria-describedby="v6m"><h3 id="v6t"></h3><p id="v6m"></p>${html}${input?`<input id="v6i" type="${input}" ${input==='password'?'inputmode="numeric" autocomplete="off"':''} dir="auto">`:''}<div class="row"><button class="btn ${danger?'dang':'main'}" data-v6ok></button>${cancel?'<button class="btn" data-v6no></button>':''}</div></div>`;
@@ -2010,13 +2004,11 @@ function setSecs(A){const dis=A?'':'disabled',n=settings.notif||{},adm=v=>v?'ا�
  perms:{t:'الصلاحيات',ic:'shield-check',c:4,sum:sa===ca?adm(sa):'مختلفة',html:()=>`<span class="lbl">صلاحية تغيير الحالات</span><div class="segc">${[[0,'لكل المستخدمين'],[1,'المدير فقط']].map(([v,t])=>`<button data-cstat="${v}" aria-pressed="${!!settings.statusAdmin===!!v}" ${dis}>${t}</button>`).join('')}</div><p class="note">مؤقت إلى أن تُعتمد مصفوفة الصلاحيات.</p>
  <span class="lbl">صلاحية إدارة الزبائن (حذف، دمج، أرشفة)</span><div class="segc">${[[0,'لكل المستخدمين'],[1,'المدير فقط']].map(([v,t])=>`<button data-ccli="${v}" aria-pressed="${!!settings.clientAdmin===!!v}" ${dis}>${t}</button>`).join('')}</div><p class="note">مؤقت إلى أن تُعتمد مصفوفة الصلاحيات.</p>
  `},
- admin:{t:'رمز المدير',ic:'key-round',c:4,sum:settings.adminHash?'مُعيَّن':'غير مُعيَّن',html:()=>`<div class="row">${settings.adminHash?`<button class="btn" data-adminpin>تغيير رمز المدير</button>${adminOK?'<button class="btn" data-adminlock>قفل صلاحية المدير</button>':''}`:'<button class="btn" data-adminpin>تعيين رمز المدير</button>'}</div>
- `},
  sync:{t:'الاتصال والمزامنة',ic:'refresh-cw',c:1,sum:dtm(prefs.lastSync),html:()=>`<p class="note">يعمل التطبيق دون إنترنت: كل تعديل يُحفظ على الهاتف أولاً، ثم يُرسل تلقائياً عند عودة الاتصال.</p>
  <div class="item"><span class="grow"><b>آخر مزامنة ناجحة</b><small>${dtm(prefs.lastSync)}</small></span><button class="btn" data-syncnow><i data-lucide="refresh-cw"></i>مزامنة الآن</button></div>
  `},
  reset:{t:'استعادة الإعدادات الافتراضية',ic:'rotate-ccw',c:3,sum:'',html:()=>`<p class="note">تُعيد الألوان واللوغو والوحدة والترقيم والإشعارات وإعداداتك الشخصية إلى الأصل. لا تُحذف أي طلبية أو زبون أو منتج.</p><button class="btn" data-sreset>استعادة الإعدادات الافتراضية</button>`}}}
-const SET_GROUPS=[['عام',['display','drafts','notif']],['الشركة والإنتاج',['company','defaults','labels']],['الصلاحيات والأمان',['perms','admin']],['النظام',['sync','reset']]];
+const SET_GROUPS=[['عام',['display','drafts','notif']],['الشركة والإنتاج',['company','defaults','labels']],['الصلاحيات',['perms']],['النظام',['sync','reset']]];
 function vSettings(){const A=isAdmin(),S=setSecs(A),cur=SET_SEC&&S[SET_SEC]&&(A||!S[SET_SEC].admin)?S[SET_SEC]:null;
  if(!cur){SET_SEC=null;return `${back('more','المزيد')}<h2 style="margin-top:10px">الإعدادات</h2>
  ${SET_GROUPS.map(([g,ids])=>{const L=ids.filter(id=>A||!S[id].admin);return L.length?`<h3 class="stg-h">${g}</h3><div class="stg-list">${L.map(id=>{const s=S[id];return `<button class="stg-row" data-setsec="${id}"><span class="stg-ic stg-c${s.c}"><i data-lucide="${s.ic}"></i></span><span class="stg-t"><b>${s.t}</b>${s.sum?`<small>${s.sum}</small>`:''}</span><i data-lucide="chevron-left" class="stg-go"></i></button>`}).join('')}</div>`:''}).join('')}`}
@@ -2574,7 +2566,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button,[da
  if(d.syncnow!=null){doRefresh();return}
  if(d.oback!=null){goBack();return}
  if(d.unlock!=null){if(await needAdmin())render(true);return}
- if(d.adminpin!=null){setAdminPin();return}if(d.adminlock!=null){adminOK=false;render(true);toast('تم قفل صلاحية المدير');return}
+
  if(d.pref){const[k,v]=d.pref.split(':');prefs[k]=v;savePrefs();if(k==='font')applyFont();if(k==='theme')applyTheme();if(k==='lang'){applyLang();startTr()}render(true);return}
  if(d.cunit||d.cdraft||d.cstat||d.ccli){if(!(await needAdmin()))return;if(d.cunit){settings.unit=d.cunit;await saveCompany();startUnits();render(true);return}else if(d.cstat)settings.statusAdmin=d.cstat==='1';else if(d.ccli)settings.clientAdmin=d.ccli==='1';else settings.draftSave=d.cdraft;await saveCompany();render(true);return}
  if(d.logo!=null){pickLogo();return}if(d.logox!=null){if(!(await needAdmin()))return;settings.logo='';await saveCompany();render(true);return}
