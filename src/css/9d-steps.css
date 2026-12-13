@@ -24,3 +24,4 @@
 .ssrow{display:flex;gap:6px;align-items:center;margin-bottom:6px}.ssrow input{flex:1;min-width:0;margin:0}
 .ssrow .btn{min-height:40px;padding:0 10px;flex:none;font-size:calc(13px*var(--fs,1))}
 .ssadd{min-height:36px;font-size:calc(13px*var(--fs,1));color:var(--mut)}
+.stchoose{display:flex;flex-direction:column;gap:8px;margin-top:12px}.stchoose .btn{width:100%;justify-content:center}

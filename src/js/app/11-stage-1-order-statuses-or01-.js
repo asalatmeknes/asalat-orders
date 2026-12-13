@@ -10,7 +10,7 @@ const DKEY={work:'start',ready:'finish',done:'delivered',canceled:'canceled',pau
 const DNAME={start:'بدء التنفيذ',finish:'انتهاء التنفيذ',delivered:'التسليم',canceled:'الإلغاء',paused:'الإيقاف المؤقت'};
 async function canStatus(){return settings.statusAdmin?await needAdmin():true}
 /* one transition, with dates (OR18–OR21) */
-function applyStatus(o,to){const now=Date.now();o.dates=Object.assign({},o.dates);
+function applyStatus(o,to){const now=Date.now();o.dates=Object.assign({},o.dates);o.stAt=now;
  if(to==='canceled'){o.status='canceled';o.dates.canceled=now}
  else if(to==='reactivate'){o.status='saved';delete o.dates.canceled}
  else if(to==='resume'){o.stage=o.prevStage||'new';delete o.prevStage}
@@ -20,13 +20,17 @@ function applyStatus(o,to){const now=Date.now();o.dates=Object.assign({},o.dates
 async function setOrderStatus(id,to){const o=orders.find(x=>x.id===id);if(!o)return;if(isDraft(o)){toast('المسودة تصبح «في انتظار التنفيذ» عند اعتمادها');return}if(!(await canStatus()))return;
  {const mf=to==='done'&&fMgr()&&fMoneyOf(o);if(mf){if(await askDlg({title:'المبلغ لم يُحصَّل بعد',msg:`لا يمكن تسليم الطلبية قبل تحصيل المبلغ أو موافقتك على التسليم دون دفع (${fNo(mf)}).`,ok:'فتح المتابعة'})){curFollow=mf.id;view='follow';render()}return}}
  const lbl=to==='reactivate'?'إعادة تفعيل الطلبية':to==='resume'?'استئناف الطلبية إلى «'+ostName(o.prevStage||'new')+'»':'«'+ostName(to)+'»';
- if(!(await askDlg({title:'تغيير حالة الطلبية؟',msg:`${oNo(o).replace(/[⁦⁩]/g,'')||''} ${dn(o.client)}: ${ostName(ostOf(o))} ← ${lbl}`,ok:'تأكيد'})))return;
+ {const its=o.items.filter(x=>itStage(o,x)!=='canceled');const r0=its.some(x=>stBad(o,x,to));
+ if(r0){if(!(await stCheck(o,its,to)))return}else if(!(await askDlg({title:'تغيير حالة الطلبية؟',msg:`${oNo(o).replace(/[⁦⁩]/g,'')||''} ${dn(o.client)}: ${ostName(ostOf(o))} ← ${lbl}`,ok:'تأكيد'})))return}
  applyStatus(o,to);upsertLocal(o);writeDoc('orders',o,true);{const k={paused:'pause',resume:'resume',reactivate:'resume',canceled:'cancel'}[to];if(k)ntOrder(k,o.id,null,null)}if(order.id===id){Object.assign(order,{status:o.status,stage:o.stage,prevStage:o.prevStage,dates:o.dates});store('asalat-draft',order)}render(true);toast('الحالة: '+ostName(ostOf(o)))}
 /* product status, independent of the order status (OR25 / NO31) — no rule combines them yet */
-const itStage=(o,it)=>it.stage||(o.status==='saved'?stageOf(o)==='paused'?(o.prevStage||'new'):stageOf(o):'new');
+const itManual=(o,it)=>it.stage||(o.status==='saved'?((o.stage||'new')==='paused'?(o.prevStage||'new'):(o.stage||'new')):'new');
+/* product status: the manual one, or the one the steps give when they changed after it (13c-steps.js, model ب) */
+const itStage=(o,it)=>{const m=itManual(o,it);if(o.status!=='saved'||m==='canceled'||m==='done'||o.stage==='paused'||!stFresh(o,it))return m;return stRaw(o,it)||m};
 async function setItemStatus(id,i,to){const o=orders.find(x=>x.id===id);if(!o||!o.items[i])return;if(!(await canStatus()))return;const it=o.items[i];
- if(!(await askDlg({title:'تغيير حالة المنتج؟',msg:`${itemName(it,i)}: ${itName(itStage(o,it))} ← ${itName(to)}`,ok:to==='canceled'?'إلغاء المنتج':'تأكيد',danger:to==='canceled'?1:0})))return;
- o.items.forEach(x=>{if(!x.stage)x.stage=itStage(o,x)});it.stage=to;it.dates=Object.assign({},it.dates);if(DKEY[to])it.dates[DKEY[to]]=Date.now();
+ {if(stBad(o,it,to)){if(!(await stCheck(o,[it],to)))return}
+ else if(!(await askDlg({title:'تغيير حالة المنتج؟',msg:`${itemName(it,i)}: ${itName(itStage(o,it))} ← ${itName(to)}`,ok:to==='canceled'?'إلغاء المنتج':'تأكيد',danger:to==='canceled'?1:0})))return}
+ o.items.forEach(x=>{if(!x.stage)x.stage=itStage(o,x)});it.stage=to;it.stAt=Date.now();it.dates=Object.assign({},it.dates);if(DKEY[to])it.dates[DKEY[to]]=Date.now();
  const msg=reStage(o);
  o.ts=Date.now();upsertLocal(o);writeDoc('orders',o,true);if(order.id===id){order.items=JSON.parse(JSON.stringify(o.items));Object.assign(order,{status:o.status,stage:o.stage,prevStage:o.prevStage,dates:o.dates});store('asalat-draft',order)}render(true);toast('حالة المنتج: '+itName(to)+(msg?' · '+msg:''))}
 function reStage(o){const was=stageOf(o);let msg='';if(o.status==='canceled'||was==='paused'||!o.items.length)return'';const auto=autoStage(o);if(auto===was)return'';let a=auto;if(a==='done'&&fMgr()&&fMoneyOf(o)){a='ready';msg=' · الطلبية لم تُسلَّم: مبلغ لم يُحصَّل'}if(a!==was){applyStatus(o,a);msg='حالة الطلبية: '+ostName(a)+msg}return msg}

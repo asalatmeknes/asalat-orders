@@ -7,7 +7,8 @@ function hMatch(o,q){q=q.trim().toLowerCase();if(!q)return true;const c=o.client
  if(qd&&(digits(c.phone).includes(qd)||(no&&(no===String(+qd)||String(o.no).padStart(3,'0').includes(q.replace('#','')) ))))return true;
  return q.replace('#','')!==''&&/^#?\d+$/.test(q)&&no===String(+q.replace('#',''))}
 const STAGES=[['new','في انتظار التنفيذ','#3b82f6'],['work','قيد التنفيذ','#c98a1b'],['ready','تم التنفيذ','#8b5cf6'],['done','تم التسليم','#2f9e6b']];let ofilt='all';
-const stageOf=o=>o.stage||'new';
+/* order status: the manual one, or the one its products give when steps changed after it (model ب) */
+const stageOf=o=>{const b=o.stage||'new';if(o.status!=='saved'||b==='paused'||b==='done'||!(o.items||[]).some(it=>stFresh(o,it)))return b;if(!o.items.some(x=>itStage(o,x)!=='canceled'))return b;return autoStage(o)};
 function stTxt(o){if(o.status==='canceled')return['ملغاة','var(--hot)'];if(o.status!=='saved')return['مسودة','var(--hot)'];const s=STAGES.find(x=>x[0]===stageOf(o));return[s[1],s[2]]}
 function setStage(id,st){setOrderStatus(id,st)}
 const inFilt=o=>ofilt==='all'?true:ofilt==='draft'?isDraft(o):ofilt==='canceled'?o.status==='canceled':ofilt==='done'?o.status!=='canceled'&&stageOf(o)==='done':o.status!=='canceled'&&stageOf(o)!=='done';

@@ -31,11 +31,11 @@ function dtSteps(o,it){if(itStage(o,it)==='canceled')return'';const ds=stDepts(i
   return `<div class="stgr"><b>${esc(d.name)}</b><div class="stcells">${S.G.map(g=>g.map(x=>{const r=S.s[x.i],ok=S.legacy||!!r;
    const act=S.legacy?`data-irepx="${o.id}:${u}:${d.id}"`:r?`data-stx="${o.id}:${u}:${d.id}:${x.i}"`:'disabled';
    return `<button class="stc2${ok?' ok':''}${g.length>1?' grp':''}" ${act}${r&&r.name?` title="${esc(r.name+' · '+stWhen(r.at))}"`:''}>${ok?'✓ ':''}${esc(x.name)}</button>`}).join('')).join('')}</div></div>`}).join('')}</div>`}
-function stWorker(o,it,u){const my=myDept();if(!my||!stDepts(it).some(d=>d.id===my))return'';const S=stepState(o,it,my);let open=true;
+function stWorker(o,it,u){const my=myDept();if(!my||!stDepts(it).some(d=>d.id===my))return'';const S=stepState(o,it,my),lk=stLocked(o,it);let open=!lk;
  const rows=S.G.map(g=>{const can=open;const body=g.map(x=>{const r=S.s[x.i],ok=S.legacy||!!r;
-  return `<div class="sjrow${ok?' ok':can?' nx':''}"><span class="sjdot">${ok?'<i data-lucide="check"></i>':x.i+1}</span><span class="grow">${esc(x.name)}${r&&r.pend?'<small>بانتظار الاتصال</small>':r&&r.at?`<small>${stWhen(r.at)}${r.name?' · '+esc(r.name):''}</small>`:''}</span>${ok?(r&&r.by===fMe()&&!r.pend?`<button class="btn sjun" data-stu="${o.id}:${u}:${x.i}">إلغاء</button>`:''):can?`<button class="btn main sjgo" data-sto="${o.id}:${u}:${x.i}">تم التنفيذ</button>`:''}</div>`}).join('');
+  return `<div class="sjrow${ok?' ok':can?' nx':''}"><span class="sjdot">${ok?'<i data-lucide="check"></i>':x.i+1}</span><span class="grow">${esc(x.name)}${r&&r.pend?'<small>بانتظار الاتصال</small>':r&&r.at?`<small>${stWhen(r.at)}${r.name?' · '+esc(r.name):''}</small>`:''}</span>${ok?(r&&r.by===fMe()&&!r.pend&&!lk?`<button class="btn sjun" data-stu="${o.id}:${u}:${x.i}">إلغاء</button>`:''):can?`<button class="btn main sjgo" data-sto="${o.id}:${u}:${x.i}">تم التنفيذ</button>`:''}</div>`}).join('');
   open=open&&g.every(x=>S.legacy||S.s[x.i]);return g.length>1?`<div class="sjgrp"><small>بأي ترتيب</small>${body}</div>`:body}).join('');
- return `<span class="lbl">مراحل عملك</span><div class="sjlist">${rows}</div>${S.done?'<div class="irdone"><i data-lucide="check"></i>أنهيت كل مراحل عملك على هذا المنتج</div>':''}`}
+ return `<span class="lbl">مراحل عملك</span>${lk?`<p class="note">${o.stage==='paused'?'الطلبية موقوفة مؤقتاً':o.status==='canceled'||it.stage==='canceled'?'المنتج ملغى':'تم تسليم المنتج'}: المراحل مقفلة.</p>`:''}<div class="sjlist">${rows}</div>${S.done?'<div class="irdone"><i data-lucide="check"></i>أنهيت كل مراحل عملك على هذا المنتج</div>':''}`}
 
 window.addEventListener('click',async e=>{const b=e.target.closest('[data-sto],[data-stu],[data-stx]');if(!b)return;e.stopPropagation();const d=b.dataset;
  const[id,u,a3,a4]=(d.sto||d.stu||d.stx).split(':'),o=orders.find(x=>x.id===id),it=o&&o.items.find(x=>itemUid(x)===u);if(!it)return;
@@ -47,14 +47,28 @@ window.addEventListener('click',async e=>{const b=e.target.closest('[data-sto],[
  if(d.stx){const rec=((IREP[id]||{}).items||{})[u]&&IREP[id].items[u][dep];if(rec&&rec.s){S.G.slice(gi).forEach((g,k)=>g.forEach(x=>{if(k>0||x.i===idx)delete rec.s[x.i]}));delete rec.done;store('asalat-ireps',IREP)}}
  fCall('item_step_undo',{p_order:id,p_item:u,p_dept:dep,p_idx:idx},null,null);render(true)},true);
 
-/* the manager's app moves the product status forward when steps arrive (never backward) */
-function stAuto(prev){if(!CANW())return;orders.forEach(o=>{if(o.status!=='saved'||stageOf(o)==='paused'||isDraft(o))return;
- if(JSON.stringify((prev[o.id]||{}).items||{})===JSON.stringify((IREP[o.id]||{}).items||{}))return;let ch=false;
- o.items.forEach(it=>{const cur=itStage(o,it);if(cur!=='new'&&cur!=='work')return;const ds=stDepts(it);if(!ds.length)return;const r=irepOf(o,it);
-  if(!ds.some(d=>{const x=r[d.id];return x&&(x.at||(x.s&&Object.keys(x.s).length))}))return;
-  const to=ds.every(d=>stepState(o,it,d.id).done)?'ready':'work';if(to===cur)return;
-  if(!ch){o.items.forEach(x=>{if(!x.stage)x.stage=itStage(o,x)});ch=true}it.stage=to;it.dates=Object.assign({},it.dates);if(DKEY[to]&&!it.dates[DKEY[to]])it.dates[DKEY[to]]=Date.now()});
- if(ch){reStage(o);o.ts=Date.now();upsertLocal(o);writeDoc('orders',o,true)}})}
+/* model ب (13/12): every device works out the product status from the steps when they changed after the
+   manager's last manual status; a manual status (with the time it was set) wins until the next step change */
+function stT(o,it){try{const u=itemUid(it);let t=(((IREP[o.id]||{}).items||{})[u]||{})._t||0;fq.forEach(e=>{const a=e.args||{};if((e.fn==='item_step'||e.fn==='item_step_undo'||e.fn==='item_steps_set')&&a.p_order===o.id&&a.p_item===u&&e.at>t)t=e.at});return t}catch(e){return 0}}
+const stManT=(o,it)=>Math.max(o.stAt||0,it.stage?(it.stAt||0):0);
+function stRaw(o,it){try{const ds=stDepts(it);if(!ds.length)return null;let any=false,all=true;ds.forEach(d=>{const S=stepState(o,it,d.id);if(S.legacy||Object.keys(S.s).length)any=true;if(!S.done)all=false});return all?'ready':any?'work':'new'}catch(e){return null}}
+const stFresh=(o,it)=>{const t=stT(o,it);return t>0&&t>stManT(o,it)};
+/* steps are closed on a delivered / cancelled product and on a paused / cancelled order (same rule in isteps.sql) */
+const stLocked=(o,it)=>o.status==='canceled'||o.stage==='paused'||o.stage==='done'||it.stage==='canceled'||it.stage==='done';
+/* a choice of several answers in the app's dialog box */
+function stChoose({title,msg,opts}){return new Promise(res=>{const el=$('#v6dlg');
+ el.innerHTML=`<div class="v6box" role="alertdialog" aria-modal="true" aria-labelledby="v6t" aria-describedby="v6m"><h3 id="v6t"></h3><p id="v6m"></p><div class="stchoose">${opts.map(([k,l,c])=>`<button class="btn ${c||''}" data-stch="${k}"></button>`).join('')}</div></div>`;
+ el.querySelector('#v6t').textContent=title||'';el.querySelector('#v6m').textContent=msg||'';opts.forEach(([k,l])=>{el.querySelector(`[data-stch="${k}"]`).textContent=l});el.hidden=false;
+ const done=v=>{el.hidden=true;el.onclick=null;el.onkeydown=null;res(v)};el.onclick=e=>{const b=e.target.closest('[data-stch]');if(b)done(b.dataset.stch);else if(e.target===el)done(null)};el.onkeydown=e=>{if(e.key==='Escape')done(null)}})}
+/* a manual status against the steps: «waiting» with steps done, «in progress» with all done, «done»/«delivered» with steps missing */
+const stBad=(o,it,to)=>{const r=stRaw(o,it);return !!r&&(to==='new'?r!=='new':to==='work'?r==='ready':(to==='ready'||to==='done')?r!=='ready':false)};
+/* a status that does not match the steps: complete them, clear them, or change the status only */
+async function stCheck(o,items,to){if(!['new','work','ready','done'].includes(to))return true;const bad=items.filter(it=>stBad(o,it,to));if(!bad.length)return true;
+ const miss=[...new Set(bad.flatMap(it=>stDepts(it).filter(d=>!stepState(o,it,d.id).done).map(d=>d.name)))];
+ const msg=to==='new'?'هناك مراحل منجزة على '+(bad.length>1?'هذه المنتجات':'هذا المنتج')+'.':miss.length?'لم تكتمل مراحل: '+miss.join('، ')+'.':'المراحل منجزة كلها.';
+ const opts=[...(to==='ready'||to==='done'?[['fill','إكمال المراحل الباقية','main']]:to==='new'?[['clear','إلغاء كل المراحل','main']]:[]),['only','تغيير الحالة فقط'],['back','رجوع']];
+ const c=await stChoose({title:`«${itName(to)}» لا تطابق المراحل`,msg,opts});if(!c||c==='back')return false;
+ if(c==='fill'||c==='clear')bad.forEach(it=>fCall('item_steps_set',{p_order:o.id,p_item:itemUid(it),p_fill:c==='fill'},null,null));return true}
 
 /* departments without steps get the suggested ones once (the manager's app) */
 function stSeedAll(){if(!CANW())return false;let ch=false;(staff.depts||[]).forEach(d=>{if(d.name&&!d.steps){d.steps=stepSeed(d.name);ch=true}});return ch}
