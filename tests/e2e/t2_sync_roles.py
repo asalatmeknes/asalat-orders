@@ -47,9 +47,10 @@ with sync_playwright() as p:
     ok('new account pending, not inside', 'بانتظار موافقة المدير' in N.inner_text('#app') and J(N, "!AUTH.active()"))
     ok('manager sees pending account', wait(A, "(AUTH.profiles||[]).some(p=>p.status==='pending')", 8000))
     nid = fs.j("select uid from profiles where status='pending'")[0][0]['uid']
-    E(A, "(()=>{view='account';render();return 1})()"); A.wait_for_timeout(300)
-    A.click(f'[data-acok="{nid}"]'); A.wait_for_timeout(800)
-    ok('manager activates from account page', fs.j(f"select status from profiles where uid='{nid}'")[0][0]['status'] == 'active')
+    E(A, "(()=>{if(!staff.depts.length){staff.depts=[{id:'dz',name:'الخياطة'}];saveStaff()}view='staff';STV.tab='w';STV.sel=null;render();return 1})()"); A.wait_for_timeout(800)
+    E(A, "(()=>{render();return 1})()"); A.wait_for_timeout(300)
+    A.select_option(f'[data-stpd="{nid}"]', index=1); A.click(f'[data-stapr="{nid}"]'); A.wait_for_timeout(1500)
+    ok('manager approves him with a department in «العمال والصلاحيات»', fs.j(f"select status from profiles where uid='{nid}'")[0][0]['status'] == 'active')
     N.click('[data-acregx]') if N.query_selector('[data-acregx]') else None
     login(N, '0503333333', 'abcdef'); ok('approved worker signs in', home(N), N.errs)
     print('— sign in by e-mail, wrong password')

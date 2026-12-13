@@ -23,7 +23,7 @@ do $$ begin perform public.item_step('o1','i1',5,'s5'); raise notice 'S07 FAIL';
 do $$ begin perform public.item_step('o1','i2',0,'s6'); raise notice 'S08 FAIL'; exception when others then raise notice 'S08 ok: carpentry is not concerned by curtains'; end $$;
 do $$ begin perform public.item_step('o1','i1',9,'s7'); raise notice 'S09 FAIL'; exception when others then raise notice 'S09 ok: unknown step refused'; end $$;
 select pg_temp.as_user('11111111-1111-1111-1111-111111111111');
-select 'S10 manager notified at every step, with the step name' t, count(*)=3 and bool_and(data->>'k'='istep') and bool_or(data->>'step'='طولات') ok from docs where col='fnotes' and data->>'to'='mgr';
+select 'S10 manager notified at every step, with the step name' t, count(*)=3 and bool_and(data->>'k'='istep') and bool_or(data->>'step'='طولات') ok from docs where col='fnotes' and data->>'to'='mgr' and data->>'k'<>'newacc';
 select pg_temp.as_user('55555555-5555-5555-5555-555555555555');
 do $$ begin perform public.item_step_undo('o1','i1','d1',4); raise notice 'S11 FAIL'; exception when others then raise notice 'S11 ok: a worker cannot cancel a step marked by another'; end $$;
 select 'S12 same department continues the group' t, (public.item_step('o1','i1',2,'s8')->>'ok')::bool and (public.item_step('o1','i1',3,'s9')->>'ok')::bool ok;

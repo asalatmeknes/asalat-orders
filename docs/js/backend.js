@@ -114,18 +114,22 @@
     return afterSignIn();
   };
   /* manager creates a worker account with a temporary password (separate client: the manager stays signed in) */
-  AUTH.createWorker = async ({ name, phone, email, pw, workerId }) => {
+  AUTH.createWorker = async ({ name, phone, email, pw, workerId, dept }) => {
     if (!AUTH.isManager()) throw err('denied');
     if (normPhone(phone).length < 8) throw err('phone');
     if (String(pw || '').length < 6) throw err('short');
     if (email) { const { data } = await sb.rpc('login_identity', { p_email: email }); if (data) throw err('taken'); }
     const tmp = window.supabase.createClient(CFG.url, CFG.key, { auth: { persistSession: false, autoRefreshToken: false, storageKey: 'asalat-tmp-' + Date.now() } });
-    const { data, error } = await tmp.auth.signUp({ email: loginOf(phone), password: pw, options: { data: { name, phone, email: email || '' } } });
+    const { data, error } = await tmp.auth.signUp({ email: loginOf(phone), password: pw, options: { data: { name, phone, email: email || '', by: 'mgr' } } });
     if (error) throw err(/already registered|exists/i.test(error.message) ? 'taken' : 'error', error.message, error);
     const uid = data.user && data.user.id;
     if (!uid) throw err('error');
     await tmp.auth.signOut().catch(() => {});
-    await AUTH.setProfile(uid, { status: 'active', role: 'worker', name, worker_id: workerId || '' });
+    // the account and its worker, linked in one step on the server (accounts.sql)
+    if (!dept) { await AUTH.setProfile(uid, { status: 'active', role: 'worker', name, worker_id: workerId || '' }); return uid; }   // scripts only: the app always gives the department
+    const r = await sb.rpc('admin_link_worker', { p_uid: uid, p_dept: dept, p_name: name || '', p_wid: workerId || '' });
+    if (r.error) throw pgErr(r.error);
+    await loadProfiles(); AUTH._emit('profiles');
     return uid;
   };
   AUTH.setProfile = async (uid, f) => {
@@ -137,6 +141,10 @@
     if (error) throw pgErr(error);
     await loadProfiles(); AUTH._emit('profiles');
   };
+  const mgrRpc = async (fn, args) => { const { data, error } = await sb.rpc(fn, args); if (error) throw pgErr(error); await loadProfiles(); AUTH._emit('profiles'); return data; };
+  AUTH.linkWorker = (uid, dept, name, wid) => mgrRpc('admin_link_worker', { p_uid: uid, p_dept: dept || '', p_name: name || '', p_wid: wid || '' });
+  AUTH.removeWorker = (wid) => mgrRpc('admin_remove_worker', { p_wid: wid });
+  AUTH.restoreAccount = (uid) => mgrRpc('admin_restore_account', { p_uid: uid });
   AUTH.purgeProfile = async (uid) => {     // permanent deletion of a deleted account (purge.sql)
     const { error } = await sb.rpc('admin_purge_account', { p_uid: uid });
     if (error) throw pgErr(error);
