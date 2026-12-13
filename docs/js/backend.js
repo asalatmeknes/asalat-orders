@@ -137,6 +137,11 @@
     if (error) throw pgErr(error);
     await loadProfiles(); AUTH._emit('profiles');
   };
+  AUTH.purgeProfile = async (uid) => {     // permanent deletion of a deleted account (purge.sql)
+    const { error } = await sb.rpc('admin_purge_account', { p_uid: uid });
+    if (error) throw pgErr(error);
+    await loadProfiles(); AUTH._emit('profiles');
+  };
   AUTH.setPassword = async (uid, pw) => {
     const { error } = await sb.rpc('admin_set_password', { p_uid: uid, p_password: pw });
     if (error) throw pgErr(error);
