@@ -457,3 +457,5 @@ body.ro.nocli .tabbar{grid-template-columns:repeat(3,minmax(0,1fr))}
 .stg-big{width:48px;height:48px;border-radius:14px}.stg-big svg{width:24px;height:24px}
 .stg-c1{background:var(--green)}.stg-c2{background:#A87B45}.stg-c3{background:#4F6B4A}.stg-c4{background:#7E4638}
 .stg-head{display:flex;align-items:center;gap:12px;margin:12px 0 16px}
+.stg-bar{position:sticky;bottom:calc(74px + env(safe-area-inset-bottom));z-index:3;display:flex;gap:8px;margin-top:18px;padding:10px 0;background:var(--bg)}
+.stg-bar .btn{flex:1;min-height:48px}.stg-bar [data-hsave]{flex:2}.stg-bar [data-hsave][aria-disabled=true]{opacity:.6}

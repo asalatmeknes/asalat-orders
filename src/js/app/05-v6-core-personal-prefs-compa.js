@@ -4,7 +4,7 @@
    ====================================================================== */
 const APPV='V7';
 let prefs=Object.assign({font:'n',theme:'auto',lang:'ar',lastSync:0},load('asalat-prefs',{}));
-const savePrefs=()=>{store('asalat-prefs',prefs);if(typeof session!=='undefined'&&session)acSavePrefs()};
+const savePrefs=()=>{if(typeof SET_HOLD!=='undefined'&&SET_HOLD)return;store('asalat-prefs',prefs);if(typeof session!=='undefined'&&session)acSavePrefs()};
 const CDEF={company:'أصالة مكناس',cPhone:'',cAddr:'',cEmail:'',logo:'',green:'#0A4040',gold:'#D1AF82',unit:'cm',numPrefix:'#',numPad:3,numStart:1,draftSave:'auto',notif:{backup:true,sync:true,unsynced:true},depth:'75',height:'27',corner:'80',arm:'10',box:'40',backT:'4',backH:'78',tmodels:[]};
 const CKEYS=[...Object.keys(CDEF),'at'];
 Object.keys(CDEF).forEach(k=>{if(settings[k]==null||settings[k]==='')settings[k]=JSON.parse(JSON.stringify(CDEF[k]))});
@@ -16,10 +16,10 @@ function applyLang(){const l=langOf(prefs.lang),r=document.documentElement,d=isR
 /* company settings: shared by all devices through meta/settings */
 let cTimer=null;
 function queueCompany(){clearTimeout(cTimer);cTimer=setTimeout(saveCompany,700)}
-async function saveCompany(){if(!CANW())return;settings.at=Date.now();settings._dirty=1;store('asalat-settings',settings);applyTheme();if(!DB){updSync();return}
+async function saveCompany(){if(!CANW())return;if(typeof SET_HOLD!=='undefined'&&SET_HOLD){applyTheme();return}settings.at=Date.now();settings._dirty=1;store('asalat-settings',settings);applyTheme();if(!DB){updSync();return}
  const o={};CKEYS.forEach(k=>{if(settings[k]!==undefined)o[k]=settings[k]});
  try{await DB.doc('meta/settings').set(JSON.parse(JSON.stringify(o)));delete settings._dirty;store('asalat-settings',settings)}catch(e){if(settings.notif&&settings.notif.sync!==false)toast('تعذّر مزامنة الإعدادات الآن، ستُعاد المحاولة')}}
-function subSettings(){if(!DB||subSettings.on)return;subSettings.on=1;try{DB.doc('meta/settings').onSnapshot(s=>{if(!s.exists){if(settings._dirty||settings.at)saveCompany();return}const d=s.data()||{};
+function subSettings(){if(!DB||subSettings.on)return;subSettings.on=1;try{DB.doc('meta/settings').onSnapshot(s=>{if(!s.exists){if(settings._dirty||settings.at)saveCompany();return}if(typeof SET_HOLD!=='undefined'&&SET_HOLD)return;const d=s.data()||{};
   if(settings._dirty&&(settings.at||0)>=(d.at||0)){saveCompany();return}
   CKEYS.forEach(k=>{if(k in d)settings[k]=d[k]});delete settings._dirty;store('asalat-settings',settings);applyTheme();if(['settings','home','more','backup','stats'].includes(view)&&!document.querySelector('#v6dlg:not([hidden])'))render(true)},()=>{})}catch(e){}}
 /* admin rights come from the account role (manager); the old manager PIN was removed on 13/12 */

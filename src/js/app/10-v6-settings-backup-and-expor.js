@@ -17,6 +17,21 @@ function ask3({title,msg}){return new Promise(res=>{const el=$('#v6dlg');
 /* every unsaved edit form registers here: {dirty(), save(), discard()} */
 const EDITS=[];
 EDITS.push({dirty:coDirty,save:()=>{CO_EDIT=false;CO_SNAP=null;toast('تم حفظ بيانات الشركة')},discard:()=>{coRestore();CO_EDIT=false;CO_SNAP=null}});
+/* settings sections: changes wait for «حفظ التغييرات»; leaving asks to save or not (13/12) */
+let SET_HOLD=null;const HOLD_SECS=['display','drafts','notif','defaults','labels','perms'];
+const holdS=()=>{const o={};Object.keys(settings).forEach(k=>{if(k!=='at'&&k!=='_dirty')o[k]=settings[k]});return JSON.stringify(o)};
+const holdOff=()=>JSON.stringify((typeof me==='function'&&me()||{}).pushOff||[]);
+const holdNow=()=>holdS()+'|'+JSON.stringify(prefs)+'|'+holdOff();
+function holdStart(){SET_HOLD={s:holdS(),p:JSON.stringify(prefs),off:holdOff()};SET_HOLD.snap=SET_HOLD.s+'|'+SET_HOLD.p+'|'+SET_HOLD.off}
+const setDirty=()=>!!SET_HOLD&&holdNow()!==SET_HOLD.snap;
+async function holdSave(){const h=SET_HOLD;SET_HOLD=null;if(!h)return;clearTimeout(cTimer);if(holdS()!==h.s)await saveCompany();if(JSON.stringify(prefs)!==h.p)savePrefs();const u=me();if(u&&holdOff()!==h.off)putUser(u);toast('تم حفظ التغييرات')}
+function holdDiscard(){const h=SET_HOLD;SET_HOLD=null;if(!h)return;clearTimeout(cTimer);const S=JSON.parse(h.s),P=JSON.parse(h.p);
+ Object.keys(settings).forEach(k=>{if(!(k in S)&&k!=='at'&&k!=='_dirty')delete settings[k]});Object.assign(settings,S);
+ Object.keys(prefs).forEach(k=>{if(!(k in P))delete prefs[k]});Object.assign(prefs,P);const u=me();if(u)u.pushOff=JSON.parse(h.off);
+ store('asalat-settings',settings);store('asalat-prefs',prefs);applyTheme();if(typeof applyFont==='function')applyFont();applyLang();if(typeof startUnits==='function')startUnits()}
+EDITS.push({dirty:setDirty,save:holdSave,discard:holdDiscard});
+function holdBar(){const b=document.querySelector('[data-hsave]');if(!b)return;const d=setDirty();b.classList.toggle('main',d);b.setAttribute('aria-disabled',String(!d));const u=document.querySelector('[data-hundo]');if(u)u.hidden=!d}
+window.addEventListener('input',()=>setTimeout(holdBar,0));window.addEventListener('change',()=>setTimeout(holdBar,0));
 async function leaveOk(){const e=EDITS.find(x=>x.dirty());if(!e)return true;const r=await ask3({title:'تغييرات غير محفوظة',msg:'عدّلت بيانات ولم تحفظها. هل تريد حفظ التغييرات؟'});
  if(r==='stay')return false;if(r==='save')await e.save();else await e.discard();return true}
 window.addEventListener('click',async e=>{if(e.target.closest('[data-pref^="lang:"]'))LG_EDIT=false;
@@ -26,9 +41,10 @@ window.addEventListener('click',async e=>{if(e.target.closest('[data-pref^="lang
   else if(d.cosave!=null){CO_EDIT=false;CO_SNAP=null;toast('تم حفظ بيانات الشركة')}
   else if(d.cocancel!=null){if(coDirty())coRestore();CO_EDIT=false;CO_SNAP=null}
   render(true);return}
- const ss=e.target.closest('[data-setsec]');if(ss){e.stopPropagation();if(!await leaveOk())return;SET_SEC=ss.dataset.setsec||null;DS_EDIT=false;render(true);scrollTo(0,0);return}
- const nav=e.target.closest('[data-view]');if(!nav)return;if(!EDITS.some(x=>x.dirty())){SET_SEC=null;return}e.preventDefault();e.stopImmediatePropagation();
- if(await leaveOk()){SET_SEC=null;nav.click()}},true);
+ const hb=e.target.closest('[data-hsave],[data-hundo]');if(hb){e.stopPropagation();if(hb.dataset.hsave!=null){if(!setDirty()){toast('لا توجد تغييرات للحفظ');return}await holdSave();SET_SEC=null}else{holdDiscard();holdStart()}render(true);scrollTo(0,0);return}
+ const ss=e.target.closest('[data-setsec]');if(ss){e.stopPropagation();if(!await leaveOk())return;SET_HOLD=null;SET_SEC=ss.dataset.setsec||null;DS_EDIT=false;if(HOLD_SECS.includes(SET_SEC))holdStart();render(true);scrollTo(0,0);return}
+ const nav=e.target.closest('[data-view]');if(!nav)return;if(!EDITS.some(x=>x.dirty())){SET_SEC=null;SET_HOLD=null;return}e.preventDefault();e.stopImmediatePropagation();
+ if(await leaveOk()){SET_SEC=null;SET_HOLD=null;nav.click()}},true);
 /* language: one compact card, on the account page of every user (decision of 08/12) */
 function langCard(){return `<div class="side"><h3>اللغة</h3><div class="item lgcard"><span class="ic"><i data-lucide="languages"></i></span><span class="grow"><b translate="no">${LANGS[langOf(prefs.lang)].n}</b></span>${LG_EDIT?`<div class="lgmini" role="group" aria-label="اللغة" translate="no">${Object.entries(LANGS).filter(([k,v])=>!v.hidden||k===prefs.lang).map(([k,v])=>`<button data-pref="lang:${k}" aria-pressed="${langOf(prefs.lang)===k}" title="${v.n}">${v.s}</button>`).join('')}</div>`:`<button class="btn" data-lgedit><i data-lucide="pencil"></i>تغيير</button>`}</div></div>`}
 /* settings as a grouped list with coloured icons; each row opens its own page (model 2, 13/12) */
@@ -61,12 +77,12 @@ function setSecs(A){const dis=A?'':'disabled',n=settings.notif||{},adm=v=>v?'ا�
  `},
  reset:{t:'استعادة الإعدادات الافتراضية',ic:'rotate-ccw',c:3,sum:'',html:()=>`<p class="note">تُعيد الألوان واللوغو والوحدة والترقيم والإشعارات وإعداداتك الشخصية إلى الأصل. لا تُحذف أي طلبية أو زبون أو منتج.</p><button class="btn" data-sreset>استعادة الإعدادات الافتراضية</button>`}}}
 const SET_GROUPS=[['عام',['display','drafts','notif']],['الشركة والإنتاج',['company','defaults','labels']],['الصلاحيات',['perms']],['النظام',['sync','reset']]];
-function vSettings(){const A=isAdmin(),S=setSecs(A),cur=SET_SEC&&S[SET_SEC]&&(A||!S[SET_SEC].admin)?S[SET_SEC]:null;
+function vSettings(){const A=isAdmin(),S=setSecs(A),cur=SET_SEC&&S[SET_SEC]&&(A||!S[SET_SEC].admin)?S[SET_SEC]:null;if(!cur||!HOLD_SECS.includes(SET_SEC))SET_HOLD=null;else if(!SET_HOLD)holdStart();
  if(!cur){SET_SEC=null;return `${back('more','المزيد')}<h2 style="margin-top:10px">الإعدادات</h2>
  ${SET_GROUPS.map(([g,ids])=>{const L=ids.filter(id=>A||!S[id].admin);return L.length?`<h3 class="stg-h">${g}</h3><div class="stg-list">${L.map(id=>{const s=S[id];return `<button class="stg-row" data-setsec="${id}"><span class="stg-ic stg-c${s.c}"><i data-lucide="${s.ic}"></i></span><span class="stg-t"><b>${s.t}</b>${s.sum?`<small>${s.sum}</small>`:''}</span><i data-lucide="chevron-left" class="stg-go"></i></button>`}).join('')}</div>`:''}).join('')}`}
  return `<div class="srow"><button class="nav prev" data-setsec=""><i data-lucide="chevron-right"></i>الإعدادات</button></div>
  <div class="stg-head"><span class="stg-ic stg-c${cur.c} stg-big"><i data-lucide="${cur.ic}"></i></span><h2>${cur.t}</h2></div>
- ${cur.html()}`}
+ ${cur.html()}${HOLD_SECS.includes(SET_SEC)?`<div class="stg-bar"><button class="btn${setDirty()?' main':''}" data-hsave aria-disabled="${!setDirty()}"><i data-lucide="save"></i>حفظ التغييرات</button><button class="btn" data-hundo ${setDirty()?'':'hidden'}>تراجع</button></div>`:''}`}
 function vBackup(){if(!isAdmin())return lockView('النسخ الاحتياطي');const ix=bkIndex(),fail=ix.lastErr&&(!ix.lastOk||ix.lastErr.at>ix.lastOk),kn={auto:'تلقائية',manual:'يدوية',safety:'نسخة أمان'};
  return `${back('more','المزيد')}<h2 style="margin-top:10px">النسخ الاحتياطي</h2>
  <div class="side"><p style="margin:0"><b>المزامنة</b> ترسل كل تعديل فوراً إلى أجهزتك. <b>النسخة الاحتياطية</b> صورة مستقلة مشفّرة لكل البيانات في لحظة معينة، تُستعمل للرجوع إليها.</p></div>
