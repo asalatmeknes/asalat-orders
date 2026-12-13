@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261213193129 from src/js/app (38 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261213193723 from src/js/app (38 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -1524,7 +1524,7 @@ const ntUnread=()=>fnotes.filter(n=>!n.read).length+CNOTES.reduce((a,n)=>a+(+n.c
    named by the client; tapping opens the chat, and opening it removes the row (the server deletes it: chat_presence) */
 const CN_GONE=new Set();
 function cnClear(oid){const L=CNOTES.filter(n=>n.oid===oid);if(!L.length)return;L.forEach(n=>CN_GONE.add(n.oid+'|'+n.at));CNOTES=CNOTES.filter(n=>n.oid!==oid);store('asalat-cnotes',CNOTES);ntBadge()}
-const cnName=n=>{const o=orders.find(x=>x.id===n.oid);return o&&o.client?o.client:'طلبية #'+String(n.ono||'').padStart(3,'0')};
+const cnName=n=>{const o=orders.find(x=>x.id===n.oid);return o?dn(o.client):'طلبية #'+String(n.ono||'').padStart(3,'0')};
 function cnLast(n){const me=typeof chMe==='function'?chMe():'',L=(typeof chOf==='function'?chOf(n.oid):[]).filter(c=>c.by!==me),m=L[L.length-1];
  if(!m)return n.from||'';const t=m.kind==='text'?m.text:m.kind==='image'?'📷 صورة':m.kind==='video'?'🎬 فيديو':m.kind==='audio'?'🎤 رسالة صوتية':'📎 ملف';return (m.name||n.from||'')+': '+t}
 const cnTime=at=>at?(new Date(at).toDateString()===new Date().toDateString()?'':fmtDay(at)+' ')+new Date(at).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):'';
@@ -2709,7 +2709,6 @@ function vAccount(){const u=me();if(!u)return '<h2>الحساب</h2>';
  ${langCard()}${mgr?themeCard():acPrefs()}${ntDeviceHtml()}
  <div class="side"><h3>الأمان</h3><div class="row"><button class="btn" data-acpw><i data-lucide="key-round"></i>تغيير كلمة المرور</button></div><p class="note">الدخول بالبصمة والتحقق بخطوتين مؤجلان.</p></div>
  <div class="side"><h3>الأجهزة المتصلة (${devs.length})</h3>${devs.map(([id,d])=>`<div class="item"><span class="ic"><i data-lucide="smartphone"></i></span><span class="grow"><b>${esc(d.name||'جهاز')}${id===DEV?' · هذا الجهاز':''}</b><small>آخر استعمال: ${dtDay(d.last)}</small></span>${id===DEV?'':`<button class="btn" data-acdevx="${id}">إزالة</button>`}</div>`).join('')}<p class="note">يمكن الدخول من عدة أجهزة. الجهاز المُزال يخرج من الحساب عند اتصاله.</p></div>
- ${mgr?acWorkers():''}
  <div class="row"><button class="btn" data-aclogout><i data-lucide="log-out"></i>تسجيل الخروج</button></div>`}
 /* decision of 10/12: the manager chooses light / dark on his account page (moved from the settings page) */
 function themeCard(){return `<div class="side"><h3>المظهر</h3><div class="segc">${[['auto','حسب الهاتف'],['light','فاتح'],['dark','داكن']].map(([k,n])=>`<button data-pref="theme:${k}" aria-pressed="${(prefs.theme||'auto')===k}">${n}</button>`).join('')}</div><p class="note">خاص بك على هذا الجهاز، ولا يغيّر شيئاً عند العمال.</p></div>`}
@@ -2720,9 +2719,8 @@ function acWork(){return `<details class="side" data-acwork ${acUI.work?'open':'
  <h3 style="margin-top:18px">القيم الافتراضية للصالون الجديد</h3>
  <div class="grid2">${[['sd','depth','عمق الجلسة'],['sh','height','ارتفاع القاعدة'],['sc','corner','مقاس الزاوية'],['sb','box','عرض البوكس'],['sa','arm','عرض المسند'],['sbt','backT','سمك الظهر'],['sbh','backH','ارتفاع الظهر']].map(([id,k,l])=>`<div><label class="lbl" for="${id}">${l}</label><div class="unit"><input id="${id}" data-set="${k}" inputmode="decimal" lang="en" dir="ltr" value="${esc(settings[k])}"><span>cm</span></div></div>`).join('')}</div>${tmEditor()}</details>`}
 /* AC20–AC23: accounts (manager). Permissions: manager = everything; worker = read only (decision of 08/12) */
-function acWorkers(){const n=acWaiting().length;return `<div class="side"><h3>حسابات العمال</h3><p class="note" style="margin-top:0">صارت حسابات العمال في صفحة «العمال والصلاحيات»، مع أقسامهم وصلاحياتهم.</p><button class="btn" data-acgostaff><i data-lucide="users"></i>العمال والصلاحيات${n?` <span class="acdn">${n} بانتظار الموافقة</span>`:''}</button></div>`}
 window.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||!b.closest('#app'))return;const d=b.dataset,v=id=>{const x=document.getElementById(id);return x?x.value:''};
- const hit=k=>d[k]!=null;if(!['acmenu','acedit','aceditx','actab','aclogin','acforgot','acreg','acregok','acregx','acsave','acphoto','acpw','acdevx','aclogout','acsusp','acok','actmp','acdel','acrestore','acpurge','acnewworker','acgostaff'].some(hit))return;e.stopPropagation();
+ const hit=k=>d[k]!=null;if(!['acmenu','acedit','aceditx','actab','aclogin','acforgot','acreg','acregok','acregx','acsave','acphoto','acpw','acdevx','aclogout','acsusp','acok','actmp','acdel','acrestore','acpurge','acnewworker'].some(hit))return;e.stopPropagation();
  const P=uid=>(AUTH.profiles||[]).find(x=>x.uid===uid);
  try{
  if(hit('acmenu')){acUI.menu=!acUI.menu;render(true)}
@@ -2745,7 +2743,7 @@ window.addEventListener('click',async e=>{const b=e.target.closest('button');if(
  else if(hit('acok')){const p=P(d.acok);if(!p)return;await AUTH.setProfile(p.uid,{status:'active',role:'worker'});render(true);toast('تم تفعيل حساب '+(p.name||''))}
  else if(hit('acsusp')){const p=P(d.acsusp);if(!p)return;const on=p.status!=='suspended';if(!(await askDlg({title:on?'إيقاف حساب العامل؟':'إعادة تفعيل الحساب؟',msg:on?`${p.name} لن يستطيع الدخول، ويخرج فوراً من أجهزته. لا تُحذف أي بيانات.`:`${p.name} يستطيع الدخول من جديد.`,ok:on?'إيقاف':'إعادة التفعيل'})))return;await AUTH.setProfile(p.uid,{status:on?'suspended':'active'});render(true)}
  else if(hit('acpurge')){const p=P(d.acpurge);if(!p)return;if(!(await askDlg({title:`حذف ${p.name||'الحساب'} نهائياً؟`,msg:'لا يمكن استرجاعه أبداً. يتحرر رقم هاتفه لحساب جديد. الطلبيات والمراحل والرسائل القديمة تبقى باسمه.',ok:'حذف نهائي',cancel:'رجوع',danger:1})))return;try{await AUTH.purgeProfile(p.uid);await stReloadStaff();toast('حُذف حساب '+(p.name||'')+' نهائياً')}catch(err){toast('تعذّر الحذف النهائي')}render(true)}
- else if(hit('acgostaff')){view='staff';STV.tab='w';STV.sel=null;render();window.scrollTo(0,0)}
+
  else if(hit('acrestore')){const p=P(d.acrestore);if(!p)return;if(!(await askDlg({title:`استرجاع ${p.name||''}؟`,msg:'يرجع العامل وحسابه، ويدخل بنفس رقمه وكلمة مروره. لا تتغير أي بيانات.',ok:'استرجاع',cancel:'رجوع'})))return;try{const r=await AUTH.restoreAccount(p.uid);await stReloadStaff();toast(r&&r.state==='pending'?'رجع الحساب: اختر قسمه في «بانتظار الموافقة»':'رجع '+(p.name||'')+' وحسابه')}catch(err){toast('تعذّر الاسترجاع')}render(true)}
  else if(hit('acdel')){const p=P(d.acdel);if(!p)return;if(!(await askDlg({title:'حذف حساب العامل؟',msg:`${p.name} لن يستطيع الدخول بعد الآن. لا تُحذف أي طلبيات أو بيانات.`,ok:'حذف',danger:1})))return;await AUTH.setProfile(p.uid,{status:'deleted'});render(true)}
  else if(hit('actmp')){const p=P(d.actmp);if(!p)return;const pw=await askDlg({title:'كلمة مرور مؤقتة لـ '+(p.name||''),msg:'6 أحرف على الأقل. أعطها للعامل، ويغيّرها من صفحة الحساب بعد الدخول.',input:'text',ok:'حفظ'});if(pw==null)return;if(pw.length<6){toast('كلمة المرور 6 أحرف على الأقل');return}await AUTH.setPassword(p.uid,pw);toast('تم حفظ كلمة المرور المؤقتة')}

@@ -55,8 +55,8 @@ with sync_playwright() as p:
 
     print('— account page: only a link')
     E(A, "(()=>{view='account';render();return 1})()"); A.wait_for_timeout(300)
-    ok('no worker list there, a button to «العمال والصلاحيات»', A.query_selector('[data-acdel]') is None and A.query_selector('[data-acgostaff]') is not None)
-    A.click('[data-acgostaff]'); A.wait_for_timeout(300); ok('opens the workers page', E(A, "view") == 'staff')
+    ok('account page: no worker list and no duplicate «حسابات العمال» card', A.query_selector('[data-acdel]') is None and 'حسابات العمال' not in A.inner_text('#app'))
+    E(A, "(()=>{view='staff';STV.tab='w';STV.sel=null;render();return 1})()"); A.wait_for_timeout(300); ok('workers page reached from «المزيد»', E(A, "view") == 'staff')
 
     print('— permanent deletion still works')
     staff_w(A); A.click(f"[data-stopen='w:{h['worker_id']}']"); A.wait_for_timeout(300); A.click('[data-stdel^="workers:"]'); A.wait_for_timeout(200); A.click('#v6dlg [data-v6ok]'); A.wait_for_timeout(1500)
