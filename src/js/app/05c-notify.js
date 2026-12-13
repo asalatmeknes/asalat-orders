@@ -13,7 +13,17 @@ const NK={oassign:'طلبية جديدة مسندة إليك',osheet:'تحديث
 const NT_MGR=['newacc','pushoff','istep','istepx','irep','iready','problem','note','postpone','done','ready','delivered','collected','debt','proposed','late','backup'];
 const NT_WRK=['oassign','oedit','osheet','orec','opause','oresume','ocancel','irepx','chat','assign','edit','reply','ready','collect','payok','reopen','late'];
 const NT_ICON=k=>k==='newacc'?'user-plus':k==='pushoff'?'bell-off':k[0]==='o'?'clipboard-list':k==='backup'?'archive':k==='test'?'bell':k==='late'?'clock':k==='problem'?'triangle-alert':'list-checks';
-const ntUnread=()=>fnotes.filter(n=>!n.read).length;
+const ntUnread=()=>fnotes.filter(n=>!n.read).length+CNOTES.reduce((a,n)=>a+(+n.cnt||1),0);
+/* chat notifications (decision of 13/12, model ب): one row per order chat, in a «المحادثات» section at the top of the bell page,
+   named by the client; tapping opens the chat, and opening it removes the row (the server deletes it: chat_presence) */
+const CN_GONE=new Set();
+function cnClear(oid){const L=CNOTES.filter(n=>n.oid===oid);if(!L.length)return;L.forEach(n=>CN_GONE.add(n.oid+'|'+n.at));CNOTES=CNOTES.filter(n=>n.oid!==oid);store('asalat-cnotes',CNOTES);ntBadge()}
+const cnName=n=>{const o=orders.find(x=>x.id===n.oid);return o?dn(o.client):'طلبية #'+String(n.ono||'').padStart(3,'0')};
+function cnLast(n){const me=typeof chMe==='function'?chMe():'',L=(typeof chOf==='function'?chOf(n.oid):[]).filter(c=>c.by!==me),m=L[L.length-1];
+ if(!m)return n.from||'';const t=m.kind==='text'?m.text:m.kind==='image'?'📷 صورة':m.kind==='video'?'🎬 فيديو':m.kind==='audio'?'🎤 رسالة صوتية':'📎 ملف';return (m.name||n.from||'')+': '+t}
+const cnTime=at=>at?(new Date(at).toDateString()===new Date().toDateString()?'':fmtDay(at)+' ')+new Date(at).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):'';
+function cnHtml(){if(!CNOTES.length)return '';const tot=CNOTES.reduce((a,n)=>a+(+n.cnt||1),0);
+ return `<div class="ntsec">المحادثات <span>(${tot} غير مقروءة)</span></div>${CNOTES.map(n=>`<button class="item ntrow unread cnrow" data-cnopen="${esc(n.oid)}"><span class="cnav">${esc(String(n.from||'؟').trim().charAt(0))}</span><span class="grow"><b>${esc(cnName(n))}</b><small>${esc(cnLast(n))}</small></span><span class="cnend"><small>${cnTime(n.at)}</small><em class="cncnt">${+n.cnt||1}</em></span></button>`).join('')}<div class="ntsec">إشعارات أخرى</div>`}
 const ntWhat=n=>n.fid?`${fNo(n)}${n.title?' · '+n.title:''}`:n.oid?`${n.dept?n.dept+(n.step?': '+n.step:'')+' · ':''}${n.ono?'طلبية #'+String(n.ono).padStart(3,'0'):'طلبية'}${n.title?' · '+n.title:''}`:(n.title||'');
 let NT={busy:false,dev:null};
 
@@ -23,10 +33,10 @@ function ntRead(ids){ids=ids.filter(id=>{const n=fnotes.find(x=>x.id===id);retur
 function ntBadge(){const n=ntUnread();document.querySelectorAll('[data-bellcnt]').forEach(e=>{e.textContent=n>9?'9+':n;e.hidden=!n});try{if(navigator.setAppBadge){if(n)navigator.setAppBadge(n);else navigator.clearAppBadge()}}catch(e){}}
 /* open what a notification is about (also used by the links that the phone notifications carry) */
 function ntOpen(target){const m=String(target||'').match(/^#?(f|o|n|c)-?([A-Za-z0-9_-]*)$/);if(!m)return false;
- const go=()=>{if(m[1]==='c'){if(!orders.some(o=>o.id===m[2]))return false;CH.back='home';backView='home';chOpen(m[2]);return true}if(m[1]==='f'){if(!follows.some(f=>f.id===m[2])&&!ftrash.some(f=>f.id===m[2]))return false;FD={menu:false,pdf:null,from:'follows'};curFollow=m[2];view='follow';render();return true}
+ const go=()=>{if(m[1]==='c'){if(!orders.some(o=>o.id===m[2]))return false;cnClear(m[2]);chPresence(m[2],true);CH.back='home';backView='home';chOpen(m[2]);return true}if(m[1]==='f'){if(!follows.some(f=>f.id===m[2])&&!ftrash.some(f=>f.id===m[2]))return false;FD={menu:false,pdf:null,from:'follows'};curFollow=m[2];view='follow';render();return true}
   if(m[1]==='o'){if(!orders.some(o=>o.id===m[2]))return false;goOrder(m[2]);return true}view='notes';render();return true};
  if(go())return true;let t=0;const iv=setInterval(()=>{if(go()||++t>40)clearInterval(iv)},500);return true}
-function ntHash(){if(/^#(f-|o-|n$)/.test(location.hash)){const h=location.hash;try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}ntOpen(h)}}
+function ntHash(){if(/^#(f-|o-|c-|n$)/.test(location.hash)){const h=location.hash;try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}ntOpen(h)}}
 addEventListener('hashchange',ntHash);
 if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='open')ntOpen(e.data.url)});
 
@@ -71,8 +81,8 @@ function bellBtn(){return `<button class="ib bell" data-view="notes" aria-label=
 const NT_DEL=new Set(),NT_PEND=new Map();
 const ntShown=n=>!NT_DEL.has(n.id)&&!(n.read&&(n.k==='test'||(n.at||0)<Date.now()-7*864e5));
 function vNotes(){const L=fnotes.filter(ntShown).sort((a,b)=>(b.at||0)-(a.at||0));
- return `${back('home','الرئيسية')}<div class="sechead nt-head"><h2>الإشعارات</h2>${ntUnread()?'<button class="btn" data-ntall><i data-lucide="check-check"></i>تحديد الكل كمقروء</button>':''}</div>
- ${L.map(n=>NT_PEND.has(n.id)?`<div class="ntghost" role="status"><span>مُسح الإشعار</span><button class="btn" data-ntundo="${esc(n.id)}">تراجع</button></div>`:`${CANW()?`<div class="ntsw" data-ntsw="${esc(n.id)}"><div class="ntswbg" aria-hidden="true"><i data-lucide="trash-2"></i>مسح</div>`:''}<button class="item ntrow${n.read?'':' unread'}" data-ntopen="${esc(n.id)}"${CANW()?' aria-describedby="ntswhelp"':''}><span class="ic"><i data-lucide="${NT_ICON(n.k||'')}"></i></span><span class="grow"><b>${esc(NK[n.k]||'إشعار')}</b><small>${esc(ntWhat(n))}</small><small>${n.from?esc(n.from)+' · ':''}${fmtDay(n.at)} ${n.at?new Date(n.at).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):''}</small></span></button>${CANW()?'</div>':''}`).join('')||'<div class="empty">لا توجد إشعارات.</div>'}${CANW()&&L.length?'<span id="ntswhelp" hidden>اسحب الإشعار إلى اليسار لمسحه</span>':''}
+ return `${back('home','الرئيسية')}<div class="sechead nt-head"><h2>الإشعارات</h2>${fnotes.some(n=>!n.read)?'<button class="btn" data-ntall><i data-lucide="check-check"></i>تحديد الكل كمقروء</button>':''}</div>
+ ${cnHtml()}${L.map(n=>NT_PEND.has(n.id)?`<div class="ntghost" role="status"><span>مُسح الإشعار</span><button class="btn" data-ntundo="${esc(n.id)}">تراجع</button></div>`:`${CANW()?`<div class="ntsw" data-ntsw="${esc(n.id)}"><div class="ntswbg" aria-hidden="true"><i data-lucide="trash-2"></i>مسح</div>`:''}<button class="item ntrow${n.read?'':' unread'}" data-ntopen="${esc(n.id)}"${CANW()?' aria-describedby="ntswhelp"':''}><span class="ic"><i data-lucide="${NT_ICON(n.k||'')}"></i></span><span class="grow"><b>${esc(NK[n.k]||'إشعار')}</b><small>${esc(ntWhat(n))}</small><small>${n.from?esc(n.from)+' · ':''}${fmtDay(n.at)} ${n.at?new Date(n.at).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):''}</small></span></button>${CANW()?'</div>':''}`).join('')||(CNOTES.length?'<div class="empty">لا توجد إشعارات أخرى.</div>':'<div class="empty">لا توجد إشعارات.</div>')}${CANW()&&L.length?'<span id="ntswhelp" hidden>اسحب الإشعار إلى اليسار لمسحه</span>':''}
  <p class="note nt-foot">تبقى الإشعارات المقروءة أسبوعاً. وصول الإشعار إلى الهاتف لا يعني أنه قُرئ.</p>`}
 function ntDeviceHtml(){if(NT.dev==null)ntDevice().then(()=>{if(['account','settings'].includes(view))render(true)});const st=NT.dev;
  const txt={on:'مفعّلة على هذا الجهاز',off:'غير مفعّلة على هذا الجهاز',denied:'ممنوعة من إعدادات الهاتف أو المتصفح','ios-install':'على iPhone تعمل فقط من أيقونة التطبيق على الشاشة الرئيسية',unsupported:'هذا المتصفح لا يدعم الإشعارات'}[st]||'جارٍ التحقق…';
@@ -83,7 +93,7 @@ function ntPrefsHtml(){const off=ntPrefsOff(),L=CANW()?NT_MGR:NT_WRK;
  return `<div class="side"><h3>أنواع الإشعارات التي تصل إلى أجهزتي</h3>${L.map(k=>`<label class="aopt"><input type="checkbox" data-ntpref="${k}" data-ffree ${off.includes(k)?'':'checked'}><span><b>${esc(NK[k])}</b></span></label>`).join('')}<p class="note">تبقى كل الإشعارات ظاهرة في الجرس داخل التطبيق.</p></div>`}
 
 /* ---------- events ---------- */
-window.addEventListener('click',async e=>{const b=e.target.closest('[data-ntopen],[data-ntall],[data-nton],[data-ntoff],[data-nttest]');if(!b||!b.closest('#app'))return;const d=b.dataset;e.stopPropagation();
+window.addEventListener('click',async e=>{const c=e.target.closest('[data-cnopen]');if(c&&c.closest('#app')){e.stopPropagation();ntOpen('c-'+c.dataset.cnopen);return}const b=e.target.closest('[data-ntopen],[data-ntall],[data-nton],[data-ntoff],[data-nttest]');if(!b||!b.closest('#app'))return;const d=b.dataset;e.stopPropagation();
  if(d.ntopen!=null){if(Date.now()-(NT.swiped||0)<500)return;const n=fnotes.find(x=>x.id===d.ntopen);if(!n)return;ntRead([n.id]);if(n.k==='newacc'){view='staff';STV.tab='w';STV.sel=null;render();window.scrollTo(0,0);return}if(!ntOpen(n.fid?'f-'+n.fid:n.oid?'o-'+n.oid:''))render(true);return}
  if(d.ntall!=null){ntRead(fnotes.map(n=>n.id));render(true);return}
  if(d.nton!=null){ntOn();return}if(d.ntoff!=null){ntOff();return}if(d.nttest!=null){ntTest();return}});
