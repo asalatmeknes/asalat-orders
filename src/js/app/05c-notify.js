@@ -97,7 +97,11 @@ async function ntCheck(){if(CANW()||!(window.AUTH&&AUTH.active())||NT.checking)r
     if(r&&r.data===false){await s.unsubscribe().catch(()=>{});NT.busy=false;await ntOn(true)}}catch(e){}}   /* the server dropped this device: subscribe again, no question asked */
   if(NT.dev!=='on'&&load('asalat-push',0)==1&&!ntExempt()){store('asalat-push',0);AUTH.sb.rpc('push_lost',{}).then(()=>{},()=>{})}}
  finally{NT.checking=false}if(was!==NT.dev)render(true)}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)ntCheck()});
+/* the manager's device: same check, without the gate — a device the server dropped subscribes again, no question asked */
+async function ntCheckMgr(){if(!CANW()||!(window.AUTH&&AUTH.active())||NT.mchk)return;NT.mchk=true;try{
+  await ntDevice();if(NT.dev==='on'){const s=await ntSub(),r=await AUTH.sb.rpc('push_has_sub',{p_endpoint:s.endpoint});
+   if(r&&r.data===false){await s.unsubscribe().catch(()=>{});NT.busy=false;await ntOn(true);await ntDevice();if(['account','settings'].includes(view))render(true)}}}catch(e){}finally{NT.mchk=false}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){ntCheck();ntCheckMgr()}});
 const NT_GATE={
  off:['فعّل الإشعارات للدخول','لتصلك الطلبيات والتعديلات والرسائل في وقتها، يجب تفعيل الإشعارات على هذا الهاتف. اضغط الزر ثم اختر «السماح».',true],
  denied:['الإشعارات ممنوعة على هذا الهاتف','فعّلها من إعدادات الهاتف ثم ارجع هنا:<br><b>iPhone:</b> الإعدادات ← الإشعارات ← أصالة ← السماح بالإشعارات.<br><b>Android:</b> اضغط مطولاً على أيقونة التطبيق ← معلومات التطبيق ← الإشعارات ← تشغيل.',false],
