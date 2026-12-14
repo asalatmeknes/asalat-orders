@@ -1,0 +1,17 @@
+from base import *
+build(); srv = serve(); fs = FakeSupa()
+with sync_playwright() as p:
+    b = launch(p); ca, A = device(b, fs); register(A, 'المدير', '0501111111', 'secret1'); home(A)
+    E(A, "(()=>{settings.tmodels=[{name:'طاولة وسط كبيرة',type:'tbig',l:'120',w:'60',h:'45'}];view='settings';SET_SEC='defaults';render();return 1})()"); A.wait_for_timeout(500)
+    ok('unit as symbols cm · m · in', [x.get_attribute('data-l') for x in A.query_selector_all('.dfunit button')] == ['cm','m','in'])
+    ok('no duplicate headings', 'القيم الافتراضية للصالون الجديد' not in A.inner_text('#app') and A.query_selector('[data-acwork]') is None)
+    ok('tab «الصالون الجديد»: 7 one-line values', len(A.query_selector_all('.dfrow .dfin input')) == 7)
+    A.screenshot(path='/tmp/df1.png')
+    A.click('[data-cunit=m]'); A.wait_for_timeout(400)
+    ok('unit m: values shown in m, buttons keep their symbols', A.input_value('#sd') == '0.75' and [x.get_attribute('data-l') for x in A.query_selector_all('.dfunit button')] == ['cm','m','in'], A.input_value('#sd'))
+    A.click('[data-dft=tables]'); A.wait_for_timeout(300)
+    t = A.inner_text('.tmd summary'); ok('tab «موديلات الطاولات»: one line per model in the unit', 'طاولة وسط كبيرة' in t and '1.2 × 0.6 × 0.45 m' in t, t)
+    A.click('.tmd summary'); A.wait_for_timeout(200); ok('tap opens its sizes', A.query_selector('.tmd[open] [data-tm="0:l"]') is not None)
+    A.screenshot(path='/tmp/df2.png')
+    ok('no page errors', not A.errs, A.errs[:2]); b.close()
+summary()

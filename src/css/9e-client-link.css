@@ -33,3 +33,11 @@
 /* the card's ⋮ menu is not cut by the card (14/12) */
 .sw.clsw.mopen{overflow:visible;z-index:6}.sw.clsw.mopen>.acts{display:none}
 .clcard .dd{position:relative}.clcard .ddm{inset-inline-start:auto;inset-inline-end:0;min-width:200px}
+
+/* «المقاسات والقيم الافتراضية» simplified (14/12) */
+.dfx{padding-top:4px;padding-bottom:4px}.dfrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}.dfrow:last-child{border:0}
+.dfunit{direction:ltr}.dfunit button::after{content:attr(data-l);font-weight:700}
+.dfin{flex:none}.dfin input{width:76px;max-width:76px;text-align:center;padding:8px}
+.dftabs{display:flex;gap:6px;margin:12px 0 4px}.dftabs button{border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:20px;padding:8px 16px;min-height:40px;cursor:pointer}
+.dftabs button[aria-selected=true]{background:var(--pri);color:var(--onpri);border-color:var(--pri);font-weight:700}
+.tmd summary{display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer;list-style:none}.tmd summary::-webkit-details-marker{display:none}.tmd summary small{color:var(--mut)}
