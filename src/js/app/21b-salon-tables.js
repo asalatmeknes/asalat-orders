@@ -55,7 +55,7 @@ function tmEditor(){const L=Array.isArray(settings.tmodels)?settings.tmodels:[];
   <div class="grid2" style="grid-template-columns:repeat(3,1fr)">${[['l','الطول'],['w','العرض'],['h','الارتفاع']].map(([k,n])=>`<div><label class="lbl">${n}</label><div class="unit"><input data-tm="${i}:${k}" inputmode="decimal" lang="en" dir="ltr" value="${esc(m[k]||'')}"><span>cm</span></div></div>`).join('')}</div></details>`).join('')}
  <div class="row"><button class="btn" data-tmadd><i data-lucide="plus"></i>موديل طاولة</button></div><p class="note">تغيير مقاسات موديل هنا لا يغيّر الطاولات المسجلة سابقاً في الطلبيات.</p>`}
 window.addEventListener('click',async e=>{const b=e.target.closest('[data-tmadd],[data-tmdel],[data-tmtype]');if(!b||!b.closest('#app')||!CANW())return;const d=b.dataset;settings.tmodels=Array.isArray(settings.tmodels)?settings.tmodels:[];
- if(d.tmadd!=null)settings.tmodels.push({id:'tm'+rid(8),name:'',type:'',l:'',w:'',h:''});
+ if(d.tmadd!=null)TM_OPEN.add(settings.tmodels.length),settings.tmodels.push({id:'tm'+rid(8),name:'',type:'',l:'',w:'',h:''});
  else if(d.tmdel!=null){if(!(await askDlg({title:'حذف الموديل؟',msg:'الطاولات المسجلة سابقاً تحتفظ بمقاساتها.',ok:'حذف',danger:1})))return;settings.tmodels.splice(+d.tmdel,1)}
  else{const[i,v]=d.tmtype.split(':');if(settings.tmodels[+i])settings.tmodels[+i].type=v}
  saveCompany();render(true)});
