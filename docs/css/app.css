@@ -601,3 +601,7 @@ body.ro.nocli .tabbar{grid-template-columns:repeat(3,minmax(0,1fr))}
 .clnum{display:flex;align-items:center;gap:6px;font-weight:600}.clnum svg{width:18px;height:18px}
 .clacts{display:flex;gap:6px}.clacts a,.clacts .off{width:40px;height:40px;display:grid;place-items:center;border-radius:10px;color:var(--pri)}.clacts svg{width:20px;height:20px}.clacts .off{opacity:.25}
 .clcard .ddm .danger{color:var(--bad)}
+
+/* the card's ⋮ menu is not cut by the card (14/12) */
+.sw.clsw.mopen{overflow:visible;z-index:6}.sw.clsw.mopen>.acts{display:none}
+.clcard .dd{position:relative}.clcard .ddm{inset-inline-start:auto;inset-inline-end:0;min-width:200px}
