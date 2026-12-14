@@ -1,0 +1,27 @@
+from base import *
+import base64, subprocess
+build(); srv = serve(); fs = FakeSupa()
+with sync_playwright() as p:
+    b = launch(p); ca, A = device(b, fs, w=390, h=844); register(A, 'المدير', '0501111111', 'secret1'); home(A)
+    E(A, """(()=>{order=blank();order.client={nick:'سالم',name:'',phone:'0509998877',emirate:'دبي'};const it=newSalon();it.shape='L';it.wood=Object.assign(it.wood,{A:'400',B:'300'});ensure(it);order.items.push(it);edit=0;step=1;view='new';sstep=9;render();return 1})()""")
+    A.wait_for_timeout(400); A.click('[data-tbadd=tbig]'); A.wait_for_timeout(300)
+    ok('9 pictures to choose from (first time: the nine tables are created)', len(A.query_selector_all('.tbsheet .tbpic img')) == 9 and E(A, "settings.tseed") == 1)
+    ids = E(A, "tbPicks('tbig').map(m=>m.id)")
+    A.click('[data-tbsel="%s"]' % ids[1]); A.click('[data-tbsel="%s"]' % ids[1]); A.click('[data-tbsel="%s"]' % ids[4]); A.wait_for_timeout(200)
+    ok('a second tap adds one more (badge 2)', A.inner_text('[data-tbsel="%s"] > i' % ids[1]) == '2' and 'إضافة (3)' in A.inner_text('[data-tbpok]'))
+    A.screenshot(path='/tmp/tb_pick.png'); A.click('[data-tbpok]'); A.wait_for_timeout(300)
+    t = E(A, "JSON.stringify(order.items[0].tables.map(t=>[t.model,t.qty,!!t.shape]))")
+    ok('two tables added with their counts, no shape buttons needed', t == '[["%s",2,false],["%s",1,false]]' % (ids[1], ids[4]), t)
+    ok('rows show the picture, − / +', len(A.query_selector_all('.tbpicb img')) == 2 and A.query_selector('[data-tbshape]') is None)
+    A.screenshot(path='/tmp/tb_rows.png', full_page=True)
+    A.click('.tbpicb >> nth=1'); A.wait_for_timeout(300); A.click('[data-tbsel="%s"]' % ids[2]); A.wait_for_timeout(300)
+    ok('tap the picture: change the table', E(A, "order.items[0].tables[1].model") == ids[2])
+    E(A, "(()=>{const m=settings.tmodels.find(x=>x.id==='%s');m.mat='خشب زان';m.note='الحواف مشطوفة';m.l='120';m.w='60';m.h='45';return 1})()" % ids[1])
+    r = A.evaluate('c=>__ev(c)', "(async()=>{const r=await makeSheet(order,0,'all');return b64e(r.bytes)})()")
+    open('/tmp/tbp.pdf','wb').write(base64.b64decode(r))
+    raw = open('/tmp/tbp.pdf','rb').read()
+    ok('sheet: table pictures printed', raw.count(b'/Subtype /Image') >= 2)
+    txt = subprocess.run(['pdftotext','/tmp/tbp.pdf','-'],capture_output=True,text=True).stdout
+    ok('sheet: extra information printed', 'خشب زان' in txt or 'نﺎز' in txt or 'زان' in txt, txt[-400:])
+    ok('no page errors', not A.errs, A.errs[:2]); b.close()
+summary()
