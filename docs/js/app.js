@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261213225140 from src/js/app (39 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261213225827 from src/js/app (39 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -1204,7 +1204,9 @@ function subFollows(){if(!DB||subFollows.on||!window.AUTH||!AUTH.active())return
   const fresh=fnotes.filter(n=>!prev.has(n.id)&&!n.read);if(!first&&fresh.length&&(settings.notif||{}).follow!==false)toast((NK[fresh[0].k]||'إشعار جديد')+(ntWhat(fresh[0])?' · '+ntWhat(fresh[0]):''));ntBadge();if(['notes','follows','home'].includes(view))fRender()},()=>{})}catch(e){}
  fFlush()}
 /* late follow-ups: checked once a day by the database (push.sql, follow_late_scan) */
-const fUnseen=()=>ntUnread();
+/* 13/12: the «المتابعات» tab counts only the follow-up notifications (chat and the others stay on the bell) */
+const F_NK=new Set(['assign','edit','reply','note','problem','postpone','done','ready','delivered','proposed','reopen','late','collect','collected','payok','debt']);
+const fUnseen=()=>fnotes.filter(n=>!n.read&&F_NK.has(n.k)&&!NT_DEL.has(n.id)).length;
 const updMoreBadge=()=>ntBadge();
 if(window.AUTH&&AUTH.ready)AUTH.ready.then(()=>{const go=()=>{if(DB&&AUTH.active())subFollows();else setTimeout(go,700)};go()});
 
