@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261214101635 from src/js/app (40 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261214101959 from src/js/app (41 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -2643,7 +2643,7 @@ function clientRows(){const L=clientList();return L.map(c=>{const ph=waNum(c.pho
 window.addEventListener('click',e=>{const b=e.target.closest('[data-clkm],[data-clked]');if(!b||!b.closest('#app'))return;e.stopPropagation();const d=b.dataset;
  if(d.clkm){CLK.m=CLK.m===d.clkm?null:d.clkm;render(true);return}
  if(d.clked){const c=clients.find(x=>x.id===d.clked);CLK.m=null;if(!c)return;openClient(c);cdraft=JSON.parse(JSON.stringify(c));cdirty=false;cedit=true;view='client';render()}},true);
-document.addEventListener('pointerdown',e=>{if(CLK.m&&!e.target.closest('.clcard .dd')){CLK.m=null;if(view==='clients')render(true)}},true);
+
 function vClients(){const cities=[...new Set(clients.map(cityOf).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ar')),dg=dupGroups(),na=clients.filter(c=>c.archived).length;
  const fOn=CLS.sort!==CSORT[0][0]||!!CLS.city||CLS.arch,sum=[CLS.sort!==CSORT[0][0]?CSORT.find(x=>x[0]===CLS.sort)[1]:'',CLS.city?esc(CLS.city):'',CLS.arch?'المؤرشفون':''].filter(Boolean).join(' · ');
  return `<div class="clhd"><h2>الزبائن</h2><button class="btn main" data-addclient><i data-lucide="user-plus"></i>زبون جديد</button></div><div class="row" style="margin-top:12px;gap:8px;align-items:center;flex-wrap:nowrap"><input data-clsearch placeholder="بحث: اسم، هاتف، رقم، مدينة" style="flex:1;min-width:0;margin:0" autocomplete="off" value="${esc(CLS.q)}">
@@ -4010,4 +4010,11 @@ $('#dlg').addEventListener('click',e=>{const b=e.target.closest('[data-dlg]');if
 const ro=new ResizeObserver(()=>{drawAll();if(view==='order')fitPages()});ro.observe(document.body);
 applyTheme();applyLang();applyFont();if(WM)workerPage();else{render();startTr();startUnits();if(window.AUTH)AUTH.ready.then(async()=>{if(AUTH.active()&&!session){await acEnter()}render();if(AUTH.active())ntHash()})}
 window.__ev=c=>eval(c);
+/* 14/12: an open ⋮ menu closes on a tap anywhere outside it (it used to close only from its own ⋮ button on some pages).
+   A tap outside only closes the menu; the next tap acts. */
+document.addEventListener('pointerdown',e=>{if(e.target.closest('.dd,#v6dlg,#stsheet,#lkscr'))return;let o=false;
+ const off=(obj,k,v)=>{if(typeof obj!=='undefined'&&obj&&obj[k]){obj[k]=v;o=true}};
+ try{off(CLS,'menu',null)}catch(x){}try{off(DT,'menu',false)}catch(x){}try{off(FF,'menu','')}catch(x){}try{off(FD,'menu',false)}catch(x){}
+ try{off(acUI,'menu',false)}catch(x){}try{off(SS,'menu',null)}catch(x){}try{off(OF,'menu',null)}catch(x){}try{off(CLK,'m',null)}catch(x){}
+ if(o){render(true);if(!e.target.closest('#app'))return;const stop=c=>{c.stopPropagation();c.preventDefault()};document.addEventListener('click',stop,{capture:true,once:true});setTimeout(()=>document.removeEventListener('click',stop,true),400)}},true);
 }

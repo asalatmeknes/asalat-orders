@@ -23,7 +23,7 @@ function clientRows(){const L=clientList();return L.map(c=>{const ph=waNum(c.pho
 window.addEventListener('click',e=>{const b=e.target.closest('[data-clkm],[data-clked]');if(!b||!b.closest('#app'))return;e.stopPropagation();const d=b.dataset;
  if(d.clkm){CLK.m=CLK.m===d.clkm?null:d.clkm;render(true);return}
  if(d.clked){const c=clients.find(x=>x.id===d.clked);CLK.m=null;if(!c)return;openClient(c);cdraft=JSON.parse(JSON.stringify(c));cdirty=false;cedit=true;view='client';render()}},true);
-document.addEventListener('pointerdown',e=>{if(CLK.m&&!e.target.closest('.clcard .dd')){CLK.m=null;if(view==='clients')render(true)}},true);
+
 function vClients(){const cities=[...new Set(clients.map(cityOf).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ar')),dg=dupGroups(),na=clients.filter(c=>c.archived).length;
  const fOn=CLS.sort!==CSORT[0][0]||!!CLS.city||CLS.arch,sum=[CLS.sort!==CSORT[0][0]?CSORT.find(x=>x[0]===CLS.sort)[1]:'',CLS.city?esc(CLS.city):'',CLS.arch?'المؤرشفون':''].filter(Boolean).join(' · ');
  return `<div class="clhd"><h2>الزبائن</h2><button class="btn main" data-addclient><i data-lucide="user-plus"></i>زبون جديد</button></div><div class="row" style="margin-top:12px;gap:8px;align-items:center;flex-wrap:nowrap"><input data-clsearch placeholder="بحث: اسم، هاتف، رقم، مدينة" style="flex:1;min-width:0;margin:0" autocomplete="off" value="${esc(CLS.q)}">
