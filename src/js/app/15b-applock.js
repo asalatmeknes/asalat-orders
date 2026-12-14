@@ -23,7 +23,9 @@ async function lkCheck(){const L=lkGet();if(!L)return true;
  await navigator.credentials.get({publicKey:{challenge:lkRand(32),allowCredentials:[{type:'public-key',id:lkBin(L.id)}],userVerification:'required',timeout:60000}});return true}
 function lkShow(){if(!lkGet()||document.getElementById('lkscr'))return;const d=document.createElement('div');d.id='lkscr';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-label','التطبيق مقفل');
  d.innerHTML=`<div class="lkbox"><img src="icons/icon-192.png" alt="" class="lklogo"><b>أصالة مكناس</b><small>التطبيق مقفل</small><button class="btn main" data-lkopen><i data-lucide="scan-face"></i>فتح بـ Face ID أو البصمة</button><button class="btn lkpw" data-lkpw>الدخول بكلمة المرور</button><p class="lkerr" role="alert"></p></div>`;
- document.body.appendChild(d);if(window.lucide)try{lucide.createIcons()}catch(e){}}
+ document.body.appendChild(d);if(window.lucide)try{lucide.createIcons()}catch(e){}
+ /* 14/12 (أ): ask for Face ID at once; iOS may refuse without a tap, then the «فتح» button stays */
+ setTimeout(()=>{if(document.getElementById('lkscr')&&!document.hidden)lkCheck().then(lkHide,()=>{})},300)}
 const lkHide=()=>{const d=document.getElementById('lkscr');if(d)d.remove()};
 document.addEventListener('click',async e=>{const t=e.target;
  if(t.closest('[data-lksw]')&&t.closest('#app')){e.stopPropagation();if(lkGet()){lkSet(null);toast('أُوقف القفل على هذا الجهاز');render(true);return}
