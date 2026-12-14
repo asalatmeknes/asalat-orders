@@ -17,3 +17,15 @@
 .lklogo{width:72px;height:72px;border-radius:18px;background:#fff}.lkbox b{font-size:20px}.lkbox small{color:#D1AF82}
 .lkbox .btn{width:100%;min-height:48px}.lkbox .btn.main{background:#D1AF82;color:#0A4040;border-color:#D1AF82}.lkbox .lkpw{background:transparent;color:#fff;border-color:#ffffff55}
 .lkerr{min-height:1.2em;color:#ffd7d7;margin:0}
+/* clients page cards (14/12) */
+.clhd{display:flex;justify-content:space-between;align-items:center;gap:10px}.clhd h2{margin:0}.clhd .btn{min-height:44px}
+.clmeta{display:flex;justify-content:space-between;color:var(--mut);font-size:.85rem;margin:8px 4px}.clmeta b{color:var(--ink)}
+.sw.clsw{margin-bottom:10px;border-radius:18px}.sw.clsw .acts{width:180px;border-radius:18px;overflow:hidden}
+.clcard{display:block!important;padding:0!important;background:var(--bg);border:1.5px solid var(--line);border-radius:18px;margin:0!important}
+.clhead{display:flex;align-items:center;gap:4px;padding:10px 6px 10px 12px}.clmain{flex:1;min-width:0;display:flex;align-items:center;gap:12px;border:0;background:none;font:inherit;color:inherit;text-align:start;cursor:pointer;padding:0}
+.clmain b{display:block;font-size:1.05rem;color:var(--pri)}.clmain small{display:block;color:var(--mut)}.clmain .grow{min-width:0}
+.clav{width:48px;height:48px;border-radius:14px;background:var(--soft);display:grid;place-items:center;flex:none;overflow:hidden}.clav img{width:100%;height:100%;object-fit:cover}
+.clfoot{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);padding:6px 14px}
+.clnum{display:flex;align-items:center;gap:6px;font-weight:600}.clnum svg{width:18px;height:18px}
+.clacts{display:flex;gap:6px}.clacts a,.clacts .off{width:40px;height:40px;display:grid;place-items:center;border-radius:10px;color:var(--pri)}.clacts svg{width:20px;height:20px}.clacts .off{opacity:.25}
+.clcard .ddm .danger{color:var(--bad)}

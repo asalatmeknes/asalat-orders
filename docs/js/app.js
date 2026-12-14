@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261214095716 from src/js/app (41 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261214101959 from src/js/app (41 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -2632,10 +2632,21 @@ function cMatch(c,q){q=(q||'').trim().toLowerCase();if(!q)return true;const qd=d
 function dupGroups(){const m=new Map();clients.forEach(c=>{const p=digits(c.phone);if(p.length<8)return;const k=p.slice(-9);m.set(k,[...(m.get(k)||[]),c])});return[...m.values()].filter(g=>g.length>1)}
 function clientList(){let L=clients.filter(c=>!!c.archived===CLS.arch&&cMatch(c,CLS.q)&&(!CLS.city||cityOf(c)===CLS.city));
  const n=c=>ordersOf(c.id).length;L.sort(CLS.sort==='name'?(a,b)=>dn(a).localeCompare(dn(b),'ar'):CLS.sort==='no'?(a,b)=>(+a.cno||0)-(+b.cno||0):CLS.sort==='orders'?(a,b)=>n(b)-n(a)||(b.ts||0)-(a.ts||0):(a,b)=>(b.ts||0)-(a.ts||0));return L}
-function clientRows(){const L=clientList();return L.map(c=>`<div class="sw one"><div class="acts"><button class="a-del" data-askdelc="${c.id}"><i data-lucide="trash-2"></i>حذف</button></div><button class="item" style="width:100%;text-align:start;cursor:pointer" data-cprof="${c.id}"><span class="ic"><i data-lucide="${c.archived?'archive':'user'}"></i></span><span class="grow"><b>${c.cno?`<span class="cno">${esc(cnoTxt(c))}</span> `:''}${esc(dn(c))}</b><small>${c.phone?`<span dir="ltr">${esc(c.phone)}</span>`:'بدون هاتف'}${cityOf(c)?' · '+esc(cityOf(c)):''} · ${ordersOf(c.id).length} <span>طلبية</span></small></span><i data-lucide="chevron-left"></i></button></div>`).join('')||`<div class="empty">${CLS.arch?'لا يوجد زبائن مؤرشفون.':clients.length?'لا يوجد زبون بهذا البحث.':'لا يوجد زبائن بعد.'}</div>`}
+/* 14/12: client cards (the design the manager sent): name, number · city, ⋮ menu, orders count, WhatsApp and call;
+   swipe left for «أرشفة» and «حذف» (same rules as before) */
+const CLK={m:null};
+function clientRows(){const L=clientList();return L.map(c=>{const ph=waNum(c.phone),n=ordersOf(c.id).length,sub=[c.cno?cnoTxt(c):'',cityOf(c)].filter(Boolean).map(esc).join(' · ');
+ return `<div class="sw clsw"><div class="acts"><button class="a-can" data-clarchive="${c.id}"><i data-lucide="${c.archived?'archive-restore':'archive'}"></i>${c.archived?'إلغاء الأرشفة':'أرشفة'}</button><button class="a-del" data-askdelc="${c.id}"><i data-lucide="trash-2"></i>حذف</button></div>
+ <div class="item clcard"><div class="clhead"><button class="clmain" data-cprof="${c.id}"><span class="clav">${c.photo?`<img src="${esc(c.photo)}" alt="">`:`<i data-lucide="${c.archived?'archive':'user'}"></i>`}</span><span class="grow"><b>${esc(dn(c))}</b>${sub?`<small>${sub}</small>`:''}</span></button>
+ <span class="dd"><button class="kebab" data-clkm="${c.id}" aria-haspopup="true" aria-expanded="${CLK.m===c.id}" aria-label="خيارات الزبون"><i data-lucide="more-vertical"></i></button>${CLK.m===c.id?`<div class="ddm"><button data-clked="${c.id}"><i data-lucide="pencil"></i>تعديل</button><button data-neworder="${c.id}"><i data-lucide="circle-plus"></i>طلبية جديدة</button><button data-clarchive="${c.id}"><i data-lucide="${c.archived?'archive-restore':'archive'}"></i>${c.archived?'إلغاء الأرشفة':'أرشفة'}</button><button data-askdelc="${c.id}" class="danger"><i data-lucide="trash-2"></i>حذف</button></div>`:''}</span></div>
+ <div class="clfoot"><span class="clnum"><i data-lucide="clipboard-list"></i>${n} <span>طلبية</span></span><span class="clacts">${ph.length>=8?`<a href="https://wa.me/${ph}" target="_blank" rel="noopener" aria-label="واتساب ${esc(dn(c))}"><i data-lucide="message-circle"></i></a><a href="tel:${esc(String(c.phone).replace(/[^\d+]/g,''))}" aria-label="اتصال بـ ${esc(dn(c))}"><i data-lucide="phone"></i></a>`:'<span class="off" aria-label="بدون هاتف"><i data-lucide="message-circle"></i></span><span class="off" aria-hidden="true"><i data-lucide="phone"></i></span>'}</span></div></div></div>`}).join('')||`<div class="empty">${CLS.arch?'لا يوجد زبائن مؤرشفون.':clients.length?'لا يوجد زبون بهذا البحث.':'لا يوجد زبائن بعد.'}</div>`}
+window.addEventListener('click',e=>{const b=e.target.closest('[data-clkm],[data-clked]');if(!b||!b.closest('#app'))return;e.stopPropagation();const d=b.dataset;
+ if(d.clkm){CLK.m=CLK.m===d.clkm?null:d.clkm;render(true);return}
+ if(d.clked){const c=clients.find(x=>x.id===d.clked);CLK.m=null;if(!c)return;openClient(c);cdraft=JSON.parse(JSON.stringify(c));cdirty=false;cedit=true;view='client';render()}},true);
+
 function vClients(){const cities=[...new Set(clients.map(cityOf).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ar')),dg=dupGroups(),na=clients.filter(c=>c.archived).length;
  const fOn=CLS.sort!==CSORT[0][0]||!!CLS.city||CLS.arch,sum=[CLS.sort!==CSORT[0][0]?CSORT.find(x=>x[0]===CLS.sort)[1]:'',CLS.city?esc(CLS.city):'',CLS.arch?'المؤرشفون':''].filter(Boolean).join(' · ');
- return `<h2>الزبائن</h2><div class="row" style="margin-top:12px;gap:8px;align-items:center;flex-wrap:nowrap"><input data-clsearch placeholder="بحث: اسم، هاتف، رقم، مدينة" style="flex:1;min-width:0;margin:0" autocomplete="off" value="${esc(CLS.q)}">
+ return `<div class="clhd"><h2>الزبائن</h2><button class="btn main" data-addclient><i data-lucide="user-plus"></i>زبون جديد</button></div><div class="row" style="margin-top:12px;gap:8px;align-items:center;flex-wrap:nowrap"><input data-clsearch placeholder="بحث: اسم، هاتف، رقم، مدينة" style="flex:1;min-width:0;margin:0" autocomplete="off" value="${esc(CLS.q)}">
  <div class="dd"><button class="btn" style="width:52px;padding:0;position:relative" data-clm="more" aria-label="الترتيب والتصفية" aria-haspopup="true" aria-expanded="${CLS.menu==='more'}"><i data-lucide="ellipsis-vertical"></i>${fOn?'<span style="position:absolute;top:8px;inset-inline-end:8px;width:9px;height:9px;border-radius:50%;background:#D1AF82"></span>':''}${na&&!CLS.arch&&!fOn?'':''}</button>
  ${CLS.menu==='more'?`<div class="ddm" style="inset-inline-start:auto;inset-inline-end:0;max-height:70vh;overflow:auto">
   <span class="lbl" style="margin:6px 10px 2px">الترتيب</span>${CSORT.map(([k,n])=>`<button data-clsort="${k}" aria-pressed="${CLS.sort===k}">${n}</button>`).join('')}
@@ -2643,8 +2654,7 @@ function vClients(){const cities=[...new Set(clients.map(cityOf).filter(Boolean)
   <span class="lbl" style="margin:10px 10px 2px">العرض</span><button data-clarch aria-pressed="${CLS.arch}">${CLS.arch?'الزبائن النشطون':'المؤرشفون'}${na&&!CLS.arch?` <span class="cnt">${na}</span>`:''}</button></div>`:''}</div></div>
  ${fOn?`<p class="note" style="margin-top:6px">${sum}</p>`:''}
  ${dg.length&&!CLS.arch?`<div class="warn"><b>${dg.length}</b> <span>مجموعات زبائن بنفس رقم الهاتف.</span>${dg.map((g,i)=>`<div class="row" style="margin-top:6px;align-items:center"><span class="grow">${g.map(c=>esc(dn(c))+(c.cno?' ('+cnoTxt(c)+')':'')).join(' · ')} — <span dir="ltr">${esc(g[0].phone)}</span></span><button class="btn" data-clmerge="${i}"><i data-lucide="merge"></i>دمج</button></div>`).join('')}</div>`:''}
- ${clients.length?'<p class="note">اسحب الزبون لليسار لحذفه. الزبون المرتبط بطلبيات لا يُحذف، ويمكن أرشفته.</p>':''}<div id="clist">${clientRows()}</div>${trashLink('c')}
- <div class="row"><button class="btn" data-addclient><i data-lucide="user-plus"></i>زبون جديد</button></div>`}
+ ${clients.length?`<p class="note">اسحب الزبون لليسار لأرشفته أو حذفه. الزبون المرتبط بطلبيات لا يُحذف، ويمكن أرشفته.</p><div class="clmeta"><span><b>${clientList().length}</b> <span>زبائن</span></span><span>${CSORT.find(x=>x[0]===CLS.sort)[1]}</span></div>`:''}<div id="clist">${clientRows()}</div>${trashLink('c')}`}
 /* CL20: photos and attachments of the client (no voice/video — CL21 rejected) */
 async function addClientFiles(id,files){const c=clients.find(x=>x.id===id);if(!c)return;c.files=c.files||[];
  for(const f of files){try{const isImg=/^image\//.test(f.type),blob=isImg?await imgKeep(f):f,fid='cf'+rid(10);
@@ -4005,6 +4015,6 @@ window.__ev=c=>eval(c);
 document.addEventListener('pointerdown',e=>{if(e.target.closest('.dd,#v6dlg,#stsheet,#lkscr'))return;let o=false;
  const off=(obj,k,v)=>{if(typeof obj!=='undefined'&&obj&&obj[k]){obj[k]=v;o=true}};
  try{off(CLS,'menu',null)}catch(x){}try{off(DT,'menu',false)}catch(x){}try{off(FF,'menu','')}catch(x){}try{off(FD,'menu',false)}catch(x){}
- try{off(acUI,'menu',false)}catch(x){}try{off(SS,'menu',null)}catch(x){}try{off(OF,'menu',null)}catch(x){}
+ try{off(acUI,'menu',false)}catch(x){}try{off(SS,'menu',null)}catch(x){}try{off(OF,'menu',null)}catch(x){}try{off(CLK,'m',null)}catch(x){}
  if(o){render(true);if(!e.target.closest('#app'))return;const stop=c=>{c.stopPropagation();c.preventDefault()};document.addEventListener('click',stop,{capture:true,once:true});setTimeout(()=>document.removeEventListener('click',stop,true),400)}},true);
 }
