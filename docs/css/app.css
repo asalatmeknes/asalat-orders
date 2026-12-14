@@ -573,3 +573,19 @@ body.ro.nocli .tabbar{grid-template-columns:repeat(3,minmax(0,1fr))}
 /* the client's tracking link, in the manager's order page (13/12) */
 .clk{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;margin-top:10px;background:var(--bg)}
 .clk .grow{min-width:140px}.clk small{display:block;color:var(--mut)}.clic{width:36px;height:36px;border-radius:10px;background:var(--soft);display:grid;place-items:center;flex:none}
+/* notifications guide (14/12) */
+.ntgbtn{margin-top:8px}.ntguide{border:1.5px solid var(--line);border-radius:14px;padding:12px;margin-top:10px;background:var(--soft)}
+.ntgstep{display:flex;gap:10px;align-items:flex-start}.ntgstep small{display:block;color:var(--mut);margin-top:2px}
+.ntgnum{width:28px;height:28px;border-radius:50%;background:var(--pri);color:var(--onpri);display:grid;place-items:center;font-weight:700;flex:none}
+.ntgic{width:40px;height:40px;border-radius:12px;background:var(--bg);display:grid;place-items:center;flex:none}
+.ntgdots{display:flex;justify-content:center;gap:6px;margin:10px 0 2px}.ntgdots i{width:7px;height:7px;border-radius:50%;background:var(--line)}.ntgdots i.on{background:var(--pri)}
+/* app lock (14/12) */
+.lkrow{align-items:center;gap:10px;margin-bottom:6px}.lkrow small{display:block;color:var(--mut);font-weight:400}
+.lksw{width:50px;height:30px;border-radius:15px;border:0;background:var(--line);position:relative;cursor:pointer;flex:none}
+.lksw::after{content:'';position:absolute;top:3px;right:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:right .2s;box-shadow:0 1px 2px #0003}
+.lksw[aria-checked=true]{background:#2f7a52}.lksw[aria-checked=true]::after{right:23px}
+#lkscr{position:fixed;inset:0;z-index:9999;background:#0A4040;display:grid;place-items:center;padding:24px}
+.lkbox{display:flex;flex-direction:column;align-items:center;gap:10px;color:#fff;text-align:center;width:100%;max-width:320px}
+.lklogo{width:72px;height:72px;border-radius:18px;background:#fff}.lkbox b{font-size:20px}.lkbox small{color:#D1AF82}
+.lkbox .btn{width:100%;min-height:48px}.lkbox .btn.main{background:#D1AF82;color:#0A4040;border-color:#D1AF82}.lkbox .lkpw{background:transparent;color:#fff;border-color:#ffffff55}
+.lkerr{min-height:1.2em;color:#ffd7d7;margin:0}

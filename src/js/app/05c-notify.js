@@ -91,7 +91,19 @@ function ntDeviceHtml(){if(NT.dev==null)ntDevice().then(()=>{if(['account','sett
  const txt={on:'مفعّلة على هذا الجهاز',off:'غير مفعّلة على هذا الجهاز',denied:'ممنوعة من إعدادات الهاتف أو المتصفح','ios-install':'على iPhone تعمل فقط من أيقونة التطبيق على الشاشة الرئيسية',unsupported:'هذا المتصفح لا يدعم الإشعارات'}[st]||'جارٍ التحقق…';
  return `<div class="side"><h3>الإشعارات على هذا الجهاز</h3><div class="frow"><span>الحالة</span><b>${txt}</b></div>
  <div class="row">${st==='on'?(CANW()?'<button class="btn" data-ntoff><i data-lucide="bell-off"></i>إيقاف على هذا الجهاز</button>':'')+'<button class="btn" data-nttest><i data-lucide="send"></i>إشعار تجريبي</button>':st==='off'?'<button class="btn main" data-nton><i data-lucide="bell-ring"></i>تفعيل الإشعارات</button>':''}</div>
- ${st==='denied'?'<p class="note">اسمح بالإشعارات لهذا التطبيق من إعدادات الهاتف، ثم ارجع هنا.</p>':''}<p class="note">يُفعَّل لكل جهاز على حدة، ويُوقَف تلقائياً عند تسجيل الخروج.</p></div>`}
+ ${st==='denied'?'<p class="note">اسمح بالإشعارات لهذا التطبيق من إعدادات الهاتف، ثم ارجع هنا.</p>':''}${st!=='on'&&st!=='unsupported'?ntGuideHtml(st):''}<p class="note">يُفعَّل لكل جهاز على حدة، ويُوقَف تلقائياً عند تسجيل الخروج.</p></div>`}
+/* decision of 14/12: a step-by-step guide to turn notifications on (shown by itself when the iPhone app was opened from Safari) */
+const NT_GUIDE=[['أضف التطبيق إلى الشاشة الرئيسية','في Safari اضغط زر المشاركة، ثم «إضافة إلى الشاشة الرئيسية».','share'],
+ ['افتح التطبيق من الشاشة الرئيسية','من الأيقونة الجديدة على الشاشة، وليس من Safari. سجّل الدخول إن طُلب منك.','smartphone'],
+ ['فعّل الإشعارات','ارجع إلى «حسابي» واضغط «تفعيل الإشعارات»، ثم «السماح» في نافذة الهاتف.','bell-ring'],
+ ['جرّب','اضغط «إشعار تجريبي». يجب أن يصلك خلال ثوانٍ.','send']];
+function ntGuideHtml(st){const ios=/iPhone|iPad|iPod/.test(navigator.userAgent),first=ios?0:2;let g=NT.g;if(g==null&&st==='ios-install')g=NT.g=0;
+ if(g==null||g<0)return `<button class="btn ntgbtn" data-ntg="${first}"><i data-lucide="circle-help"></i>${ios?'كيف أفعّل الإشعارات على الآيفون؟':'كيف أفعّل الإشعارات؟'}</button>`;
+ g=Math.max(g,first);const S=NT_GUIDE[g],last=g===NT_GUIDE.length-1;
+ return `<div class="ntguide" role="group" aria-label="خطوات تفعيل الإشعارات"><div class="ntgstep"><span class="ntgnum">${g-first+1}</span><span class="grow"><b>${S[0]}</b><small>${S[1]}</small></span><span class="ntgic"><i data-lucide="${S[2]}"></i></span></div>
+ <div class="ntgdots" aria-hidden="true">${NT_GUIDE.slice(first).map((_,i)=>`<i class="${i+first===g?'on':''}"></i>`).join('')}</div>
+ <div class="row">${g>first?`<button class="btn" data-ntg="${g-1}">السابق</button>`:''}<button class="btn main" data-ntg="${last?-1:g+1}">${last?'تم':'التالي'}</button></div></div>`}
+window.addEventListener('click',e=>{const b=e.target.closest('[data-ntg]');if(!b||!b.closest('#app'))return;e.stopPropagation();NT.g=+b.dataset.ntg;render(true)});
 function ntPrefsHtml(){const off=ntPrefsOff(),L=CANW()?NT_MGR:NT_WRK;
  return `<div class="side"><h3>أنواع الإشعارات التي تصل إلى أجهزتي</h3>${L.map(k=>`<label class="aopt"><input type="checkbox" data-ntpref="${k}" data-ffree ${off.includes(k)?'':'checked'}><span><b>${esc(NK[k])}</b></span></label>`).join('')}<p class="note">تبقى كل الإشعارات ظاهرة في الجرس داخل التطبيق.</p></div>`}
 

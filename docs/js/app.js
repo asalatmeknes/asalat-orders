@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261213225827 from src/js/app (39 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261214093835 from src/js/app (40 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -1612,7 +1612,19 @@ function ntDeviceHtml(){if(NT.dev==null)ntDevice().then(()=>{if(['account','sett
  const txt={on:'مفعّلة على هذا الجهاز',off:'غير مفعّلة على هذا الجهاز',denied:'ممنوعة من إعدادات الهاتف أو المتصفح','ios-install':'على iPhone تعمل فقط من أيقونة التطبيق على الشاشة الرئيسية',unsupported:'هذا المتصفح لا يدعم الإشعارات'}[st]||'جارٍ التحقق…';
  return `<div class="side"><h3>الإشعارات على هذا الجهاز</h3><div class="frow"><span>الحالة</span><b>${txt}</b></div>
  <div class="row">${st==='on'?(CANW()?'<button class="btn" data-ntoff><i data-lucide="bell-off"></i>إيقاف على هذا الجهاز</button>':'')+'<button class="btn" data-nttest><i data-lucide="send"></i>إشعار تجريبي</button>':st==='off'?'<button class="btn main" data-nton><i data-lucide="bell-ring"></i>تفعيل الإشعارات</button>':''}</div>
- ${st==='denied'?'<p class="note">اسمح بالإشعارات لهذا التطبيق من إعدادات الهاتف، ثم ارجع هنا.</p>':''}<p class="note">يُفعَّل لكل جهاز على حدة، ويُوقَف تلقائياً عند تسجيل الخروج.</p></div>`}
+ ${st==='denied'?'<p class="note">اسمح بالإشعارات لهذا التطبيق من إعدادات الهاتف، ثم ارجع هنا.</p>':''}${st!=='on'&&st!=='unsupported'?ntGuideHtml(st):''}<p class="note">يُفعَّل لكل جهاز على حدة، ويُوقَف تلقائياً عند تسجيل الخروج.</p></div>`}
+/* decision of 14/12: a step-by-step guide to turn notifications on (shown by itself when the iPhone app was opened from Safari) */
+const NT_GUIDE=[['أضف التطبيق إلى الشاشة الرئيسية','في Safari اضغط زر المشاركة، ثم «إضافة إلى الشاشة الرئيسية».','share'],
+ ['افتح التطبيق من الشاشة الرئيسية','من الأيقونة الجديدة على الشاشة، وليس من Safari. سجّل الدخول إن طُلب منك.','smartphone'],
+ ['فعّل الإشعارات','ارجع إلى «حسابي» واضغط «تفعيل الإشعارات»، ثم «السماح» في نافذة الهاتف.','bell-ring'],
+ ['جرّب','اضغط «إشعار تجريبي». يجب أن يصلك خلال ثوانٍ.','send']];
+function ntGuideHtml(st){const ios=/iPhone|iPad|iPod/.test(navigator.userAgent),first=ios?0:2;let g=NT.g;if(g==null&&st==='ios-install')g=NT.g=0;
+ if(g==null||g<0)return `<button class="btn ntgbtn" data-ntg="${first}"><i data-lucide="circle-help"></i>${ios?'كيف أفعّل الإشعارات على الآيفون؟':'كيف أفعّل الإشعارات؟'}</button>`;
+ g=Math.max(g,first);const S=NT_GUIDE[g],last=g===NT_GUIDE.length-1;
+ return `<div class="ntguide" role="group" aria-label="خطوات تفعيل الإشعارات"><div class="ntgstep"><span class="ntgnum">${g-first+1}</span><span class="grow"><b>${S[0]}</b><small>${S[1]}</small></span><span class="ntgic"><i data-lucide="${S[2]}"></i></span></div>
+ <div class="ntgdots" aria-hidden="true">${NT_GUIDE.slice(first).map((_,i)=>`<i class="${i+first===g?'on':''}"></i>`).join('')}</div>
+ <div class="row">${g>first?`<button class="btn" data-ntg="${g-1}">السابق</button>`:''}<button class="btn main" data-ntg="${last?-1:g+1}">${last?'تم':'التالي'}</button></div></div>`}
+window.addEventListener('click',e=>{const b=e.target.closest('[data-ntg]');if(!b||!b.closest('#app'))return;e.stopPropagation();NT.g=+b.dataset.ntg;render(true)});
 function ntPrefsHtml(){const off=ntPrefsOff(),L=CANW()?NT_MGR:NT_WRK;
  return `<div class="side"><h3>أنواع الإشعارات التي تصل إلى أجهزتي</h3>${L.map(k=>`<label class="aopt"><input type="checkbox" data-ntpref="${k}" data-ffree ${off.includes(k)?'':'checked'}><span><b>${esc(NK[k])}</b></span></label>`).join('')}<p class="note">تبقى كل الإشعارات ظاهرة في الجرس داخل التطبيق.</p></div>`}
 
@@ -2738,7 +2750,7 @@ function acSavePrefs(){const u=me();if(!u)return;u.prefs={font:prefs.font||'n',l
 /* AC25: nothing unsynced may be left behind when signing out */
 const pendingAny=()=>Object.keys(dirty).length+(mediaPending()?1:0)+(putUser.q?putUser.q.size:0);
 async function acLogout(){const n=pendingAny();if(n&&CANW()){const go=await askDlg({title:'بيانات غير متزامنة',msg:'توجد تغييرات لم تصل إلى السحابة بعد. لا يمكن تسجيل الخروج قبل مزامنتها، حتى لا تضيع.',ok:navigator.onLine?'مزامنة الآن':'حسناً',cancel:'إلغاء'});if(go&&navigator.onLine){await doRefresh();if(!pendingAny())toast('اكتملت المزامنة، يمكنك تسجيل الخروج الآن')}return false}
- if(!(await askDlg({title:'تسجيل الخروج؟',msg:'تبقى البيانات محفوظة في السحابة، وتعود عند الدخول من جديد.',ok:'تسجيل الخروج'})))return false;await ntOff(true);session=null;await AUTH.logout();return true}
+ if(!(await askDlg({title:'تسجيل الخروج؟',msg:'تبقى البيانات محفوظة في السحابة، وتعود عند الدخول من جديد.',ok:'تسجيل الخروج'})))return false;await ntOff(true);if(typeof lkSet==='function')lkSet(null);session=null;await AUTH.logout();return true}
 function vLogin(){if(window.AUTH&&AUTH.on&&!AUTH.isReady)return `<div class="login"><div class="logo"><img src="${logoHero()}" alt=""></div><p class="note" style="text-align:center">جارٍ التحميل…</p></div>`;if(acUI.reg)return vRegister();const gm=load('asalat-gate-msg','');if(gm){acUI.msg=acUI.msg||gm;store('asalat-gate-msg','')}
  if(!AUTH.on)return `<div class="login"><div class="logo"><img src="${logoHero()}" alt="${esc(settings.company||'أصالة مكناس')}"></div><h2>تسجيل الدخول</h2><div class="warn">لم يُربط التطبيق بقاعدة البيانات بعد (ملف الإعداد config.js).</div></div>`;
  return `<div class="login"><div class="logo"><img src="${logoHero()}" alt="${esc(settings.company||'أصالة مكناس')}"></div><h2>تسجيل الدخول</h2>
@@ -2762,7 +2774,7 @@ function vAccount(){const u=me();if(!u)return '<h2>الحساب</h2>';
  ${acUI.edit?`<div class="side"><h3>البيانات الشخصية</h3><label class="lbl" for="acn">الاسم</label><input id="acn" data-acf="name" value="${esc(u.name)}"><label class="lbl" for="acp">رقم الهاتف (للدخول)</label><input id="acp" data-acf="phone" value="${esc(u.phone)}" inputmode="tel" dir="ltr" lang="en"><label class="lbl" for="ace">البريد الإلكتروني</label><input id="ace" data-acf="email" value="${esc(u.email)}" type="email" dir="ltr" lang="en">
  <div class="row"><button class="btn main" data-acsave><i data-lucide="save"></i>حفظ</button><button class="btn" data-aceditx>إلغاء</button></div><p class="note">بعد تغيير الهاتف يكون الدخول بالرقم الجديد.</p></div>`:''}
  ${langCard()}${acPrefs()}${ntDeviceHtml()}
- <div class="side"><h3>الأمان</h3><div class="row"><button class="btn" data-acpw><i data-lucide="key-round"></i>تغيير كلمة المرور</button></div><p class="note">الدخول بالبصمة والتحقق بخطوتين مؤجلان.</p></div>
+ <div class="side"><h3>الأمان</h3><div class="row"><button class="btn" data-acpw><i data-lucide="key-round"></i>تغيير كلمة المرور</button></div>${lkHtml()}<p class="note">التحقق بخطوتين مؤجل.</p></div>
  <div class="side"><h3>الأجهزة المتصلة (${devs.length})</h3>${devs.map(([id,d])=>`<div class="item"><span class="ic"><i data-lucide="smartphone"></i></span><span class="grow"><b>${esc(d.name||'جهاز')}${id===DEV?' · هذا الجهاز':''}</b><small>آخر استعمال: ${dtDay(d.last)}</small></span>${id===DEV?'':`<button class="btn" data-acdevx="${id}">إزالة</button>`}</div>`).join('')}<p class="note">يمكن الدخول من عدة أجهزة. الجهاز المُزال يخرج من الحساب عند اتصاله.</p></div>
  <div class="row"><button class="btn" data-aclogout><i data-lucide="log-out"></i>تسجيل الخروج</button></div>`}
 /* decision of 13/12: font size and theme on the account page (manager and workers), one row each with small buttons */
@@ -2814,6 +2826,41 @@ if(window.AUTH)AUTH.onChange(async why=>{if(WM)return;
  else if(why==='profiles'){if(view==='account')render(true)}});
 
 /* V6-D09 units */
+/* =====================================================================
+   App lock with Face ID / fingerprint (decision of 14/12). Not a new way to log in: the account stays
+   behind its password. On this device only, the phone checks the face or finger (WebAuthn, platform
+   authenticator) before the app shows anything, when it is opened, or again after 5 minutes away.
+   Nothing about the face or finger reaches us; free. If it fails: «الدخول بكلمة المرور» signs out.
+   ===================================================================== */
+const LK_KEY='asalat-lock',LK_AWAY=5*60*1000;
+const lkGet=()=>{try{return JSON.parse(localStorage.getItem(LK_KEY)||'null')}catch(e){return null}};
+const lkSet=v=>{try{v?localStorage.setItem(LK_KEY,JSON.stringify(v)):localStorage.removeItem(LK_KEY)}catch(e){}};
+const lkB64=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const lkBin=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+const lkRand=n=>crypto.getRandomValues(new Uint8Array(n));
+const LK={ok:null,away:0};
+async function lkAvail(){if(LK.ok!=null)return LK.ok;try{LK.ok=!!(window.PublicKeyCredential&&await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable())}catch(e){LK.ok=false}return LK.ok}
+function lkHtml(){if(LK.ok==null){lkAvail().then(()=>{if(view==='account')render(true)});return''}if(!LK.ok)return'';const on=!!lkGet();
+ return `<div class="frow lkrow"><span class="grow"><b>قفل التطبيق بـ Face ID أو البصمة</b><small>على هذا الجهاز فقط · يُطلب عند فتح التطبيق، وبعد 5 دقائق من الخروج منه</small></span>
+ <button class="lksw" role="switch" aria-checked="${on}" aria-label="قفل التطبيق بـ Face ID أو البصمة" data-lksw></button></div>`}
+async function lkEnable(){const nm=(typeof me==='function'&&me()&&me().name)||'أصالة';
+ const c=await navigator.credentials.create({publicKey:{challenge:lkRand(32),rp:{name:'أصالة مكناس'},user:{id:lkRand(16),name:nm,displayName:nm},
+  pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'discouraged'},timeout:60000,attestation:'none'}});
+ lkSet({id:lkB64(c.rawId),at:Date.now()})}
+async function lkCheck(){const L=lkGet();if(!L)return true;
+ await navigator.credentials.get({publicKey:{challenge:lkRand(32),allowCredentials:[{type:'public-key',id:lkBin(L.id)}],userVerification:'required',timeout:60000}});return true}
+function lkShow(){if(!lkGet()||document.getElementById('lkscr'))return;const d=document.createElement('div');d.id='lkscr';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-label','التطبيق مقفل');
+ d.innerHTML=`<div class="lkbox"><img src="icons/icon-192.png" alt="" class="lklogo"><b>أصالة مكناس</b><small>التطبيق مقفل</small><button class="btn main" data-lkopen><i data-lucide="scan-face"></i>فتح بـ Face ID أو البصمة</button><button class="btn lkpw" data-lkpw>الدخول بكلمة المرور</button><p class="lkerr" role="alert"></p></div>`;
+ document.body.appendChild(d);if(window.lucide)try{lucide.createIcons()}catch(e){}}
+const lkHide=()=>{const d=document.getElementById('lkscr');if(d)d.remove()};
+document.addEventListener('click',async e=>{const t=e.target;
+ if(t.closest('[data-lksw]')&&t.closest('#app')){e.stopPropagation();if(lkGet()){lkSet(null);toast('أُوقف القفل على هذا الجهاز');render(true);return}
+  try{await lkEnable();toast('تم تفعيل القفل على هذا الجهاز');render(true)}catch(x){toast('لم يُفعَّل القفل')}return}
+ if(t.closest('[data-lkopen]')){const er=document.querySelector('#lkscr .lkerr');try{await lkCheck();lkHide()}catch(x){if(er)er.textContent='لم يتم التحقق. حاول مرة أخرى.'}return}
+ if(t.closest('[data-lkpw]')){lkHide();const out=typeof acLogout==='function'?await acLogout():false;if(!out)lkShow()}},true);
+document.addEventListener('visibilitychange',()=>{if(document.hidden){LK.away=Date.now();return}if(lkGet()&&LK.away&&Date.now()-LK.away>=LK_AWAY)lkShow()});
+/* opened from scratch: locked at once */
+if(lkGet())lkShow();
 /* ======================================================================
    V6-D09 — the chosen measurement unit on every screen, diagram and sheet.
    Data and all calculations stay in cm; only what is shown or typed is converted.
