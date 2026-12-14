@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261214102618 from src/js/app (41 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261214112457 from src/js/app (41 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -2136,6 +2136,15 @@ window.addEventListener('click',async e=>{if(e.target.closest('[data-pref^="lang
 function langCard(){return `<div class="side"><h3>اللغة</h3><div class="item lgcard"><span class="ic"><i data-lucide="languages"></i></span><span class="grow"><b translate="no">${LANGS[langOf(prefs.lang)].n}</b></span>${LG_EDIT?`<div class="lgmini" role="group" aria-label="اللغة" translate="no">${Object.entries(LANGS).filter(([k,v])=>!v.hidden||k===prefs.lang).map(([k,v])=>`<button data-pref="lang:${k}" aria-pressed="${langOf(prefs.lang)===k}" title="${v.n}">${v.s}</button>`).join('')}</div>`:`<button class="btn" data-lgedit><i data-lucide="pencil"></i>تغيير</button>`}</div></div>`}
 /* settings as a grouped list with coloured icons; each row opens its own page (model 2, 13/12) */
 let SET_SEC=null;
+/* 14/12: «المقاسات والقيم الافتراضية» simplified: the unit as one row of symbols (cm · m · in), then two tabs:
+   the new salon (one line per value) and the table models (one line each, tap to open its sizes) */
+let DFT='salon';
+function dfHtml(dis){const U=settings.unit||'cm';
+ return `<div class="side dfx"><div class="dfrow"><span>وحدة القياس</span><div class="acseg dfunit" role="group" aria-label="وحدة القياس">${['cm','m','in'].map(v=>`<button data-cunit="${v}" data-l="${v}" aria-pressed="${U===v}" aria-label="${v}" ${dis}></button>`).join('')}</div></div></div>
+ <div class="dftabs" role="tablist">${[['salon','الصالون الجديد'],['tables','موديلات الطاولات']].map(([k,n])=>`<button role="tab" data-dft="${k}" aria-selected="${DFT===k}">${n}</button>`).join('')}</div>
+ ${DFT==='salon'?`<div class="side dfx">${[['sd','depth','عمق الجلسة'],['sh','height','ارتفاع القاعدة'],['sc','corner','مقاس الزاوية'],['sb','box','عرض البوكس'],['sa','arm','عرض المسند'],['sbt','backT','سمك الظهر'],['sbh','backH','ارتفاع الظهر']].map(([id,k,l])=>`<div class="dfrow"><label for="${id}">${l}</label><div class="unit dfin"><input id="${id}" data-set="${k}" inputmode="decimal" lang="en" dir="ltr" value="${esc(settings[k])}" ${dis}><span>cm</span></div></div>`).join('')}</div>`
+ :`<div class="dftm">${tmEditor()}</div>`}`}
+window.addEventListener('click',e=>{const b=e.target.closest('[data-dft]');if(!b||!b.closest('#app'))return;e.stopPropagation();DFT=b.dataset.dft;render(true)});
 const numEx=()=>esc((settings.numPrefix||'')+String(Math.max(+settings.numStart||1,1)).padStart(+settings.numPad||3,'0'));
 function setSecs(A){const dis=A?'':'disabled',n=settings.notif||{},adm=v=>v?'المدير فقط':'لكل المستخدمين',sa=!!settings.statusAdmin,ca=!!settings.clientAdmin,C=typeof lblCfg==='function'?lblCfg():null;
  return {
@@ -2153,8 +2162,7 @@ function setSecs(A){const dis=A?'':'disabled',n=settings.notif||{},adm=v=>v?'ا�
  <span class="lbl">ألوان التطبيق</span><div class="grid2"><label class="clr"><input type="color" data-cset="green" value="${esc(settings.green)}" ${dis}><span>اللون الأساسي</span></label><label class="clr"><input type="color" data-cset="gold" value="${esc(settings.gold)}" ${dis}><span>لون التمييز</span></label></div>${settings.green!==CDEF.green||settings.gold!==CDEF.gold?`<button class="btn" data-colorx ${dis} style="margin-top:6px">الألوان الأصلية</button>`:''}
  <div class="row"><button class="btn main" data-cosave><i data-lucide="check"></i>حفظ</button><button class="btn" data-cocancel>إلغاء</button></div>`}
  `},
- defaults:{t:'المقاسات والقيم الافتراضية',ic:'ruler',c:2,sum:{cm:'سنتيمتر',m:'متر',in:'إنش'}[settings.unit||'cm'],admin:1,html:()=>`<div class="side">
- <span class="lbl">وحدة القياس في الإحصائيات والتصدير</span><div class="segc">${[['cm','سنتيمتر'],['m','متر'],['in','إنش']].map(([v,t])=>`<button data-cunit="${v}" aria-pressed="${settings.unit===v}" ${dis}>${t}</button>`).join('')}</div><p class="note">المقاسات تُحفظ دائماً بالسنتيمتر. الوحدة المختارة تُطبَّق على العرض والإدخال وأوراق التصنيع.</p></div>`+acWork().replace('<details class="side" data-acwork','<details class="side" data-acwork open')},
+ defaults:{t:'المقاسات والقيم الافتراضية',ic:'ruler',c:2,sum:`<bdi dir="ltr">${{cm:'cm',m:'m',in:'in'}[settings.unit||'cm']}</bdi>`,admin:1,html:()=>dfHtml(dis)},
  steps:{t:'مراحل العمل',ic:'list-checks',c:3,admin:1,sum:(()=>{const D=(staff.depts||[]).filter(d=>d.name);let n=0;D.forEach(d=>SKINDS.forEach(([k])=>deptSteps(d.id,k).forEach(g=>n+=g.length)));return D.length+' أقسام · '+n+' مرحلة'})(),html:()=>''},
  labels:{t:'ملصقات القطع',ic:'tag',c:3,sum:C?`<bdi dir="ltr">${C.w}×${C.h}</bdi> مم`:'',admin:1,html:()=>lblCard()},
  sync:{t:'الاتصال والمزامنة',ic:'refresh-cw',c:1,sum:dtm(prefs.lastSync),html:()=>`<p class="note">يعمل التطبيق دون إنترنت: كل تعديل يُحفظ على الهاتف أولاً، ثم يُرسل تلقائياً عند عودة الاتصال.</p>
@@ -3641,10 +3649,11 @@ document.addEventListener('change',e=>{const t=e.target,d=t.dataset||{};if(d.tbm
 document.addEventListener('input',e=>{const t=e.target,d=t.dataset||{};if(d.tbdim!=null){const it=tbItem();if(!it)return;const[j,k]=d.tbdim.split(':'),x=tbList(it)[+j];if(!x)return;x.dims=x.dims||{};x.dims[k]=t.value;x.custom=true;clearTimeout(tbSave.t);tbSave.t=setTimeout(()=>save(),500);return}if(d.tbnote==null)return;const it=tbItem();if(!it)return;const x=tbList(it)[+d.tbnote];if(!x)return;x.note=t.value;clearTimeout(tbSave.t);tbSave.t=setTimeout(()=>save(),500)});
 
 /* table models and their default sizes (Settings → defaults) */
+const TM_OPEN=new Set();document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.matches&&d.matches('details.tmd')){const i=+d.dataset.tmi;d.open?TM_OPEN.add(i):TM_OPEN.delete(i)}},true);
 function tmEditor(){const L=Array.isArray(settings.tmodels)?settings.tmodels:[];
- return `<h3 style="margin-top:18px">موديلات الطاولات ومقاساتها الافتراضية</h3>${L.map((m,i)=>`<div class="side" style="margin-top:8px"><div class="srow" style="flex-wrap:nowrap"><input data-tm="${i}:name" value="${esc(m.name||'')}" placeholder="اسم الموديل" style="flex:1"><button class="kebab" data-tmdel="${i}" aria-label="حذف الموديل"><i data-lucide="trash-2"></i></button></div>
+ return `${L.map((m,i)=>`<details class="side tmd" style="margin-top:8px" ${TM_OPEN.has(i)?'open':''} data-tmi="${i}"><summary><b>${esc(m.name||'موديل بدون اسم')}</b><small dir="ltr">${[m.l,m.w,m.h].map(x=>x?esc(fU(+x)):'—').join(' × ')} ${esc(uName())}</small></summary><div class="srow" style="flex-wrap:nowrap;margin-top:8px"><input data-tm="${i}:name" value="${esc(m.name||'')}" placeholder="اسم الموديل" style="flex:1"><button class="kebab" data-tmdel="${i}" aria-label="حذف الموديل"><i data-lucide="trash-2"></i></button></div>
   <div class="segc" style="margin-top:6px">${[['','الكل'],['tbig','كبيرة'],['tsmall','صغيرة']].map(([v,n])=>`<button data-tmtype="${i}:${v}" aria-pressed="${(m.type||'')===v}">${n}</button>`).join('')}</div>
-  <div class="grid2" style="grid-template-columns:repeat(3,1fr)">${[['l','الطول'],['w','العرض'],['h','الارتفاع']].map(([k,n])=>`<div><label class="lbl">${n}</label><div class="unit"><input data-tm="${i}:${k}" inputmode="decimal" lang="en" dir="ltr" value="${esc(m[k]||'')}"><span>cm</span></div></div>`).join('')}</div></div>`).join('')}
+  <div class="grid2" style="grid-template-columns:repeat(3,1fr)">${[['l','الطول'],['w','العرض'],['h','الارتفاع']].map(([k,n])=>`<div><label class="lbl">${n}</label><div class="unit"><input data-tm="${i}:${k}" inputmode="decimal" lang="en" dir="ltr" value="${esc(m[k]||'')}"><span>cm</span></div></div>`).join('')}</div></details>`).join('')}
  <div class="row"><button class="btn" data-tmadd><i data-lucide="plus"></i>موديل طاولة</button></div><p class="note">تغيير مقاسات موديل هنا لا يغيّر الطاولات المسجلة سابقاً في الطلبيات.</p>`}
 window.addEventListener('click',async e=>{const b=e.target.closest('[data-tmadd],[data-tmdel],[data-tmtype]');if(!b||!b.closest('#app')||!CANW())return;const d=b.dataset;settings.tmodels=Array.isArray(settings.tmodels)?settings.tmodels:[];
  if(d.tmadd!=null)settings.tmodels.push({id:'tm'+rid(8),name:'',type:'',l:'',w:'',h:''});
