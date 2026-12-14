@@ -41,3 +41,9 @@
 .dftabs{display:flex;gap:6px;margin:12px 0 4px}.dftabs button{border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:20px;padding:8px 16px;min-height:40px;cursor:pointer}
 .dftabs button[aria-selected=true]{background:var(--pri);color:var(--onpri);border-color:var(--pri);font-weight:700}
 .tmd summary{display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer;list-style:none}.tmd summary::-webkit-details-marker{display:none}.tmd summary small{color:var(--mut)}
+/* armrests: both ends side by side (14/12) */
+.earms{display:grid;gap:10px;margin-bottom:12px}.earms.two{grid-template-columns:1fr 1fr}
+.earms .earm{margin:0;padding:10px}.earms .earm h3{text-align:center;margin:0 0 4px}
+.earms.two .srow{gap:5px}.earms.two .pill{padding:6px 9px;font-size:.85rem;min-height:38px}
+.earms.two .armpics{grid-template-columns:repeat(2,1fr);gap:6px}.earms.two .unit input{width:0;flex:1;min-width:0}
+.earms .earm.on{border-color:var(--pri);box-shadow:0 0 0 2px color-mix(in srgb,var(--pri) 25%,transparent)}
