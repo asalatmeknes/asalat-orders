@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261214134854 from src/js/app (42 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261214212213 from src/js/app (42 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -279,8 +279,14 @@ function backExt(it){const d=num(it.depth)||75,t=backT(it),IW=innerWood(it),ext=
  return{IW,ext,cp}}
 function backPieces(it){const out=[];if(!backT(it))return out;if(it.shape==='P'){sidesOf(it).forEach(k=>{const w=Math.round(num(it.wood[k]));if(!hasBack(it,k)||!w)return;const n=Math.ceil(w/SHEET);for(let r=0;r<n;r++)out.push({k,place:n>1?k+'-'+(r+1):k,len:Math.round(w/n)})});return out}const{IW,ext,cp}=backExt(it);
  /* decision of 10/12: pieces split over 244 get their own numbers along the side (D-1, D-2 …), never the same name twice */
-sidesOf(it).forEach(k=>{if(!hasBack(it,k)||!num(it.wood[k]))return;let seq=0;const pc=IW[k]||[],corner=v=>{if(v)out.push({k,place:'زاوية '+k,len:Math.round(v),corner:true})};corner(cp[k].s);pc.forEach((q,j)=>{let len=q.len;if(j===0)len+=ext[k].s;if(j===pc.length-1)len+=ext[k].e;len=Math.round(len);
-  const n=Math.ceil(len/SHEET);for(let r=0;r<n;r++)out.push({k,place:`${k}-${++seq}`,len:Math.round(len/n)})});corner(cp[k].e)});return out}
+sidesOf(it).forEach(k=>{if(!hasBack(it,k)||!num(it.wood[k]))return;let seq=0;const pc=IW[k]||[],corner=v=>{if(v)out.push({k,place:'زاوية '+k,len:Math.round(v),corner:true})};corner(cp[k].s);
+  const L=pc.map((q,j)=>Math.round(q.len+(j===0?ext[k].s:0)+(j===pc.length-1?ext[k].e:0)));backFit(L);
+  L.forEach(len=>{const n=Math.ceil(len/SHEET);for(let r=0;r<n;r++)out.push({k,place:`${k}-${++seq}`,len:Math.round(len/n)})});corner(cp[k].e)});return out}
+/* decision of 14/12: an end piece up to 30 cm over the sheet is cut to the sheet; its extra goes into the next piece on the wall
+   (corner or not) when that one stays within the sheet; a wall of one piece is just cut to the sheet. Otherwise: equal parts. */
+const BACK_FIT=30;
+function backFit(L){const n=L.length;[0,n-1].filter((v,i,a)=>a.indexOf(v)===i).forEach(i=>{const o=L[i]-SHEET;if(o<=0||o>BACK_FIT)return;
+  if(n===1){L[i]=SHEET;return}const j=i===0?1:n-2;if(L[j]+o<=SHEET){L[i]=SHEET;L[j]+=o}});return L}
 function triGeom(S,d){const r2=Math.SQRT2,c=S+d-d*r2;return{S,d,c,ok:S>d&&c>0,side:d,back:d*(r2-1),diag:c*r2,chamfer:(S-d)*r2}}
 /* decision of 10/12: pass corner card — a simple top view: the passing side runs to the wall, the other stops at it, with a red arrow */
 function passSVG(ov,st,W=300,H=270,flip){const k=1.25,d=75*k,x0=40,y0=H-36,X=x=>flip?W-x:x,R=(x,y,w,h,f)=>`<rect x="${flip?W-x-w:x}" y="${y}" width="${w}" height="${h}" fill="${f}"/>`,FO='#5a6fd6',WO='#8b6b4a',CU='#ffffff';
