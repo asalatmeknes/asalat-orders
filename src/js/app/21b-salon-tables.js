@@ -14,26 +14,47 @@ const tbModels=type=>(Array.isArray(settings.tmodels)?settings.tmodels:[]).filte
 const tbModelName=t=>{const m=t.model&&(settings.tmodels||[]).find(x=>x.id===t.model);return m?m.name:(t.mname||'')};
 const tbDimsTxt=t=>{const d=t.dims||{},v=[d.l,d.w,d.h].map(num);return v.some(Boolean)?v.map(x=>x?f1(x):'—').join(' × ')+'‎ cm':''};
 const tbLine=it=>tbList(it).map(t=>(TBT[t.type]||'طاولة')+(tbModelName(t)?' '+tbModelName(t):'')+(+t.qty>1?' × '+(+t.qty):'')).join('، ');
+/* 14/12: tables chosen by picture. A table from a model shows the model's picture (the shape comes with it);
+   «+ طاولة كبيرة / صغيرة» opens the pictures of that kind (several at once, a tap adds one more); «بدون موديل» as before */
+const tbModelOf=t=>t.model&&(settings.tmodels||[]).find(x=>x.id===t.model)||null;
 function tablesBlock(it){const L=tbList(it);
- return `<span class="lbl">طاولات الصالون</span><div class="tblist">${L.map((t,j)=>`<div class="item" style="flex-wrap:wrap;align-items:flex-start">
-  <span class="grow" style="flex:1 1 60%"><b>${TBT[t.type]||'طاولة'}</b><small>${TBS[t.shape]||'بدون شكل'} · العدد ${+t.qty||1}</small></span>
+ return `<span class="lbl">طاولات الصالون</span><div class="tblist">${L.map((t,j)=>{const m=tbModelOf(t),src=tbImgSrc(m);return `<div class="item" style="flex-wrap:wrap;align-items:flex-start">
+  ${src?`<button class="tbpicb" data-tbpick="${t.type}:${j}" aria-label="تغيير الطاولة"><img src="${src}" alt=""></button>`:''}
+  <span class="grow" style="flex:1 1 50%"><b>${esc(tbModelName(t)||TBT[t.type]||'طاولة')}</b><small>${src?esc(TBT[t.type]||''):(TBS[t.shape]||'بدون شكل')}${tbDimsTxt(t)?' · <bdi dir="ltr">'+tbDimsTxt(t)+'</bdi>':''}</small></span>
+  <span class="tbrow" style="margin:0"><button class="tbb" data-tbq="${j}:-1" aria-label="أقل">−</button><b style="min-width:24px;text-align:center">${+t.qty||1}</b><button class="tbb" data-tbq="${j}:1" aria-label="أكثر">+</button></span>
   <button class="kebab" data-tbdel="${j}" aria-label="حذف الطاولة"><i data-lucide="trash-2"></i></button>
   <div style="flex:1 0 100%;display:grid;gap:8px;margin-top:6px">
-   <select data-tbmodel="${j}" aria-label="موديل الطاولة"><option value="">${tbModels(t.type).length?'اختر الموديل':'لا توجد موديلات مسجلة (من الإعدادات)'}</option>${tbModels(t.type).map(m=>`<option value="${m.id}"${t.model===m.id?' selected':''}>${esc(m.name)}</option>`).join('')}</select>
+   ${!m?`<button class="tbb" data-tbpick="${t.type}:${j}"><i data-lucide="image"></i> اختيار من الطاولات</button>`:''}
    ${t.model||tbDimsTxt(t)?`<div class="tbrow"><span class="note" style="margin:0">المقاسات: <b>${tbDimsTxt(t)||'—'}</b>${t.custom?' · معدّلة لهذه الطلبية':''}</span><button class="tbb" data-tbdims="${j}">${t.dimEdit?'تم':'تعديل المقاسات'}</button></div>`:''}
    ${t.dimEdit?`<div class="grid2" style="grid-template-columns:repeat(3,1fr)">${[['l','الطول'],['w','العرض'],['h','الارتفاع']].map(([k,n])=>`<div><label class="lbl" style="margin-top:0">${n}</label><div class="unit"><input data-tbdim="${j}:${k}" inputmode="decimal" lang="en" dir="ltr" value="${esc((t.dims||{})[k]||'')}"><span>cm</span></div></div>`).join('')}</div>`:''}
-   <div class="tbrow"><span class="note" style="margin:0">العدد</span>
-    <button class="tbb" data-tbq="${j}:-1" aria-label="أقل">−</button><b style="min-width:28px;text-align:center">${+t.qty||1}</b><button class="tbb" data-tbq="${j}:1" aria-label="أكثر">+</button></div>
-   <div class="tbrow">${Object.entries(TBS).map(([k,n])=>`<button class="tbb tbc" data-tbshape="${j}:${k}" aria-pressed="${t.shape===k}">${n}</button>`).join('')}</div>
+   ${src?'':`<div class="tbrow">${Object.entries(TBS).map(([k,n])=>`<button class="tbb tbc" data-tbshape="${j}:${k}" aria-pressed="${t.shape===k}">${n}</button>`).join('')}</div>`}
    <input data-tbnote="${j}" value="${esc(t.note||'')}" placeholder="ملاحظة (اللون، النقش…)">
-   <div class="tbrow">${t.img&&t.img.thumb?`<img src="${t.img.thumb}" alt="" style="width:64px;height:64px;object-fit:cover;border-radius:10px">`:''}<button class="tbb" data-tbimg="${j}"><i data-lucide="camera"></i> ${t.img?'تغيير الصورة':'صورة'}</button>${t.img?`<button class="kebab" data-tbimgx="${j}" aria-label="حذف الصورة"><i data-lucide="x"></i></button>`:''}</div>
-  </div></div>`).join('')}</div>
+   <div class="tbrow">${t.img&&t.img.thumb?`<img src="${t.img.thumb}" alt="" style="width:64px;height:64px;object-fit:cover;border-radius:10px">`:''}<button class="tbb" data-tbimg="${j}"><i data-lucide="camera"></i> ${t.img?'تغيير الصورة':'صورة خاصة'}</button>${t.img?`<button class="kebab" data-tbimgx="${j}" aria-label="حذف الصورة"><i data-lucide="x"></i></button>`:''}</div>
+  </div></div>`}).join('')}</div>
  <div class="row"><button class="btn" data-tbadd="tbig"><i data-lucide="plus"></i>طاولة كبيرة</button><button class="btn" data-tbadd="tsmall"><i data-lucide="plus"></i>طاولة صغيرة</button></div>`}
+/* the nine owner tables become models once (manager's device; the names are temporary) */
+function tbSeed(){if(settings.tseed||!CANW())return false;settings.tmodels=Array.isArray(settings.tmodels)?settings.tmodels:[];
+ TBLIB.forEach(([ic,name])=>settings.tmodels.push({id:'tm'+rid(8),name,type:'tbig',ic,l:'',w:'',h:''}));settings.tseed=1;
+ /* saved at once, also when the settings page holds other changes (they stay held: the snapshot gets the new tables too) */
+ const h=typeof SET_HOLD!=='undefined'?SET_HOLD:null;try{if(h){const o=JSON.parse(h.s);o.tmodels=settings.tmodels;o.tseed=1;h.s=JSON.stringify(o);h.snap=h.s+'|'+h.p+'|'+h.off}}catch(e){}
+ try{if(h)SET_HOLD=null;saveCompany()}finally{if(h)SET_HOLD=h}return true}
+const tbPicks=type=>(Array.isArray(settings.tmodels)?settings.tmodels:[]).filter(m=>m&&m.name&&!m.hid&&(m.type||'tbig')===type);
+let TBP=null;/* picker: {type, j (replace) | null, sel:{id:n}} */
+function tbPickHtml(){if(!TBP)return'';const L=tbPicks(TBP.type),n=Object.values(TBP.sel).reduce((a,b)=>a+b,0);
+ return `<div class="tbsheet" data-tbpx><div class="tbsb" role="dialog" aria-modal="true" aria-label="اختيار الطاولات"><h3>${TBP.j!=null?'تغيير الطاولة':TBT[TBP.type]}</h3><p class="note" style="margin:0 0 8px">${TBP.j!=null?'اضغط على الطاولة الجديدة.':'اضغط على الصورة. ضغطة أخرى تزيد العدد.'}</p>
+ ${L.length?`<div class="tbgrid">${L.map(m=>{const c=TBP.sel[m.id]||0,src=tbImgSrc(m);return `<button class="tbpic" data-tbsel="${m.id}" aria-pressed="${!!c}">${c&&TBP.j==null?`<i>${c}</i>`:''}${src?`<img src="${src}" alt="">`:'<span class="tbnoimg"><i data-lucide="image-off"></i></span>'}<span>${esc(m.name)}</span>${[m.l,m.w].some(Boolean)?`<small dir="ltr">${esc(m.l||'—')}×${esc(m.w||'—')}</small>`:''}</button>`}).join('')}</div>`:`<p class="note">لا توجد ${TBP.type==='tsmall'?'طاولات صغيرة':'طاولات كبيرة'} في الإعدادات بعد.</p>`}
+ <div class="row" style="margin-top:10px">${TBP.j==null?`<button class="btn main" data-tbpok ${n?'':'disabled'}>إضافة (${n})</button>`:''}<button class="btn" data-tbpnone>${TBP.j==null?'طاولة بدون موديل':'بدون موديل'}</button><button class="btn" data-tbpx>إلغاء</button></div></div></div>`}
+function tbFromModel(t,m){t.type=m.type||t.type||'tbig';t.model=m.id;t.mname=m.name;t.dims={l:m.l||'',w:m.w||'',h:m.h||''};delete t.custom;delete t.shape}
 function tbItem(){return edit!=null&&order.items[edit]&&order.items[edit].type==='salon'?order.items[edit]:null}
 function tbSave(rerender){save();if(rerender)render(true)}
 window.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||!b.closest('#app'))return;const d=b.dataset;
- if(!['tbadd','tbdel','tbq','tbshape','tbimg','tbimgx','tbdims'].some(k=>d[k]!=null))return;e.stopPropagation();const it=tbItem();if(!it)return;it.tables=tbList(it);
- if(d.tbadd){it.tables.push({type:d.tbadd,qty:1,shape:'',note:''});tbSave(true)}
+ if(!['tbadd','tbdel','tbq','tbshape','tbimg','tbimgx','tbdims','tbpick','tbsel','tbpok','tbpnone','tbpx'].some(k=>d[k]!=null))return;e.stopPropagation();const it=tbItem();if(!it)return;it.tables=tbList(it);
+ if(d.tbadd){if(d.tbadd==='tbig')tbSeed();if(!tbPicks(d.tbadd).length){it.tables.push({type:d.tbadd,qty:1,shape:'',note:''});tbSave(true);return}TBP={type:d.tbadd,j:null,sel:{}};render(true)}
+ else if(d.tbpick){const[ty,j]=d.tbpick.split(':');TBP={type:ty,j:+j,sel:{}};render(true)}
+ else if(d.tbsel){if(!TBP)return;const m=(settings.tmodels||[]).find(x=>x.id===d.tbsel);if(!m)return;if(TBP.j!=null){const t=it.tables[TBP.j];if(t)tbFromModel(t,m);TBP=null;tbSave(true);return}TBP.sel[m.id]=(TBP.sel[m.id]||0)+1;if(TBP.sel[m.id]>9)delete TBP.sel[m.id];render(true)}
+ else if(d.tbpok!=null){if(!TBP)return;Object.entries(TBP.sel).forEach(([id,q])=>{const m=(settings.tmodels||[]).find(x=>x.id===id);if(!m)return;const ex=it.tables.find(t=>t.model===id&&!t.custom);if(ex)ex.qty=(+ex.qty||1)+q;else{const t={type:m.type||TBP.type,qty:q,note:''};tbFromModel(t,m);it.tables.push(t)}});TBP=null;tbSave(true)}
+ else if(d.tbpnone!=null){if(!TBP)return;if(TBP.j!=null){const t=it.tables[TBP.j];if(t){delete t.model;delete t.mname;delete t.dims;delete t.custom;t.shape=t.shape||''}}else it.tables.push({type:TBP.type,qty:1,shape:'',note:''});TBP=null;tbSave(true)}
+ else if(d.tbpx!=null){if(e.target.closest('.tbsb')&&!b.matches('[data-tbpx]'))return;TBP=null;render(true)}
  else if(d.tbdel!=null){const t=it.tables[+d.tbdel];if(!t)return;if(!(await askDlg({title:'حذف الطاولة؟',msg:(TBT[t.type]||'طاولة')+' ستُحذف من هذا الصالون.',ok:'حذف',danger:1})))return;it.tables.splice(+d.tbdel,1);tbSave(true)}
  else if(d.tbq){const[j,s]=d.tbq.split(':');const t=it.tables[+j];if(!t)return;t.qty=Math.max(1,Math.min(99,(+t.qty||1)+(+s)));tbSave(true)}
  else if(d.tbshape){const[j,k]=d.tbshape.split(':');const t=it.tables[+j];if(!t)return;t.shape=t.shape===k?'':k;tbSave(true)}
@@ -49,14 +70,37 @@ document.addEventListener('input',e=>{const t=e.target,d=t.dataset||{};if(d.tbdi
 
 /* table models and their default sizes (Settings → defaults) */
 const TM_OPEN=new Set();document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.matches&&d.matches('details.tmd')){const i=+d.dataset.tmi;d.open?TM_OPEN.add(i):TM_OPEN.delete(i)}},true);
-function tmEditor(){const L=Array.isArray(settings.tmodels)?settings.tmodels:[];
- return `${L.map((m,i)=>`<details class="side tmd" style="margin-top:8px" ${TM_OPEN.has(i)?'open':''} data-tmi="${i}"><summary><b>${esc(m.name||'موديل بدون اسم')}</b><small dir="ltr">${[m.l,m.w,m.h].map(x=>x?esc(fU(+x)):'—').join(' × ')} ${esc(uName())}</small></summary><div class="srow" style="flex-wrap:nowrap;margin-top:8px"><input data-tm="${i}:name" value="${esc(m.name||'')}" placeholder="اسم الموديل" style="flex:1"><button class="kebab" data-tmdel="${i}" aria-label="حذف الموديل"><i data-lucide="trash-2"></i></button></div>
-  <div class="segc" style="margin-top:6px">${[['','الكل'],['tbig','كبيرة'],['tsmall','صغيرة']].map(([v,n])=>`<button data-tmtype="${i}:${v}" aria-pressed="${(m.type||'')===v}">${n}</button>`).join('')}</div>
-  <div class="grid2" style="grid-template-columns:repeat(3,1fr)">${[['l','الطول'],['w','العرض'],['h','الارتفاع']].map(([k,n])=>`<div><label class="lbl">${n}</label><div class="unit"><input data-tm="${i}:${k}" inputmode="decimal" lang="en" dir="ltr" value="${esc(m[k]||'')}"><span>cm</span></div></div>`).join('')}</div></details>`).join('')}
- <div class="row"><button class="btn" data-tmadd><i data-lucide="plus"></i>موديل طاولة</button></div><p class="note">تغيير مقاسات موديل هنا لا يغيّر الطاولات المسجلة سابقاً في الطلبيات.</p>`}
-window.addEventListener('click',async e=>{const b=e.target.closest('[data-tmadd],[data-tmdel],[data-tmtype]');if(!b||!b.closest('#app')||!CANW())return;const d=b.dataset;settings.tmodels=Array.isArray(settings.tmodels)?settings.tmodels:[];
- if(d.tmadd!=null)TM_OPEN.add(settings.tmodels.length),settings.tmodels.push({id:'tm'+rid(8),name:'',type:'',l:'',w:'',h:''});
- else if(d.tmdel!=null){if(!(await askDlg({title:'حذف الموديل؟',msg:'الطاولات المسجلة سابقاً تحتفظ بمقاساتها.',ok:'حذف',danger:1})))return;settings.tmodels.splice(+d.tmdel,1)}
- else{const[i,v]=d.tmtype.split(':');if(settings.tmodels[+i])settings.tmodels[+i].type=v}
+/* 14/12: Settings → «موديلات الطاولات»: a list with pictures; a table opens its page: picture (the owner's pictures or one from the phone),
+   name, kind, sizes, material, top, notes for the workshop, shown or hidden in orders */
+let TMED=null;
+function tmEditor(){tbSeed();const L=Array.isArray(settings.tmodels)?settings.tmodels:[],dis=CANW()?'':'disabled';
+ if(TMED!=null&&L[TMED]){const i=TMED,m=L[i],cur=m.pic?'pic':m.ic||'';
+  return `<div class="srow"><button class="nav prev" data-tmback><i data-lucide="chevron-right"></i>الطاولات</button></div>
+  <div class="side"><span class="lbl" style="margin-top:0">الأيقونة</span><div class="tbgrid">${Object.keys(TBIMG).map(k=>`<button class="tbpic" data-tmic="${i}:${k}" aria-pressed="${cur===k}" aria-label="صورة ${k.slice(1)}" ${dis}><img src="data:image/jpeg;base64,${TBIMG[k]}" alt=""></button>`).join('')}${m.pic?`<button class="tbpic" aria-pressed="true" data-tmic="${i}:pic"><img src="${m.pic}" alt=""></button>`:''}<button class="tbpic tbup" data-tmup="${i}" ${dis}><i data-lucide="image-plus"></i><span>صورة من الهاتف</span></button></div></div>
+  <div class="side"><label class="lbl" for="tmn" style="margin-top:0">الاسم</label><input id="tmn" data-tm="${i}:name" value="${esc(m.name||'')}" placeholder="اسم الطاولة" ${dis}>
+  <span class="lbl">النوع</span><div class="segc">${[['tbig','كبيرة'],['tsmall','صغيرة']].map(([v,n])=>`<button data-tmtype="${i}:${v}" aria-pressed="${(m.type||'tbig')===v}" ${dis}>${n}</button>`).join('')}</div>
+  ${[['l','الطول'],['w','العرض'],['h','الارتفاع']].map(([k,n])=>`<div class="dfrow"><label for="tm${k}">${n}</label><div class="unit dfin"><input id="tm${k}" data-tm="${i}:${k}" inputmode="decimal" lang="en" dir="ltr" value="${esc(m[k]||'')}" ${dis}><span>cm</span></div></div>`).join('')}</div>
+  <div class="side"><span class="lbl" style="margin-top:0">معلومات إضافية · تُطبع في ورقة التصنيع</span>
+  <div class="dfrow"><label for="tmmat">الخامة</label><input id="tmmat" data-tm="${i}:mat" value="${esc(m.mat||'')}" placeholder="خشب زان، MDF…" style="max-width:60%" ${dis}></div>
+  <div class="dfrow"><label for="tmtop">السطح</label><input id="tmtop" data-tm="${i}:top" value="${esc(m.top||'')}" placeholder="زجاج 8 مم…" style="max-width:60%" ${dis}></div>
+  <label class="lbl" for="tmnote">ملاحظات للورشة</label><textarea id="tmnote" data-tm="${i}:note" rows="3" placeholder="الحواف، الأرجل، التشطيب…" ${dis}>${esc(m.note||'')}</textarea>
+  <div class="dfrow"><span>تظهر في الطلبيات</span><button class="lksw" role="switch" aria-checked="${!m.hid}" aria-label="تظهر في الطلبيات" data-tmhid="${i}" ${dis}></button></div></div>
+  <div class="row"><button class="btn" data-tmdel="${i}" style="color:var(--bad)" ${dis}><i data-lucide="trash-2"></i>حذف الطاولة</button></div><p class="note">تعديل طاولة هنا لا يغيّر الطاولات المسجلة سابقاً في الطلبيات.</p>`}
+ TMED=null;
+ return `${L.map((m,i)=>{const src=tbImgSrc(m);return `<button class="tmrow" data-tmed="${i}">${src?`<img src="${src}" alt="">`:'<span class="tbnoimg"><i data-lucide="image-off"></i></span>'}<span class="grow"><b>${esc(m.name||'طاولة بدون اسم')}</b>${m.hid?' <small class="tmhid">مخفية</small>':''}<small>${(m.type||'tbig')==='tsmall'?'صغيرة':'كبيرة'}${[m.l,m.w,m.h].some(Boolean)?` · <bdi dir="ltr">${[m.l,m.w,m.h].map(x=>x?esc(fU(+x)):'—').join(' × ')} ${esc(uName())}</bdi>`:''}</small></span><i data-lucide="chevron-left"></i></button>`}).join('')}
+ <div class="row"><button class="btn" data-tmadd ${dis}><i data-lucide="plus"></i>طاولة جديدة</button></div>`}
+window.addEventListener('click',e=>{const b=e.target.closest('[data-tmed],[data-tmback]');if(!b||!b.closest('#app'))return;e.stopPropagation();TMED=b.dataset.tmed!=null?+b.dataset.tmed:null;render(true);window.scrollTo(0,0)},true);
+window.addEventListener('click',async e=>{const b=e.target.closest('[data-tmadd],[data-tmdel],[data-tmtype],[data-tmic],[data-tmup],[data-tmhid]');if(!b||!b.closest('#app')||!CANW())return;const d=b.dataset;settings.tmodels=Array.isArray(settings.tmodels)?settings.tmodels:[];
+ if(d.tmic){const[i,k]=d.tmic.split(':'),m=settings.tmodels[+i];if(!m)return;if(k!=='pic'){m.ic=k;delete m.pic}saveCompany();render(true);return}
+ if(d.tmhid!=null){const m=settings.tmodels[+d.tmhid];if(!m)return;m.hid=!m.hid;if(!m.hid)delete m.hid;saveCompany();render(true);return}
+ if(d.tmup!=null){const i=+d.tmup,inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.style.display='none';document.body.appendChild(inp);
+  inp.onchange=async()=>{const f=inp.files[0];inp.remove();if(!f)return;try{const pic=await tbSquare(f);const m=settings.tmodels[i];if(!m)return;m.pic=pic;delete m.ic;saveCompany();render(true)}catch(er){toast('تعذّر قراءة الصورة')}};inp.click();return}
+ if(d.tmadd!=null){TMED=settings.tmodels.length;settings.tmodels.push({id:'tm'+rid(8),name:'',type:'tbig',l:'',w:'',h:''})}
+ else if(d.tmdel!=null){if(!(await askDlg({title:'حذف الموديل؟',msg:'الطاولات المسجلة سابقاً تحتفظ بمقاساتها.',ok:'حذف',danger:1})))return;settings.tmodels.splice(+d.tmdel,1);TMED=null}
+ else if(d.tmtype){const[i,v]=d.tmtype.split(':');if(settings.tmodels[+i])settings.tmodels[+i].type=v}
  saveCompany();render(true)});
 document.addEventListener('input',e=>{const t=e.target,d=t.dataset||{};if(d.tm==null||!CANW())return;const[i,k]=d.tm.split(':'),m=(settings.tmodels||[])[+i];if(!m)return;m[k]=t.value;clearTimeout(tmEditor.t);tmEditor.t=setTimeout(saveCompany,600)});
+
+/* a phone photo → a 240×240 JPEG on white (kept in the settings; printed on the sheet) */
+async function tbSquare(f){const u=URL.createObjectURL(f);try{const im=new Image();im.src=u;await im.decode();const c=document.createElement('canvas');c.width=c.height=240;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,240,240);
+ const k=Math.min(224/im.naturalWidth,224/im.naturalHeight),w=im.naturalWidth*k,h=im.naturalHeight*k;x.drawImage(im,(240-w)/2,(240-h)/2,w,h);return c.toDataURL('image/jpeg',.78)}finally{URL.revokeObjectURL(u)}}
