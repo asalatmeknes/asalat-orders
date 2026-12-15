@@ -8,7 +8,7 @@ with sync_playwright() as p:
     ok('list of sections, controls hidden', A.query_selector('[data-setsec=defaults]') is not None and A.query_selector('[data-cunit]') is None and A.query_selector('[data-pref^="font:"]') is None)
     A.screenshot(path='/tmp/s1.png')
     A.click('[data-setsec=defaults]'); A.wait_for_timeout(300)
-    ok('«المقاسات والقيم الافتراضية»: unit + defaults', A.query_selector('[data-cunit]') is not None and A.query_selector('[data-pref^="font:"]') is None and A.query_selector('.dftabs') is not None and A.query_selector('#sd') is not None)
+    ok('«المقاسات والقيم الافتراضية»: unit + defaults', A.query_selector('[data-cunit]') is not None and A.query_selector('[data-pref^="font:"]') is None and A.query_selector('[data-dft=salon]') is not None and A.query_selector('[data-dft=arm]') is not None)
     A.click('[data-cunit=m]'); A.wait_for_timeout(300)
     ok('dark mode no longer in settings (moved to the account page, 10/12)', A.query_selector('[data-pref^="theme:"]') is None)
     A.click('[data-hsave]'); A.wait_for_timeout(300)

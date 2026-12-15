@@ -42,22 +42,28 @@ window.addEventListener('click',async e=>{if(e.target.closest('[data-pref^="lang
   else if(d.cocancel!=null){if(coDirty())coRestore();CO_EDIT=false;CO_SNAP=null}
   render(true);return}
  const hb=e.target.closest('[data-hsave],[data-hundo]');if(hb){e.stopPropagation();if(hb.dataset.hsave!=null){if(!setDirty()){toast('لا توجد تغييرات للحفظ');return}await holdSave();SET_SEC=null}else{holdDiscard();holdStart()}render(true);scrollTo(0,0);return}
- const ss=e.target.closest('[data-setsec]');if(ss){e.stopPropagation();if(!await leaveOk())return;if(ss.dataset.setsec==='steps'){SET_HOLD=null;SET_SEC=null;spOpen();return}if(ss.dataset.setsec==='look'){SET_HOLD=null;SET_SEC=null;view='account';render();window.scrollTo(0,0);return}SET_HOLD=null;SET_SEC=ss.dataset.setsec||null;DS_EDIT=false;if(HOLD_SECS.includes(SET_SEC))holdStart();render(true);scrollTo(0,0);return}
+ const ss=e.target.closest('[data-setsec]');if(ss){e.stopPropagation();if(!await leaveOk())return;DFT='home';TMED=null;if(ss.dataset.setsec==='steps'){SET_HOLD=null;SET_SEC=null;spOpen();return}if(ss.dataset.setsec==='look'){SET_HOLD=null;SET_SEC=null;view='account';render();window.scrollTo(0,0);return}SET_HOLD=null;SET_SEC=ss.dataset.setsec||null;DS_EDIT=false;if(HOLD_SECS.includes(SET_SEC))holdStart();render(true);scrollTo(0,0);return}
  const nav=e.target.closest('[data-view]');if(!nav)return;if(!EDITS.some(x=>x.dirty())){SET_SEC=null;SET_HOLD=null;return}e.preventDefault();e.stopImmediatePropagation();
  if(await leaveOk()){SET_SEC=null;SET_HOLD=null;nav.click()}},true);
 /* language: one compact card, on the account page of every user (decision of 08/12) */
 function langCard(){return `<div class="side"><h3>اللغة</h3><div class="item lgcard"><span class="ic"><i data-lucide="languages"></i></span><span class="grow"><b translate="no">${LANGS[langOf(prefs.lang)].n}</b></span>${LG_EDIT?`<div class="lgmini" role="group" aria-label="اللغة" translate="no">${Object.entries(LANGS).filter(([k,v])=>!v.hidden||k===prefs.lang).map(([k,v])=>`<button data-pref="lang:${k}" aria-pressed="${langOf(prefs.lang)===k}" title="${v.n}">${v.s}</button>`).join('')}</div>`:`<button class="btn" data-lgedit><i data-lucide="pencil"></i>تغيير</button>`}</div></div>`}
 /* settings as a grouped list with coloured icons; each row opens its own page (model 2, 13/12) */
 let SET_SEC=null;
-/* 14/12: «المقاسات والقيم الافتراضية» simplified: the unit as one row of symbols (cm · m · in), then two tabs:
-   the new salon (one line per value) and the table models (one line each, tap to open its sizes) */
-let DFT='salon';
+/* 15/12: «المقاسات والقيم الافتراضية»: a list — the unit, «مقاسات الصالون», then the model sections
+   (big tables, small tables, armrests and the owner's own sections); each row opens its own page */
+let DFT='home';
 function dfHtml(dis){const U=settings.unit||'cm';
+ if(DFT==='salon')return `<div class="srow"><button class="nav prev" data-dft="home"><i data-lucide="chevron-right"></i>المقاسات الافتراضية</button></div><h3 class="dfh">مقاسات الصالون</h3>
+ <div class="side dfx">${[['sd','depth','عمق الجلسة'],['sh','height','ارتفاع القاعدة'],['sc','corner','مقاس الزاوية'],['sb','box','عرض البوكس'],['sa','arm','عرض المسند'],['sbt','backT','سمك الظهر'],['sbh','backH','ارتفاع الظهر']].map(([id,k,l])=>`<div class="dfrow"><label for="${id}">${l}</label><div class="unit dfin"><input id="${id}" data-set="${k}" inputmode="decimal" lang="en" dir="ltr" value="${esc(settings[k])}" ${dis}><span>cm</span></div></div>`).join('')}</div>`;
+ if(DFT==='newcat')return mcNewHtml(dis);
+ if(DFT!=='home'&&mcGet(DFT))return `<div class="dftm">${tmEditor(DFT)}</div>`;
+ DFT='home';tbSeed();const L=Array.isArray(settings.tmodels)?settings.tmodels:[];
  return `<div class="side dfx"><div class="dfrow"><span>وحدة القياس</span><div class="acseg dfunit" role="group" aria-label="وحدة القياس">${['cm','m','in'].map(v=>`<button data-cunit="${v}" data-l="${v}" aria-pressed="${U===v}" aria-label="${v}" ${dis}></button>`).join('')}</div></div></div>
- <div class="dftabs" role="tablist">${[['salon','الصالون الجديد'],['tables','موديلات الطاولات']].map(([k,n])=>`<button role="tab" data-dft="${k}" aria-selected="${DFT===k}">${n}</button>`).join('')}</div>
- ${DFT==='salon'?`<div class="side dfx">${[['sd','depth','عمق الجلسة'],['sh','height','ارتفاع القاعدة'],['sc','corner','مقاس الزاوية'],['sb','box','عرض البوكس'],['sa','arm','عرض المسند'],['sbt','backT','سمك الظهر'],['sbh','backH','ارتفاع الظهر']].map(([id,k,l])=>`<div class="dfrow"><label for="${id}">${l}</label><div class="unit dfin"><input id="${id}" data-set="${k}" inputmode="decimal" lang="en" dir="ltr" value="${esc(settings[k])}" ${dis}><span>cm</span></div></div>`).join('')}</div>`
- :`<div class="dftm">${tmEditor()}</div>`}`}
-window.addEventListener('click',e=>{const b=e.target.closest('[data-dft]');if(!b||!b.closest('#app'))return;e.stopPropagation();DFT=b.dataset.dft;render(true)});
+ <div class="side dfl"><button class="dfsec" data-dft="salon"><span class="dfic"><i data-lucide="sofa"></i></span><span class="grow"><b>مقاسات الصالون</b><small>عمق الجلسة، الزاوية، البوكس، الظهر…</small></span><i data-lucide="chevron-left"></i></button></div>
+ <span class="lbl dfcap">الموديلات</span>
+ <div class="side dfl">${mcAll().map(c=>{const n=L.filter(m=>(m.type||'tbig')===c.id).length;return `<button class="dfsec" data-dft="${esc(c.id)}"><span class="dfic"><i data-lucide="${esc(c.ic)}"></i></span><span class="grow"><b>${esc(c.name)}</b><small>${n?(n===1?'موديل واحد':n+' موديلات'):'لا توجد موديلات بعد'}</small></span><i data-lucide="chevron-left"></i></button>`}).join('')}
+ ${dis?'':`<button class="dfsec dfadd" data-dft="newcat"><span class="dfic"><i data-lucide="plus"></i></span><span class="grow">إضافة قسم جديد</span></button>`}</div>`}
+window.addEventListener('click',e=>{const b=e.target.closest('[data-dft]');if(!b||!b.closest('#app'))return;e.stopPropagation();DFT=b.dataset.dft;TMED=null;TMPICK=false;render(true);window.scrollTo(0,0)});
 const numEx=()=>esc((settings.numPrefix||'')+String(Math.max(+settings.numStart||1,1)).padStart(+settings.numPad||3,'0'));
 function setSecs(A){const dis=A?'':'disabled',n=settings.notif||{},adm=v=>v?'المدير فقط':'لكل المستخدمين',sa=!!settings.statusAdmin,ca=!!settings.clientAdmin,C=typeof lblCfg==='function'?lblCfg():null;
  return {

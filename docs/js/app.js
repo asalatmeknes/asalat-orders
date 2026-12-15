@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261215082106 from src/js/app (42 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261215084948 from src/js/app (42 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -2135,22 +2135,28 @@ window.addEventListener('click',async e=>{if(e.target.closest('[data-pref^="lang
   else if(d.cocancel!=null){if(coDirty())coRestore();CO_EDIT=false;CO_SNAP=null}
   render(true);return}
  const hb=e.target.closest('[data-hsave],[data-hundo]');if(hb){e.stopPropagation();if(hb.dataset.hsave!=null){if(!setDirty()){toast('لا توجد تغييرات للحفظ');return}await holdSave();SET_SEC=null}else{holdDiscard();holdStart()}render(true);scrollTo(0,0);return}
- const ss=e.target.closest('[data-setsec]');if(ss){e.stopPropagation();if(!await leaveOk())return;if(ss.dataset.setsec==='steps'){SET_HOLD=null;SET_SEC=null;spOpen();return}if(ss.dataset.setsec==='look'){SET_HOLD=null;SET_SEC=null;view='account';render();window.scrollTo(0,0);return}SET_HOLD=null;SET_SEC=ss.dataset.setsec||null;DS_EDIT=false;if(HOLD_SECS.includes(SET_SEC))holdStart();render(true);scrollTo(0,0);return}
+ const ss=e.target.closest('[data-setsec]');if(ss){e.stopPropagation();if(!await leaveOk())return;DFT='home';TMED=null;if(ss.dataset.setsec==='steps'){SET_HOLD=null;SET_SEC=null;spOpen();return}if(ss.dataset.setsec==='look'){SET_HOLD=null;SET_SEC=null;view='account';render();window.scrollTo(0,0);return}SET_HOLD=null;SET_SEC=ss.dataset.setsec||null;DS_EDIT=false;if(HOLD_SECS.includes(SET_SEC))holdStart();render(true);scrollTo(0,0);return}
  const nav=e.target.closest('[data-view]');if(!nav)return;if(!EDITS.some(x=>x.dirty())){SET_SEC=null;SET_HOLD=null;return}e.preventDefault();e.stopImmediatePropagation();
  if(await leaveOk()){SET_SEC=null;SET_HOLD=null;nav.click()}},true);
 /* language: one compact card, on the account page of every user (decision of 08/12) */
 function langCard(){return `<div class="side"><h3>اللغة</h3><div class="item lgcard"><span class="ic"><i data-lucide="languages"></i></span><span class="grow"><b translate="no">${LANGS[langOf(prefs.lang)].n}</b></span>${LG_EDIT?`<div class="lgmini" role="group" aria-label="اللغة" translate="no">${Object.entries(LANGS).filter(([k,v])=>!v.hidden||k===prefs.lang).map(([k,v])=>`<button data-pref="lang:${k}" aria-pressed="${langOf(prefs.lang)===k}" title="${v.n}">${v.s}</button>`).join('')}</div>`:`<button class="btn" data-lgedit><i data-lucide="pencil"></i>تغيير</button>`}</div></div>`}
 /* settings as a grouped list with coloured icons; each row opens its own page (model 2, 13/12) */
 let SET_SEC=null;
-/* 14/12: «المقاسات والقيم الافتراضية» simplified: the unit as one row of symbols (cm · m · in), then two tabs:
-   the new salon (one line per value) and the table models (one line each, tap to open its sizes) */
-let DFT='salon';
+/* 15/12: «المقاسات والقيم الافتراضية»: a list — the unit, «مقاسات الصالون», then the model sections
+   (big tables, small tables, armrests and the owner's own sections); each row opens its own page */
+let DFT='home';
 function dfHtml(dis){const U=settings.unit||'cm';
+ if(DFT==='salon')return `<div class="srow"><button class="nav prev" data-dft="home"><i data-lucide="chevron-right"></i>المقاسات الافتراضية</button></div><h3 class="dfh">مقاسات الصالون</h3>
+ <div class="side dfx">${[['sd','depth','عمق الجلسة'],['sh','height','ارتفاع القاعدة'],['sc','corner','مقاس الزاوية'],['sb','box','عرض البوكس'],['sa','arm','عرض المسند'],['sbt','backT','سمك الظهر'],['sbh','backH','ارتفاع الظهر']].map(([id,k,l])=>`<div class="dfrow"><label for="${id}">${l}</label><div class="unit dfin"><input id="${id}" data-set="${k}" inputmode="decimal" lang="en" dir="ltr" value="${esc(settings[k])}" ${dis}><span>cm</span></div></div>`).join('')}</div>`;
+ if(DFT==='newcat')return mcNewHtml(dis);
+ if(DFT!=='home'&&mcGet(DFT))return `<div class="dftm">${tmEditor(DFT)}</div>`;
+ DFT='home';tbSeed();const L=Array.isArray(settings.tmodels)?settings.tmodels:[];
  return `<div class="side dfx"><div class="dfrow"><span>وحدة القياس</span><div class="acseg dfunit" role="group" aria-label="وحدة القياس">${['cm','m','in'].map(v=>`<button data-cunit="${v}" data-l="${v}" aria-pressed="${U===v}" aria-label="${v}" ${dis}></button>`).join('')}</div></div></div>
- <div class="dftabs" role="tablist">${[['salon','الصالون الجديد'],['tables','موديلات الطاولات']].map(([k,n])=>`<button role="tab" data-dft="${k}" aria-selected="${DFT===k}">${n}</button>`).join('')}</div>
- ${DFT==='salon'?`<div class="side dfx">${[['sd','depth','عمق الجلسة'],['sh','height','ارتفاع القاعدة'],['sc','corner','مقاس الزاوية'],['sb','box','عرض البوكس'],['sa','arm','عرض المسند'],['sbt','backT','سمك الظهر'],['sbh','backH','ارتفاع الظهر']].map(([id,k,l])=>`<div class="dfrow"><label for="${id}">${l}</label><div class="unit dfin"><input id="${id}" data-set="${k}" inputmode="decimal" lang="en" dir="ltr" value="${esc(settings[k])}" ${dis}><span>cm</span></div></div>`).join('')}</div>`
- :`<div class="dftm">${tmEditor()}</div>`}`}
-window.addEventListener('click',e=>{const b=e.target.closest('[data-dft]');if(!b||!b.closest('#app'))return;e.stopPropagation();DFT=b.dataset.dft;render(true)});
+ <div class="side dfl"><button class="dfsec" data-dft="salon"><span class="dfic"><i data-lucide="sofa"></i></span><span class="grow"><b>مقاسات الصالون</b><small>عمق الجلسة، الزاوية، البوكس، الظهر…</small></span><i data-lucide="chevron-left"></i></button></div>
+ <span class="lbl dfcap">الموديلات</span>
+ <div class="side dfl">${mcAll().map(c=>{const n=L.filter(m=>(m.type||'tbig')===c.id).length;return `<button class="dfsec" data-dft="${esc(c.id)}"><span class="dfic"><i data-lucide="${esc(c.ic)}"></i></span><span class="grow"><b>${esc(c.name)}</b><small>${n?(n===1?'موديل واحد':n+' موديلات'):'لا توجد موديلات بعد'}</small></span><i data-lucide="chevron-left"></i></button>`}).join('')}
+ ${dis?'':`<button class="dfsec dfadd" data-dft="newcat"><span class="dfic"><i data-lucide="plus"></i></span><span class="grow">إضافة قسم جديد</span></button>`}</div>`}
+window.addEventListener('click',e=>{const b=e.target.closest('[data-dft]');if(!b||!b.closest('#app'))return;e.stopPropagation();DFT=b.dataset.dft;TMED=null;TMPICK=false;render(true);window.scrollTo(0,0)});
 const numEx=()=>esc((settings.numPrefix||'')+String(Math.max(+settings.numStart||1,1)).padStart(+settings.numPad||3,'0'));
 function setSecs(A){const dis=A?'':'disabled',n=settings.notif||{},adm=v=>v?'المدير فقط':'لكل المستخدمين',sa=!!settings.statusAdmin,ca=!!settings.clientAdmin,C=typeof lblCfg==='function'?lblCfg():null;
  return {
@@ -3688,22 +3694,43 @@ const TM_OPEN=new Set();document.addEventListener('toggle',e=>{const d=e.target;
 /* 14/12: Settings → «موديلات الطاولات»: a list with pictures; a table opens its page: picture (the owner's pictures or one from the phone),
    name, kind, sizes, material, top, notes for the workshop, shown or hidden in orders */
 let TMED=null,TMPICK=false;/* 15/12: the icon picker shows only the chosen icon; a tap opens the others */
-function tmEditor(){tbSeed();const L=Array.isArray(settings.tmodels)?settings.tmodels:[],dis=CANW()?'':'disabled';
+/* 15/12: model sections. Built in: big tables, small tables (both used in orders), armrests; the owner adds his own
+   (settings.mcats=[{id,name,ic}]). A model's section is its «type»; only tbig/tsmall models reach the orders. */
+const MC_BASE=[{id:'tbig',name:'الطاولات الكبيرة',ic:'table'},{id:'tsmall',name:'الطاولات الصغيرة',ic:'square'},{id:'arm',name:'المساند',ic:'armchair'}];
+const MC_ICS=['box','package','lamp','frame','shapes','layers','sofa','armchair'];
+const mcAll=()=>MC_BASE.concat(Array.isArray(settings.mcats)?settings.mcats.filter(c=>c&&c.id&&c.name):[]);
+const mcGet=id=>mcAll().find(c=>c.id===id)||null;
+let MCNEW={name:'',ic:'box'};
+function mcNewHtml(dis){return `<div class="srow"><button class="nav prev" data-dft="home"><i data-lucide="chevron-right"></i>المقاسات الافتراضية</button></div><h3 class="dfh">قسم جديد</h3>
+ <div class="side"><label class="lbl" for="mcn" style="margin-top:0">اسم القسم</label><input id="mcn" data-mcn value="${esc(MCNEW.name)}" placeholder="البوكسات، المرايا…" ${dis}>
+ <span class="lbl">أيقونة القسم</span><div class="mcics">${MC_ICS.map(k=>`<button data-mcic="${k}" aria-pressed="${MCNEW.ic===k}" aria-label="${k}" ${dis}><i data-lucide="${k}"></i></button>`).join('')}</div><p class="note mcerr" id="mcerr" hidden>اكتب اسم القسم أولاً</p></div>
+ <div class="row"><button class="btn pri" data-mcadd ${dis}><i data-lucide="plus"></i>إضافة القسم</button><button class="btn" data-dft="home">تراجع</button></div>`}
+document.addEventListener('input',e=>{if(e.target.matches&&e.target.matches('[data-mcn]')){MCNEW.name=e.target.value;const r=document.getElementById('mcerr');if(r)r.hidden=true}});
+window.addEventListener('click',async e=>{const b=e.target.closest('[data-mcic],[data-mcadd],[data-mcdel]');if(!b||!b.closest('#app')||!CANW())return;e.stopPropagation();const d=b.dataset;
+ if(d.mcic){MCNEW.ic=d.mcic;render(true);return}
+ if(d.mcadd!=null){const n=MCNEW.name.trim();if(!n){const r=document.getElementById('mcerr');if(r)r.hidden=false;return}settings.mcats=Array.isArray(settings.mcats)?settings.mcats:[];const id='mc'+rid(8);settings.mcats.push({id,name:n,ic:MCNEW.ic});MCNEW={name:'',ic:'box'};saveCompany();DFT=id;TMED=null;render(true);toast('تمت إضافة القسم');return}
+ if(d.mcdel){const c=(settings.mcats||[]).find(x=>x.id===d.mcdel);if(!c)return;const n=(settings.tmodels||[]).filter(m=>m.type===c.id).length;
+  if(!(await askDlg({title:'حذف القسم؟',msg:n?`سيُحذف القسم «${c.name}» مع ${n} موديلات فيه.`:`سيُحذف القسم «${c.name}».`,ok:'حذف',danger:1})))return;
+  settings.mcats=settings.mcats.filter(x=>x.id!==c.id);settings.tmodels=(settings.tmodels||[]).filter(m=>m.type!==c.id);saveCompany();DFT='home';render(true)}},true);
+function tmEditor(cat){tbSeed();cat=cat||'tbig';const C=mcGet(cat)||MC_BASE[0],L=Array.isArray(settings.tmodels)?settings.tmodels:[],dis=CANW()?'':'disabled';
  if(TMED!=null&&L[TMED]){const i=TMED,m=L[i],cur=m.pic?'pic':m.ic||'';
-  return `<div class="srow"><button class="nav prev" data-tmback><i data-lucide="chevron-right"></i>الطاولات</button></div>
-  <div class="side"><span class="lbl" style="margin-top:0">الأيقونة</span>${(()=>{const src=tbImgSrc(m);return `<button class="tmicsel" data-tmicopen aria-expanded="${TMPICK}" ${dis}><span class="tbpic" aria-pressed="true">${src?`<img src="${src}" alt="">`:'<i data-lucide="image-off"></i>'}</span><span class="grow">${TMPICK?'اختر أيقونة جديدة':src?'اضغط لتغيير الأيقونة':'اضغط لاختيار أيقونة'}</span><i data-lucide="${TMPICK?'chevron-up':'chevron-down'}"></i></button>`})()}${TMPICK?`<div class="tbgrid" style="margin-top:10px">${Object.keys(TBIMG).map(k=>`<button class="tbpic" data-tmic="${i}:${k}" aria-pressed="${cur===k}" aria-label="صورة ${k.slice(1)}" ${dis}><img src="data:image/jpeg;base64,${TBIMG[k]}" alt=""></button>`).join('')}${m.pic?`<button class="tbpic" aria-pressed="true" data-tmic="${i}:pic"><img src="${m.pic}" alt=""></button>`:''}<button class="tbpic tbup" data-tmup="${i}" ${dis}><i data-lucide="image-plus"></i><span>صورة من الهاتف</span></button></div>`:''}</div>
-  <div class="side"><label class="lbl" for="tmn" style="margin-top:0">الاسم</label><input id="tmn" data-tm="${i}:name" value="${esc(m.name||'')}" placeholder="اسم الطاولة" ${dis}>
-  <span class="lbl">النوع</span><div class="segc">${[['tbig','كبيرة'],['tsmall','صغيرة']].map(([v,n])=>`<button data-tmtype="${i}:${v}" aria-pressed="${(m.type||'tbig')===v}" ${dis}>${n}</button>`).join('')}</div>
-  ${[['l','الطول'],['w','العرض'],['h','الارتفاع']].map(([k,n])=>`<div class="dfrow"><label for="tm${k}">${n}</label><div class="unit dfin"><input id="tm${k}" data-tm="${i}:${k}" inputmode="decimal" lang="en" dir="ltr" value="${esc(m[k]||'')}" ${dis}><span>cm</span></div></div>`).join('')}</div>
-  <div class="side"><span class="lbl" style="margin-top:0">معلومات إضافية · تُطبع في ورقة التصنيع</span>
+  return `<div class="srow"><button class="nav prev" data-tmback><i data-lucide="chevron-right"></i>${esc(C.name)}</button></div>
+  <div class="side"><div class="tmtop"><div class="tmicw">${(()=>{const src=tbImgSrc(m);return `<button class="tmicsel" data-tmicopen aria-expanded="${TMPICK}" aria-label="تغيير الأيقونة" ${dis}><span class="tbpic" aria-pressed="true">${src?`<img src="${src}" alt="">`:'<i data-lucide="image-plus"></i>'}</span><small>${src?'تغيير الأيقونة':'اختيار أيقونة'}</small></button>`})()}</div>
+  <div class="grow"><label class="lbl" for="tmn" style="margin-top:0">اسم الموديل</label><input id="tmn" data-tm="${i}:name" value="${esc(m.name||'')}" placeholder="اسم الموديل" ${dis}></div></div>
+  ${TMPICK?`<div class="tmpick"><span class="lbl" style="margin-top:0">اختر أيقونة</span><div class="tbgrid">${Object.keys(TBIMG).map(k=>`<button class="tbpic" data-tmic="${i}:${k}" aria-pressed="${cur===k}" aria-label="صورة ${k.slice(1)}" ${dis}><img src="data:image/jpeg;base64,${TBIMG[k]}" alt=""></button>`).join('')}${m.pic?`<button class="tbpic" aria-pressed="true" data-tmic="${i}:pic"><img src="${m.pic}" alt=""></button>`:''}<button class="tbpic tbup" data-tmup="${i}" ${dis}><i data-lucide="image-plus"></i><span>صورة من الهاتف</span></button></div></div>`:''}
+  <span class="lbl tmsz">المقاسات الافتراضية</span><div class="tmdims">${[['l','الطول'],['w','العرض'],['h','الارتفاع']].map(([k,n])=>`<div><label for="tm${k}">${n}</label><div class="unit"><input id="tm${k}" data-tm="${i}:${k}" inputmode="decimal" lang="en" dir="ltr" value="${esc(m[k]||'')}" ${dis}><span>cm</span></div></div>`).join('')}</div>
+  <details class="tmmore"${m.mat||m.top||m.note||m.hid?' open':''}><summary>معلومات للورشة (اختياري)</summary>
   <div class="dfrow"><label for="tmmat">الخامة</label><input id="tmmat" data-tm="${i}:mat" value="${esc(m.mat||'')}" placeholder="خشب زان، MDF…" style="max-width:60%" ${dis}></div>
   <div class="dfrow"><label for="tmtop">السطح</label><input id="tmtop" data-tm="${i}:top" value="${esc(m.top||'')}" placeholder="زجاج 8 مم…" style="max-width:60%" ${dis}></div>
   <label class="lbl" for="tmnote">ملاحظات للورشة</label><textarea id="tmnote" data-tm="${i}:note" rows="3" placeholder="الحواف، الأرجل، التشطيب…" ${dis}>${esc(m.note||'')}</textarea>
-  <div class="dfrow"><span>تظهر في الطلبيات</span><button class="lksw" role="switch" aria-checked="${!m.hid}" aria-label="تظهر في الطلبيات" data-tmhid="${i}" ${dis}></button></div></div>
-  <div class="row"><button class="btn" data-tmdel="${i}" style="color:var(--bad)" ${dis}><i data-lucide="trash-2"></i>حذف الطاولة</button></div><p class="note">تعديل طاولة هنا لا يغيّر الطاولات المسجلة سابقاً في الطلبيات.</p>`}
- TMED=null;
- return `${L.map((m,i)=>{const src=tbImgSrc(m);return `<button class="tmrow" data-tmed="${i}">${src?`<img src="${src}" alt="">`:'<span class="tbnoimg"><i data-lucide="image-off"></i></span>'}<span class="grow"><b>${esc(m.name||'طاولة بدون اسم')}</b>${m.hid?' <small class="tmhid">مخفية</small>':''}<small>${(m.type||'tbig')==='tsmall'?'صغيرة':'كبيرة'}${[m.l,m.w,m.h].some(Boolean)?` · <bdi dir="ltr">${[m.l,m.w,m.h].map(x=>x?esc(fU(+x)):'—').join(' × ')} ${esc(uName())}</bdi>`:''}</small></span><i data-lucide="chevron-left"></i></button>`}).join('')}
- <div class="row"><button class="btn" data-tmadd ${dis}><i data-lucide="plus"></i>طاولة جديدة</button></div>`}
+  ${cat==='tbig'||cat==='tsmall'?`<div class="dfrow"><span>تظهر في الطلبيات</span><button class="lksw" role="switch" aria-checked="${!m.hid}" aria-label="تظهر في الطلبيات" data-tmhid="${i}" ${dis}></button></div>`:''}</details></div>
+  <div class="row"><button class="btn" data-tmdel="${i}" style="color:var(--bad)" ${dis}><i data-lucide="trash-2"></i>حذف الموديل</button></div><p class="note">تعديل موديل هنا لا يغيّر ما سُجّل سابقاً في الطلبيات.</p>`}
+ TMED=null;const own=!MC_BASE.some(c=>c.id===cat);
+ const rows=L.map((m,i)=>[m,i]).filter(([m])=>(m.type||'tbig')===cat);
+ return `<div class="srow"><button class="nav prev" data-dft="home"><i data-lucide="chevron-right"></i>المقاسات الافتراضية</button></div><h3 class="dfh">${esc(C.name)}</h3>
+ <div class="side dfl">${rows.length?rows.map(([m,i])=>{const src=tbImgSrc(m);return `<button class="tmrow" data-tmed="${i}">${src?`<img src="${src}" alt="">`:'<span class="tbnoimg"><i data-lucide="image-off"></i></span>'}<span class="grow"><b>${esc(m.name||'موديل بدون اسم')}</b>${m.hid?' <small class="tmhid">مخفية</small>':''}<small>${[m.l,m.w,m.h].some(Boolean)?`<bdi dir="ltr">${[m.l,m.w,m.h].map(x=>x?esc(fU(+x)):'—').join(' × ')} ${esc(uName())}</bdi>`:'بدون مقاسات'}</small></span><i data-lucide="chevron-left"></i></button>`}).join(''):'<p class="note" style="margin:4px">لا توجد موديلات بعد.</p>'}</div>
+ <div class="row"><button class="btn" data-tmadd="${esc(cat)}" ${dis}><i data-lucide="plus"></i>موديل جديد</button></div>
+ ${own&&!dis?`<div class="row"><button class="btn" data-mcdel="${esc(cat)}" style="color:var(--bad)"><i data-lucide="trash-2"></i>حذف القسم</button></div>`:''}`}
 window.addEventListener('click',e=>{const b=e.target.closest('[data-tmed],[data-tmback]');if(!b||!b.closest('#app'))return;e.stopPropagation();TMED=b.dataset.tmed!=null?+b.dataset.tmed:null;TMPICK=false;render(true);window.scrollTo(0,0)},true);
 window.addEventListener('click',e=>{const b=e.target.closest('[data-tmicopen]');if(!b||!b.closest('#app')||b.disabled)return;e.stopPropagation();TMPICK=!TMPICK;render(true)},true);
 window.addEventListener('click',async e=>{const b=e.target.closest('[data-tmadd],[data-tmdel],[data-tmtype],[data-tmic],[data-tmup],[data-tmhid]');if(!b||!b.closest('#app')||!CANW())return;const d=b.dataset;settings.tmodels=Array.isArray(settings.tmodels)?settings.tmodels:[];
@@ -3711,7 +3738,7 @@ window.addEventListener('click',async e=>{const b=e.target.closest('[data-tmadd]
  if(d.tmhid!=null){const m=settings.tmodels[+d.tmhid];if(!m)return;m.hid=!m.hid;if(!m.hid)delete m.hid;saveCompany();render(true);return}
  if(d.tmup!=null){const i=+d.tmup,inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.style.display='none';document.body.appendChild(inp);
   inp.onchange=async()=>{const f=inp.files[0];inp.remove();if(!f)return;try{const pic=await tbSquare(f);const m=settings.tmodels[i];if(!m)return;m.pic=pic;delete m.ic;TMPICK=false;saveCompany();render(true)}catch(er){toast('تعذّر قراءة الصورة')}};inp.click();return}
- if(d.tmadd!=null){TMED=settings.tmodels.length;TMPICK=false;settings.tmodels.push({id:'tm'+rid(8),name:'',type:'tbig',l:'',w:'',h:''})}
+ if(d.tmadd!=null){TMED=settings.tmodels.length;TMPICK=false;settings.tmodels.push({id:'tm'+rid(8),name:'',type:d.tmadd||'tbig',l:'',w:'',h:''})}
  else if(d.tmdel!=null){if(!(await askDlg({title:'حذف الموديل؟',msg:'الطاولات المسجلة سابقاً تحتفظ بمقاساتها.',ok:'حذف',danger:1})))return;settings.tmodels.splice(+d.tmdel,1);TMED=null}
  else if(d.tmtype){const[i,v]=d.tmtype.split(':');if(settings.tmodels[+i])settings.tmodels[+i].type=v}
  saveCompany();render(true)});
