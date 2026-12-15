@@ -41,6 +41,8 @@ const tbN=o=>o&&+o.n>1?Math.min(3,+o.n):1;
 const tbSetLbl=(n,j)=>n===2?['الكبيرة','الصغيرة'][j]:n===3?['الكبيرة','الوسطى','الصغيرة'][j]:'';
 const tbSetDims=(o,main)=>{const n=tbN(o),S=Array.isArray(o.sub)?o.sub:[];return [main].concat(Array.from({length:n-1},(_,j)=>S[j]||{}))};
 const tbDimsTxt=t=>{const rd=t.rd||tbSh(t)==='round',n=tbN(t);if(n===1)return tbD1Txt(t.dims,rd);const L=tbSetDims(t,t.dims||{}).map((d,j)=>{const x=tbD1Txt(d,rd);return x?tbSetLbl(n,j)+': '+x:''}).filter(Boolean);return L.length?L.join('\n'):''};
+/* for the PDF: a set gives «label» on one line and its sizes on the next, the sizes kept on one line (no-break spaces), so numbers never mix with the Arabic */
+const tbDimsPdf=t=>{const nb=x=>x.replace(/ /g,'\u00a0'),rd=t.rd||tbSh(t)==='round',n=tbN(t);if(n===1)return nb(tbDimsTxt(t));return tbSetDims(t,t.dims||{}).map((d,j)=>{const x=tbD1Txt(d,rd);return x?tbSetLbl(n,j)+'\n'+nb(x):''}).filter(Boolean).join('\n')};
 const tbDimsHtml=t=>{const n=tbN(t);if(n===1){const x=tbDimsTxt(t);return x?'<bdi dir="ltr">'+esc(x)+'</bdi>':''}const rd=t.rd||tbSh(t)==='round';return tbSetDims(t,t.dims||{}).map((d,j)=>{const x=tbD1Txt(d,rd);return x?'<span class="tbsetl">'+tbSetLbl(n,j)+': <bdi dir="ltr">'+esc(x)+'</bdi></span>':''}).filter(Boolean).join('')};
 const tbSetTxt=o=>tbN(o)>1?'طقم '+tbN(o)+' طاولات متداخلة':'';
 function tbNorm(o,sh,was){if(sh==='round'){o.l=o.l||o.w||'';o.w=o.l}if(sh==='square'||sh==='oct'){o.w=o.w||o.l||'';o.l=o.w}if(was==='round'&&(sh==='rect'||sh==='octl'))o.w=o.w||o.l}

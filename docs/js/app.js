@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261215203406 from src/js/app (42 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261215205138 from src/js/app (42 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -3414,7 +3414,7 @@ function prodBlocks(o,i,aud,sh,secs){const it=o.items[i],on=k=>secs.includes(k),
   if((on('tables')||on('arms'))&&tbList(it).length)icons('طاولات الصالون — الرسم',tbList(it).map(t=>{const m=tbModelOf(t),ph=tbPh(m),cap=(tbModelName(t)||TBT[t.type]||'طاولة')+(+t.qty>1?' × '+(+t.qty):'');
    /* 14/12: a table from a model is printed with its picture and its sizes */
    return ph?{cap,w:260,h:220,ph,sub:(tbN(t)>1?tbSetTxt(t):tbDimsTxt(t))||TBT[t.type]||''}:{cap:(TBT[t.type]||'طاولة')+(TBS[t.shape]?' · '+TBS[t.shape]:'')+(tbModelName(t)?' · '+tbModelName(t):''),w:260,h:220,mk:()=>strSvgEl(tableIconSVG(t))}}));
-  if((on('tables')||on('arms'))&&tbList(it).length)T('طاولات الصالون',[.2,.18,.09,.15,.18,.2],['النوع','الموديل','العدد','الشكل','المقاسات','ملاحظة'],tbList(it).map(t=>[TBT[t.type]||'طاولة',tbModelName(t)||'—',String(+t.qty||1),[(TBS[t.shape]||(tbModelOf(t)&&tbImgSrc(tbModelOf(t))?'حسب الصورة':'')),tbSetTxt(t)].filter(Boolean).join(' · ')||'—',tbDimsTxt(t)||'—',[(m=>m?[m.mat,m.top,m.note].filter(Boolean).join(' · '):'')(tbModelOf(t)),num(t.cut)?'قص الزوايا '+f1(num(t.cut))+' cm':'',t.note,t.img?'صورة في التطبيق':''].filter(Boolean).join(' · ')||'—']))}
+  if((on('tables')||on('arms'))&&tbList(it).length)T('طاولات الصالون',[.15,.17,.07,.15,.27,.19],['النوع','الموديل','العدد','الشكل','المقاسات','ملاحظة'],tbList(it).map(t=>[TBT[t.type]||'طاولة',tbModelName(t)||'—',String(+t.qty||1),[(TBS[t.shape]||(tbModelOf(t)&&tbImgSrc(tbModelOf(t))?'حسب الصورة':'')),tbSetTxt(t)].filter(Boolean).join(' · ')||'—',tbDimsPdf(t)||'—',[(m=>m?[m.mat,m.top,m.note].filter(Boolean).join(' · '):'')(tbModelOf(t)),num(t.cut)?'قص الزوايا '+f1(num(t.cut))+' cm':'',t.note,t.img?'صورة في التطبيق':''].filter(Boolean).join(' · ')||'—']))}
  else if(it.type==='curtain'){ensureC(it);if(!cTotal(it)&&!num(it.height))return null;const n=Math.min(3,+it.layers||1);
   /* decision of 11/12: width and height in two large boxes above the drawing; each layer's fabric beside its drawing */
   if(on('cfront')){const bx=(P,pg,x,y,w,lb,v)=>{pRect(pg,x,y-36,w,34,{fill:'#F6F1E7',stroke:'#D9C9A8',lw:1,r:5});pText(P,pg,lb,x+w-10,y-23,{size:11.5,bold:true,color:PC.g,align:'r'});pText(P,pg,v,x+10,y-28,{size:22,bold:true,color:PC.t,align:'l',rtl:false})},hw=(PCW-12)/2;
@@ -3669,6 +3669,8 @@ const tbN=o=>o&&+o.n>1?Math.min(3,+o.n):1;
 const tbSetLbl=(n,j)=>n===2?['الكبيرة','الصغيرة'][j]:n===3?['الكبيرة','الوسطى','الصغيرة'][j]:'';
 const tbSetDims=(o,main)=>{const n=tbN(o),S=Array.isArray(o.sub)?o.sub:[];return [main].concat(Array.from({length:n-1},(_,j)=>S[j]||{}))};
 const tbDimsTxt=t=>{const rd=t.rd||tbSh(t)==='round',n=tbN(t);if(n===1)return tbD1Txt(t.dims,rd);const L=tbSetDims(t,t.dims||{}).map((d,j)=>{const x=tbD1Txt(d,rd);return x?tbSetLbl(n,j)+': '+x:''}).filter(Boolean);return L.length?L.join('\n'):''};
+/* for the PDF: a set gives «label» on one line and its sizes on the next, the sizes kept on one line (no-break spaces), so numbers never mix with the Arabic */
+const tbDimsPdf=t=>{const nb=x=>x.replace(/ /g,'\u00a0'),rd=t.rd||tbSh(t)==='round',n=tbN(t);if(n===1)return nb(tbDimsTxt(t));return tbSetDims(t,t.dims||{}).map((d,j)=>{const x=tbD1Txt(d,rd);return x?tbSetLbl(n,j)+'\n'+nb(x):''}).filter(Boolean).join('\n')};
 const tbDimsHtml=t=>{const n=tbN(t);if(n===1){const x=tbDimsTxt(t);return x?'<bdi dir="ltr">'+esc(x)+'</bdi>':''}const rd=t.rd||tbSh(t)==='round';return tbSetDims(t,t.dims||{}).map((d,j)=>{const x=tbD1Txt(d,rd);return x?'<span class="tbsetl">'+tbSetLbl(n,j)+': <bdi dir="ltr">'+esc(x)+'</bdi></span>':''}).filter(Boolean).join('')};
 const tbSetTxt=o=>tbN(o)>1?'طقم '+tbN(o)+' طاولات متداخلة':'';
 function tbNorm(o,sh,was){if(sh==='round'){o.l=o.l||o.w||'';o.w=o.l}if(sh==='square'||sh==='oct'){o.w=o.w||o.l||'';o.l=o.w}if(was==='round'&&(sh==='rect'||sh==='octl'))o.w=o.w||o.l}
