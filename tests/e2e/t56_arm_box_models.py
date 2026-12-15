@@ -31,6 +31,7 @@ with sync_playwright() as p:
     A.click('[data-dft=box]'); A.wait_for_timeout(200); A.click('[data-tmadd=box]'); A.wait_for_timeout(200); bx = E(A, "settings.tmodels.length")-1
     A.fill('[data-tm="%d:name"]' % bx, 'بوكس كبير'); A.fill('#tmw', '55'); A.click('[data-tmdr="%d"]' % bx); A.wait_for_timeout(700)
     ok('box page: الطول · العرض · الارتفاع, height 40 by default', [x.inner_text() for x in A.query_selector_all('.tmdims label')] == ['الطول','العرض','الارتفاع'] and A.input_value('#tmh') == '40')
+    ok('box page: the length follows the foam width, the width is the model\'s own (15/12)', A.input_value('#tmdp') == E(A, "String(settings.depth)") and A.query_selector('.tmdims > div:nth-child(1) #tmdp') is not None and A.query_selector('.tmdims > div:nth-child(2) #tmw') is not None)
     ok('box page: width and «بدرج»', E(A, "settings.tmodels[%d].dr" % bx) == 1 and E(A, "settings.tmodels[%d].w" % bx) == '55')
     A.click('[data-tmback]'); A.wait_for_timeout(200)
     c = idx(A, 'closed'); A.click('[data-tmed="%d"]' % c); A.wait_for_timeout(200); A.click('[data-tmdel="%d"]' % c); A.wait_for_timeout(300); A.click('#v6dlg [data-v6ok]'); A.wait_for_timeout(300)
