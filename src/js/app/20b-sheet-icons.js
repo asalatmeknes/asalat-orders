@@ -13,13 +13,18 @@ const sicCm=v=>num(v)?'\u2066'+f1(num(v))+' cm\u2069':'—';
 
 /* table seen from above, with length / width (or diameter) and height */
 function tableIconSVG(t,W=260,H=220){const d=t.dims||{},L=num(d.l),Wd=num(d.w),Hh=num(d.h),sh=t.shape||(t.rd?'round':'rect');
+ /* 15/12: octagons are measured between opposite sides; the regular one is drawn square */
  const cx=W/2,cy=H/2-14,maxW=W-90,maxH=H-110;let r=[maxW,maxH];
- if(sh==='round'||sh==='square')r=[Math.min(maxW,maxH),Math.min(maxW,maxH)];
+ if(sh==='round'||sh==='square'||sh==='oct')r=[Math.min(maxW,maxH),Math.min(maxW,maxH)];
  else if(L&&Wd){const k=Math.min(maxW/L,maxH/Wd);r=[L*k,Wd*k]}else r=[maxW,maxH*.62];
  const [w,h]=r,x0=cx-w/2,y0=cy-h/2,st=`fill="${SIC.wood}" stroke="${SIC.line}" stroke-width="1.6"`;
  let g='',dims='';
  if(sh==='round'){g=`<circle cx="${cx}" cy="${cy}" r="${w/2}" ${st}/>`;dims=sicDim(x0,cy,x0+w,cy,'القطر '+sicCm(L||Wd),-12)}
  else if(sh==='oval'){g=`<ellipse cx="${cx}" cy="${cy}" rx="${w/2}" ry="${h/2}" ${st}/>`;dims=sicDim(x0,y0-12,x0+w,y0-12,sicCm(L),-10)+sicDim(x0+w+14,y0,x0+w+14,y0+h,sicCm(Wd),28)}
+ else if(sh==='oct'||sh==='octl'){const c=Math.min(w,h)*.2929,P=[[x0+c,y0],[x0+w-c,y0],[x0+w,y0+c],[x0+w,y0+h-c],[x0+w-c,y0+h],[x0+c,y0+h],[x0,y0+h-c],[x0,y0+c]].map(p=>p.map(n=>n.toFixed(1)).join(',')).join(' ');
+  g=`<polygon points="${P}" ${st}/>`;
+  dims=sh==='oct'?sicDim(x0,cy,x0+w,cy,sicCm(Wd||L),-12):sicDim(x0,y0-12,x0+w,y0-12,sicCm(L),-10)+sicDim(x0+w+14,y0,x0+w+14,y0+h,sicCm(Wd),28);
+  if(num(t.cut))dims+=sicTxt(cx,y0+h+14,'قص الزوايا: '+sicCm(t.cut),{c:SIC.line,s:12,w:400})}
  else{g=`<rect x="${x0}" y="${y0}" width="${w}" height="${h}" rx="${sh?3:0}" ${st}${sh?'':' stroke-dasharray="6 4"'}/>`;
   dims=sicDim(x0,y0-12,x0+w,y0-12,sicCm(L),-10)+(sh==='square'?'':sicDim(x0+w+14,y0,x0+w+14,y0+h,sicCm(Wd),28))}
  const hl=Hh?sicTxt(cx,H-34,'الارتفاع: '+sicCm(Hh),{c:SIC.line,s:13}):'';
