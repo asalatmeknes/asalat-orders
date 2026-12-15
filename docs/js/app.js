@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261215202855 from src/js/app (42 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261215203406 from src/js/app (42 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -3750,13 +3750,18 @@ const AB_H={arm:'55',box:'40'};
 const AB_SEED=()=>({arm:Object.entries(ARMSH).map(([k,n])=>({id:k,name:n,type:'arm',ic:'a:'+k,w:String(settings.arm||'10'),h:AB_H.arm})),
  box:[{id:'drawer',name:'بوكس بدرج',type:'box',ic:'b:drawer',dr:1,w:String(settings.box||'40'),h:AB_H.box},{id:'closed',name:'بوكس بدون درج',type:'box',ic:'b:closed',dr:0,w:String(settings.box||'40'),h:AB_H.box}]});
 function abSeed(){if(!CANW())return false;
+ /* 15/12: two separate nested-table models: «طاولتان متداخلتان» (picture t4) becomes a set of 2, and «ثلاث طاولات متداخلة» (picture t10, set of 3) is added beside it, once */
+ if(settings.tseed&&!settings.tnest){settings.tnest=1;const L=settings.tmodels=Array.isArray(settings.tmodels)?settings.tmodels:[];
+  L.forEach(m=>{if(m&&m.ic==='t4'&&!m.pic&&m.n==null){m.n=2;m.sub=Array.isArray(m.sub)?m.sub:[{l:'',w:'',h:''}]}});
+  if(!L.some(m=>m&&m.ic==='t10')){const k=L.findIndex(m=>m&&m.ic==='t4'),nm={id:'tm'+rid(8),name:'ثلاث طاولات متداخلة',type:'tbig',ic:'t10',sh:'square',l:'',w:'',h:'',n:3,sub:[{l:'',w:'',h:''},{l:'',w:'',h:''}]};if(k<0)L.push(nm);else L.splice(k+1,0,nm)}
+  abSave()}
  /* 15/12: tables seeded before get «دائرية» once, from their picture */
  if(settings.tseed&&!settings.tbrd){settings.tbrd=1;const R=TBLIB.filter(x=>x[2]==='round').map(x=>x[0]);(settings.tmodels||[]).forEach(m=>{if(m&&(m.type||'tbig').startsWith('t')&&!m.pic&&R.includes(m.ic)&&m.rd==null)m.rd=1});abSave()}
  /* models seeded before 15/12 get the default height once */
  if(settings.abseed&&!settings.abh){settings.abh=1;(settings.tmodels||[]).forEach(m=>{if(m&&(m.type==='arm'||m.type==='box')&&!m.h)m.h=AB_H[m.type]});abSave();return true}
  if(settings.abseed)return false;settings.tmodels=Array.isArray(settings.tmodels)?settings.tmodels:[];const S=AB_SEED();
  S.arm.concat(S.box).forEach(m=>{if(!settings.tmodels.some(x=>x.id===m.id))settings.tmodels.push(m)});settings.abseed=1;settings.abh=1;abSave();return true}
-function abSave(){const h=typeof SET_HOLD!=='undefined'?SET_HOLD:null;try{if(h){const o=JSON.parse(h.s);o.tmodels=settings.tmodels;o.abseed=settings.abseed;o.abh=settings.abh;o.tbrd=settings.tbrd;h.s=JSON.stringify(o);h.snap=h.s+'|'+h.p+'|'+h.off}}catch(e){}
+function abSave(){const h=typeof SET_HOLD!=='undefined'?SET_HOLD:null;try{if(h){const o=JSON.parse(h.s);o.tmodels=settings.tmodels;o.abseed=settings.abseed;o.abh=settings.abh;o.tbrd=settings.tbrd;o.tnest=settings.tnest;h.s=JSON.stringify(o);h.snap=h.s+'|'+h.p+'|'+h.off}}catch(e){}
  try{if(h)SET_HOLD=null;saveCompany()}finally{if(h)SET_HOLD=h}}
 const abAll=type=>{const L=(Array.isArray(settings.tmodels)?settings.tmodels:[]).filter(m=>m&&m.type===type);if(settings.abseed)return L;const S=AB_SEED()[type]||[];return S.filter(s=>!L.some(m=>m.id===s.id)).concat(L)};
 const abModel=id=>id?(abAll('arm').find(m=>m.id===id)||abAll('box').find(m=>m.id===id)||null):null;
