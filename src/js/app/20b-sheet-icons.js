@@ -28,7 +28,7 @@ function tableIconSVG(t,W=260,H=220){const d=t.dims||{},L=num(d.l),Wd=num(d.w),H
  else{g=`<rect x="${x0}" y="${y0}" width="${w}" height="${h}" rx="${sh?3:0}" ${st}${sh?'':' stroke-dasharray="6 4"'}/>`;
   dims=sicDim(x0,y0-12,x0+w,y0-12,sicCm(L),-10)+(sh==='square'?'':sicDim(x0+w+14,y0,x0+w+14,y0+h,sicCm(Wd),28))}
  const hl=Hh?sicTxt(cx,H-34,'الارتفاع: '+sicCm(Hh),{c:SIC.line,s:13}):'';
- const q=+t.qty>1?sicTxt(cx,H-14,'العدد: '+(+t.qty),{c:SIC.mute,s:12,w:400}):'';
+ const q=(tbN(t)>1||+t.qty>1)?sicTxt(cx,H-14,[tbN(t)>1?tbSetTxt(t):'',+t.qty>1?'العدد: '+(+t.qty):''].filter(Boolean).join(' · '),{c:SIC.mute,s:12,w:400}):'';
  return sicSvg(W,H,g+dims+hl+q)}
 
 /* armrest seen from the side, by its shape (straight / slant / curve), with its width */
