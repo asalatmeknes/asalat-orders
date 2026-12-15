@@ -117,11 +117,11 @@ $('#app').addEventListener('click',async e=>{const row=e.target.closest('.crow')
  else if(d.lend){const[j,k]=d.lend.split(':');ensureC(it);it.lend[+j]=k;if(k==='floor'&&!it.lgap[+j])it.lgap[+j]='1';save();render(true)}
  else if(d.ldir){const[j,k]=d.ldir.split(':');ensureC(it);it.ldir[+j]=k;save();render(true)}
  else if(d.csplit){const[j,k]=d.csplit.split(':');cSplits(it)[+j]=k;save();render(true)}
- else if(d.eshape){const[e,v]=d.eshape.split(':');it.eshape=it.eshape||{};it.eshape[e]=it.eshape[e]===v?'':v;save();render(true)}
+ else if(d.eshape){const[e,v]=d.eshape.split(':');it.eshape=it.eshape||{};it.eshape[e]=it.eshape[e]===v?'':v;const am=it.eshape[e]&&abModel(v);if(am&&am.w)it.ends[e]=String(am.w);save();render(true)}
  else if(d.etype){const[e,v]=d.etype.split(':');it.etype[e]=v;if(v==='box')it.ends[e]=settings.box||'40';if(v==='arm')it.ends[e]=settings.arm;if(v==='decor'){(it.dafter=it.dafter||{})[e]=it.dafter[e]||'none';it.dlen=it.dlen||{}}save();render(true)}
  else if(d.dafter){const[e,v]=d.dafter.split(':');(it.dafter=it.dafter||{})[e]=v;if(v==='box')it.ends[e]=settings.box||'40';if(v==='arm')it.ends[e]=settings.arm;save();render(true)}
- else if(d.bstyle){const[e,v]=d.bstyle.split(':');(it.bstyle=it.bstyle||{})[e]=v;save();render(true)}
- else if(d.mbs){const[k,j,v]=d.mbs.split(':');it.mids[k][+j].style=v;save();render(true)}
+ else if(d.bstyle){const[e,v]=d.bstyle.split(':');(it.bstyle=it.bstyle||{})[e]=v;const bm=abModel(v);if(bm&&bm.w)it.ends[e]=String(bm.w);save();render(true)}
+ else if(d.mbs){const[k,j,v]=d.mbs.split(':');it.mids[k][+j].style=v;const bm=abModel(v);if(bm&&bm.w)it.mids[k][+j].w=String(bm.w);save();render(true)}
  else if(d.bside)bkToggle(it,d.bside);
  else if(d.bpadd!=null){const b=it.back=it.back||{};(b.extra=b.extra||[]).push({len:'',h:b.h||settings.backH||'78',t:b.t||settings.backT||'4',n:'1',note:''});save();render(true)}
  else if(d.bpdel!=null){const b=it.back||{};(b.extra||[]).splice(+d.bpdel,1);save();render(true)}

@@ -1,0 +1,53 @@
+from base import *
+build(); srv = serve(); fs = FakeSupa()
+ARMS = """(()=>{order=blank();order.client={nick:'زبون المساند',name:'',phone:'0501231299',emirate:'دبي'};const it=newSalon();it.shape='L';ensure(it);
+ Object.assign(it.wood,{A:'400',B:'300'});ensure(it);order.items.push(it);edit=0;step=1;view='new';sstep=6;render();return 1})()"""
+def idx(pg, mid): return E(pg, "settings.tmodels.findIndex(m=>m.id==='%s')" % mid)
+with sync_playwright() as p:
+    b = launch(p); ca, A = device(b, fs); register(A, 'المدير', '0501111111', 'secret1'); home(A)
+    print('— the armrest shapes and box kinds become models (15/12)')
+    E(A, "(()=>{view='settings';SET_SEC='defaults';render();return 1})()"); A.wait_for_timeout(400)
+    ok('home lists «البوكسات» beside «المساند»', A.query_selector('[data-dft=box]') is not None and A.query_selector('[data-dft=arm]') is not None)
+    ok('the old shapes are seeded with their ids', E(A, "settings.tmodels.filter(m=>m.type==='arm').map(m=>m.id).join()") == 'straight,slant,curve,steps' and E(A, "settings.tmodels.filter(m=>m.type==='box').map(m=>m.id+m.dr).join()") == 'drawer1,closed0')
+    A.click('[data-dft=arm]'); A.wait_for_timeout(300)
+    ok('section «المساند»: 4 shapes with pictures and widths', len(A.query_selector_all('.tmrow img')) == 4 and 'العرض' in A.inner_text('.tmrow >> nth=0'))
+    i = idx(A, 'straight'); A.click('[data-tmed="%d"]' % i); A.wait_for_timeout(300)
+    ok('armrest page: one width, no length/height', A.query_selector('#tmw') is not None and A.query_selector('#tml') is None)
+    A.fill('#tmw', '12'); A.wait_for_timeout(700)
+    A.click('[data-tmicopen]'); A.wait_for_timeout(200)
+    ok('icon choice: the armrest pictures', len(A.query_selector_all('[data-tmic]')) == 4 and A.query_selector('[data-tmic="%d:a:straight"][aria-pressed=true]' % i) is not None)
+    A.click('[data-tmicopen]'); A.wait_for_timeout(200); A.click('[data-tmback]'); A.wait_for_timeout(200)
+    A.click('[data-tmadd=arm]'); A.wait_for_timeout(200); n = E(A, "settings.tmodels.length")-1
+    A.fill('[data-tm="%d:name"]' % n, 'مسند ملكي'); A.click('[data-tmicopen]'); A.wait_for_timeout(200); A.click('[data-tmic="%d:a:curve"]' % n); A.wait_for_timeout(200)
+    ok('new armrest: picture chosen (ids with «:» kept whole)', E(A, "settings.tmodels[%d].ic" % n) == 'a:curve')
+    A.fill('#tmw', '15'); A.wait_for_timeout(700); A.click('[data-tmback]'); A.wait_for_timeout(200)
+    s = idx(A, 'steps'); A.click('[data-tmed="%d"]' % s); A.wait_for_timeout(200); A.click('.tmmore summary'); A.wait_for_timeout(150); A.click('[data-tmhid="%d"]' % s); A.wait_for_timeout(200)
+    A.click('[data-tmback]'); A.wait_for_timeout(200); A.click('[data-dft=home]'); A.wait_for_timeout(200)
+    A.click('[data-dft=box]'); A.wait_for_timeout(200); A.click('[data-tmadd=box]'); A.wait_for_timeout(200); bx = E(A, "settings.tmodels.length")-1
+    A.fill('[data-tm="%d:name"]' % bx, 'بوكس كبير'); A.fill('#tmw', '55'); A.click('[data-tmdr="%d"]' % bx); A.wait_for_timeout(700)
+    ok('box page: width and «بدرج»', E(A, "settings.tmodels[%d].dr" % bx) == 1 and E(A, "settings.tmodels[%d].w" % bx) == '55')
+    A.click('[data-tmback]'); A.wait_for_timeout(200)
+    c = idx(A, 'closed'); A.click('[data-tmed="%d"]' % c); A.wait_for_timeout(200); A.click('[data-tmdel="%d"]' % c); A.wait_for_timeout(300); A.click('#v6dlg [data-v6ok]'); A.wait_for_timeout(300)
+    ok('deleting a box only marks it (old orders keep it)', E(A, "settings.tmodels[%d].del" % c) == 1 and 'بدون درج' not in A.inner_text('.dfl'))
+    A.screenshot(path='/tmp/ab_set.png', full_page=True)
+    print('— the order step reads them')
+    E(A, ARMS); A.wait_for_timeout(400)
+    names = [x.get_attribute('aria-label') for x in A.query_selector_all('[data-eshape]')]
+    ok('armrest pictures = the models in use (hidden one left out, new one in)', 'مسند ملكي' in ' '.join(names) and 'مدرّج' not in ' '.join(names) and len(names) == 2*4, names)
+    e1 = E(A, "endsOf(order.items[0]).map(x=>x.join(''))")[0]
+    A.click('[data-eshape="%s:straight"]' % e1); A.wait_for_timeout(200)
+    ok('choosing a shape writes its width', E(A, "order.items[0].ends['%s']" % e1) == '12')
+    A.click('[data-eshape="%s:%s"]' % (e1, E(A, "settings.tmodels[%d].id" % n))); A.wait_for_timeout(200)
+    ok('a new shape too (15)', E(A, "order.items[0].ends['%s']" % e1) == '15' and 'مسند ملكي' in E(A, "armName(order.items[0],'%s')" % e1))
+    A.click('[data-etype="%s:box"]' % e1); A.wait_for_timeout(200)
+    bl = [x.get_attribute('aria-label') for x in A.query_selector_all('[data-bstyle^="%s:"]' % e1)]
+    ok('box kinds = the models (deleted one gone, new one in)', bl == ['بوكس بدرج', 'بوكس كبير'], bl)
+    A.click('[data-bstyle="%s:%s"]' % (e1, E(A, "settings.tmodels[%d].id" % bx))); A.wait_for_timeout(200)
+    ok('box width from the model; sheet text «بدرج»', E(A, "order.items[0].ends['%s']" % e1) == '55' and E(A, "abDr(order.items[0].bstyle['%s'])" % e1) == ' · بدرج')
+    A.screenshot(path='/tmp/ab_order.png', full_page=True)
+    E(A, "(()=>{order.items[0].bstyle['%s']='closed';render(true);return 1})()" % e1); A.wait_for_timeout(200)
+    ok('an order with the deleted kind still shows it, chosen', A.query_selector('[data-bstyle="%s:closed"][aria-pressed=true] img' % e1) is not None and E(A, "abDr('closed')") == ' · بدون درج')
+    r = A.evaluate('c=>__ev(c)', "(async()=>{const r=await makeSheet(order,0,'all');return r.bytes.length})()")
+    ok('sheet builds with model pictures', r > 1000)
+    ok('no page errors', not A.errs, A.errs[:2]); b.close()
+summary()
