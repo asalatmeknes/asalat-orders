@@ -12,7 +12,7 @@ function sicDim(x1,y1,x2,y2,t,off=0){const v=x1===x2,tk=6;
 const sicCm=v=>num(v)?'\u2066'+f1(num(v))+' cm\u2069':'—';
 
 /* table seen from above, with length / width (or diameter) and height */
-function tableIconSVG(t,W=260,H=220){const d=t.dims||{},L=num(d.l),Wd=num(d.w),Hh=num(d.h),sh=t.shape||'rect';
+function tableIconSVG(t,W=260,H=220){const d=t.dims||{},L=num(d.l),Wd=num(d.w),Hh=num(d.h),sh=t.shape||(t.rd?'round':'rect');
  const cx=W/2,cy=H/2-14,maxW=W-90,maxH=H-110;let r=[maxW,maxH];
  if(sh==='round'||sh==='square')r=[Math.min(maxW,maxH),Math.min(maxW,maxH)];
  else if(L&&Wd){const k=Math.min(maxW/L,maxH/Wd);r=[L*k,Wd*k]}else r=[maxW,maxH*.62];
