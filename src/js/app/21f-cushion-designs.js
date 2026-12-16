@@ -51,7 +51,7 @@ function cdDraw(d,o={}){const L=85,parts=cdParts(d,L),xs=[12];let acc=0;parts.fo
  return g}
 const cdSVG=(d,o={})=>`<svg class="cdsvg" viewBox="0 0 140 90" width="${o.w||140}" height="${Math.round((o.w||140)*90/140)}" role="img" aria-label="${esc(cdN(d))}">${cdDraw(d,o)}</svg>`;
 /* ---- an order's cushions ---- */
-const cdState=it=>{const s=it.cdes=it.cdes&&typeof it.cdes==='object'?it.cdes:{};s.ov=s.ov&&typeof s.ov==='object'?s.ov:{};s.lib=s.lib&&typeof s.lib==='object'?s.lib:{};s.ext=s.ext&&typeof s.ext==='object'?s.ext:{};s.mad=s.mad&&typeof s.mad==='object'?s.mad:{};return s};
+const cdState=it=>{const s=it.cdes=it.cdes&&typeof it.cdes==='object'?it.cdes:{};s.ov=s.ov&&typeof s.ov==='object'?s.ov:{};s.lib=s.lib&&typeof s.lib==='object'?s.lib:{};s.ext=s.ext&&typeof s.ext==='object'?s.ext:{};s.mad=s.mad&&typeof s.mad==='object'?s.mad:{};s.cf=s.cf&&typeof s.cf==='object'?s.cf:{};return s};
 function cdList(it,c){const L=[];sidesOf(it).forEach(k=>{const o=c[k];if(!o||!o.wood)return;o.segs.forEach(g=>{if(!g.cn||!g.cs)return;for(let i=0;i<g.cn;i++)L.push({key:g.key+':'+i,seg:g,side:k,i,len:g.cs})})});return L}
 const cdIdOf=(it,key)=>{const s=it.cdes||{};return(s.ov||{})[key]||s.all||''};
 const cdUsedIds=it=>{const s=it.cdes||{};return[...new Set([s.all,...Object.values(s.ov||{})].filter(Boolean))]};
@@ -74,8 +74,16 @@ function cdExt(it,c){const O=[],MD=cdMads(it,c);cdList(it,c).forEach(q=>{if(!cdE
   P.forEach((p,j)=>{let a=a0+acc,b=a0+acc+p.net;acc+=p.net;if(p.f==='C')return;if(j===0&&q.i===0&&g.sdS)a-=SIDEC;if(j===P.length-1&&q.i===g.cn-1&&g.sdE)b+=SIDEC;let R=[[a,b]];MD.filter(m=>m.key===g.key).forEach(m=>{const n=[];R.forEach(([x,y])=>{if(m.b<=x||m.a>=y){n.push([x,y]);return}if(m.a>x)n.push([x,m.a]);if(m.b<y)n.push([m.b,y])});R=n});
    R.filter(([x,y])=>y-x>.5).forEach(([x,y])=>O.push({f:p.f,key:q.key,side:q.side,a:x,b:y,cut:y-x+2*CD_SA}))})});return O}
 const CD_EXT=120;
+/* 17/12: corner cushions follow the corner's fabric (A by default; A, B or C, chosen by a tap on the corner):
+   «فرماجة» (triangle box) = one slanted cushion as long as the box's slanted side; «إسفنج زاوية» = two cushions, one on each wall,
+   each the corner size − 10. Height 58 net / 60 cut like the others; the back in C. */
+const cdCF=(it,i)=>{const v=((it.cdes||{}).cf||{})[i];return v==='A'||v==='B'||v==='C'?v:'A'};
+function cdCorners(it){const d=num(it.depth)||75,O=[];if(it.shape==='P')return O;(cornersOf(it)||[]).forEach(([p,n],i)=>{const cn=(it.corners||[])[i]||{},a=num(cn.a)||0;
+  if(cn.type==='tri'){const g=triGeom(a,d);if(g.ok)O.push({i,p,n,type:'tri',a,g,f:cdCF(it,i),cush:[{len:Math.round(g.diag),wall:''}]})}
+  else if(cn.type==='cushion'){const g=triGeom(a,d);if(g.ok&&a>10)O.push({i,p,n,type:'cushion',a,g,f:cdCF(it,i),cush:[{len:a-10,wall:p},{len:a-10,wall:n}]})}});return O}
 function cdPieces(it,c){const P=[];cdList(it,c).forEach(q=>{const id=cdIdOf(it,q.key),d=id&&cdModel(it,id);if(!d)return;cdParts(d,q.len).forEach(p=>P.push({f:p.f,name:p.name,cut:p.net+2*CD_SA,h:CD_HC}));P.push({f:'C',name:'ظهر',cut:q.len+2*CD_SA,h:CD_HC})});
- cdExt(it,c).forEach(x=>P.push({f:x.f,name:'امتداد على الإسفنج',cut:x.cut,h:CD_EXT}));cdMads(it,c).forEach(x=>P.push({f:x.f,name:'مضمة',cut:x.cut,h:CD_MAD}));return P}
+ cdExt(it,c).forEach(x=>P.push({f:x.f,name:'امتداد على الإسفنج',cut:x.cut,h:CD_EXT}));
+ if(cdGroups(it,c).length)cdCorners(it).forEach(z=>z.cush.forEach(q=>{P.push({f:z.f,name:'وجه مخدة زاوية',cut:q.len+2*CD_SA,h:CD_HC},{f:'C',name:'ظهر',cut:q.len+2*CD_SA,h:CD_HC})}));cdMads(it,c).forEach(x=>P.push({f:x.f,name:'مضمة',cut:x.cut,h:CD_MAD}));return P}
 /* lanes along the roll: floor(width / 60) lanes, longest pieces first, each into the shortest lane */
 /* lanes along the roll: floor(width / 60) lanes, longest pieces first, each into the shortest lane; a piece = a length or {cut, name} */
 function cdLanes(cuts,W){const n=Math.max(1,Math.floor((W||CD_FW)/CD_HC)),L=Array.from({length:n},()=>({u:0,p:[]})),all=cuts.map(x=>typeof x==='number'?{cut:x,name:''}:x),
@@ -89,7 +97,7 @@ const cdR=x=>String(Math.round(x*10)/10);
 /* ---- the order: its own stage «تصاميم المخدات» after «الإسفنج والمخدات» (16/12): each foam piece with its cushions;
    a tap on a cushion opens the designs (bottom sheet); «طبّق على كل المخدات التي بدون تصميم» fills the others too.
    (it.cdes.all, from the first version of the same day, is still read as the design of every cushion not set alone) ---- */
-let CDSEL=null,CDFILL=true,CDSEG=null;
+let CDSEL=null,CDFILL=true,CDSEG=null,CDCOR=null;
 const cdMissing=it=>{const c=calc(it);return c?cdList(it,c).filter(q=>!cdIdOf(it,q.key)).map(q=>q.key):[]};
 /* the salon on top of the stage (17/12): the foam plan, and each cushion drawn OUTSIDE the salon, on the wall side, facing its place
    on the foam (its top towards the wall, so «يمين / يسار» read as seen from inside the room); empty = dashed with «+»; a tap opens its designs */
@@ -105,9 +113,13 @@ function cdPlanSVG(it,c,pdf){const{d,F}=frames(it),sides=sidesOf(it),P=[],X=[],Y
   (o.ccush||[]).forEach(s=>{g+=poly(quad(k,s.a+3,s.b-3,3,d*.3),'fill="#ffffff" fill-opacity=".85"')})});
  /* 17/12: the corners as on the foam plan (corner foam «إسفنج زاوية» / «فرماجة» in C, triangle box, wood box) */
  (cornersOf(it)||[]).forEach(([p,n],i)=>{const cn=it.corners[i]||{};if(!F[p]||!F[n]||F[p].arc)return;const C=at(n,0,0),up=F[p].u,un=F[n].u,a=num(cn.a)||d,b=num(cn.b)||d,L2=(u,v)=>{const q=[C[0]+un[0]*u-up[0]*v,C[1]+un[1]*u-up[1]*v];add(q);return q};
-  const fo=`fill="${CD_FCOL.C}" stroke="#3E5C55" stroke-width="1.2"`;
+  const z=cdCorners(it).find(x=>x.i===i),fo=`fill="${CD_FCOL[z?z.f:'C']}" stroke="#3E5C55" stroke-width="1.2"${!pdf&&z?` data-cdcorner="${i}" style="cursor:pointer"`:''}`;
   if(cn.type==='pass')return;
-  if(cn.type==='tri'||cn.type==='cushion'){const gm=triGeom(a,d);if(!gm.ok)return;if(cn.type==='tri')g+=poly([L2(0,0),L2(gm.c,0),L2(0,gm.c)],'fill="#C9AE86"');g+=poly((cn.type==='tri'?[[gm.c,0],[a,0],[a,d],[d,a],[0,a],[0,gm.c]]:[[0,0],[a,0],[a,d],[d,a],[0,a]]).map(([u,v])=>L2(u,v)),fo);lab.push([L2(a*.55,a*.55),'C','#1d2a28',1]);return}
+  if(cn.type==='tri'||cn.type==='cushion'){const gm=triGeom(a,d);if(!gm.ok)return;if(cn.type==='tri')g+=poly([L2(0,0),L2(gm.c,0),L2(0,gm.c)],'fill="#C9AE86"');g+=poly((cn.type==='tri'?[[gm.c,0],[a,0],[a,d],[d,a],[0,a],[0,gm.c]]:[[0,0],[a,0],[a,d],[d,a],[0,a]]).map(([u,v])=>L2(u,v)),fo);lab.push([L2(a*.55,a*.55),z?z.f:'C','#1d2a28',1]);
+   /* its cushions: on the box's slanted side (فرماجة), or outside on each wall (إسفنج زاوية), in the corner's fabric */
+   if(z){const dm={t:1,f:[z.f]};if(z.type==='tri'){const gm2=z.g,m=L2(gm2.c*.36,gm2.c*.36),o=[C[0]-m[0],C[1]-m[1]],ol=Math.hypot(o[0],o[1])||1,ang=Math.atan2(o[0]/ol,-o[1]/ol)*180/Math.PI,w=gm2.diag-6,h=Math.min(30,gm2.c*.3);top+=`<g${!pdf?` data-cdcorner="${i}" style="cursor:pointer"`:''} transform="translate(${m[0].toFixed(1)},${m[1].toFixed(1)}) rotate(${ang.toFixed(1)}) scale(${(w/128).toFixed(3)},${(h/80).toFixed(3)}) translate(-70,-44)">${cdDraw(dm)}</g>`}
+    else{const Lp=frames(it).L(p);[[p,Lp-a+5,Lp-5],[n,5,a-5]].forEach(([k,x0,x1])=>{const mid=(x0+x1)/2,w=x1-x0,h=Math.min(40,w*.42),c0=at(k,mid,-G0-h/2),o1=at(k,mid,-1),o0=at(k,mid,0),ang=Math.atan2(o1[0]-o0[0],-(o1[1]-o0[1]))*180/Math.PI;quad(k,x0,x1,-G0,-G0-h);top+=`<g${!pdf?` data-cdcorner="${i}" style="cursor:pointer"`:''} transform="translate(${c0[0].toFixed(1)},${c0[1].toFixed(1)}) rotate(${ang.toFixed(1)}) scale(${(w/128).toFixed(3)},${(h/80).toFixed(3)}) translate(-70,-44)">${cdDraw(dm)}</g>`})}}
+   return}
   if(cn.type==='poly')return;
   g+=poly([L2(0,0),L2(b,0),L2(b,a),L2(0,a)],'fill="#C9AE86"')});
  /* the extensions over the foam, then the side cushions on top of them */
@@ -139,7 +151,10 @@ function sCush(it){const c=calc(it),L=cdList(it,c),fab=it.cfab||{};
   <div class="dfrow cdextrow"><span><b>إضافة مضمة</b><small>قطعة ${CD_MAD} × ${CD_MAD} في وسط الإسفنج، تأخذ مكان امتداد المخدات تحتها</small></span><button class="lksw" role="switch" aria-checked="${!!mf}" aria-label="إضافة مضمة" data-cdmad></button></div>
   ${mf?`<span class="lbl">قماش المضمة</span><div class="segc">${['A','B'].map(F=>`<button data-cdmf="${F}" aria-pressed="${mf===F}"><span class="cdsw" style="background:${CD_FCOL[F]}">${F}</span>${CD_FNAME[F]}</button>`).join('')}</div>`:''}
   <div class="row" style="margin-top:10px"><button class="btn pri" data-cdx>تم</button></div></div></div>`}}
- const cur=!CDSEG&&CDSEL&&L.find(q=>q.key===CDSEL);
+ if(CDCOR!=null){const z=cdCorners(it).find(x=>x.i===CDCOR);if(!z)CDCOR=null;else h+=`<div class="tbsheet" data-cdx><div class="tbsb" role="dialog" aria-modal="true" aria-label="قماش الزاوية"><h3>الزاوية ${z.i+1} · ${z.type==='tri'?'فرماجة ببوكس':'إسفنج زاوية'}</h3><p class="note" style="margin:0 0 8px">قماش الزاوية ومخداتها (${z.cush.length===1?'مخدة مائلة '+z.cush[0].len:'مخدتان × '+z.cush[0].len})</p>
+  <div class="segc">${['A','B','C'].map(F=>`<button data-cdcf="${F}" aria-pressed="${z.f===F}"><span class="cdsw" style="background:${CD_FCOL[F]}">${F}</span>${CD_FNAME[F]}</button>`).join('')}</div>
+  <div class="row" style="margin-top:10px"><button class="btn pri" data-cdx>تم</button></div></div></div>`}
+ const cur=!CDSEG&&CDCOR==null&&CDSEL&&L.find(q=>q.key===CDSEL);
  if(cur){const id=cdIdOf(it,cur.key),picks=cdPicks(it);h+=`<div class="tbsheet" data-cdx><div class="tbsb" role="dialog" aria-modal="true" aria-label="اختيار تصميم المخدة"><h3>المخدة ${cur.i+1} في الإسفنج ${esc(cur.seg.name)} · <bdi dir="ltr">${cdR(cur.len)} cm</bdi></h3><p class="note" style="margin:0 0 8px">اختر التصميم</p>
   <div class="cdgrid">${picks.map(m=>`<button class="cdt" data-cdov="${esc(m.id)}" aria-pressed="${id===m.id}" aria-label="${esc(m.c+' '+cdN(m))}"><span class="cdc">${esc(m.c)}</span>${cdSVG(m,{w:120,lbl:true})}<small>${esc(cdN(m))}</small></button>`).join('')}</div>
   ${(()=>{const m=id&&cdModel(it,id),ok=cdHasD(m),on=ok&&cdExtOn(it,cur.key);return `<div class="dfrow cdextrow${ok?'':' off'}"><span><b>امتداد التقسيم إلى الإسفنج</b><small>${ok?'الديزاين يكمل على الوجه العلوي والواجهة، بعمق '+CD_EXT:m?'سامبل كامل: لا يوجد ديزاين للامتداد':'اختر التصميم أولاً'}</small></span><button class="lksw" role="switch" aria-checked="${on}" aria-label="امتداد التقسيم إلى الإسفنج" data-cdext ${ok?'':'disabled'}></button></div>`})()}
@@ -147,15 +162,17 @@ function sCush(it){const c=calc(it),L=cdList(it,c),fab=it.cfab||{};
   <div class="row" style="margin-top:10px"><button class="btn pri" data-cdx>تم</button></div></div></div>`}
  return h}
 const cdItem=()=>edit!=null&&order&&order.items&&order.items[edit]&&order.items[edit].type==='salon'?order.items[edit]:null;
-window.addEventListener('click',e=>{const b=e.target.closest('[data-cdcu],[data-cdov],[data-cdx],[data-cdext],[data-cdseg],[data-cdmad],[data-cdmf]');if(!b||!b.closest('#app'))return;
+window.addEventListener('click',e=>{const b=e.target.closest('[data-cdcu],[data-cdov],[data-cdx],[data-cdext],[data-cdseg],[data-cdmad],[data-cdmf],[data-cdcorner],[data-cdcf]');if(!b||!b.closest('#app'))return;
  if(b.matches('.tbsheet')&&e.target!==b)return;e.stopPropagation();const it=cdItem();if(!it)return;const d=b.dataset,s=cdState(it);
- if(d.cdcu){CDSEL=d.cdcu;CDSEG=null;render(true);return}
- if(d.cdseg){CDSEG=d.cdseg;CDSEL=null;render(true);return}
+ if(d.cdcu){CDSEL=d.cdcu;CDSEG=null;CDCOR=null;render(true);return}
+ if(d.cdseg){CDSEG=d.cdseg;CDSEL=null;CDCOR=null;render(true);return}
+ if(d.cdcorner!=null){CDCOR=+d.cdcorner;CDSEL=null;CDSEG=null;render(true);return}
+ if(d.cdcf){if(CDCOR==null)return;s.cf[CDCOR]=d.cdcf;save();render(true);return}
  if(d.cdmad!=null){if(!CDSEG)return;if(s.mad[CDSEG])delete s.mad[CDSEG];else s.mad[CDSEG]='A';save();render(true);return}
  if(d.cdmf){if(!CDSEG)return;s.mad[CDSEG]=d.cdmf;save();render(true);return}
  if(d.cdov){if(!CDSEL)return;const L=cdList(it,calc(it));if(CDFILL)L.forEach(q=>{if(q.key!==CDSEL&&!cdIdOf(it,q.key))s.ov[q.key]=d.cdov});s.ov[CDSEL]=d.cdov;cdKeep(it,d.cdov);if(!cdHasD(cdModel(it,d.cdov)))delete s.ext[CDSEL];save();render(true);return}
  if(d.cdext!=null){if(!CDSEL||b.disabled)return;if(s.ext[CDSEL])delete s.ext[CDSEL];else s.ext[CDSEL]=1;save();render(true);return}
- CDSEL=null;CDSEG=null;render(true)},true);
+ CDSEL=null;CDSEG=null;CDCOR=null;render(true)},true);
 document.addEventListener('change',e=>{if(e.target.matches&&e.target.matches('[data-cdfill]'))CDFILL=e.target.checked});
 document.addEventListener('input',e=>{const t=e.target,d=t.dataset||{};if(d.cfab==null&&d.cfw==null)return;const it=cdItem();if(!it)return;
  if(d.cfab!=null){it.cfab=it.cfab&&typeof it.cfab==='object'?it.cfab:{};it.cfab[d.cfab]=t.value}else it.cfw=t.value;clearTimeout(sCush.t);sCush.t=setTimeout(save,500)});
@@ -217,8 +234,9 @@ function cdSheet(it,c,T,B){const G=cdGroups(it,c);if(!G.length)return false;cons
  B.push(...bPara(`الارتفاع ${CD_H} صافي / ${CD_HC} قص · هامش 1 سم لكل حافة تلتقي بقطعة أخرى · عرض الثوب ${cdR(W)}`,{size:PFS.sm,c:PC.m}),bGap(6));
  const cells=G.map(g=>({cap:g.d.c+' · '+cdN(g.d)+' — '+g.n+(g.n===1?' مخدة':' مخدات'),w:300,h:150+g.sizes.length*30+6,mk:()=>strSvgEl(cdCardSVG(g.d,g.sizes))}));
  B.push(bHead('الموديلات والمقاسات'));for(let k=0;k<cells.length;k+=2){const row=cells.slice(k,k+2);B.push(bDiag(row.length<2?row.concat([{blank:true,w:1,h:1}]):row,2),bGap(6))}
+ {const Z=cdCorners(it);if(Z.length)T('مخدات الزوايا',[.2,.3,.15,.2,.15],['الزاوية','النوع','العدد','المقاس','القماش'],Z.map(z=>['الزاوية '+(z.i+1),z.type==='tri'?'مائلة (فرماجة)':'على كل جدار',String(z.cush.length),(z.cush[0].len+' × '+CD_H).replace(/ /g,'\u00a0'),{t:z.f+' '+CD_FNAME[z.f],swatch:CD_FCOL[z.f]}]))}
  const R=new Map();P.forEach(p=>{const k=p.f+'|'+p.name+'|'+p.cut+'|'+p.h;R.set(k,(R.get(k)||0)+1)});
- const ord={A:0,B:1,C:2},nm={'وجه كامل':0,'وجه وسط':1,'نصف وردة':2,'نصف اكسسوار':3,'امتداد على الإسفنج':4,'مضمة':4.5,'وجه طرف':5,'نصف سامبل':6,'ظهر':7};
+ const ord={A:0,B:1,C:2},nm={'وجه كامل':0,'وجه وسط':1,'نصف وردة':2,'نصف اكسسوار':3,'امتداد على الإسفنج':4,'مضمة':4.5,'وجه مخدة زاوية':4.7,'وجه طرف':5,'نصف سامبل':6,'ظهر':7};
  T('قطع القص',[.16,.3,.34,.2],['القماش','القطعة','القص (طول × ارتفاع)','العدد'],[...R].map(([k,n])=>{const[f,name,cut,h]=k.split('|');return{f,name,cut:+cut,h:+h,n}}).sort((a,b)=>ord[a.f]-ord[b.f]||(nm[a.name]??9)-(nm[b.name]??9)||b.cut-a.cut).map(r=>[{t:r.f,swatch:CD_FCOL[r.f]},r.name,(cdR(r.cut)+' × '+r.h).replace(/ /g,'\u00a0'),String(r.n)]));
  const head=[bHead('مخطط القص على الثوب'),...bPara('الارتفاع '+CD_HC+' على عرض الثوب، والطول على طول الثوب — كل القطع في نفس اتجاه القماش.',{size:PFS.sm,c:PC.m}),bGap(4)];
  const tot=[];used.forEach((f,q)=>{const pl=cdLanes(P.filter(p=>p.f===f).map(p=>({cut:p.cut,name:p.name,h:p.h})),W),m=(pl.len/100).toFixed(2);tot.push([{t:f,swatch:CD_FCOL[f]},fab[f]||CD_FNAME[f],m+' م']);
