@@ -666,3 +666,10 @@ body.ro.nocli .tabbar{grid-template-columns:repeat(3,minmax(0,1fr))}
 .cdprev{display:flex;align-items:center;justify-content:center;gap:10px;margin:4px 0 8px}.cdprev svg{max-width:220px}
 .cdrow svg{width:76px;flex:none}
 .cdfseg button{min-width:44px}
+.cdfoam .cdfh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px}.cdfoam .cdfh small{color:var(--mut)}
+.cdcu.cdempty{border:2px dashed #c9a46a;background:#fffaf0}
+.cdcu .cdnone{font-size:1.3rem;color:#c9a46a}
+.cdt small{display:block;font-size:.7rem;color:var(--mut);line-height:1.3;margin-top:2px}
+.cdmiss{color:#a8641a;font-size:.8rem}
+.cdall{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:.9rem}
+.cdall input{width:22px;height:22px;flex:none;margin:0;accent-color:var(--pri)}

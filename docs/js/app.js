@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261216232502 from src/js/app (43 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261217000546 from src/js/app (43 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -235,7 +235,7 @@ function likeBtn(b){if(!b)return null;if(document.body.contains(b))return b;cons
 function flashSaved(b){if(b.dataset.flash)return;const html=b.innerHTML,w=b.offsetWidth;b.dataset.flash='1';b.classList.add('saved');b.style.minWidth=w+'px';b.innerHTML='<span>✓ تم الحفظ</span>';setTimeout(()=>{if(b.isConnected){b.innerHTML=html;b.classList.remove('saved');b.style.minWidth=''}delete b.dataset.flash},1100)}
 const toast=m=>{if(SAVEMSG.test(m)&&Date.now()-lastBtnT<4000){const b=likeBtn(lastBtn);if(b&&b.offsetParent!==null)flashSaved(b);return}
  const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2200)};
-const newSalon=()=>({type:'salon',shape:'',depth:settings.depth,height:settings.height,wood:{A:'',B:'',C:'',D:''},corners:[],ends:{},cush:{},note:'',uid:'i'+rid(10)});
+const newSalon=()=>({type:'salon',shape:'',depth:settings.depth,height:settings.height,wood:{A:'',B:'',C:'',D:''},corners:[],ends:{},cush:{},cdreq:1,note:'',uid:'i'+rid(10)});
 function ensure(it){const cs=cornersOf(it)||[];if(it.shape==='P'){while(it.corners.length<cs.length)it.corners.push({type:'poly',a:settings.corner,b:settings.corner});it.corners.forEach(c=>{c.type='poly';c.b=c.a})}
  while(it.corners.length<cs.length)it.corners.push({type:'cushion',a:settings.corner,b:settings.corner});it.corners.length=cs.length;
  cs.forEach(([p,n],i)=>{const c=it.corners[i];if(c.over!==p&&c.over!==n)c.over=n==='A'?n:p});
@@ -332,6 +332,8 @@ function issues(it){if(isSimple(it))return issuesSimple(it);const out=[];
   if(c[k].mat<=0)out.push(`الضلع ${k}: لا يبقى طول للإسفنج بعد الزوايا والمساند.`);
   else c[k].segs.forEach(g=>{if(!g.cn)out.push(`الإسفنج ${g.name}: اختر عدد المخدات (${f1(g.len)}‎ cm).`);/* 12/12: a count written by hand is accepted; an unusual size is only a warning on the card, not a missing item */});
   c[k].boxes.forEach(([x,y])=>{if(x<0||y>c[k].wood)out.push(`بوكس وسط ${k} يخرج عن طول الخشب.`)})});
+ /* 16/12: a new salon needs a design for each cushion (old orders are not asked) */
+ if(it.cdreq){const n=cdMissing(it).length;if(n)out.push(`تصميم المخدات: ${n} ${n===1?'مخدة':'مخدات'} بدون تصميم.`)}
  /* entrance right/left (10/12): C is shorter by nature (the entrance), so no A–C check; only warn when the open wall (B for right, D for left)
 is longer than the wall facing it */
 if(it.shape==='O'){const a=num(it.wood.A),cc=num(it.wood.C),b=num(it.wood.B),dd=num(it.wood.D),g=cjoin(it);
@@ -482,10 +484,11 @@ const mini=(hi)=>`<div class="mini"><svg data-plan="mini" data-hi="${hi}" aria-h
 
 /* ---------- stage bar ---------- */
 /* decision of 08/12: wood, corner sizes, arms, foam and tables are separate stages */
-const SST=['الشكل','النوع','الظهر','الزوايا','قياس الجدار','مقاسات الزوايا','المساند','لون الخشب','الإسفنج والمخدات','الطاولات','المراجعة'],SLAST=10,SSTAB={4:'wood',5:'corners',6:'arms',8:'mat'};
+/* 16/12: «تصاميم المخدات» is its own stage after the foam and cushions (9); the tables and the review move to 10 and 11 */
+const SST=['الشكل','النوع','الظهر','الزوايا','قياس الجدار','مقاسات الزوايا','المساند','لون الخشب','الإسفنج والمخدات','تصاميم المخدات','الطاولات','المراجعة'],SLAST=11,SSTAB={4:'wood',5:'corners',6:'arms',8:'mat'};
 let selE='';
 const ARMSH={straight:'مستقيم',slant:'مائل',curve:'مقوّس',steps:'مدرّج'};
-function sskip(it){const k=[];if(it.shape!=='O'&&it.shape!=='P')k.push(1);if(it.shape==='P'||!(cornersOf(it)||[]).length)k.push(3,5);return k}
+function sskip(it){const k=[];if(it.shape!=='O'&&it.shape!=='P')k.push(1);if(it.shape==='P'||!(cornersOf(it)||[]).length)k.push(3,5);if(!SHAPES[it.shape]||!cdList(it,calc(it)).length)k.push(9);return k}
 const GVARS=[{k:'B',n:'المدخل يسار',d:'3 زوايا · C متصل بـ B'},{k:'D',n:'المدخل يمين',d:'3 زوايا · C متصل بـ D'},{k:'M',n:'مدخل في الوسط',d:'4 زوايا · C مقسوم C1 وC2'},{k:'AA',n:'مدخلان',d:'4 زوايا · في A وفي C'},{k:'US',n:'U مقابل مستقيم',d:'2 زوايا · C منفصل'},{k:'LS',n:'L مقابل مستقيم',d:'1 زاوية · C منفصل'},{k:'LL',n:'L مقابل L',d:'2 زوايا · A-B وC-D'}];
 const GI=f=>`<svg viewBox="0 0 72 56"><path d="${['M26 46H62V10H10V50','M46 46H10V10H62V50','M44 46H62V10H10V46H28','M44 10H62V46H44M28 46H10V10H28','M10 40V10H62V40M24 48H48','M14 10H62V36M14 48H58','M24 10H62V34M48 46H10V22'][f]}" fill="none" stroke="currentColor" stroke-width="9" opacity=".8"/></svg>`;
 function sPType(it){const n=pN(it);return `<h2>عدد أضلاع المضلع</h2><p class="note">ضلع واحد يبقى مفتوحاً للمدخل، والجلسة على ${n-1} أضلاع بدون زوايا: الأضلاع تلتقي بقطع مائل ${f1(180/n)}°.</p><div class="tiles" style="margin-top:12px;grid-template-columns:repeat(5,1fr)">${[3,4,5,6,7,8,9,10,11,12].map(k=>`<button class="tile" style="min-height:64px" data-pn="${k}" aria-pressed="${n===k}"><b style="font-size:calc(22px*var(--fs,1))">${k}</b><small>${k-1} للجلسة</small></button>`).join('')}</div>`}
@@ -535,8 +538,6 @@ function sDims(it){const sh=SHAPES[it.shape],c=calc(it),cs=cornersOf(it)||[],end
   return `<div class="side">${mini(k)}${o.wood?o.segs.map(g=>{const sg=cushSug(g),cu=it.cush[g.key]||{},n=Math.round(num(cu.n)),sd=g.sd,man=n&&(cu.man||!sg.some(x=>x.n===n&&x.s===sd));return `<div class="cseg" id="cseg${g.key}"><div class="cline"><span>الإسفنج ${g.name}</span><b>${f1(g.len)}</b></div>
   ${sg.length?`<div class="copl">العدد · الطول</div><div class="cops" style="grid-template-columns:repeat(${sg.length},minmax(0,1fr))">${sg.map(x=>`<button data-opt="${g.key}:${x.n}:${x.s}" aria-pressed="${n===x.n&&sd===x.s}"><b>${x.n}</b><small>${f1(rc(x.w))}‎ cm</small>${x.m?'<span class="csd"><i dir="ltr">75–100</i></span>':''}${x.x||x.s?`<span class="csd">${x.x?'<i>حتى 100</i> ':''}${x.s?'+ '+(x.s>1?'2 × ':'')+'جانبية 28':''}</span>`:''}</button>`).join('')}</div>`:`<p class="cnone">لا يوجد عدد ضمن ${g.ns?'78–90':'75–100'}، اكتب العدد يدوياً</p>`}
   <input id="cn${g.key}" class="cman ${man?'on':''}" data-cush="${g.key}:n" inputmode="numeric" pattern="[0-9]*" lang="en" dir="ltr" value="${man?n:''}" placeholder="أو اكتب العدد" aria-label="عدد مخدات الإسفنج ${g.name}">${man?`<div class="cmanl">كل مخدة <bdi dir="ltr">${f1(g.cs)} cm</bdi>${sd?' + '+(sd>1?'2 × ':'')+'جانبية 28':''}${g.cs<CUSH_MIN||g.cs>CUSH_MAX?' · <span style="color:var(--warn,#b45309)">خارج المعتاد</span>':''}</div>`:''}</div>`}).join(''):'<p class="note">أدخل الخشب أولاً.</p>'}</div>`}).join('')}</div>`;
- /* 16/12: cushion designs (model ج) under the foam and cushions */
- if(tab==='mat')body+=cdBlock(it,c);
  return `<h2>${SST[sstep]||''}</h2>${body}`}
 /* decision of 09/12 (B): the wood colour is its own stage, after the arms */
 /* decision of 10/12: the back (الظهر) — walls with a back, one thickness and height; plus separate back pieces */
@@ -590,7 +591,7 @@ function sReview(it){const is=issues(it);
  <span class="lbl">إضافة منتج آخر لنفس الزبون</span><div class="tiles"><button class="tile" style="min-height:96px" data-add="curtain">${ICON.curtain}+ ستائر</button><button class="tile" style="min-height:96px" data-add="salon">${ICON.salon}+ صالون آخر</button></div>
  <div class="row"><button class="btn" data-delitem><i data-lucide="trash-2"></i>حذف هذا الصالون</button></div>`}
 function vSalon(it){ensure(it);const skip=sskip(it);if(!(sstep>=0&&sstep<=SLAST))sstep=0;while(skip.includes(sstep)&&sstep<SLAST)sstep++;
- return stageBar(SST,sstep,skip,sstep===SLAST?'حفظ الصالون':'التالي',!!it.shape)+[sShape,it=>it.shape==='P'?sPType(it):sGType(it),sBack,sCorners,sDims,sDims,sDims,sColor,sDims,sTables,sReview][sstep](it)}
+ return stageBar(SST,sstep,skip,sstep===SLAST?'حفظ الصالون':'التالي',!!it.shape)+[sShape,it=>it.shape==='P'?sPType(it):sGType(it),sBack,sCorners,sDims,sDims,sDims,sColor,sDims,sCush,sTables,sReview][sstep](it)}
 function vCurtain(it){ensureC(it);const n=Math.min(3,+it.layers||1);
  return stageBar(['الستارة'],0,[],'حفظ والعودة',true)+`<h2>ستارة</h2>
  <div class="plan" style="height:260px;background:var(--soft)"><div id="cprev" style="position:absolute;inset:0;display:grid;place-items:center">${curtainSVG(it,360,260).replace('<svg ','<svg style="width:100%;height:100%" ')}</div></div>
@@ -2452,7 +2453,7 @@ function dtSheets(o,miss){const pages=pdfPages(null,o);
  ${(o.shares||[]).length?`<b style="display:block;margin-top:12px">روابط التسجيلات للعمال</b>${o.shares.map(sh=>{const i=o.items.findIndex(it=>it.uid===sh.item);return `<div class="item" style="margin-top:8px"><span class="grow"><b>${esc(i>=0?itemName(o.items[i],i):'منتج محذوف')} · ${esc(audName(sh.aud))}</b><small>${sh.active?`الرمز <span dir="ltr">${esc(sh.code)}</span> · فعّال`:'موقوف'}</small></span>${sh.active?`<button class="btn" data-shrev="${o.id}:${sh.sid}">إيقاف</button><button class="btn" data-shnew="${o.id}:${sh.sid}">رابط جديد</button>`:''}</div>`}).join('')}`:''}</div>
  ${dtDeliv(o)}${pages.length?pages.map(p=>`<div class="pv"><div class="pg">${p}</div></div>`).join(''):'<div class="empty">لا توجد مقاسات مسجّلة في هذه الطلبية بعد.</div>'}`}
 /* edit one product / complete missing info: opens the wizard on that product and focuses the first empty field */
-const dtFix1=t=>/^(شكل المسند|نوع البوكس)/.test(t)?6:/^الظهر/.test(t)?2:/^لون الخشب/.test(t)?7:/^(الإسفنج|بوكس)/.test(t)?8:/^الضلع/.test(t)?4:/شكل الجلسة/.test(t)?0:null,dtFixStep=ts=>{const v=[].concat(ts).map(dtFix1).filter(x=>x!=null);return v.length?Math.min(...v):null};
+const dtFix1=t=>/^تصميم المخدات/.test(t)?9:/^(شكل المسند|نوع البوكس)/.test(t)?6:/^الظهر/.test(t)?2:/^لون الخشب/.test(t)?7:/^(الإسفنج|بوكس)/.test(t)?8:/^الضلع/.test(t)?4:/شكل الجلسة/.test(t)?0:null,dtFixStep=ts=>{const v=[].concat(ts).map(dtFix1).filter(x=>x!=null);return v.length?Math.min(...v):null};
 let CLBACK=null;
 /* products trash (kept inside the order: o.itrash), with the follow-ups of the product */
 function itSync(o){refreshMissing(o);o.ts=Date.now();upsertLocal(o);writeDoc('orders',o,true);if(order.id===o.id){order=JSON.parse(JSON.stringify(o));store('asalat-draft',order)}}
@@ -4054,33 +4055,37 @@ function cdLanes(cuts,W){const n=Math.max(1,Math.floor((W||CD_FW)/CD_HC)),L=Arra
 const cdFW=it=>num(it.cfw)||CD_FW;
 const cdR=x=>String(Math.round(x*10)/10);
 
-/* ---- the order: under «الإسفنج والمخدات» (model ج: one design for all the cushions, a tap on one cushion changes it alone) ---- */
-let CDSEL=null;
-function cdBlock(it,c){const L=cdList(it,c);if(!L.length)return'';const s=it.cdes||{},fab=it.cfab||{},picks=cdPicks(it);
- const tile=(m,attr,on)=>`<button class="cdt" ${attr} aria-pressed="${on}" aria-label="${esc(m.c+' '+m.n)}"><span class="cdc">${esc(m.c)}</span>${cdSVG(m,{w:120})}</button>`;
- let h=`<div class="side cdblk" id="cdblk"><h3>تصاميم المخدات</h3>
+/* ---- the order: its own stage «تصاميم المخدات» after «الإسفنج والمخدات» (16/12): each foam piece with its cushions;
+   a tap on a cushion opens the designs (bottom sheet); «طبّق على كل المخدات التي بدون تصميم» fills the others too.
+   (it.cdes.all, from the first version of the same day, is still read as the design of every cushion not set alone) ---- */
+let CDSEL=null,CDFILL=true;
+const cdMissing=it=>{const c=calc(it);return c?cdList(it,c).filter(q=>!cdIdOf(it,q.key)).map(q=>q.key):[]};
+function sCush(it){const c=calc(it),L=cdList(it,c),fab=it.cfab||{};
+ if(!L.length)return `<h2>تصاميم المخدات</h2><p class="note">اختر عدد المخدات أولاً في مرحلة «الإسفنج والمخدات».</p>`;
+ if(CDSEL&&!L.some(q=>q.key===CDSEL))CDSEL=null;
+ let h=`<h2>تصاميم المخدات</h2><div class="side cdblk" id="cdblk">
  <span class="lbl" style="margin-top:0">أقمشة المخدات (رقم القماش عند المورّد)</span><div class="cdfab">${['A','B','C'].map(k=>`<div><label for="cdf${k}"><span class="cdsw" style="background:${CD_FCOL[k]}">${k}</span>${CD_FNAME[k]}</label><input id="cdf${k}" data-cfab="${k}" value="${esc(fab[k]||'')}" placeholder="رقم القماش"></div>`).join('')}
- <div><label for="cdfw">عرض الثوب</label><div class="unit"><input id="cdfw" data-cfw inputmode="decimal" lang="en" dir="ltr" value="${esc(it.cfw||CD_FW)}"><span>cm</span></div></div></div>
- <span class="lbl">تصميم كل المخدات</span><div class="cdgrid">${picks.map(m=>tile(m,`data-cdall="${esc(m.id)}"`,s.all===m.id)).join('')}</div>`;
- if(!s.all&&!Object.keys(s.ov||{}).length)return h+'<p class="note">اختر تصميماً لكل المخدات، ثم يمكنك تغيير مخدة وحدها.</p></div>';
- h+=`<span class="lbl">اضغط على مخدة لتغيير تصميمها وحدها</span>`;
+ <div><label for="cdfw">عرض الثوب</label><div class="unit"><input id="cdfw" data-cfw inputmode="decimal" lang="en" dir="ltr" value="${esc(it.cfw||CD_FW)}"><span>cm</span></div></div></div></div>`;
  const bySeg=new Map();L.forEach(q=>{const a=bySeg.get(q.seg.key)||[];a.push(q);bySeg.set(q.seg.key,a)});
- bySeg.forEach(A=>{const g=A[0].seg;h+=`<div class="cdside"><small>الإسفنج ${esc(g.name)}</small><div class="cdstrip">${A.map(q=>{const id=cdIdOf(it,q.key),m=id&&cdModel(it,id);return `<button class="cdcu${CDSEL===q.key?' on':''}" data-cdcu="${esc(q.key)}" style="flex:${q.len}" aria-label="المخدة ${q.i+1} في ${esc(g.name)}">${m?cdSVG(m,{w:80}):'<span class="cdnone">—</span>'}<span dir="rtl">${m?esc(m.c):'؟'}${(s.ov||{})[q.key]?' •':''}</span></button>`}).join('')}</div></div>`});
+ bySeg.forEach(A=>{const g=A[0].seg;h+=`<div class="side cdfoam"><div class="cdfh"><b>الإسفنج ${esc(g.name)} · <bdi dir="ltr">${cdR(g.len)}</bdi></b><small>${g.cn} ${g.cn===1?'مخدة':'مخدات'} × <bdi dir="ltr">${cdR(g.cs)}</bdi>${g.sd?' + '+(g.sd>1?'2 × ':'')+'جانبية 28':''}</small></div>
+  <div class="cdstrip">${A.map(q=>{const id=cdIdOf(it,q.key),m=id&&cdModel(it,id);return `<button class="cdcu${m?'':' cdempty'}${CDSEL===q.key?' on':''}" data-cdcu="${esc(q.key)}" style="flex:${q.len}" aria-label="المخدة ${q.i+1} في الإسفنج ${esc(g.name)}">${m?cdSVG(m,{w:80})+`<span dir="rtl">${esc(m.c)}</span>`:'<span class="cdnone">+</span><span dir="rtl">اختر</span>'}</button>`}).join('')}</div></div>`});
+ const G=cdGroups(it,c),miss=L.filter(q=>!cdIdOf(it,q.key)).length;
+ h+=`<div class="cdsum"><b>ملخص المخدات</b>${G.length?G.map(g=>`<div><span class="cdc">${esc(g.d.c)}</span> ${esc(g.d.n)} <span class="grow"></span>${g.sizes.map(([l,n])=>`<bdi dir="ltr">${cdR(l)}</bdi> × ${n}`).join(' · ')}</div>`).join(''):'<div style="color:var(--mut)">لم تختر أي تصميم بعد</div>'}${miss?`<div class="cdmiss">باقي ${miss} ${miss===1?'مخدة':'مخدات'} بدون تصميم</div>`:''}</div>`;
  const cur=CDSEL&&L.find(q=>q.key===CDSEL);
- if(cur){const id=cdIdOf(it,cur.key);h+=`<div class="cdov"><span class="lbl" style="margin-top:0">المخدة ${cur.i+1} في الإسفنج ${esc(cur.seg.name)} — <bdi dir="ltr">${cdR(cur.len)} cm</bdi></span><div class="cdgrid">${picks.map(m=>tile(m,`data-cdov="${esc(m.id)}"`,id===m.id)).join('')}</div>
-  <div class="row"><button class="btn" data-cdrst>رجوع لتصميم الجلسة</button><button class="btn" data-cdcls>إغلاق</button></div></div>`}
- const G=cdGroups(it,c);h+=`<div class="cdsum"><b>ملخص المخدات</b>${G.map(g=>`<div><span class="cdc">${esc(g.d.c)}</span> ${esc(g.d.n)} <span class="grow"></span>${g.sizes.map(([l,n])=>`<bdi dir="ltr">${cdR(l)}</bdi> × ${n}`).join(' · ')}</div>`).join('')}</div></div>`;
+ if(cur){const id=cdIdOf(it,cur.key),picks=cdPicks(it);h+=`<div class="tbsheet" data-cdx><div class="tbsb" role="dialog" aria-modal="true" aria-label="اختيار تصميم المخدة"><h3>المخدة ${cur.i+1} في الإسفنج ${esc(cur.seg.name)} · <bdi dir="ltr">${cdR(cur.len)} cm</bdi></h3><p class="note" style="margin:0 0 8px">اختر التصميم</p>
+  <div class="cdgrid">${picks.map(m=>`<button class="cdt" data-cdov="${esc(m.id)}" aria-pressed="${id===m.id}" aria-label="${esc(m.c+' '+m.n)}"><span class="cdc">${esc(m.c)}</span>${cdSVG(m,{w:120,lbl:true})}<small>${esc(m.n)}</small></button>`).join('')}</div>
+  ${miss>(id?0:1)?`<label class="cdall"><input type="checkbox" data-cdfill ${CDFILL?'checked':''}> طبّق على كل المخدات التي بدون تصميم</label>`:''}
+  <div class="row" style="margin-top:10px"><button class="btn" data-cdx>إغلاق</button></div></div></div>`}
  return h}
 const cdItem=()=>edit!=null&&order&&order.items&&order.items[edit]&&order.items[edit].type==='salon'?order.items[edit]:null;
-window.addEventListener('click',e=>{const b=e.target.closest('[data-cdall],[data-cdcu],[data-cdov],[data-cdrst],[data-cdcls]');if(!b||!b.closest('#app'))return;e.stopPropagation();const it=cdItem();if(!it)return;const d=b.dataset,s=cdState(it);
- if(d.cdall){s.all=d.cdall;Object.keys(s.ov).forEach(k=>{if(s.ov[k]===s.all)delete s.ov[k]});cdKeep(it,s.all)}
- else if(d.cdcu){CDSEL=CDSEL===d.cdcu?null:d.cdcu}
- else if(d.cdov){if(!CDSEL)return;if(d.cdov===s.all)delete s.ov[CDSEL];else s.ov[CDSEL]=d.cdov;cdKeep(it,d.cdov)}
- else if(d.cdrst!=null){if(CDSEL)delete s.ov[CDSEL];cdKeep(it,s.all)}
- else CDSEL=null;
- save();render(true);const k=document.getElementById('cdblk');if(k&&(d.cdcu||d.cdov))k.scrollIntoView({block:'nearest'})},true);
+window.addEventListener('click',e=>{const b=e.target.closest('[data-cdcu],[data-cdov],[data-cdx]');if(!b||!b.closest('#app'))return;
+ if(b.matches('.tbsheet')&&e.target!==b)return;e.stopPropagation();const it=cdItem();if(!it)return;const d=b.dataset,s=cdState(it);
+ if(d.cdcu){CDSEL=d.cdcu;render(true);return}
+ if(d.cdov){if(!CDSEL)return;const L=cdList(it,calc(it));if(CDFILL)L.forEach(q=>{if(q.key!==CDSEL&&!cdIdOf(it,q.key))s.ov[q.key]=d.cdov});s.ov[CDSEL]=d.cdov;cdKeep(it,d.cdov);CDSEL=null;save();render(true);return}
+ CDSEL=null;render(true)},true);
+document.addEventListener('change',e=>{if(e.target.matches&&e.target.matches('[data-cdfill]'))CDFILL=e.target.checked});
 document.addEventListener('input',e=>{const t=e.target,d=t.dataset||{};if(d.cfab==null&&d.cfw==null)return;const it=cdItem();if(!it)return;
- if(d.cfab!=null){it.cfab=it.cfab&&typeof it.cfab==='object'?it.cfab:{};it.cfab[d.cfab]=t.value}else it.cfw=t.value;clearTimeout(cdBlock.t);cdBlock.t=setTimeout(save,500)});
+ if(d.cfab!=null){it.cfab=it.cfab&&typeof it.cfab==='object'?it.cfab:{};it.cfab[d.cfab]=t.value}else it.cfw=t.value;clearTimeout(sCush.t);sCush.t=setTimeout(save,500)});
 
 /* ---- Settings → المقاسات الافتراضية → «تصاميم المخدات» (held: saved with «حفظ التغييرات») ---- */
 let CDED=null,CDERR='';
@@ -4161,7 +4166,7 @@ async function wOpen(code,auto){const p=wParse(),msg=t=>{const el=$('#wmsg');if(
 addEventListener('hashchange',()=>{if(/^#w-/i.test(location.hash))workerPage()});
 
 /* ---------- render ---------- */
-function render(keep){if(WM)return;document.body.classList.toggle('nocli',!cCan('file'));if(['clients','client'].includes(view)&&!cCan('file'))view='home';if(acGateOn()){document.body.classList.add('gate');$('#app').innerHTML=vLogin();icons();return}if(!CANW()&&NT.dev==null)ntCheck();else if(CANW()&&!NT.mdone){NT.mdone=1;ntCheckMgr()}if(ntGateOn()){document.body.classList.add('gate');$('#app').innerHTML=vNtGate();icons();return}document.body.classList.remove('gate');if(view==='login')view='home';if(view==='new'){order.resume={step,sstep,edit,tab,sv:4};store('asalat-draft',order)}
+function render(keep){if(WM)return;document.body.classList.toggle('nocli',!cCan('file'));if(['clients','client'].includes(view)&&!cCan('file'))view='home';if(acGateOn()){document.body.classList.add('gate');$('#app').innerHTML=vLogin();icons();return}if(!CANW()&&NT.dev==null)ntCheck();else if(CANW()&&!NT.mdone){NT.mdone=1;ntCheckMgr()}if(ntGateOn()){document.body.classList.add('gate');$('#app').innerHTML=vNtGate();icons();return}document.body.classList.remove('gate');if(view==='login')view='home';if(view==='new'){order.resume={step,sstep,edit,tab,sv:5};store('asalat-draft',order)}
  document.querySelectorAll('.tabbar button').forEach(b=>{if(b.dataset.view===tabOf(view))b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});fabLabel();
  {const fb=document.querySelector('.tabbar [data-view=follows]');if(fb){const late=follows.filter(fLate).length,n=late||fUnseen();let em=fb.querySelector('em');if(!n){em&&em.remove()}else{if(!em){em=document.createElement('em');fb.appendChild(em)}em.textContent=n;em.className=late?'bad':''}}}
  const app=$('#app'),dtOpen=keep&&view==='order'?[...app.querySelectorAll('details.dtc')].map(d=>d.open):null;
@@ -4182,7 +4187,7 @@ function goPrev(){const it=edit!=null?order.items[edit]:null;
  render()}
 function goNext(){if(view==='new'&&step===1&&edit==null&&pickT){const k=pickT;pickT=null;order.items.push(k==='salon'?newSalon():k==='curtain'?newCurtain():newSimple(k));edit=order.items.length-1;sstep=0;tab='wood';save();render();return}
  const it=edit!=null?order.items[edit]:null;
- if(it&&it.type==='salon'){if(!it.shape){toast('اختر الشكل أولاً');return}if(sstep===6){const am=armMissing(it);if(am.length){askDlg({title:'اختيار ناقص',msg:'لم تختر: '+am.map(x=>x.txt).join('، '),ok:'أكمل الآن',cancel:''}).then(()=>{const f=am.find(x=>x.e);if(f)selE=f.e;render();setTimeout(()=>{const t=f?document.querySelector('.earm'):document.querySelector(`[data-mbs^="${am[0].mid}:"]`);t&&t.scrollIntoView({block:'center',behavior:'smooth'})},80)});return}}if((sstep===8||sstep===SLAST)&&!goNext.ok){const m=cushMissing(it);if(m.length){askDlg({title:'عدد المخدات ناقص',msg:'لم يُحدَّد عدد المخدات في: '+m.join('، '),ok:'أكمل الآن',cancel:'لاحقاً'}).then(y=>{if(y){sstep=8;render();setTimeout(()=>{cushMissingKeys(it).forEach(k=>{const x=document.getElementById('cseg'+k);x&&x.classList.add('bad')});const f=document.getElementById('cseg'+cushMissingKeys(it)[0]);f&&f.scrollIntoView({block:'center',behavior:'smooth'})},80)}else{goNext.ok=1;try{goNext()}finally{goNext.ok=0}}});return}}if(sstep<SLAST){sstep++;const sk=sskip(it);while(sstep<SLAST&&sk.includes(sstep))sstep++}else{edit=null;step=1;save();toast('تم حفظ الصالون')}}
+ if(it&&it.type==='salon'){if(!it.shape){toast('اختر الشكل أولاً');return}if(sstep===6){const am=armMissing(it);if(am.length){askDlg({title:'اختيار ناقص',msg:'لم تختر: '+am.map(x=>x.txt).join('، '),ok:'أكمل الآن',cancel:''}).then(()=>{const f=am.find(x=>x.e);if(f)selE=f.e;render();setTimeout(()=>{const t=f?document.querySelector('.earm'):document.querySelector(`[data-mbs^="${am[0].mid}:"]`);t&&t.scrollIntoView({block:'center',behavior:'smooth'})},80)});return}}if((sstep===8||sstep===SLAST)&&!goNext.ok){const m=cushMissing(it);if(m.length){askDlg({title:'عدد المخدات ناقص',msg:'لم يُحدَّد عدد المخدات في: '+m.join('، '),ok:'أكمل الآن',cancel:'لاحقاً'}).then(y=>{if(y){sstep=8;render();setTimeout(()=>{cushMissingKeys(it).forEach(k=>{const x=document.getElementById('cseg'+k);x&&x.classList.add('bad')});const f=document.getElementById('cseg'+cushMissingKeys(it)[0]);f&&f.scrollIntoView({block:'center',behavior:'smooth'})},80)}else{goNext.ok=1;try{goNext()}finally{goNext.ok=0}}});return}}if((sstep===9||sstep===SLAST)&&it.cdreq&&!goNext.ok2){const L=cdMissing(it);if(L.length){askDlg({title:'تصميم المخدات ناقص',msg:'باقي '+L.length+(L.length===1?' مخدة':' مخدات')+' بدون تصميم.',ok:'أكمل الآن',cancel:'لاحقاً'}).then(y=>{if(y){sstep=9;CDSEL=L[0];render()}else{goNext.ok2=1;try{goNext()}finally{goNext.ok2=0}}});return}}if(sstep<SLAST){sstep++;const sk=sskip(it);while(sstep<SLAST&&sk.includes(sstep))sstep++}else{edit=null;step=1;save();toast('تم حفظ الصالون')}}
  else if(it){edit=null;step=1;save();toast('تم الحفظ')}
  else if(step===1&&!order.items.length){toast('أضف منتجاً أولاً');return}
  else if(step<2){if(step===0)linkClient();step++}
@@ -4282,7 +4287,7 @@ async function shareOrder(id){const o=orders.find(x=>x.id===id);if(!o)return;con
  if(navigator.share){try{await navigator.share({title:'طلبية '+dn(o.client),text:t});return}catch(e){if(e&&e.name==='AbortError')return}}
  const ph=waNum(o.client.phone);window.open('https://wa.me/'+(ph||'')+'?text='+encodeURIComponent(t),'_blank','noopener')}
 function resumeLast(){const d=orders.filter(isDraft).sort((a,b)=>(b.ts||0)-(a.ts||0))[0];if(!d)return;if(order.id!==d.id){if(hasContent(order))persist(order,true);order=JSON.parse(JSON.stringify(d))}
- const r=order.resume||{};step=Math.min(2,Math.max(0,+r.step||0));edit=r.edit!=null&&order.items[r.edit]?+r.edit:null;sstep=edit!=null?(r.sv===4?(+r.sstep||0):(v3=>v3>=2?v3+1:v3)(r.sv===3?(+r.sstep||0):r.sv===2?((+r.sstep||0)>=6?(+r.sstep)+1:(+r.sstep||0)):(+r.sstep===4?9:+r.sstep===3?({wood:3,corners:4,arms:5,mat:7}[r.tab]||3):(+r.sstep||0)))):0;tab=r.tab||'wood';view='new';store('asalat-draft',order);render()}
+ const r=order.resume||{};step=Math.min(2,Math.max(0,+r.step||0));edit=r.edit!=null&&order.items[r.edit]?+r.edit:null;sstep=edit!=null?(r.sv===5?(+r.sstep||0):(v4=>v4>=9?v4+1:v4)(r.sv===4?(+r.sstep||0):(v3=>v3>=2?v3+1:v3)(r.sv===3?(+r.sstep||0):r.sv===2?((+r.sstep||0)>=6?(+r.sstep)+1:(+r.sstep||0)):(+r.sstep===4?9:+r.sstep===3?({wood:3,corners:4,arms:5,mat:7}[r.tab]||3):(+r.sstep||0))))):0;tab=r.tab||'wood';view='new';store('asalat-draft',order);render()}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#osheet').hidden)closeMenu();if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('.ocard[data-open]')){e.preventDefault();e.target.click()}});
 document.addEventListener('click',e=>{const t=e.target;
  const om=t.closest('[data-om]');if(om){const a=om.dataset.om,id=menuId;closeMenu();if(a==='edit')editOrder(id);else if(a==='share')shareOrder(id);else if(a==='del'){const o=orders.find(x=>x.id===id);delId=id;delKind='ot';$('#dlg2t').textContent='حذف الطلبية؟';$('#dlg2m').textContent=`طلبية ${o?dn(o.client):''} ستنتقل إلى سلة المحذوفات، ويمكن استرجاعها من هناك.`;$('#dlg2').hidden=false}return}
