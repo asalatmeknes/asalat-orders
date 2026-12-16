@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261217015110 from src/js/app (43 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261217015454 from src/js/app (43 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -4102,6 +4102,9 @@ function cdPlanSVG(it,c,pdf,dims){const{d,F}=frames(it),sides=sidesOf(it),P=[],X
  const quad=(k,a,b,q1,q2)=>{const n=F[k].arc?Math.max(2,Math.ceil(Math.abs(b-a)/10)):1,o=[];for(let i=0;i<=n;i++)o.push(at(k,a+(b-a)*i/n,q1));for(let i=n;i>=0;i--)o.push(at(k,a+(b-a)*i/n,q2));o.forEach(add);return o};
  const poly=(o,attr)=>`<polygon points="${o.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')}" ${attr}/>`;
  let g='',top='',sq2='',lab=[];const G0=10;
+ /* 17/12: a size written along its side, as large as the piece allows; a piece too short for its number gets it in front of the foam, staggered */
+ let DLn=0;const dl=(k,a,b,t,col)=>{const len=b-a,f=F[k];if(f.arc){lab.push([at(k,(a+b)/2,d*.5),t,col,3]);return}let deg=Math.atan2(f.u[1],f.u[0])*180/Math.PI;if(deg>90)deg-=180;if(deg<=-90)deg+=180;
+  const sz=Math.min(d*.42,len*.92/(String(t).length*.6));if(sz>=d*.24){lab.push([at(k,(a+b)/2,d*.5),t,col,4,0,deg,sz]);return}const q=d+d*.32+(DLn++%2)*d*.36,p=at(k,(a+b)/2,q);add(at(k,(a+b)/2,q+d*.25));lab.push([p,t,col,4,0,deg,d*.3]);g+=`<line x1="${at(k,(a+b)/2,d)[0].toFixed(1)}" y1="${at(k,(a+b)/2,d)[1].toFixed(1)}" x2="${at(k,(a+b)/2,q-d*.18)[0].toFixed(1)}" y2="${at(k,(a+b)/2,q-d*.18)[1].toFixed(1)}" stroke="#999999" stroke-width="1"/>`};
  sides.forEach(k=>{const o=c[k];if(!o)return;const len=F[k].arc?o.wood||0:(frames(it).L(k));g+=poly(quad(k,0,len,0,d),'fill="#8b6b4a" fill-opacity=".45"');
   (o.wood?o.segs:[]).forEach(s=>{if(s.b<=s.a)return;g+=poly(quad(k,s.a+3,s.b-3,3,d-3),`fill="${CD_FCOL.C}" stroke="#3E5C55" stroke-width="1.2"`);const m=at(k,(s.a+s.b)/2,d*.5);/* 17/12: no fabric letters or cushion names on this plan — the colours only *//* 17/12: only the fabric letter on this page (the foam is always in C), no side names */
    if(s.cn&&s.cs){const sq=x=>{sq2+=poly(quad(k,x+2,x+SIDEC-2,3,d*.85),'fill="#e0643a" fill-opacity=".85"')};if(s.sdS)sq(s.a);if(s.sdE)sq(s.b-SIDEC)}});
@@ -4119,10 +4122,10 @@ function cdPlanSVG(it,c,pdf,dims){const{d,F}=frames(it),sides=sidesOf(it),P=[],X
   if(cn.type==='poly')return;
   g+=poly([L2(0,0),L2(b,0),L2(b,a),L2(0,a)],'fill="#C9AE86"')});
  /* the extensions over the foam, then the side cushions on top of them */
- cdExt(it,c).forEach(x=>{g+=poly(quad(x.side,x.a+1,x.b-1,3,d-3),`fill="${CD_FCOL[x.f]}" stroke="#5E6F69" stroke-width="1" stroke-dasharray="4 3"`);if(dims)lab.push([at(x.side,(x.a+x.b)/2,d*.5),cdR(x.b-x.a),'#111111',3])});
- cdMads(it,c).forEach(x=>{g+=poly(quad(x.side,x.a+1,x.b-1,3,d-3),`fill="${CD_FCOL[x.f]}" stroke="#8a6a3a" stroke-width="1.6"`);if(dims)lab.push([at(x.side,(x.a+x.b)/2,d*.5),cdR(x.b-x.a),'#111111',3]);/* 17/12: no word on the first plan, the colour only */});g+=sq2;
+ cdExt(it,c).forEach(x=>{g+=poly(quad(x.side,x.a+1,x.b-1,3,d-3),`fill="${CD_FCOL[x.f]}" stroke="#5E6F69" stroke-width="1" stroke-dasharray="4 3"`);if(dims)dl(x.side,x.a,x.b,cdR(x.b-x.a),'#111111')});
+ cdMads(it,c).forEach(x=>{g+=poly(quad(x.side,x.a+1,x.b-1,3,d-3),`fill="${CD_FCOL[x.f]}" stroke="#8a6a3a" stroke-width="1.6"`);if(dims)dl(x.side,x.a,x.b,cdR(x.b-x.a),'#111111');/* 17/12: no word on the first plan, the colour only */});g+=sq2;
  /* 17/12 (dims plan): net sizes, and the length of each plain (C) part left between them on the foam */
- if(dims){const P=cdExt(it,c).concat(cdMads(it,c));sides.forEach(k=>{const o=c[k];(o&&o.wood?o.segs:[]).forEach(sg=>{if(sg.b<=sg.a)return;const I=P.filter(x=>x.side===k&&x.b>sg.a&&x.a<sg.b).map(x=>[Math.max(sg.a,x.a),Math.min(sg.b,x.b)]).sort((u,v)=>u[0]-v[0]);if(!I.length)return;let p0=sg.a;I.concat([[sg.b,sg.b]]).forEach(([x,y])=>{if(x-p0>=15)lab.push([at(k,(p0+x)/2,d*.5),cdR(x-p0),'#6b6b6b',3]);p0=Math.max(p0,y)})})})}
+ if(dims){const P=cdExt(it,c).concat(cdMads(it,c));sides.forEach(k=>{const o=c[k];(o&&o.wood?o.segs:[]).forEach(sg=>{if(sg.b<=sg.a)return;const I=P.filter(x=>x.side===k&&x.b>sg.a&&x.a<sg.b).map(x=>[Math.max(sg.a,x.a),Math.min(sg.b,x.b)]).sort((u,v)=>u[0]-v[0]);if(!I.length)return;let p0=sg.a;I.concat([[sg.b,sg.b]]).forEach(([x,y])=>{if(x-p0>=3)dl(k,p0,x,cdR(x-p0),'#6b6b6b');p0=Math.max(p0,y)})})})}
  /* a tap on a foam piece opens its «مضمة» (not on the sheet) */
  if(!pdf)sides.forEach(k=>{const o=c[k];(o&&o.wood?o.segs:[]).forEach(s=>{if(s.b>s.a)g+=poly(quad(k,s.a,s.b,0,d),`fill="#ffffff" fill-opacity="0" data-cdseg="${esc(s.key)}" style="cursor:pointer"`)})});
  cdList(it,c).forEach(q=>{const k=q.side,s=q.seg,a=s.a+SIDEC*(s.sdS||0)+q.i*s.cs,b=Math.min(a+s.cs,s.b),mid=(a+b)/2,w=Math.max(10,b-a-4),h=Math.min(40,w*.42);
@@ -4133,7 +4136,7 @@ function cdPlanSVG(it,c,pdf,dims){const{d,F}=frames(it),sides=sidesOf(it),P=[],X
   /* 17/12: on the cushions only the colours, no fabric letters */
   const nv=Math.abs(F[k].arc?0:F[k].n[0]),lp=at(k,mid,-G0-h-9-nv*Math.max(14,d*.32));add(at(k,mid,m||pdf?-G0-h-4:-G0-h-16-nv*Math.max(28,d*.64)));if(!m&&!pdf)lab.push([lp,'+','#c9a46a',0,1])});
  if(!X.length)return'';const x0=Math.min(...X)-6,y0=Math.min(...Y)-6,W=Math.max(...X)-x0+6,H=Math.max(...Y)-y0+6,fs=Math.max(W,H)/24;
- const T=lab.map(([p,t,col,side,big])=>`<text x="${p[0].toFixed(1)}" y="${(p[1]+fs*.36).toFixed(1)}" font-size="${(big?fs*1.3:side===3?fs*.8:side===2?fs*.62:side?fs:fs*.85).toFixed(1)}" font-weight="700" text-anchor="middle" fill="${col}" pointer-events="none">${esc(t)}</text>`).join('');
+ const T=lab.map(([p,t,col,side,big,deg,sz])=>side===4?`<text x="${p[0].toFixed(1)}" y="${(p[1]+sz*.36).toFixed(1)}" font-size="${sz.toFixed(1)}" font-weight="700" text-anchor="middle" fill="${col}" pointer-events="none"${deg?` transform="rotate(${deg.toFixed(1)} ${p[0].toFixed(1)} ${p[1].toFixed(1)})"`:''}>${esc(t)}</text>`:`<text x="${p[0].toFixed(1)}" y="${(p[1]+fs*.36).toFixed(1)}" font-size="${(big?fs*1.3:side===3?fs*.8:side===2?fs*.62:side?fs:fs*.85).toFixed(1)}" font-weight="700" text-anchor="middle" fill="${col}" pointer-events="none">${esc(t)}</text>`).join('');
  const sz=pdf?` width="700" height="${Math.round(700*H/W)}"`:'';
  return `<svg class="cdplansvg"${sz} viewBox="${x0.toFixed(1)} ${y0.toFixed(1)} ${W.toFixed(1)} ${H.toFixed(1)}" role="img" aria-label="مخطط المخدات">${g}${top}${T}</svg>`}
 function sCush(it){const c=calc(it),L=cdList(it,c),fab=it.cfab||{};
@@ -4233,6 +4236,9 @@ function cdSheet(it,c,T,B){const G=cdGroups(it,c);if(!G.length)return false;cons
  T('الأقمشة',[.2,.4,.4],['القماش','النوع','رقم القماش'],used.map(f=>[{t:f,swatch:CD_FCOL[f]},CD_FNAME[f],fab[f]||'لم يُحدَّد']));
  B.push(...bPara(`الارتفاع ${CD_H} صافي / ${CD_HC} قص · هامش 1 سم لكل حافة تلتقي بقطعة أخرى · عرض الثوب ${cdR(W)}`,{size:PFS.sm,c:PC.m}),bGap(6));
  const cells=G.map(g=>({cap:g.d.c+' · '+cdN(g.d)+' — '+g.n+(g.n===1?' مخدة':' مخدات'),w:300,h:150+g.sizes.length*30+6,mk:()=>strSvgEl(cdCardSVG(g.d,g.sizes))}));
+ /* 17/12: the corner cushions drawn like the others, one card per corner fabric, with the count of each size */
+ {const ZG=new Map();cdCorners(it).forEach(z=>z.cush.forEach(q=>{const g=ZG.get(z.f)||new Map();g.set(q.len,(g.get(q.len)||0)+1);ZG.set(z.f,g)}));
+  ZG.forEach((m,f)=>{const sizes=[...m].sort((a,b)=>b[0]-a[0]),n=sizes.reduce((t,x)=>t+x[1],0);cells.push({cap:'مخدات الزوايا · '+CD_FNAME[f]+' — '+n+(n===1?' مخدة':' مخدات'),w:300,h:150+sizes.length*30+6,mk:()=>strSvgEl(cdCardSVG({t:1,f:[f]},sizes))})})}
  B.push(bHead('الموديلات والمقاسات'));for(let k=0;k<cells.length;k+=2){const row=cells.slice(k,k+2);B.push(bDiag(row.length<2?row.concat([{blank:true,w:1,h:1}]):row,2),bGap(6))}
  {const Z=cdCorners(it);if(Z.length)T('مخدات الزوايا',[.2,.3,.15,.2,.15],['الزاوية','النوع','العدد','المقاس','القماش'],Z.map(z=>['الزاوية '+(z.i+1),z.type==='tri'?'مائلة (فرماجة)':z.type==='pass'?'تداخل':'على كل جدار',String(z.cush.length),(z.cush[0].len+' × '+CD_H).replace(/ /g,'\u00a0'),{t:z.f+' '+CD_FNAME[z.f],swatch:CD_FCOL[z.f]}]))}
  const R=new Map();P.forEach(p=>{const k=p.f+'|'+p.name+'|'+p.cut+'|'+p.h;R.set(k,(R.get(k)||0)+1)});
