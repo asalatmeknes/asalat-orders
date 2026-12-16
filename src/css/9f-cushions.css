@@ -1,0 +1,21 @@
+/* cushion designs (16/12) */
+.cdsvg{display:block;width:100%;height:auto}
+.cdc{display:inline-block;background:#3E5C55;color:#fff;border-radius:6px;font-size:.75rem;padding:0 6px;line-height:1.5;font-weight:700}
+.cdsw{display:inline-grid;place-items:center;min-width:22px;height:22px;border-radius:5px;border:1px solid #9a9a9a;color:#222;font-size:.75rem;font-weight:700;margin-inline-end:6px}
+.cdfab{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.cdfab label{display:flex;align-items:center;font-size:.8rem;color:var(--mut);margin-bottom:4px}
+.cdgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.cdt{position:relative;border:2px solid var(--line);background:#fff;border-radius:12px;padding:6px 4px 4px;cursor:pointer}
+.cdt .cdc{position:absolute;top:4px;inset-inline-start:5px;z-index:1}
+.cdt[aria-pressed=true]{border-color:var(--pri);box-shadow:0 0 0 3px color-mix(in srgb,var(--pri) 20%,transparent)}
+.cdside{margin-top:8px}.cdside small{color:var(--mut)}
+.cdstrip{display:flex;gap:3px;background:#E3CFA6;padding:5px;border-radius:10px;direction:ltr}
+.cdcu{min-width:0;border:2px solid transparent;background:#fff;border-radius:8px;padding:2px;cursor:pointer;display:flex;flex-direction:column;align-items:center;font-size:.72rem;color:#3E5C55;font-weight:700}
+.cdcu.on{border-color:#D85A30}
+.cdcu .cdnone{display:grid;place-items:center;height:40px;color:var(--mut)}
+.cdov{margin-top:10px;padding:10px;border:1px dashed var(--line);border-radius:12px}
+.cdsum{margin-top:10px;background:#F6F1E7;color:#222;border-radius:10px;padding:8px 10px;display:grid;gap:4px;font-size:.85rem}
+.cdsum>div{display:flex;align-items:center;gap:6px}.cdsum .grow{flex:1}
+.cdprev{display:flex;align-items:center;justify-content:center;gap:10px;margin:4px 0 8px}.cdprev svg{max-width:220px}
+.cdrow svg{width:76px;flex:none}
+.cdfseg button{min-width:44px}

@@ -56,14 +56,16 @@ function dfHtml(dis){const U=settings.unit||'cm';
  if(DFT==='salon')return `<div class="srow"><button class="nav prev" data-dft="home"><i data-lucide="chevron-right"></i>المقاسات الافتراضية</button></div><h3 class="dfh">مقاسات الصالون</h3>
  <div class="side dfx">${[['sd','depth','عمق الجلسة'],['sh','height','ارتفاع القاعدة'],['sc','corner','مقاس الزاوية'],['sb','box','عرض البوكس'],['sa','arm','عرض المسند'],['sbt','backT','سمك الظهر'],['sbh','backH','ارتفاع الظهر']].map(([id,k,l])=>`<div class="dfrow"><label for="${id}">${l}</label><div class="unit dfin"><input id="${id}" data-set="${k}" inputmode="decimal" lang="en" dir="ltr" value="${esc(settings[k])}" ${dis}><span>cm</span></div></div>`).join('')}</div>`;
  if(DFT==='newcat')return mcNewHtml(dis);
+ if(DFT==='cush')return `<div class="dftm">${cdEditor(dis)}</div>`;
  if(DFT!=='home'&&mcGet(DFT))return `<div class="dftm">${tmEditor(DFT)}</div>`;
  DFT='home';tbSeed();abSeed();const L=Array.isArray(settings.tmodels)?settings.tmodels:[];
  return `<div class="side dfx"><div class="dfrow"><span>وحدة القياس</span><div class="acseg dfunit" role="group" aria-label="وحدة القياس">${['cm','m','in'].map(v=>`<button data-cunit="${v}" data-l="${v}" aria-pressed="${U===v}" aria-label="${v}" ${dis}></button>`).join('')}</div></div></div>
  <div class="side dfl"><button class="dfsec" data-dft="salon"><span class="dfic"><i data-lucide="sofa"></i></span><span class="grow"><b>مقاسات الصالون</b><small>عمق الجلسة، الزاوية، البوكس، الظهر…</small></span><i data-lucide="chevron-left"></i></button></div>
  <span class="lbl dfcap">الموديلات</span>
  <div class="side dfl">${mcAll().map(c=>{const n=L.filter(m=>(m.type||'tbig')===c.id&&!m.del).length;return `<button class="dfsec" data-dft="${esc(c.id)}"><span class="dfic"><i data-lucide="${esc(c.ic)}"></i></span><span class="grow"><b>${esc(c.name)}</b><small>${n?(n===1?'موديل واحد':n+' موديلات'):'لا توجد موديلات بعد'}</small></span><i data-lucide="chevron-left"></i></button>`}).join('')}
+ <button class="dfsec" data-dft="cush"><span class="dfic"><i data-lucide="layers"></i></span><span class="grow"><b>تصاميم المخدات</b><small>${cdAll().length} موديلات · القماش A وB وC</small></span><i data-lucide="chevron-left"></i></button>
  ${dis?'':`<button class="dfsec dfadd" data-dft="newcat"><span class="dfic"><i data-lucide="plus"></i></span><span class="grow">إضافة قسم جديد</span></button>`}</div>`}
-window.addEventListener('click',e=>{const b=e.target.closest('[data-dft]');if(!b||!b.closest('#app'))return;e.stopPropagation();DFT=b.dataset.dft;TMED=null;TMPICK=false;render(true);window.scrollTo(0,0)});
+window.addEventListener('click',e=>{const b=e.target.closest('[data-dft]');if(!b||!b.closest('#app'))return;e.stopPropagation();DFT=b.dataset.dft;TMED=null;CDED=null;TMPICK=false;render(true);window.scrollTo(0,0)});
 const numEx=()=>esc((settings.numPrefix||'')+String(Math.max(+settings.numStart||1,1)).padStart(+settings.numPad||3,'0'));
 function setSecs(A){const dis=A?'':'disabled',n=settings.notif||{},adm=v=>v?'المدير فقط':'لكل المستخدمين',sa=!!settings.statusAdmin,ca=!!settings.clientAdmin,C=typeof lblCfg==='function'?lblCfg():null;
  return {
