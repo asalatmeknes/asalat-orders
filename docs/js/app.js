@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261215211718 from src/js/app (42 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261216232502 from src/js/app (43 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -535,6 +535,8 @@ function sDims(it){const sh=SHAPES[it.shape],c=calc(it),cs=cornersOf(it)||[],end
   return `<div class="side">${mini(k)}${o.wood?o.segs.map(g=>{const sg=cushSug(g),cu=it.cush[g.key]||{},n=Math.round(num(cu.n)),sd=g.sd,man=n&&(cu.man||!sg.some(x=>x.n===n&&x.s===sd));return `<div class="cseg" id="cseg${g.key}"><div class="cline"><span>الإسفنج ${g.name}</span><b>${f1(g.len)}</b></div>
   ${sg.length?`<div class="copl">العدد · الطول</div><div class="cops" style="grid-template-columns:repeat(${sg.length},minmax(0,1fr))">${sg.map(x=>`<button data-opt="${g.key}:${x.n}:${x.s}" aria-pressed="${n===x.n&&sd===x.s}"><b>${x.n}</b><small>${f1(rc(x.w))}‎ cm</small>${x.m?'<span class="csd"><i dir="ltr">75–100</i></span>':''}${x.x||x.s?`<span class="csd">${x.x?'<i>حتى 100</i> ':''}${x.s?'+ '+(x.s>1?'2 × ':'')+'جانبية 28':''}</span>`:''}</button>`).join('')}</div>`:`<p class="cnone">لا يوجد عدد ضمن ${g.ns?'78–90':'75–100'}، اكتب العدد يدوياً</p>`}
   <input id="cn${g.key}" class="cman ${man?'on':''}" data-cush="${g.key}:n" inputmode="numeric" pattern="[0-9]*" lang="en" dir="ltr" value="${man?n:''}" placeholder="أو اكتب العدد" aria-label="عدد مخدات الإسفنج ${g.name}">${man?`<div class="cmanl">كل مخدة <bdi dir="ltr">${f1(g.cs)} cm</bdi>${sd?' + '+(sd>1?'2 × ':'')+'جانبية 28':''}${g.cs<CUSH_MIN||g.cs>CUSH_MAX?' · <span style="color:var(--warn,#b45309)">خارج المعتاد</span>':''}</div>`:''}</div>`}).join(''):'<p class="note">أدخل الخشب أولاً.</p>'}</div>`}).join('')}</div>`;
+ /* 16/12: cushion designs (model ج) under the foam and cushions */
+ if(tab==='mat')body+=cdBlock(it,c);
  return `<h2>${SST[sstep]||''}</h2>${body}`}
 /* decision of 09/12 (B): the wood colour is its own stage, after the arms */
 /* decision of 10/12: the back (الظهر) — walls with a back, one thickness and height; plus separate back pieces */
@@ -1025,7 +1027,7 @@ document.addEventListener('change',e=>{const t=e.target;if(view!=='staff'||!t.da
 const APPV='V7';
 let prefs=Object.assign({font:'n',theme:'auto',lang:'ar',lastSync:0},load('asalat-prefs',{}));
 const savePrefs=()=>{if(typeof SET_HOLD!=='undefined'&&SET_HOLD)return;store('asalat-prefs',prefs);if(typeof session!=='undefined'&&session)acSavePrefs()};
-const CDEF={company:'أصالة مكناس',cPhone:'',cAddr:'',cEmail:'',logo:'',green:'#0A4040',gold:'#D1AF82',unit:'cm',numPrefix:'#',numPad:3,numStart:1,draftSave:'auto',notif:{backup:true,sync:true,unsynced:true},depth:'75',height:'27',corner:'80',arm:'10',box:'40',backT:'4',backH:'78',tmodels:[]};
+const CDEF={company:'أصالة مكناس',cPhone:'',cAddr:'',cEmail:'',logo:'',green:'#0A4040',gold:'#D1AF82',unit:'cm',numPrefix:'#',numPad:3,numStart:1,draftSave:'auto',notif:{backup:true,sync:true,unsynced:true},depth:'75',height:'27',corner:'80',arm:'10',box:'40',backT:'4',backH:'78',tmodels:[],cdes:[],cdseed:0};
 const CKEYS=[...Object.keys(CDEF),'at'];
 Object.keys(CDEF).forEach(k=>{if(settings[k]==null||settings[k]==='')settings[k]=JSON.parse(JSON.stringify(CDEF[k]))});
 const logoHero=()=>settings.logo||LOGO_GOLD,logoDoc=()=>settings.logo||LOGO;
@@ -2149,14 +2151,16 @@ function dfHtml(dis){const U=settings.unit||'cm';
  if(DFT==='salon')return `<div class="srow"><button class="nav prev" data-dft="home"><i data-lucide="chevron-right"></i>المقاسات الافتراضية</button></div><h3 class="dfh">مقاسات الصالون</h3>
  <div class="side dfx">${[['sd','depth','عمق الجلسة'],['sh','height','ارتفاع القاعدة'],['sc','corner','مقاس الزاوية'],['sb','box','عرض البوكس'],['sa','arm','عرض المسند'],['sbt','backT','سمك الظهر'],['sbh','backH','ارتفاع الظهر']].map(([id,k,l])=>`<div class="dfrow"><label for="${id}">${l}</label><div class="unit dfin"><input id="${id}" data-set="${k}" inputmode="decimal" lang="en" dir="ltr" value="${esc(settings[k])}" ${dis}><span>cm</span></div></div>`).join('')}</div>`;
  if(DFT==='newcat')return mcNewHtml(dis);
+ if(DFT==='cush')return `<div class="dftm">${cdEditor(dis)}</div>`;
  if(DFT!=='home'&&mcGet(DFT))return `<div class="dftm">${tmEditor(DFT)}</div>`;
  DFT='home';tbSeed();abSeed();const L=Array.isArray(settings.tmodels)?settings.tmodels:[];
  return `<div class="side dfx"><div class="dfrow"><span>وحدة القياس</span><div class="acseg dfunit" role="group" aria-label="وحدة القياس">${['cm','m','in'].map(v=>`<button data-cunit="${v}" data-l="${v}" aria-pressed="${U===v}" aria-label="${v}" ${dis}></button>`).join('')}</div></div></div>
  <div class="side dfl"><button class="dfsec" data-dft="salon"><span class="dfic"><i data-lucide="sofa"></i></span><span class="grow"><b>مقاسات الصالون</b><small>عمق الجلسة، الزاوية، البوكس، الظهر…</small></span><i data-lucide="chevron-left"></i></button></div>
  <span class="lbl dfcap">الموديلات</span>
  <div class="side dfl">${mcAll().map(c=>{const n=L.filter(m=>(m.type||'tbig')===c.id&&!m.del).length;return `<button class="dfsec" data-dft="${esc(c.id)}"><span class="dfic"><i data-lucide="${esc(c.ic)}"></i></span><span class="grow"><b>${esc(c.name)}</b><small>${n?(n===1?'موديل واحد':n+' موديلات'):'لا توجد موديلات بعد'}</small></span><i data-lucide="chevron-left"></i></button>`}).join('')}
+ <button class="dfsec" data-dft="cush"><span class="dfic"><i data-lucide="layers"></i></span><span class="grow"><b>تصاميم المخدات</b><small>${cdAll().length} موديلات · القماش A وB وC</small></span><i data-lucide="chevron-left"></i></button>
  ${dis?'':`<button class="dfsec dfadd" data-dft="newcat"><span class="dfic"><i data-lucide="plus"></i></span><span class="grow">إضافة قسم جديد</span></button>`}</div>`}
-window.addEventListener('click',e=>{const b=e.target.closest('[data-dft]');if(!b||!b.closest('#app'))return;e.stopPropagation();DFT=b.dataset.dft;TMED=null;TMPICK=false;render(true);window.scrollTo(0,0)});
+window.addEventListener('click',e=>{const b=e.target.closest('[data-dft]');if(!b||!b.closest('#app'))return;e.stopPropagation();DFT=b.dataset.dft;TMED=null;CDED=null;TMPICK=false;render(true);window.scrollTo(0,0)});
 const numEx=()=>esc((settings.numPrefix||'')+String(Math.max(+settings.numStart||1,1)).padStart(+settings.numPad||3,'0'));
 function setSecs(A){const dis=A?'':'disabled',n=settings.notif||{},adm=v=>v?'المدير فقط':'لكل المستخدمين',sa=!!settings.statusAdmin,ca=!!settings.clientAdmin,C=typeof lblCfg==='function'?lblCfg():null;
  return {
@@ -3338,12 +3342,12 @@ function bBackDraw(G){const ok=G;if(!ok.length)return{h:0,draw:()=>{}};const max
  const rh=r=>Math.max(...r.map(x=>x.gh))+18,h=rows.reduce((t,r)=>t+rh(r)+6,0);
  return{h,keep:true,draw:(P,pg,y)=>{let yy=y;rows.forEach(r=>{let x=XR;const H=rh(r);r.forEach(({g,gw,gh})=>{const top=yy-2;const miss=!g.len||!g.h;pRect(pg,x-gw,top-gh,gw,gh,miss?{fill:'#FFFFFF',stroke:'#B08A4E',lw:1,dash:[4,3]}:{fill:'#F3E6CC',stroke:'#B08A4E',lw:1});pText(P,pg,`${g.len||'الطول ناقص'} × ${g.h||'الارتفاع ناقص'}`,x-gw/2,top-gh/2-4,{size:Math.min(10,gh*.45+3),bold:true,color:miss?PC.dgo:PC.t,align:'c'});pText(P,pg,'العدد '+g.n,x-gw/2,top-gh-13,{size:10,bold:true,color:PC.g,align:'c'});x-=gw+gap});yy-=H+6})}}}
 /* ---- department sheets (PDF09) ---- */
-const SECS=[['salon','wplan','مخطط قياسات الخشب'],['salon','mplan','مخطط قياسات الإسفنج'],['salon','iplan','مخطط مقاسات تفصيل الخشب'],['salon','wtbl','جدول الخشب'],['salon','corners','الزوايا'],['salon','arms','المساند والبوكس'],['salon','back','الظهر'],['salon','mtbl','الإسفنج والمخدات'],['salon','tables','طاولات الصالون'],
+const SECS=[['salon','wplan','مخطط قياسات الخشب'],['salon','mplan','مخطط قياسات الإسفنج'],['salon','iplan','مخطط مقاسات تفصيل الخشب'],['salon','wtbl','جدول الخشب'],['salon','corners','الزوايا'],['salon','arms','المساند والبوكس'],['salon','back','الظهر'],['salon','mtbl','الإسفنج والمخدات'],['salon','ccut','تفصيل المخدات'],['salon','tables','طاولات الصالون'],
  ['curtain','cfront','رسم الستارة'],['curtain','cplan','منظر الستارة من الأعلى'],['curtain','cdims','المقاسات والتركيب'],['curtain','cfab','قماش كل طبقة'],
  ['common','notes','الملاحظات الكتابية'],['common','recs','الملاحظات الصوتية والفيديو'],['common','contact','بيانات التوصيل (الهاتف، الإمارة، الموقع)'],['common','qc','خانة «مطابق» وتوقيع المراجعة']];
-const TPLS={all:['wplan','mplan','iplan','wtbl','corners','arms','back','mtbl','tables','cfront','cplan','cdims','cfab','notes','recs'],
- carp:['wplan','iplan','wtbl','corners','arms','back','tables','notes','recs'],sew:['mplan','corners','back','mtbl','cfront','cplan','cdims','cfab','notes','recs'],paint:['wplan','wtbl','arms','tables','notes','recs'],
- qc:['wplan','mplan','iplan','wtbl','corners','arms','back','mtbl','tables','cfront','cplan','cdims','cfab','notes','recs','qc'],deliv:['wplan','mtbl','tables','cfront','cplan','cdims','contact','notes','recs']};
+const TPLS={all:['wplan','mplan','iplan','wtbl','corners','arms','back','mtbl','ccut','tables','cfront','cplan','cdims','cfab','notes','recs'],
+ carp:['wplan','iplan','wtbl','corners','arms','back','tables','notes','recs'],sew:['mplan','corners','back','mtbl','ccut','cfront','cplan','cdims','cfab','notes','recs'],paint:['wplan','wtbl','arms','tables','notes','recs'],
+ qc:['wplan','mplan','iplan','wtbl','corners','arms','back','mtbl','ccut','tables','cfront','cplan','cdims','cfab','notes','recs','qc'],deliv:['wplan','mtbl','tables','cfront','cplan','cdims','contact','notes','recs']};
 const TPLN={all:'الورقة الكاملة',carp:'النجارة',sew:'الخياطة',paint:'الصبغ',qc:'معاينة الجودة',deliv:'التوصيل والتركيب'};
 const tplGuess=name=>/نجار/.test(name)?'carp':/خياط/.test(name)?'sew':/صبغ|صباغ|دهان|طلاء/.test(name)?'paint':/جود|معاين|مراقب/.test(name)?'qc':/توصيل|تركيب/.test(name)?'deliv':'all';
 function deptOf(aud){if(!aud||aud==='all')return null;if(aud.startsWith('d:'))return staff.depts.find(d=>'d:'+d.id===aud)||null;const w=staff.workers.find(x=>'w:'+x.id===aud);return w&&w.dept?staff.depts.find(d=>d.id===w.dept)||null:null}
@@ -3414,7 +3418,9 @@ function prodBlocks(o,i,aud,sh,secs){const it=o.items[i],on=k=>secs.includes(k),
   if((on('tables')||on('arms'))&&tbList(it).length)icons('طاولات الصالون — الرسم',tbList(it).map(t=>{const m=tbModelOf(t),ph=tbPh(m),cap=(tbModelName(t)||TBT[t.type]||'طاولة')+(+t.qty>1?' × '+(+t.qty):'');
    /* 14/12: a table from a model is printed with its picture and its sizes */
    return ph?{cap,w:260,h:220,ph,sub:(tbN(t)>1?tbSetTxt(t):tbDimsTxt(t))||TBT[t.type]||''}:{cap:(TBT[t.type]||'طاولة')+(TBS[t.shape]?' · '+TBS[t.shape]:'')+(tbModelName(t)?' · '+tbModelName(t):''),w:260,h:220,mk:()=>strSvgEl(tableIconSVG(t))}}));
-  if((on('tables')||on('arms'))&&tbList(it).length)T('طاولات الصالون',[.15,.17,.07,.15,.27,.19],['النوع','الموديل','العدد','الشكل','المقاسات','ملاحظة'],tbList(it).map(t=>[TBT[t.type]||'طاولة',tbModelName(t)||'—',String(+t.qty||1),[(TBS[t.shape]||(tbModelOf(t)&&tbImgSrc(tbModelOf(t))?'حسب الصورة':'')),tbSetTxt(t)].filter(Boolean).join(' · ')||'—',tbDimsPdf(t)||'—',[(m=>m?[m.mat,m.top,m.note].filter(Boolean).join(' · '):'')(tbModelOf(t)),num(t.cut)?'قص الزوايا '+f1(num(t.cut))+' cm':'',t.note,t.img?'صورة في التطبيق':''].filter(Boolean).join(' · ')||'—']))}
+  if((on('tables')||on('arms'))&&tbList(it).length)T('طاولات الصالون',[.15,.17,.07,.15,.27,.19],['النوع','الموديل','العدد','الشكل','المقاسات','ملاحظة'],tbList(it).map(t=>[TBT[t.type]||'طاولة',tbModelName(t)||'—',String(+t.qty||1),[(TBS[t.shape]||(tbModelOf(t)&&tbImgSrc(tbModelOf(t))?'حسب الصورة':'')),tbSetTxt(t)].filter(Boolean).join(' · ')||'—',tbDimsPdf(t)||'—',[(m=>m?[m.mat,m.top,m.note].filter(Boolean).join(' · '):'')(tbModelOf(t)),num(t.cut)?'قص الزوايا '+f1(num(t.cut))+' cm':'',t.note,t.img?'صورة في التطبيق':''].filter(Boolean).join(' · ')||'—']));
+ /* 16/12: «تفصيل المخدات» on its own page: the models once with the count of each size, the cut pieces, the lanes on the fabric */
+  if(on('ccut'))cdSheet(it,c,T,B)}
  else if(it.type==='curtain'){ensureC(it);if(!cTotal(it)&&!num(it.height))return null;const n=Math.min(3,+it.layers||1);
   /* decision of 11/12: width and height in two large boxes above the drawing; each layer's fabric beside its drawing */
   if(on('cfront')){const bx=(P,pg,x,y,w,lb,v)=>{pRect(pg,x,y-36,w,34,{fill:'#F6F1E7',stroke:'#D9C9A8',lw:1,r:5});pText(P,pg,lb,x+w-10,y-23,{size:11.5,bold:true,color:PC.g,align:'r'});pText(P,pg,v,x+10,y-28,{size:22,bold:true,color:PC.t,align:'l',rtl:false})},hw=(PCW-12)/2;
@@ -3983,6 +3989,156 @@ function lblCard(){const C=lblCfg();return `<div class="side"><h3>ملصقات �
 document.addEventListener('click',e=>{const t=e.target.closest('[data-labels],[data-lblsz],[data-lblo]');if(!t)return;
  if(t.dataset.labels){openLabels(t.dataset.labels);return}if(!CANW())return;
  if(t.dataset.lblsz){const[w,h]=t.dataset.lblsz.split('x');settings.lblW=w;settings.lblH=h}else settings.lblO=t.dataset.lblo;store('asalat-settings',settings);queueCompany();render()});
+/* ======================================================================
+   Cushion designs (decisions of 16/12).
+   A cushion (مخدة) = a face and a back. Fabrics: A = main design, B = second design, C = plain.
+   The face is one fabric (A, B or C) or 2–3 vertical pieces mixing a design with C.
+   Height 58 net = 60 cut (1 cm top, 1 cm bottom); 1 cm on every edge that meets another piece (cut length = net + 2).
+   The middle piece of «ديزاين في الوسط» is 30 net by default (cut 32); half centimetres stay as they are.
+   Settings: settings.cdes = [{id,c,n,t,f,mid,hid,own}] (until edited, the nine models م1–م9 below are used).
+   Order (salon): it.cdes = {all:id, ov:{'<foam key>:<i>':id}, lib:{id:copy}} — lib keeps a copy of each model used,
+   so editing a model in Settings never changes a recorded order; it.cfab = {A,B,C} supplier numbers; it.cfw = fabric width (140).
+   Cutting: the 60 cm height lies across the fabric width, the length along the roll, every piece in the same direction;
+   pieces of one fabric are shared between floor(width / 60) lanes; the rest of the width (20 cm on 140) is kept, not waste.
+   ====================================================================== */
+const CD_H=58,CD_HC=60,CD_SA=1,CD_MID=30,CD_FW=140;
+const CD_FCOL={A:'#E3CFA6',B:'#A8C3B6',C:'#F4F7F5'},CD_FNAME={A:'الديزاين الرئيسي',B:'الديزاين الثانوي',C:'السادة'};
+const CD_SEED=()=>[
+ {id:'m1',c:'م1',n:'ديزاين كامل A',t:1,f:['A']},{id:'m2',c:'م2',n:'ديزاين كامل B',t:1,f:['B']},{id:'m3',c:'م3',n:'سادة كامل',t:1,f:['C']},
+ {id:'m4',c:'م4',n:'ديزاين A في الوسط',t:3,f:['C','A','C'],mid:CD_MID},{id:'m5',c:'م5',n:'ديزاين B في الوسط',t:3,f:['C','B','C'],mid:CD_MID},
+ {id:'m6',c:'م6',n:'نصف A يمين',t:2,f:['C','A']},{id:'m7',c:'م7',n:'نصف A يسار',t:2,f:['A','C']},
+ {id:'m8',c:'م8',n:'نصف B يمين',t:2,f:['C','B']},{id:'m9',c:'م9',n:'نصف B يسار',t:2,f:['B','C']}];
+const cdAll=()=>settings.cdseed&&Array.isArray(settings.cdes)?settings.cdes.filter(m=>m&&m.id):CD_SEED();
+const cdGet=id=>id?cdAll().find(m=>m.id===id)||null:null;
+/* the models offered in an order: those shown, plus the ones this order already uses */
+const cdPicks=it=>{const u=new Set(cdUsedIds(it));return cdAll().filter(m=>!m.hid||u.has(m.id))};
+function cdMat(){if(settings.cdseed&&Array.isArray(settings.cdes))return;settings.cdes=CD_SEED();settings.cdseed=1}
+const cdNorm=d=>{const t=[1,2,3].includes(+d.t)?+d.t:1,f=(Array.isArray(d.f)?d.f:[]).slice(0,t).map(x=>['A','B','C'].includes(x)?x:'C');while(f.length<t)f.push('C');return{t,f,mid:t===3?Math.max(1,num(d.mid)||CD_MID):0}};
+const cdSig=d=>{const n=cdNorm(d);return n.t+':'+n.f.join('')+':'+n.mid};
+/* face pieces of one cushion, left to right as seen from the front: {f, net, name} */
+function cdParts(d,L){const n=cdNorm(d),f=n.f;
+ if(n.t===1)return[{f:f[0],net:L,name:'وجه كامل'}];
+ if(n.t===2)return f.map(x=>({f:x,net:L/2,name:x==='C'?'نصف سادة':'نصف ديزاين'}));
+ const e=(L-n.mid)/2;return[{f:f[0],net:e,name:'وجه طرف'},{f:f[1],net:n.mid,name:'وجه وسط'},{f:f[2],net:e,name:'وجه طرف'}]}
+/* ---- drawing: a cushion with soft bulging edges; each piece is the outline clipped to its band (no clip paths: the PDF draws polygons) ---- */
+const CD_OUT=(()=>{const S=[[12,14,70,4,128,14],[128,14,136,44,128,74],[128,74,70,84,12,74],[12,74,4,44,12,14]],P=[];
+ S.forEach(([x0,y0,cx,cy,x1,y1])=>{for(let i=0;i<16;i++){const t=i/16,u=1-t;P.push([u*u*x0+2*u*t*cx+t*t*x1,u*u*y0+2*u*t*cy+t*t*y1])}});return P})();
+function cdClip(P,x,keepMore){const O=[];for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length],ia=keepMore?a[0]>=x:a[0]<=x,ib=keepMore?b[0]>=x:b[0]<=x;
+  if(ia)O.push(a);if(ia!==ib){const t=(x-a[0])/(b[0]-a[0]);O.push([x,a[1]+t*(b[1]-a[1])])}}return O}
+const cdPts=P=>P.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ');
+/* inner markup in a 140 × 90 box; o.lbl: write A/B/C on each piece */
+function cdDraw(d,o={}){const L=85,parts=cdParts(d,L),xs=[12];let acc=0;parts.forEach(p=>{acc+=p.net;xs.push(12+116*acc/L)});
+ let g='<ellipse cx="70" cy="86" rx="54" ry="3.5" fill="#000000" fill-opacity=".07"/>';
+ parts.forEach((p,i)=>{let P=CD_OUT;if(i>0)P=cdClip(P,xs[i],true);if(i<parts.length-1)P=cdClip(P,xs[i+1],false);
+  g+=`<polygon points="${cdPts(P)}" fill="${CD_FCOL[p.f]}"/>`;
+  if(i>0){const Y=P.filter(q=>Math.abs(q[0]-xs[i])<.01).map(q=>q[1]);if(Y.length>1)g+=`<line x1="${xs[i].toFixed(1)}" y1="${Math.min(...Y).toFixed(1)}" x2="${xs[i].toFixed(1)}" y2="${Math.max(...Y).toFixed(1)}" stroke="#5E6F69" stroke-width="1" stroke-dasharray="2.5 2"/>`}
+  if(o.lbl)g+=`<text x="${((xs[i]+xs[i+1])/2).toFixed(1)}" y="50" font-size="15" font-weight="700" text-anchor="middle" fill="#2b2b2b" direction="ltr">${p.f}</text>`});
+ g+=`<polygon points="${cdPts(CD_OUT)}" fill="none" stroke="#3E5C55" stroke-width="2.2" stroke-linejoin="round"/>`;
+ g+='<path d="M14 16 Q19 19 21 24 M126 16 Q121 19 119 24 M14 72 Q19 69 21 64 M126 72 Q121 69 119 64" fill="none" stroke="#3E5C55" stroke-width=".8" stroke-opacity=".55"/>';
+ return g}
+const cdSVG=(d,o={})=>`<svg class="cdsvg" viewBox="0 0 140 90" width="${o.w||140}" height="${Math.round((o.w||140)*90/140)}" role="img" aria-label="${esc(d.n||'')}">${cdDraw(d,o)}</svg>`;
+/* ---- an order's cushions ---- */
+const cdState=it=>{const s=it.cdes=it.cdes&&typeof it.cdes==='object'?it.cdes:{};s.ov=s.ov&&typeof s.ov==='object'?s.ov:{};s.lib=s.lib&&typeof s.lib==='object'?s.lib:{};return s};
+function cdList(it,c){const L=[];sidesOf(it).forEach(k=>{const o=c[k];if(!o||!o.wood)return;o.segs.forEach(g=>{if(!g.cn||!g.cs)return;for(let i=0;i<g.cn;i++)L.push({key:g.key+':'+i,seg:g,side:k,i,len:g.cs})})});return L}
+const cdIdOf=(it,key)=>{const s=it.cdes||{};return(s.ov||{})[key]||s.all||''};
+const cdUsedIds=it=>{const s=it.cdes||{};return[...new Set([s.all,...Object.values(s.ov||{})].filter(Boolean))]};
+const cdModel=(it,id)=>{const s=it.cdes||{};return(s.lib||{})[id]||cdGet(id)};
+function cdKeep(it,id){const s=cdState(it),m=cdGet(id);if(m)s.lib[id]=JSON.parse(JSON.stringify(m));Object.keys(s.lib).forEach(k=>{if(!cdUsedIds(it).includes(k))delete s.lib[k]})}
+/* the models of an order with the count of each net size: [{d, id, sizes:[[len,n]], n}] */
+function cdGroups(it,c){const G=new Map();cdList(it,c).forEach(q=>{const id=cdIdOf(it,q.key),d=id&&cdModel(it,id);if(!d)return;const g=G.get(id)||{id,d,m:new Map(),n:0};g.m.set(q.len,(g.m.get(q.len)||0)+1);g.n++;G.set(id,g)});
+ const A=cdAll();return[...G.values()].map(g=>({id:g.id,d:g.d,n:g.n,sizes:[...g.m].sort((a,b)=>b[0]-a[0])})).sort((a,b)=>{const i=A.findIndex(m=>m.id===a.id),j=A.findIndex(m=>m.id===b.id);return(i<0?99:i)-(j<0?99:j)})}
+/* every cut piece: {f, name, cut} (faces, then one back in C per cushion) */
+function cdPieces(it,c){const P=[];cdList(it,c).forEach(q=>{const id=cdIdOf(it,q.key),d=id&&cdModel(it,id);if(!d)return;cdParts(d,q.len).forEach(p=>P.push({f:p.f,name:p.name,cut:p.net+2*CD_SA}));P.push({f:'C',name:'ظهر',cut:q.len+2*CD_SA})});return P}
+/* lanes along the roll: floor(width / 60) lanes, longest pieces first, each into the shortest lane */
+function cdLanes(cuts,W){const n=Math.max(1,Math.floor((W||CD_FW)/CD_HC)),L=Array.from({length:n},()=>({u:0,p:[]}));cuts.slice().sort((a,b)=>b-a).forEach(w=>{const b=L.reduce((a,x)=>x.u<a.u?x:a);b.u+=w;b.p.push(w)});return{lanes:L,len:Math.max(...L.map(x=>x.u)),rest:Math.max(0,(W||CD_FW)-n*CD_HC)}}
+const cdFW=it=>num(it.cfw)||CD_FW;
+const cdR=x=>String(Math.round(x*10)/10);
+
+/* ---- the order: under «الإسفنج والمخدات» (model ج: one design for all the cushions, a tap on one cushion changes it alone) ---- */
+let CDSEL=null;
+function cdBlock(it,c){const L=cdList(it,c);if(!L.length)return'';const s=it.cdes||{},fab=it.cfab||{},picks=cdPicks(it);
+ const tile=(m,attr,on)=>`<button class="cdt" ${attr} aria-pressed="${on}" aria-label="${esc(m.c+' '+m.n)}"><span class="cdc">${esc(m.c)}</span>${cdSVG(m,{w:120})}</button>`;
+ let h=`<div class="side cdblk" id="cdblk"><h3>تصاميم المخدات</h3>
+ <span class="lbl" style="margin-top:0">أقمشة المخدات (رقم القماش عند المورّد)</span><div class="cdfab">${['A','B','C'].map(k=>`<div><label for="cdf${k}"><span class="cdsw" style="background:${CD_FCOL[k]}">${k}</span>${CD_FNAME[k]}</label><input id="cdf${k}" data-cfab="${k}" value="${esc(fab[k]||'')}" placeholder="رقم القماش"></div>`).join('')}
+ <div><label for="cdfw">عرض الثوب</label><div class="unit"><input id="cdfw" data-cfw inputmode="decimal" lang="en" dir="ltr" value="${esc(it.cfw||CD_FW)}"><span>cm</span></div></div></div>
+ <span class="lbl">تصميم كل المخدات</span><div class="cdgrid">${picks.map(m=>tile(m,`data-cdall="${esc(m.id)}"`,s.all===m.id)).join('')}</div>`;
+ if(!s.all&&!Object.keys(s.ov||{}).length)return h+'<p class="note">اختر تصميماً لكل المخدات، ثم يمكنك تغيير مخدة وحدها.</p></div>';
+ h+=`<span class="lbl">اضغط على مخدة لتغيير تصميمها وحدها</span>`;
+ const bySeg=new Map();L.forEach(q=>{const a=bySeg.get(q.seg.key)||[];a.push(q);bySeg.set(q.seg.key,a)});
+ bySeg.forEach(A=>{const g=A[0].seg;h+=`<div class="cdside"><small>الإسفنج ${esc(g.name)}</small><div class="cdstrip">${A.map(q=>{const id=cdIdOf(it,q.key),m=id&&cdModel(it,id);return `<button class="cdcu${CDSEL===q.key?' on':''}" data-cdcu="${esc(q.key)}" style="flex:${q.len}" aria-label="المخدة ${q.i+1} في ${esc(g.name)}">${m?cdSVG(m,{w:80}):'<span class="cdnone">—</span>'}<span dir="rtl">${m?esc(m.c):'؟'}${(s.ov||{})[q.key]?' •':''}</span></button>`}).join('')}</div></div>`});
+ const cur=CDSEL&&L.find(q=>q.key===CDSEL);
+ if(cur){const id=cdIdOf(it,cur.key);h+=`<div class="cdov"><span class="lbl" style="margin-top:0">المخدة ${cur.i+1} في الإسفنج ${esc(cur.seg.name)} — <bdi dir="ltr">${cdR(cur.len)} cm</bdi></span><div class="cdgrid">${picks.map(m=>tile(m,`data-cdov="${esc(m.id)}"`,id===m.id)).join('')}</div>
+  <div class="row"><button class="btn" data-cdrst>رجوع لتصميم الجلسة</button><button class="btn" data-cdcls>إغلاق</button></div></div>`}
+ const G=cdGroups(it,c);h+=`<div class="cdsum"><b>ملخص المخدات</b>${G.map(g=>`<div><span class="cdc">${esc(g.d.c)}</span> ${esc(g.d.n)} <span class="grow"></span>${g.sizes.map(([l,n])=>`<bdi dir="ltr">${cdR(l)}</bdi> × ${n}`).join(' · ')}</div>`).join('')}</div></div>`;
+ return h}
+const cdItem=()=>edit!=null&&order&&order.items&&order.items[edit]&&order.items[edit].type==='salon'?order.items[edit]:null;
+window.addEventListener('click',e=>{const b=e.target.closest('[data-cdall],[data-cdcu],[data-cdov],[data-cdrst],[data-cdcls]');if(!b||!b.closest('#app'))return;e.stopPropagation();const it=cdItem();if(!it)return;const d=b.dataset,s=cdState(it);
+ if(d.cdall){s.all=d.cdall;Object.keys(s.ov).forEach(k=>{if(s.ov[k]===s.all)delete s.ov[k]});cdKeep(it,s.all)}
+ else if(d.cdcu){CDSEL=CDSEL===d.cdcu?null:d.cdcu}
+ else if(d.cdov){if(!CDSEL)return;if(d.cdov===s.all)delete s.ov[CDSEL];else s.ov[CDSEL]=d.cdov;cdKeep(it,d.cdov)}
+ else if(d.cdrst!=null){if(CDSEL)delete s.ov[CDSEL];cdKeep(it,s.all)}
+ else CDSEL=null;
+ save();render(true);const k=document.getElementById('cdblk');if(k&&(d.cdcu||d.cdov))k.scrollIntoView({block:'nearest'})},true);
+document.addEventListener('input',e=>{const t=e.target,d=t.dataset||{};if(d.cfab==null&&d.cfw==null)return;const it=cdItem();if(!it)return;
+ if(d.cfab!=null){it.cfab=it.cfab&&typeof it.cfab==='object'?it.cfab:{};it.cfab[d.cfab]=t.value}else it.cfw=t.value;clearTimeout(cdBlock.t);cdBlock.t=setTimeout(save,500)});
+
+/* ---- Settings → المقاسات الافتراضية → «تصاميم المخدات» (held: saved with «حفظ التغييرات») ---- */
+let CDED=null,CDERR='';
+function cdEditor(dis){const L=cdAll();
+ if(CDED!=null&&L[CDED]){const i=CDED,m=L[i],n=cdNorm(m),names=n.t===1?['الوجه']:n.t===2?['النصف الأيسر','النصف الأيمن']:['الطرف الأيسر','الوسط','الطرف الأيمن'];
+  return `<div class="srow"><button class="nav prev" data-cdback><i data-lucide="chevron-right"></i>تصاميم المخدات</button></div>
+  <div class="side"><div class="cdprev">${cdSVG(m,{w:220,lbl:true})}<span class="cdc">${esc(m.c)}</span></div>
+  <label class="lbl" for="cdn">اسم الموديل</label><input id="cdn" data-cdn="${i}" value="${esc(m.n||'')}" placeholder="ديزاين A في الوسط" ${dis}>
+  <p class="note cderr" id="cderr" ${CDERR?'':'hidden'} style="color:var(--bad)">${esc(CDERR)}</p>
+  <span class="lbl">عدد قطع الوجه</span><div class="segc">${[[1,'قطعة واحدة'],[2,'نصف ونصف'],[3,'3 قطع']].map(([v,nm])=>`<button data-cdt="${i}:${v}" aria-pressed="${n.t===v}" ${dis}>${nm}</button>`).join('')}</div>
+  <span class="lbl">قماش كل قطعة</span>${names.map((nm,p)=>`<div class="dfrow"><span>${nm}</span><div class="segc cdfseg">${['A','B','C'].map(F=>`<button data-cdf="${i}:${p}:${F}" aria-pressed="${n.f[p]===F}" aria-label="${nm} ${F}" ${dis}><span class="cdsw" style="background:${CD_FCOL[F]}">${F}</span></button>`).join('')}</div></div>`).join('')}
+  ${n.t===3?`<div class="dfrow"><label for="cdmid">عرض قطعة الوسط (صافي)</label><div class="unit dfin"><input id="cdmid" data-cdmid="${i}" inputmode="decimal" lang="en" dir="ltr" value="${esc(m.mid||CD_MID)}" ${dis}><span>cm</span></div></div><p class="note" style="margin:4px 0 0">القص = الصافي + 2 (1 سم من كل جهة).</p>`:''}
+  <div class="dfrow"><span>يظهر في الطلبيات</span><button class="lksw" role="switch" aria-checked="${!m.hid}" aria-label="يظهر في الطلبيات" data-cdhid="${i}" ${dis}></button></div></div>
+  <div class="row"><button class="btn pri" data-cdok ${dis}><i data-lucide="check"></i>تم</button>${m.own?`<button class="btn" data-cddel="${i}" style="color:var(--bad)" ${dis}><i data-lucide="trash-2"></i>حذف الموديل</button>`:''}</div>
+  <p class="note">تعديل موديل هنا لا يغيّر الطلبيات المسجلة سابقاً. الموديل الموقوف لا يظهر في الطلبيات الجديدة.</p>`}
+ CDED=null;CDERR='';
+ return `<div class="srow"><button class="nav prev" data-dft="home"><i data-lucide="chevron-right"></i>المقاسات الافتراضية</button></div><h3 class="dfh">تصاميم المخدات</h3>
+ <div class="side dfl">${L.map((m,i)=>{const n=cdNorm(m);return `<button class="tmrow cdrow" data-cded="${i}" ${m.hid?'style="opacity:.55"':''}>${cdSVG(m,{w:76})}<span class="grow"><b><span class="cdc">${esc(m.c)}</span> ${esc(m.n||'موديل بدون اسم')}</b>${m.hid?' <small class="tmhid">موقوف</small>':''}<small>${n.t===1?'قطعة واحدة':n.t===2?'قطعتان — نصف ونصف':'3 قطع — الوسط '+cdR(n.mid)}</small></span><i data-lucide="chevron-left"></i></button>`}).join('')}</div>
+ <div class="row"><button class="btn" data-cdadd ${dis}><i data-lucide="plus"></i>موديل جديد</button></div>
+ <p class="note">الارتفاع ${CD_H} صافي / ${CD_HC} قص لكل المخدات، وهامش 1 سم لكل حافة تلتقي بقطعة أخرى.</p>`}
+function cdCheck(i){const L=cdAll(),m=L[i];if(!m)return'';if(!String(m.n||'').trim())return 'اكتب اسماً للموديل';const sg=cdSig(m);if(L.some((x,j)=>j!==i&&cdSig(x)===sg))return 'هذا التركيب موجود في موديل آخر';return''}
+window.addEventListener('click',async e=>{const b=e.target.closest('[data-cded],[data-cdback],[data-cdok],[data-cdadd],[data-cdt],[data-cdf],[data-cdhid],[data-cddel]');if(!b||!b.closest('#app'))return;e.stopPropagation();const d=b.dataset;
+ if(d.cded!=null){CDED=+d.cded;CDERR='';render(true);scrollTo(0,0);return}
+ if(d.cdback!=null||d.cdok!=null){if(CDED!=null&&CANW()){const er=cdCheck(CDED);if(er){CDERR=er;render(true);return}}CDED=null;CDERR='';render(true);scrollTo(0,0);return}
+ if(!CANW()||b.disabled)return;cdMat();const L=settings.cdes;
+ if(d.cdadd!=null){const k=Math.max(0,...L.map(m=>+String(m.c||'').replace(/\D/g,'')||0))+1;L.push({id:'cd'+rid(8),c:'م'+k,n:'',t:3,f:['C','A','C'],mid:CD_MID,own:1});CDED=L.length-1;CDERR='';render(true);scrollTo(0,0);return}
+ if(d.cdt){const[i,v]=d.cdt.split(':'),m=L[+i];if(!m)return;m.t=+v;const f=m.f||[];m.f=+v===1?[f.find(x=>x!=='C')||f[0]||'A']:+v===2?[f[0]||'C',f.find(x=>x!=='C')||'A']:['C',f.find(x=>x!=='C')||'A','C'];if(+v===3)m.mid=m.mid||CD_MID;else delete m.mid}
+ else if(d.cdf){const[i,p,F]=d.cdf.split(':'),m=L[+i];if(!m)return;m.f=cdNorm(m).f;m.f[+p]=F}
+ else if(d.cdhid!=null){const m=L[+d.cdhid];if(!m)return;if(m.hid)delete m.hid;else m.hid=1}
+ else if(d.cddel!=null){const m=L[+d.cddel];if(!m||!m.own)return;if(!(await askDlg({title:'حذف الموديل؟',msg:'الطلبيات المسجلة سابقاً تحتفظ بتصميمها.',ok:'حذف',danger:1})))return;L.splice(+d.cddel,1);CDED=null}
+ CDERR='';saveCompany();render(true)},true);
+document.addEventListener('input',e=>{const t=e.target,d=t.dataset||{};if((d.cdn==null&&d.cdmid==null)||!CANW())return;cdMat();const m=settings.cdes[+(d.cdn!=null?d.cdn:d.cdmid)];if(!m)return;
+ if(d.cdn!=null){m.n=t.value;const r=document.getElementById('cderr');if(r)r.hidden=true;CDERR=''}else{m.mid=t.value;const v=num(t.value);if(v>0){const pv=document.querySelector('.cdprev svg');if(pv)pv.innerHTML=cdDraw(m,{lbl:true})}}});
+
+/* ---- the sheet: «تفصيل المخدات» (approved 16/12) ---- */
+/* a model card: the drawing once, then one line per net size with its count */
+function cdCardSVG(d,sizes){const W=300,top=150,H=top+sizes.length*30+6;
+ return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><g transform="translate(40,4) scale(1.57)">${cdDraw(d,{lbl:true})}</g>`+
+  sizes.map(([l,n],j)=>{const y=top+18+j*30;return `<line x1="20" y1="${y+9}" x2="${W-20}" y2="${y+9}" stroke="#cfcfcf" stroke-width="1" stroke-dasharray="3 3"/><text x="${W-24}" y="${y}" font-size="17" font-weight="700" text-anchor="end" fill="#111111" direction="ltr">${cdR(l)} × ${CD_H}</text><text x="24" y="${y}" font-size="17" font-weight="700" text-anchor="start" fill="#3E5C55" direction="ltr">× ${n}</text>`}).join('')+'</svg>'}
+/* the fabric: lanes along the roll, the rest of the width kept */
+function cdLaneSVG(f,pl){const W=700,lh=54,top=8,s=(W-20)/Math.max(pl.len,150),n=pl.lanes.length,rh=pl.rest?Math.max(18,pl.rest*.9):0,H=top+n*lh+rh+30;
+ let g=`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><rect x="10" y="${top}" width="${(pl.len*s).toFixed(1)}" height="${n*lh+rh}" fill="#F4F4F2" stroke="#999999" stroke-width="1"/>`;
+ pl.lanes.forEach((l,i)=>{let x=10;const y=top+i*lh;l.p.forEach(w=>{const ww=w*s;g+=`<rect x="${x.toFixed(1)}" y="${y}" width="${ww.toFixed(1)}" height="${lh}" fill="${CD_FCOL[f]}" stroke="#3E5C55" stroke-width="1"/>`+(ww>26?`<text x="${(x+ww/2).toFixed(1)}" y="${y+lh/2+6}" font-size="15" font-weight="700" text-anchor="middle" fill="#111111" direction="ltr">${cdR(w)}</text>`:'');x+=ww})});
+ if(pl.rest)g+=`<text x="${(10+pl.len*s/2).toFixed(1)}" y="${top+n*lh+rh/2+5}" font-size="12" text-anchor="middle" fill="#666666">باقي ${cdR(pl.rest)} للاستعمال</text>`;
+ g+=`<text x="${(10+pl.len*s/2).toFixed(1)}" y="${H-8}" font-size="14" font-weight="700" text-anchor="middle" fill="#333333">طول الثوب ${cdR(pl.len)} cm · كل صف بعرض ${CD_HC}</text></svg>`;return g}
+function cdSheet(it,c,T,B){const G=cdGroups(it,c);if(!G.length)return false;const fab=it.cfab||{},W=cdFW(it),P=cdPieces(it,c),used=['A','B','C'].filter(f=>P.some(p=>p.f===f));
+ B.push({brk:true},bHead('تفصيل المخدات'),bGap(4));
+ T('الأقمشة',[.2,.4,.4],['القماش','النوع','رقم القماش'],used.map(f=>[{t:f,swatch:CD_FCOL[f]},CD_FNAME[f],fab[f]||'لم يُحدَّد']));
+ B.push(...bPara(`الارتفاع ${CD_H} صافي / ${CD_HC} قص · هامش 1 سم لكل حافة تلتقي بقطعة أخرى · عرض الثوب ${cdR(W)}`,{size:PFS.sm,c:PC.m}),bGap(6));
+ const cells=G.map(g=>({cap:g.d.c+' · '+g.d.n+' — '+g.n+(g.n===1?' مخدة':' مخدات'),w:300,h:150+g.sizes.length*30+6,mk:()=>strSvgEl(cdCardSVG(g.d,g.sizes))}));
+ B.push(bHead('الموديلات والمقاسات'));for(let k=0;k<cells.length;k+=2){const row=cells.slice(k,k+2);B.push(bDiag(row.length<2?row.concat([{blank:true,w:1,h:1}]):row,2),bGap(6))}
+ const R=new Map();P.forEach(p=>{const k=p.f+'|'+p.name+'|'+p.cut;R.set(k,(R.get(k)||0)+1)});
+ const ord={A:0,B:1,C:2},nm={'وجه كامل':0,'وجه وسط':1,'نصف ديزاين':2,'وجه طرف':3,'نصف سادة':4,'ظهر':5};
+ T('قطع القص',[.16,.3,.34,.2],['القماش','القطعة','القص (طول × ارتفاع)','العدد'],[...R].map(([k,n])=>{const[f,name,cut]=k.split('|');return{f,name,cut:+cut,n}}).sort((a,b)=>ord[a.f]-ord[b.f]||(nm[a.name]??9)-(nm[b.name]??9)||b.cut-a.cut).map(r=>[{t:r.f,swatch:CD_FCOL[r.f]},r.name,(cdR(r.cut)+' × '+CD_HC).replace(/ /g,'\u00a0'),String(r.n)]));
+ const head=[bHead('مخطط القص على الثوب'),...bPara('الارتفاع '+CD_HC+' على عرض الثوب، والطول على طول الثوب — كل القطع في نفس اتجاه القماش.',{size:PFS.sm,c:PC.m}),bGap(4)];
+ const tot=[];used.forEach((f,q)=>{const pl=cdLanes(P.filter(p=>p.f===f).map(p=>p.cut),W),m=(pl.len/100).toFixed(2);tot.push([{t:f,swatch:CD_FCOL[f]},fab[f]||CD_FNAME[f],m+' م']);
+  const h=8+pl.lanes.length*54+(pl.rest?Math.max(18,pl.rest*.9):0)+30;const dg=bDiag([{cap:`قماش ${f}${fab[f]?' · '+fab[f]:''} — ${m} م · ${P.filter(p=>p.f===f).length} قطعة`,w:700,h,mk:()=>strSvgEl(cdLaneSVG(f,pl))}],1);B.push(q?dg:{group:true,items:[...head,dg]},bGap(6))});
+ T('الاستهلاك',[.2,.45,.35],['القماش','رقم القماش','الطول'],tot);return true}
 /* ---------- worker page (M06) ---------- */
 const WM=/^#w-[a-z0-9]+/i.test(location.hash);
 if(WM&&window.claudeAnonDB)DB=window.claudeAnonDB();
