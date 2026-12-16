@@ -68,10 +68,31 @@ const cdR=x=>String(Math.round(x*10)/10);
    (it.cdes.all, from the first version of the same day, is still read as the design of every cushion not set alone) ---- */
 let CDSEL=null,CDFILL=true;
 const cdMissing=it=>{const c=calc(it);return c?cdList(it,c).filter(q=>!cdIdOf(it,q.key)).map(q=>q.key):[]};
+/* the salon on top of the stage (17/12): the foam plan, and each cushion drawn OUTSIDE the salon, on the wall side, facing its place
+   on the foam (its top towards the wall, so «يمين / يسار» read as seen from inside the room); empty = dashed with «+»; a tap opens its designs */
+function cdPlanSVG(it,c){const{d,F}=frames(it),sides=sidesOf(it),P=[],X=[],Y=[],add=p=>{X.push(p[0]);Y.push(p[1])};
+ const at=(k,p,q)=>{const f=F[k];if(f.arc){const ph=f.a0+p/f.R,r=f.R-q;return[f.c[0]+r*Math.cos(ph),f.c[1]+r*Math.sin(ph)]}return[f.o[0]+f.u[0]*p+f.n[0]*q,f.o[1]+f.u[1]*p+f.n[1]*q]};
+ const quad=(k,a,b,q1,q2)=>{const n=F[k].arc?Math.max(2,Math.ceil(Math.abs(b-a)/10)):1,o=[];for(let i=0;i<=n;i++)o.push(at(k,a+(b-a)*i/n,q1));for(let i=n;i>=0;i--)o.push(at(k,a+(b-a)*i/n,q2));o.forEach(add);return o};
+ const poly=(o,attr)=>`<polygon points="${o.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')}" ${attr}/>`;
+ let g='',top='',lab=[];const G0=10;
+ sides.forEach(k=>{const o=c[k];if(!o)return;const len=F[k].arc?o.wood||0:(frames(it).L(k));g+=poly(quad(k,0,len,0,d),'fill="#8b6b4a" fill-opacity=".45"');
+  (o.wood?o.segs:[]).forEach(s=>{if(s.b<=s.a)return;g+=poly(quad(k,s.a+3,s.b-3,3,d-3),'fill="#5a6fd6" fill-opacity=".9"');const m=at(k,(s.a+s.b)/2,d*.55);lab.push([m,s.name,'#ffffff',1]);
+   if(s.cn&&s.cs){const sq=x=>{g+=poly(quad(k,x+2,x+SIDEC-2,3,d*.85),'fill="#e0643a" fill-opacity=".85"')};if(s.sdS)sq(s.a);if(s.sdE)sq(s.b-SIDEC)}});
+  (o.boxes||[]).forEach(([x,y])=>{g+=poly(quad(k,x,y,0,d),'fill="#6b4a2b"')});
+  (o.ccush||[]).forEach(s=>{g+=poly(quad(k,s.a+3,s.b-3,3,d*.3),'fill="#ffffff" fill-opacity=".85"')})});
+ cdList(it,c).forEach(q=>{const k=q.side,s=q.seg,a=s.a+SIDEC*(s.sdS||0)+q.i*s.cs,b=Math.min(a+s.cs,s.b),mid=(a+b)/2,w=Math.max(10,b-a-4),h=Math.min(40,w*.42);
+  const c0=at(k,mid,-G0-h/2),o1=at(k,mid,-1),o0=at(k,mid,0),ang=Math.atan2(o1[0]-o0[0],-(o1[1]-o0[1]))*180/Math.PI;quad(k,a,b,-G0,-G0-h);
+  const id=cdIdOf(it,q.key),m=id&&cdModel(it,id),on=CDSEL===q.key,sx=w/128,sy=h/80;
+  top+=`<g data-cdcu="${esc(q.key)}" style="cursor:pointer" transform="translate(${c0[0].toFixed(1)},${c0[1].toFixed(1)}) rotate(${ang.toFixed(1)}) scale(${sx.toFixed(3)},${sy.toFixed(3)}) translate(-70,-44)">`+
+   (m?cdDraw(m):`<polygon points="${cdPts(CD_OUT)}" fill="#fffaf0" stroke="#c9a46a" stroke-width="3" stroke-dasharray="7 5"/>`)+(on?`<polygon points="${cdPts(CD_OUT)}" fill="none" stroke="#D85A30" stroke-width="6"/>`:'')+'</g>';
+  const lp=at(k,mid,-G0-h-9);add(at(k,mid,-G0-h-16));lab.push([lp,m?m.c:'+',m?'#3E5C55':'#c9a46a',0,!m])});
+ if(!X.length)return'';const x0=Math.min(...X)-6,y0=Math.min(...Y)-6,W=Math.max(...X)-x0+6,H=Math.max(...Y)-y0+6,fs=Math.max(W,H)/24;
+ const T=lab.map(([p,t,col,side,big])=>`<text x="${p[0].toFixed(1)}" y="${(p[1]+fs*.36).toFixed(1)}" font-size="${(big?fs*1.3:side?fs:fs*.85).toFixed(1)}" font-weight="700" text-anchor="middle" fill="${col}">${esc(t)}</text>`).join('');
+ return `<svg class="cdplansvg" viewBox="${x0.toFixed(1)} ${y0.toFixed(1)} ${W.toFixed(1)} ${H.toFixed(1)}" role="img" aria-label="مخطط المخدات">${g}${top}${T}</svg>`}
 function sCush(it){const c=calc(it),L=cdList(it,c),fab=it.cfab||{};
  if(!L.length)return `<h2>تصاميم المخدات</h2><p class="note">اختر عدد المخدات أولاً في مرحلة «الإسفنج والمخدات».</p>`;
  if(CDSEL&&!L.some(q=>q.key===CDSEL))CDSEL=null;
- let h=`<h2>تصاميم المخدات</h2><div class="side cdblk" id="cdblk">
+ let h=`<h2>تصاميم المخدات</h2><div class="cdplan">${cdPlanSVG(it,c)}<p class="note" style="margin:4px 0 0;text-align:center">المخدات خارج الصالون من جهة الجدار — اضغط على مخدة لاختيار تصميمها</p></div><div class="side cdblk" id="cdblk">
  <span class="lbl" style="margin-top:0">أقمشة المخدات (رقم القماش عند المورّد)</span><div class="cdfab">${['A','B','C'].map(k=>`<div><label for="cdf${k}"><span class="cdsw" style="background:${CD_FCOL[k]}">${k}</span>${CD_FNAME[k]}</label><input id="cdf${k}" data-cfab="${k}" value="${esc(fab[k]||'')}" placeholder="رقم القماش"></div>`).join('')}
  <div><label for="cdfw">عرض الثوب</label><div class="unit"><input id="cdfw" data-cfw inputmode="decimal" lang="en" dir="ltr" value="${esc(it.cfw||CD_FW)}"><span>cm</span></div></div></div></div>`;
  const bySeg=new Map();L.forEach(q=>{const a=bySeg.get(q.seg.key)||[];a.push(q);bySeg.set(q.seg.key,a)});
