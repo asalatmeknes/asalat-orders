@@ -69,7 +69,9 @@ const cdHasD=d=>!!d&&cdNorm(d).f.some(x=>x!=='C');
 /* 17/12: «مضمة» on a foam piece: a 120 piece of A (or B) across the middle of the foam, all its depth; where it lies,
    it replaces any cushion extension (the extensions are cut only outside it). {f, key (foam), side, a, b, cut} */
 const CD_MAD=120,cdMadOf=(it,key)=>{const v=((it.cdes||{}).mad||{})[key];return v==='A'||v==='B'?v:''};
-function cdMads(it,c){const O=[];sidesOf(it).forEach(k=>{const o=c[k];if(!o||!o.wood)return;o.segs.forEach(g=>{const f=cdMadOf(it,g.key);if(!f||g.b<=g.a)return;const m=(g.a+g.b)/2,a=Math.max(g.a,m-CD_MAD/2),b=Math.min(g.b,m+CD_MAD/2);O.push({f,key:g.key,side:k,a,b,cut:b-a+2*CD_SA})})});return O}
+/* 17/12: on the side that passes over at a «تداخل» corner, the part under the other side (seat depth) is left out before taking the middle */
+function cdMads(it,c){const O=[],d=num(it.depth)||75,X={};(cornersOf(it)||[]).forEach(([p,n],i)=>{const cn=(it.corners||[])[i]||{};if(cn.type!=='pass')return;const ov=cn.over||n;(X[ov]=X[ov]||[]).push(ov===p?'e':'s')});
+ sidesOf(it).forEach(k=>{const o=c[k];if(!o||!o.wood)return;o.segs.forEach(g=>{const f=cdMadOf(it,g.key);if(!f||g.b<=g.a)return;let ea=g.a,eb=g.b;(X[k]||[]).forEach(e=>{if(e==='s')ea=Math.max(ea,d);else eb=Math.min(eb,o.wood-d)});if(eb<=ea){ea=g.a;eb=g.b}const m=(ea+eb)/2,a=Math.max(g.a,m-CD_MAD/2),b=Math.min(g.b,m+CD_MAD/2);O.push({f,key:g.key,side:k,a,b,cut:b-a+2*CD_SA})})});return O}
 function cdExt(it,c){const O=[],MD=cdMads(it,c);cdList(it,c).forEach(q=>{if(!cdExtOn(it,q.key))return;const id=cdIdOf(it,q.key),d=id&&cdModel(it,id);if(!cdHasD(d))return;const g=q.seg,a0=g.a+SIDEC*(g.sdS||0)+q.i*g.cs,P=cdParts(d,q.len);let acc=0;
   P.forEach((p,j)=>{let a=a0+acc,b=a0+acc+p.net;acc+=p.net;if(p.f==='C')return;if(j===0&&q.i===0&&g.sdS)a-=SIDEC;if(j===P.length-1&&q.i===g.cn-1&&g.sdE)b+=SIDEC;let R=[[a,b]];MD.filter(m=>m.key===g.key).forEach(m=>{const n=[];R.forEach(([x,y])=>{if(m.b<=x||m.a>=y){n.push([x,y]);return}if(m.a>x)n.push([x,m.a]);if(m.b<y)n.push([m.b,y])});R=n});
    R.filter(([x,y])=>y-x>.5).forEach(([x,y])=>O.push({f:p.f,key:q.key,side:q.side,a:x,b:y,cut:y-x+2*CD_SA}))})});return O}

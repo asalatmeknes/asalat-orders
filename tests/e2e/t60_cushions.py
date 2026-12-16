@@ -116,6 +116,8 @@ with sync_playwright() as p:
     E(A, "(()=>{order.status='draft';order.resume={step:1,sstep:9,edit:0,tab:'mat',sv:4};store('asalat-draft',order);return 1})()")
     E(A, "(()=>{"+open('src/js/app/22-worker-page-m06.js',encoding='utf-8').read().split("function resumeLast(){",1)[1].split("const r=order.resume",1)[0][:0]+"const r=order.resume||{};"+__import__('re').search(r"step=Math\.min\(2.*?tab=r\.tab\|\|'wood';",open('src/js/app/22-worker-page-m06.js',encoding='utf-8').read()).group(0)+"view='new';render();return 1})()"); A.wait_for_timeout(300)
     ok('old draft on the tables stays on the tables', (A.inner_text('#app h2') or '').strip() == 'الطاولات', A.inner_text('#app h2'))
+    r = E(A, "(()=>{const it=JSON.parse(JSON.stringify(order.items[0]));it.corners.forEach(c=>{c.type='pass';c.over='A'});const c=calc(it),g=c.A.segs[0];cdState(it).mad={[g.key]:'A'};const M=cdMads(it,c)[0],d=num(it.depth)||75;return [M.a,M.b,g.a,g.b,d,c.A.wood]})()")
+    ok('مضمة on a passing side: middle taken without the overlap', abs((r[0]+r[1])/2 - (max(r[2],r[4])+r[3])/2) < .01 or abs((r[0]+r[1])/2 - (r[2]+min(r[3],r[5]-r[4]))/2) < .01, r)
     print('— corner cushions')
     z = E(A, "(()=>{const it=JSON.parse(JSON.stringify(order.items[0]));it.corners.forEach(c=>{c.type='cushion';c.a='100';c.b='100'});const Z=cdCorners(it);return Z.map(x=>[x.type,x.f,x.cush.map(q=>q.len)])})()")
     ok('إسفنج زاوية: two cushions of corner − 10, fabric A by default', z and z[0][0] == 'cushion' and z[0][1] == 'A' and z[0][2] == [90, 90], z)
