@@ -99,13 +99,20 @@ function cdPlanSVG(it,c,pdf){const{d,F}=frames(it),sides=sidesOf(it),P=[],X=[],Y
  const poly=(o,attr)=>`<polygon points="${o.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')}" ${attr}/>`;
  let g='',top='',sq2='',lab=[];const G0=10;
  sides.forEach(k=>{const o=c[k];if(!o)return;const len=F[k].arc?o.wood||0:(frames(it).L(k));g+=poly(quad(k,0,len,0,d),'fill="#8b6b4a" fill-opacity=".45"');
-  (o.wood?o.segs:[]).forEach(s=>{if(s.b<=s.a)return;g+=poly(quad(k,s.a+3,s.b-3,3,d-3),`fill="${CD_FCOL.C}" stroke="#3E5C55" stroke-width="1.2"`);const m=at(k,(s.a+s.b)/2,d*.5);lab.push([m,'C','#1d2a28',1]);/* 17/12: only the fabric letter on this page (the foam is always in C), no side names */
+  (o.wood?o.segs:[]).forEach(s=>{if(s.b<=s.a)return;g+=poly(quad(k,s.a+3,s.b-3,3,d-3),`fill="${CD_FCOL.C}" stroke="#3E5C55" stroke-width="1.2"`);const m=at(k,(s.a+s.b)/2,d*.5);if(!cdMadOf(it,s.key))lab.push([m,'C','#1d2a28',1]);/* 17/12: only the fabric letter on this page (the foam is always in C), no side names */
    if(s.cn&&s.cs){const sq=x=>{sq2+=poly(quad(k,x+2,x+SIDEC-2,3,d*.85),'fill="#e0643a" fill-opacity=".85"')};if(s.sdS)sq(s.a);if(s.sdE)sq(s.b-SIDEC)}});
   (o.boxes||[]).forEach(([x,y])=>{g+=poly(quad(k,x,y,0,d),'fill="#6b4a2b"')});
   (o.ccush||[]).forEach(s=>{g+=poly(quad(k,s.a+3,s.b-3,3,d*.3),'fill="#ffffff" fill-opacity=".85"')})});
+ /* 17/12: the corners as on the foam plan (corner foam «إسفنج زاوية» / «فرماجة» in C, triangle box, wood box) */
+ (cornersOf(it)||[]).forEach(([p,n],i)=>{const cn=it.corners[i]||{};if(!F[p]||!F[n]||F[p].arc)return;const C=at(n,0,0),up=F[p].u,un=F[n].u,a=num(cn.a)||d,b=num(cn.b)||d,L2=(u,v)=>{const q=[C[0]+un[0]*u-up[0]*v,C[1]+un[1]*u-up[1]*v];add(q);return q};
+  const fo=`fill="${CD_FCOL.C}" stroke="#3E5C55" stroke-width="1.2"`;
+  if(cn.type==='pass')return;
+  if(cn.type==='tri'||cn.type==='cushion'){const gm=triGeom(a,d);if(!gm.ok)return;if(cn.type==='tri')g+=poly([L2(0,0),L2(gm.c,0),L2(0,gm.c)],'fill="#C9AE86"');g+=poly((cn.type==='tri'?[[gm.c,0],[a,0],[a,d],[d,a],[0,a],[0,gm.c]]:[[0,0],[a,0],[a,d],[d,a],[0,a]]).map(([u,v])=>L2(u,v)),fo);lab.push([L2(a*.55,a*.55),'C','#1d2a28',1]);return}
+  if(cn.type==='poly')return;
+  g+=poly([L2(0,0),L2(b,0),L2(b,a),L2(0,a)],'fill="#C9AE86"')});
  /* the extensions over the foam, then the side cushions on top of them */
  cdExt(it,c).forEach(x=>{g+=poly(quad(x.side,x.a+1,x.b-1,3,d-3),`fill="${CD_FCOL[x.f]}" stroke="#5E6F69" stroke-width="1" stroke-dasharray="4 3"`);lab.push([at(x.side,(x.a+x.b)/2,d*.5),x.f,'#1d2a28',1])});
- cdMads(it,c).forEach(x=>{g+=poly(quad(x.side,x.a+1,x.b-1,3,d-3),`fill="${CD_FCOL[x.f]}" stroke="#8a6a3a" stroke-width="1.6"`);lab.push([at(x.side,(x.a+x.b)/2,d*.42),x.f,'#1d2a28',1]);lab.push([at(x.side,(x.a+x.b)/2,d*.75),'مضمة','#8a6a3a',2])});g+=sq2;
+ cdMads(it,c).forEach(x=>{g+=poly(quad(x.side,x.a+1,x.b-1,3,d-3),`fill="${CD_FCOL[x.f]}" stroke="#8a6a3a" stroke-width="1.6"`);lab.push([at(x.side,(x.a+x.b)/2,d*.5),'مضمة','#5a4520',2])});g+=sq2;
  /* a tap on a foam piece opens its «مضمة» (not on the sheet) */
  if(!pdf)sides.forEach(k=>{const o=c[k];(o&&o.wood?o.segs:[]).forEach(s=>{if(s.b>s.a)g+=poly(quad(k,s.a,s.b,0,d),`fill="#ffffff" fill-opacity="0" data-cdseg="${esc(s.key)}" style="cursor:pointer"`)})});
  cdList(it,c).forEach(q=>{const k=q.side,s=q.seg,a=s.a+SIDEC*(s.sdS||0)+q.i*s.cs,b=Math.min(a+s.cs,s.b),mid=(a+b)/2,w=Math.max(10,b-a-4),h=Math.min(40,w*.42);
@@ -113,9 +120,8 @@ function cdPlanSVG(it,c,pdf){const{d,F}=frames(it),sides=sidesOf(it),P=[],X=[],Y
   const id=cdIdOf(it,q.key),m=id&&cdModel(it,id),on=!pdf&&CDSEL===q.key,sx=w/128,sy=h/80;
   top+=`<g data-cdcu="${esc(q.key)}" style="cursor:pointer" transform="translate(${c0[0].toFixed(1)},${c0[1].toFixed(1)}) rotate(${ang.toFixed(1)}) scale(${sx.toFixed(3)},${sy.toFixed(3)}) translate(-70,-44)">`+
    (m?cdDraw(m):`<polygon points="${cdPts(CD_OUT)}" fill="#fffaf0" stroke="#c9a46a" stroke-width="3" stroke-dasharray="7 5"/>`)+(on?`<polygon points="${cdPts(CD_OUT)}" fill="none" stroke="#D85A30" stroke-width="6"/>`:'')+'</g>';
-  /* the fabric letter of each piece, kept upright whatever the side's direction */
-  if(m){const P=cdParts(m,85);let acc=0;const r=ang*Math.PI/180;P.forEach(pp=>{const cx=12+116*(acc+pp.net/2)/85,dx=(cx-70)*sx;acc+=pp.net;lab.push([[c0[0]+dx*Math.cos(r),c0[1]+dx*Math.sin(r)],pp.f,'#1d2a28',2])})}
-  const lp=at(k,mid,-G0-h-9);add(at(k,mid,-G0-h-16));lab.push([lp,m?(pdf?String(m.c).replace(/^(\D+)(\d+)$/,'$2$1'):m.c):'+',m?'#3E5C55':'#c9a46a',0,!m])});
+  /* 17/12: on the cushions only the colours, no fabric letters */
+  const nv=Math.abs(F[k].arc?0:F[k].n[0]),lp=at(k,mid,-G0-h-9-nv*Math.max(14,d*.32));add(at(k,mid,-G0-h-16-nv*Math.max(28,d*.64)));lab.push([lp,m?(pdf?String(m.c).replace(/^(\D+)(\d+)$/,'$2$1'):m.c):'+',m?'#3E5C55':'#c9a46a',0,!m])});
  if(!X.length)return'';const x0=Math.min(...X)-6,y0=Math.min(...Y)-6,W=Math.max(...X)-x0+6,H=Math.max(...Y)-y0+6,fs=Math.max(W,H)/24;
  const T=lab.map(([p,t,col,side,big])=>`<text x="${p[0].toFixed(1)}" y="${(p[1]+fs*.36).toFixed(1)}" font-size="${(big?fs*1.3:side===2?fs*.62:side?fs:fs*.85).toFixed(1)}" font-weight="700" text-anchor="middle" fill="${col}" pointer-events="none">${esc(t)}</text>`).join('');
  const sz=pdf?` width="700" height="${Math.round(700*H/W)}"`:'';
