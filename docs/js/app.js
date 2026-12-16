@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261217001915 from src/js/app (43 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261217002623 from src/js/app (43 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -4087,9 +4087,7 @@ function sCush(it){const c=calc(it),L=cdList(it,c),fab=it.cfab||{};
  let h=`<h2>تصاميم المخدات</h2><div class="cdplan">${cdPlanSVG(it,c)}<p class="note" style="margin:4px 0 0;text-align:center">المخدات خارج الصالون من جهة الجدار — اضغط على مخدة لاختيار تصميمها</p></div><div class="side cdblk" id="cdblk">
  <span class="lbl" style="margin-top:0">أقمشة المخدات (رقم القماش عند المورّد)</span><div class="cdfab">${['A','B','C'].map(k=>`<div><label for="cdf${k}"><span class="cdsw" style="background:${CD_FCOL[k]}">${k}</span>${CD_FNAME[k]}</label><input id="cdf${k}" data-cfab="${k}" value="${esc(fab[k]||'')}" placeholder="رقم القماش"></div>`).join('')}
  <div><label for="cdfw">عرض الثوب</label><div class="unit"><input id="cdfw" data-cfw inputmode="decimal" lang="en" dir="ltr" value="${esc(it.cfw||CD_FW)}"><span>cm</span></div></div></div></div>`;
- const bySeg=new Map();L.forEach(q=>{const a=bySeg.get(q.seg.key)||[];a.push(q);bySeg.set(q.seg.key,a)});
- bySeg.forEach(A=>{const g=A[0].seg;h+=`<div class="side cdfoam"><div class="cdfh"><b>الإسفنج ${esc(g.name)} · <bdi dir="ltr">${cdR(g.len)}</bdi></b><small>${g.cn} ${g.cn===1?'مخدة':'مخدات'} × <bdi dir="ltr">${cdR(g.cs)}</bdi>${g.sd?' + '+(g.sd>1?'2 × ':'')+'جانبية 28':''}</small></div>
-  <div class="cdstrip">${A.map(q=>{const id=cdIdOf(it,q.key),m=id&&cdModel(it,id);return `<button class="cdcu${m?'':' cdempty'}${CDSEL===q.key?' on':''}" data-cdcu="${esc(q.key)}" style="flex:${q.len}" aria-label="المخدة ${q.i+1} في الإسفنج ${esc(g.name)}">${m?cdSVG(m,{w:80})+`<span dir="rtl">${esc(m.c)}</span>`:'<span class="cdnone">+</span><span dir="rtl">اختر</span>'}</button>`}).join('')}</div></div>`});
+ /* 17/12: the cushions are chosen on the plan only (no list of cushions under it) */
  const G=cdGroups(it,c),miss=L.filter(q=>!cdIdOf(it,q.key)).length;
  h+=`<div class="cdsum"><b>ملخص المخدات</b>${G.length?G.map(g=>`<div><span class="cdc">${esc(g.d.c)}</span> ${esc(g.d.n)} <span class="grow"></span>${g.sizes.map(([l,n])=>`<bdi dir="ltr">${cdR(l)}</bdi> × ${n}`).join(' · ')}</div>`).join(''):'<div style="color:var(--mut)">لم تختر أي تصميم بعد</div>'}${miss?`<div class="cdmiss">باقي ${miss} ${miss===1?'مخدة':'مخدات'} بدون تصميم</div>`:''}</div>`;
  const cur=CDSEL&&L.find(q=>q.key===CDSEL);
@@ -4147,11 +4145,13 @@ function cdCardSVG(d,sizes){const W=300,top=150,H=top+sizes.length*30+6;
  return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><g transform="translate(40,4) scale(1.57)">${cdDraw(d,{lbl:true})}</g>`+
   sizes.map(([l,n],j)=>{const y=top+18+j*30;return `<line x1="20" y1="${y+9}" x2="${W-20}" y2="${y+9}" stroke="#cfcfcf" stroke-width="1" stroke-dasharray="3 3"/><text x="${W-24}" y="${y}" font-size="17" font-weight="700" text-anchor="end" fill="#111111" direction="ltr">${cdR(l)} × ${CD_H}</text><text x="24" y="${y}" font-size="17" font-weight="700" text-anchor="start" fill="#3E5C55" direction="ltr">× ${n}</text>`}).join('')+'</svg>'}
 /* the fabric: lanes along the roll, the rest of the width kept */
-function cdLaneSVG(f,pl){const W=700,lh=54,top=8,s=(W-20)/Math.max(pl.len,150),n=pl.lanes.length,rh=pl.rest?Math.max(18,pl.rest*.9):0,H=top+n*lh+rh+30;
- let g=`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><rect x="10" y="${top}" width="${(pl.len*s).toFixed(1)}" height="${n*lh+rh}" fill="#F4F4F2" stroke="#999999" stroke-width="1"/>`;
- pl.lanes.forEach((l,i)=>{let x=10;const y=top+i*lh;l.p.forEach(w=>{const ww=w*s;g+=`<rect x="${x.toFixed(1)}" y="${y}" width="${ww.toFixed(1)}" height="${lh}" fill="${CD_FCOL[f]}" stroke="#3E5C55" stroke-width="1"/>`+(ww>26?`<text x="${(x+ww/2).toFixed(1)}" y="${y+lh/2+6}" font-size="15" font-weight="700" text-anchor="middle" fill="#111111" direction="ltr">${cdR(w)}</text>`:'');x+=ww})});
- if(pl.rest)g+=`<text x="${(10+pl.len*s/2).toFixed(1)}" y="${top+n*lh+rh/2+5}" font-size="12" text-anchor="middle" fill="#666666">باقي ${cdR(pl.rest)} للاستعمال</text>`;
- g+=`<text x="${(10+pl.len*s/2).toFixed(1)}" y="${H-8}" font-size="14" font-weight="700" text-anchor="middle" fill="#333333">طول الثوب ${cdR(pl.len)} cm · كل صف بعرض ${CD_HC}</text></svg>`;return g}
+/* the fabric: lanes along the roll, the rest of the width kept — drawn to real scale (17/12): one scale for the length and the width */
+const cdLaneS=pl=>Math.min(680/Math.max(pl.len,60),480/(pl.lanes.length*CD_HC+pl.rest)),cdLaneH=pl=>Math.round(8+(pl.lanes.length*CD_HC+pl.rest)*cdLaneS(pl)+30);
+function cdLaneSVG(f,pl){const W=700,s=cdLaneS(pl),lh=CD_HC*s,top=8,n=pl.lanes.length,rh=pl.rest*s,H=cdLaneH(pl),fs=Math.max(11,Math.min(16,lh*.3));
+ let g=`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><rect x="10" y="${top}" width="${(pl.len*s).toFixed(1)}" height="${(n*lh+rh).toFixed(1)}" fill="#F4F4F2" stroke="#999999" stroke-width="1"/>`;
+ pl.lanes.forEach((l,i)=>{let x=10;const y=top+i*lh;l.p.forEach(w=>{const ww=w*s;g+=`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${ww.toFixed(1)}" height="${lh.toFixed(1)}" fill="${CD_FCOL[f]}" stroke="#3E5C55" stroke-width="1"/>`+(ww>fs*2.2?`<text x="${(x+ww/2).toFixed(1)}" y="${(y+lh/2+fs*.35).toFixed(1)}" font-size="${fs.toFixed(1)}" font-weight="700" text-anchor="middle" fill="#111111" direction="ltr">${cdR(w)}</text>`:'');x+=ww})});
+ if(pl.rest)g+=`<text x="${(10+pl.len*s/2).toFixed(1)}" y="${(top+n*lh+rh/2+4).toFixed(1)}" font-size="${Math.max(10,Math.min(13,rh*.6)).toFixed(1)}" text-anchor="middle" fill="#666666">باقي ${cdR(pl.rest)} للاستعمال</text>`;
+ g+=`<text x="${(10+Math.max(pl.len*s,360)/2).toFixed(1)}" y="${H-8}" font-size="14" font-weight="700" text-anchor="middle" fill="#333333">طول الثوب ${cdR(pl.len)} cm · عرض الثوب ${cdR(n*CD_HC+pl.rest)} · بالمقياس الحقيقي</text></svg>`;return g}
 function cdSheet(it,c,T,B){const G=cdGroups(it,c);if(!G.length)return false;const fab=it.cfab||{},W=cdFW(it),P=cdPieces(it,c),used=['A','B','C'].filter(f=>P.some(p=>p.f===f));
  B.push({brk:true},bHead('تفصيل المخدات'),bGap(4));
  T('الأقمشة',[.2,.4,.4],['القماش','النوع','رقم القماش'],used.map(f=>[{t:f,swatch:CD_FCOL[f]},CD_FNAME[f],fab[f]||'لم يُحدَّد']));
@@ -4163,7 +4163,7 @@ function cdSheet(it,c,T,B){const G=cdGroups(it,c);if(!G.length)return false;cons
  T('قطع القص',[.16,.3,.34,.2],['القماش','القطعة','القص (طول × ارتفاع)','العدد'],[...R].map(([k,n])=>{const[f,name,cut]=k.split('|');return{f,name,cut:+cut,n}}).sort((a,b)=>ord[a.f]-ord[b.f]||(nm[a.name]??9)-(nm[b.name]??9)||b.cut-a.cut).map(r=>[{t:r.f,swatch:CD_FCOL[r.f]},r.name,(cdR(r.cut)+' × '+CD_HC).replace(/ /g,'\u00a0'),String(r.n)]));
  const head=[bHead('مخطط القص على الثوب'),...bPara('الارتفاع '+CD_HC+' على عرض الثوب، والطول على طول الثوب — كل القطع في نفس اتجاه القماش.',{size:PFS.sm,c:PC.m}),bGap(4)];
  const tot=[];used.forEach((f,q)=>{const pl=cdLanes(P.filter(p=>p.f===f).map(p=>p.cut),W),m=(pl.len/100).toFixed(2);tot.push([{t:f,swatch:CD_FCOL[f]},fab[f]||CD_FNAME[f],m+' م']);
-  const h=8+pl.lanes.length*54+(pl.rest?Math.max(18,pl.rest*.9):0)+30;const dg=bDiag([{cap:`قماش ${f}${fab[f]?' · '+fab[f]:''} — ${m} م · ${P.filter(p=>p.f===f).length} قطعة`,w:700,h,mk:()=>strSvgEl(cdLaneSVG(f,pl))}],1);B.push(q?dg:{group:true,items:[...head,dg]},bGap(6))});
+  const h=cdLaneH(pl);const dg=bDiag([{cap:`قماش ${f}${fab[f]?' · '+fab[f]:''} — ${m} م · ${P.filter(p=>p.f===f).length} قطعة`,w:700,h,mk:()=>strSvgEl(cdLaneSVG(f,pl))}],1);B.push(q?dg:{group:true,items:[...head,dg]},bGap(6))});
  T('الاستهلاك',[.2,.45,.35],['القماش','رقم القماش','الطول'],tot);return true}
 /* ---------- worker page (M06) ---------- */
 const WM=/^#w-[a-z0-9]+/i.test(location.hash);
