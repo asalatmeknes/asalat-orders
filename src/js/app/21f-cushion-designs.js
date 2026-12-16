@@ -111,8 +111,11 @@ function cdPlanSVG(it,c,pdf,dims){const{d,F}=frames(it),sides=sidesOf(it),P=[],X
  const poly=(o,attr)=>`<polygon points="${o.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')}" ${attr}/>`;
  let g='',top='',sq2='',lab=[];const G0=10;
  /* 17/12: a size written along its side, as large as the piece allows; a piece too short for its number gets it in front of the foam, staggered */
- let DLn=0;const dl=(k,a,b,t,col)=>{const len=b-a,f=F[k];if(f.arc){lab.push([at(k,(a+b)/2,d*.5),t,col,3]);return}let deg=Math.atan2(f.u[1],f.u[0])*180/Math.PI;if(deg>90)deg-=180;if(deg<=-90)deg+=180;
-  const sz=Math.min(d*.42,len*.92/(String(t).length*.6));if(sz>=d*.24){lab.push([at(k,(a+b)/2,d*.5),t,col,4,0,deg,sz]);return}const q=d+d*.32+(DLn++%2)*d*.36,p=at(k,(a+b)/2,q);add(at(k,(a+b)/2,q+d*.25));lab.push([p,t,col,4,0,deg,d*.3]);g+=`<line x1="${at(k,(a+b)/2,d)[0].toFixed(1)}" y1="${at(k,(a+b)/2,d)[1].toFixed(1)}" x2="${at(k,(a+b)/2,q-d*.18)[0].toFixed(1)}" y2="${at(k,(a+b)/2,q-d*.18)[1].toFixed(1)}" stroke="#999999" stroke-width="1"/>`};
+ /* 17/12: each size inside its own piece, on the piece's line (along a horizontal side: horizontal; along a vertical side: vertical),
+    small enough for the plan; a piece too short for its number along the side gets it across the depth, smaller if needed */
+ const dl=(k,a,b,t,col)=>{const len=b-a,f=F[k],m=at(k,(a+b)/2,d*.5);if(f.arc){lab.push([m,t,col,4,0,0,Math.min(d*.24,len*.8)]);return}let deg=Math.atan2(f.u[1],f.u[0])*180/Math.PI;if(deg>90)deg-=180;if(deg<=-90)deg+=180;
+  const n=String(t).length*.62,base=d*.24,along=Math.min(base,len*.9/n);if(along>=base*.75){lab.push([m,t,col,4,0,deg,along]);return}
+  let d2=deg+90;if(d2>90)d2-=180;lab.push([m,t,col,4,0,d2,Math.min(base*.8,d*.85/n,len*.9)])};
  sides.forEach(k=>{const o=c[k];if(!o)return;const len=F[k].arc?o.wood||0:(frames(it).L(k));g+=poly(quad(k,0,len,0,d),'fill="#8b6b4a" fill-opacity=".45"');
   (o.wood?o.segs:[]).forEach(s=>{if(s.b<=s.a)return;g+=poly(quad(k,s.a+3,s.b-3,3,d-3),`fill="${CD_FCOL.C}" stroke="#3E5C55" stroke-width="1.2"`);const m=at(k,(s.a+s.b)/2,d*.5);/* 17/12: no fabric letters or cushion names on this plan — the colours only *//* 17/12: only the fabric letter on this page (the foam is always in C), no side names */
    if(s.cn&&s.cs){const sq=x=>{sq2+=poly(quad(k,x+2,x+SIDEC-2,3,d*.85),'fill="#e0643a" fill-opacity=".85"')};if(s.sdS)sq(s.a);if(s.sdE)sq(s.b-SIDEC)}});
@@ -248,7 +251,7 @@ function cdSheet(it,c,T,B){const G=cdGroups(it,c);if(!G.length)return false;cons
  {const ZG=new Map();cdCorners(it).forEach(z=>z.cush.forEach(q=>{const g=ZG.get(z.f)||new Map();g.set(q.len,(g.get(q.len)||0)+1);ZG.set(z.f,g)}));
   ZG.forEach((m,f)=>{const sizes=[...m].sort((a,b)=>b[0]-a[0]),n=sizes.reduce((t,x)=>t+x[1],0);cells.push({cap:'مخدات الزوايا · '+CD_FNAME[f]+' — '+n+(n===1?' مخدة':' مخدات'),w:300,h:150+sizes.length*30+6,mk:()=>strSvgEl(cdCardSVG({t:1,f:[f]},sizes))})})}
  B.push(bHead('الموديلات والمقاسات'));for(let k=0;k<cells.length;k+=2){const row=cells.slice(k,k+2);B.push(bDiag(row.length<2?row.concat([{blank:true,w:1,h:1}]):row,2),bGap(6))}
- {const Z=cdCorners(it);if(Z.length)T('مخدات الزوايا',[.2,.3,.15,.2,.15],['الزاوية','النوع','العدد','المقاس','القماش'],Z.map(z=>['الزاوية '+(z.i+1),z.type==='tri'?'مائلة (فرماجة)':z.type==='pass'?'تداخل':'على كل جدار',String(z.cush.length),(z.cush[0].len+' × '+CD_H).replace(/ /g,'\u00a0'),{t:z.f+' '+CD_FNAME[z.f],swatch:CD_FCOL[z.f]}]))}
+ /* 17/12: no table of the corner cushions (their cards above say it) */
  const R=new Map();P.forEach(p=>{const k=p.f+'|'+p.name+'|'+p.cut+'|'+p.h;R.set(k,(R.get(k)||0)+1)});
  const ord={A:0,B:1,C:2},nm={'وجه كامل':0,'وجه وسط':1,'نصف وردة':2,'نصف اكسسوار':3,'امتداد على الإسفنج':4,'مضمة':4.5,'وجه مخدة زاوية':4.7,'وجه طرف':5,'نصف سامبل':6,'ظهر':7};
  T('قطع القص',[.16,.3,.34,.2],['القماش','القطعة','القص (طول × ارتفاع)','العدد'],[...R].map(([k,n])=>{const[f,name,cut,h]=k.split('|');return{f,name,cut:+cut,h:+h,n}}).sort((a,b)=>ord[a.f]-ord[b.f]||(nm[a.name]??9)-(nm[b.name]??9)||b.cut-a.cut).map(r=>[{t:r.f,swatch:CD_FCOL[r.f]},r.name,(cdR(r.cut)+' × '+r.h).replace(/ /g,'\u00a0'),String(r.n)]));
