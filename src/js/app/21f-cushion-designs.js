@@ -101,7 +101,7 @@ let CDSEL=null,CDFILL=true,CDSEG=null,CDCOR=null;
 const cdMissing=it=>{const c=calc(it);return c?cdList(it,c).filter(q=>!cdIdOf(it,q.key)).map(q=>q.key):[]};
 /* the salon on top of the stage (17/12): the foam plan, and each cushion drawn OUTSIDE the salon, on the wall side, facing its place
    on the foam (its top towards the wall, so «يمين / يسار» read as seen from inside the room); empty = dashed with «+»; a tap opens its designs */
-function cdPlanSVG(it,c,pdf){const{d,F}=frames(it),sides=sidesOf(it),P=[],X=[],Y=[],add=p=>{X.push(p[0]);Y.push(p[1])};
+function cdPlanSVG(it,c,pdf,dims){const{d,F}=frames(it),sides=sidesOf(it),P=[],X=[],Y=[],add=p=>{X.push(p[0]);Y.push(p[1])};
  const at=(k,p,q)=>{const f=F[k];if(f.arc){const ph=f.a0+p/f.R,r=f.R-q;return[f.c[0]+r*Math.cos(ph),f.c[1]+r*Math.sin(ph)]}return[f.o[0]+f.u[0]*p+f.n[0]*q,f.o[1]+f.u[1]*p+f.n[1]*q]};
  const quad=(k,a,b,q1,q2)=>{const n=F[k].arc?Math.max(2,Math.ceil(Math.abs(b-a)/10)):1,o=[];for(let i=0;i<=n;i++)o.push(at(k,a+(b-a)*i/n,q1));for(let i=n;i>=0;i--)o.push(at(k,a+(b-a)*i/n,q2));o.forEach(add);return o};
  const poly=(o,attr)=>`<polygon points="${o.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')}" ${attr}/>`;
@@ -123,8 +123,8 @@ function cdPlanSVG(it,c,pdf){const{d,F}=frames(it),sides=sidesOf(it),P=[],X=[],Y
   if(cn.type==='poly')return;
   g+=poly([L2(0,0),L2(b,0),L2(b,a),L2(0,a)],'fill="#C9AE86"')});
  /* the extensions over the foam, then the side cushions on top of them */
- cdExt(it,c).forEach(x=>{g+=poly(quad(x.side,x.a+1,x.b-1,3,d-3),`fill="${CD_FCOL[x.f]}" stroke="#5E6F69" stroke-width="1" stroke-dasharray="4 3"`)});
- cdMads(it,c).forEach(x=>{g+=poly(quad(x.side,x.a+1,x.b-1,3,d-3),`fill="${CD_FCOL[x.f]}" stroke="#8a6a3a" stroke-width="1.6"`);lab.push([at(x.side,(x.a+x.b)/2,d*.5),'مضمة','#5a4520',2])});g+=sq2;
+ cdExt(it,c).forEach(x=>{g+=poly(quad(x.side,x.a+1,x.b-1,3,d-3),`fill="${CD_FCOL[x.f]}" stroke="#5E6F69" stroke-width="1" stroke-dasharray="4 3"`);if(dims)lab.push([at(x.side,(x.a+x.b)/2,d*.5),cdR(x.cut),'#111111',3])});
+ cdMads(it,c).forEach(x=>{g+=poly(quad(x.side,x.a+1,x.b-1,3,d-3),`fill="${CD_FCOL[x.f]}" stroke="#8a6a3a" stroke-width="1.6"`);if(dims)lab.push([at(x.side,(x.a+x.b)/2,d*.5),cdR(x.cut),'#111111',3]);/* 17/12: no word on the first plan, the colour only */});g+=sq2;
  /* a tap on a foam piece opens its «مضمة» (not on the sheet) */
  if(!pdf)sides.forEach(k=>{const o=c[k];(o&&o.wood?o.segs:[]).forEach(s=>{if(s.b>s.a)g+=poly(quad(k,s.a,s.b,0,d),`fill="#ffffff" fill-opacity="0" data-cdseg="${esc(s.key)}" style="cursor:pointer"`)})});
  cdList(it,c).forEach(q=>{const k=q.side,s=q.seg,a=s.a+SIDEC*(s.sdS||0)+q.i*s.cs,b=Math.min(a+s.cs,s.b),mid=(a+b)/2,w=Math.max(10,b-a-4),h=Math.min(40,w*.42);
@@ -135,7 +135,7 @@ function cdPlanSVG(it,c,pdf){const{d,F}=frames(it),sides=sidesOf(it),P=[],X=[],Y
   /* 17/12: on the cushions only the colours, no fabric letters */
   const nv=Math.abs(F[k].arc?0:F[k].n[0]),lp=at(k,mid,-G0-h-9-nv*Math.max(14,d*.32));add(at(k,mid,m||pdf?-G0-h-4:-G0-h-16-nv*Math.max(28,d*.64)));if(!m&&!pdf)lab.push([lp,'+','#c9a46a',0,1])});
  if(!X.length)return'';const x0=Math.min(...X)-6,y0=Math.min(...Y)-6,W=Math.max(...X)-x0+6,H=Math.max(...Y)-y0+6,fs=Math.max(W,H)/24;
- const T=lab.map(([p,t,col,side,big])=>`<text x="${p[0].toFixed(1)}" y="${(p[1]+fs*.36).toFixed(1)}" font-size="${(big?fs*1.3:side===2?fs*.62:side?fs:fs*.85).toFixed(1)}" font-weight="700" text-anchor="middle" fill="${col}" pointer-events="none">${esc(t)}</text>`).join('');
+ const T=lab.map(([p,t,col,side,big])=>`<text x="${p[0].toFixed(1)}" y="${(p[1]+fs*.36).toFixed(1)}" font-size="${(big?fs*1.3:side===3?fs*.8:side===2?fs*.62:side?fs:fs*.85).toFixed(1)}" font-weight="700" text-anchor="middle" fill="${col}" pointer-events="none">${esc(t)}</text>`).join('');
  const sz=pdf?` width="700" height="${Math.round(700*H/W)}"`:'';
  return `<svg class="cdplansvg"${sz} viewBox="${x0.toFixed(1)} ${y0.toFixed(1)} ${W.toFixed(1)} ${H.toFixed(1)}" role="img" aria-label="مخطط المخدات">${g}${top}${T}</svg>`}
 function sCush(it){const c=calc(it),L=cdList(it,c),fab=it.cfab||{};
@@ -229,7 +229,9 @@ function cdLaneSVG(f,pl){const W=700,s=cdLaneS(pl),lh=CD_HC*s,top=8,n=pl.lanes.l
 function cdSheet(it,c,T,B){const G=cdGroups(it,c);if(!G.length)return false;const fab=it.cfab||{},W=cdFW(it),P=cdPieces(it,c),used=['A','B','C'].filter(f=>P.some(p=>p.f===f));
  B.push({brk:true},bHead('تفصيل المخدات'),bGap(4));
  /* 17/12: the salon with its cushions outside, each with its design and code, as in the order */
- {const sv=cdPlanSVG(it,c,true),m=/height="(\d+)"/.exec(sv),h=Math.min(560,m?+m[1]:400);B.push(bDiag([{cap:'مكان المخدات على الصالون',w:700,h,mk:()=>strSvgEl(sv)}],1),bGap(6))}
+ {const sv=cdPlanSVG(it,c,true),m=/height="(\d+)"/.exec(sv),h=Math.min(560,m?+m[1]:400);B.push(bDiag([{cap:'مكان المخدات على الصالون',w:700,h,mk:()=>strSvgEl(sv)}],1),bGap(6));
+  /* 17/12: the same plan again, with the cut size written on each piece laid on the foam (extensions, مضمة) */
+  if(cdExt(it,c).length||cdMads(it,c).length){const sv2=cdPlanSVG(it,c,true,true);B.push(bDiag([{cap:'مقاسات القطع على الإسفنج (مقاس القص، العمق '+CD_EXT+')',w:700,h,mk:()=>strSvgEl(sv2)}],1),bGap(6))}}
  T('الأقمشة',[.2,.4,.4],['القماش','النوع','رقم القماش'],used.map(f=>[{t:f,swatch:CD_FCOL[f]},CD_FNAME[f],fab[f]||'لم يُحدَّد']));
  B.push(...bPara(`الارتفاع ${CD_H} صافي / ${CD_HC} قص · هامش 1 سم لكل حافة تلتقي بقطعة أخرى · عرض الثوب ${cdR(W)}`,{size:PFS.sm,c:PC.m}),bGap(6));
  const cells=G.map(g=>({cap:g.d.c+' · '+cdN(g.d)+' — '+g.n+(g.n===1?' مخدة':' مخدات'),w:300,h:150+g.sizes.length*30+6,mk:()=>strSvgEl(cdCardSVG(g.d,g.sizes))}));
