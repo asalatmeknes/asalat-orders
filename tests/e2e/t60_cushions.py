@@ -61,6 +61,7 @@ with sync_playwright() as p:
     print('— the sheet')
     t = E(A, TXT % 'order')
     ok('section on the sheet', 'تفصيل المخدات' in t)
+    ok('salon plan with the cushions on the sheet', 'مكان المخدات على الصالون' in t)
     ok('models once with their counts', 'م4' in t and 'م6' in t)
     L = E(A, "cdList(order.items[0],calc(order.items[0]))[0].len")
     ok('middle piece cut 32 × 60', '32\u00a0×\u00a060' in t or '32 × 60' in t, t[:200])
