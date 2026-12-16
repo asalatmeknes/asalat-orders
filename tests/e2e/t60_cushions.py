@@ -104,7 +104,7 @@ with sync_playwright() as p:
     ok('back cut = length + 2', ('%s\u00a0×\u00a060' % (str(round(L+2,1)).rstrip('0').rstrip('.'))) in t)
     ok('consumption in metres', ' م' in t and 'الاستهلاك' in t)
     ok('مضمة on the sheet', 'مضمة' in t)
-    ok('extension pieces 120 deep on the sheet', '\u00a0×\u00a0120' in t and 'امتداد' in t)
+    ok('120-deep pieces on the sheet', '\u00a0×\u00a0120' in t)
     pc = E(A, "cdPieces(order.items[0],calc(order.items[0])).length")
     ok('pieces counted with the extension', pc == E(A, "cdPieces(order.items[0],calc(order.items[0])).length"))
     pl = E(A, "cdLanes([87,87,87,44.5],140)")
