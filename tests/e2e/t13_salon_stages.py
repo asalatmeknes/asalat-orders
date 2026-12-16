@@ -62,7 +62,9 @@ with sync_playwright() as p:
     A.click('[data-next]'); A.wait_for_timeout(300)
     ok('cushion counts missing → asked before going on', 'عدد المخدات ناقص' in A.inner_text('#v6dlg')); A.click('#v6dlg [data-v6ok]'); A.wait_for_timeout(300)
     for cid in [e.get_attribute('id') for e in A.query_selector_all('.cseg')]: A.click('#%s .cops button >> nth=%d' % (cid, 1 if len(A.query_selector_all('#%s .cops button' % cid))>1 else 0)); A.wait_for_timeout(150)
-    nxt(A); ok('tables stage before the review', title(A) == 'الطاولات', title(A))
+    nxt(A); ok('cushion designs stage after the foam (16/12)', title(A) == 'تصاميم المخدات', title(A))
+    nxt(A); ok('designs missing → asked', 'تصميم المخدات ناقص' in A.inner_text('#v6dlg')); A.click('#v6dlg [data-v6no]'); A.wait_for_timeout(300)
+    ok('tables stage before the review', title(A) == 'الطاولات', title(A))
     A.click('[data-tbadd=tbig]'); A.wait_for_timeout(300); A.click('[data-tbsel="%s"]' % E(A, "settings.tmodels.find(m=>m.name==='طاولة نحاس كبيرة').id")); A.click('[data-tbpok]'); A.wait_for_timeout(300)
     ok('table chosen by its picture', A.query_selector('.tbpicb img') is not None and E(A, "order.items[0].tables[0].model") == E(A, "settings.tmodels.find(m=>m.name==='طاولة نحاس كبيرة').id"))
     ok('model default sizes shown', '120' in A.inner_text('#app') and '80' in A.inner_text('#app') and '45' in A.inner_text('#app'))
@@ -98,7 +100,7 @@ with sync_playwright() as p:
     ok('old order (no colour / model) makes its sheet', E(A, "(async()=>{const o=%s;const r=await sheetPDF(o,[0],'all',{},TPLS.all);return r.pages>0})()" % json.dumps(old)))
     for olds, tabv, expect in ((4, 'wood', 'مراجعة الصالون'), (3, 'arms', 'المساند'), (3, 'mat', 'الإسفنج والمخدات')):
         E(A, f"(()=>{{order={json.dumps(old)};order.status='draft';order.resume={{step:1,sstep:{olds},edit:0,tab:'{tabv}'}};store('asalat-draft',order);view='home';render();return 1}})()")
-        E(A, "(()=>{const r=order.resume||{};step=Math.min(2,Math.max(0,+r.step||0));edit=r.edit!=null&&order.items[r.edit]?+r.edit:null;sstep=edit!=null?(r.sv===4?(+r.sstep||0):(v3=>v3>=2?v3+1:v3)(r.sv===3?(+r.sstep||0):r.sv===2?((+r.sstep||0)>=6?(+r.sstep)+1:(+r.sstep||0)):(+r.sstep===4?9:+r.sstep===3?({wood:3,corners:4,arms:5,mat:7}[r.tab]||3):(+r.sstep||0)))):0;tab=r.tab||'wood';view='new';render();return 1})()"); A.wait_for_timeout(200)
+        E(A, "(()=>{const r=order.resume||{};step=Math.min(2,Math.max(0,+r.step||0));edit=r.edit!=null&&order.items[r.edit]?+r.edit:null;sstep=edit!=null?(r.sv===5?(+r.sstep||0):(v4=>v4>=9?v4+1:v4)(r.sv===4?(+r.sstep||0):(v3=>v3>=2?v3+1:v3)(r.sv===3?(+r.sstep||0):r.sv===2?((+r.sstep||0)>=6?(+r.sstep)+1:(+r.sstep||0)):(+r.sstep===4?9:+r.sstep===3?({wood:3,corners:4,arms:5,mat:7}[r.tab]||3):(+r.sstep||0))))):0;tab=r.tab||'wood';view='new';render();return 1})()"); A.wait_for_timeout(200)
         ok(f'old draft resumed at the same place ({olds}/{tabv})', title(A) == expect, title(A))
     E(A, "(()=>{const it=newSalon();it.shape='P';it.pn=6;ensure(it);it.eshape={};endsOf(it).forEach(([k,p])=>it.eshape[k+p]='straight');order=blank();order.items=[it];edit=0;step=1;view='new';sstep=0;render();return 1})()"); A.wait_for_timeout(200)
     seen = []

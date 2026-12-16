@@ -233,7 +233,7 @@ function likeBtn(b){if(!b)return null;if(document.body.contains(b))return b;cons
 function flashSaved(b){if(b.dataset.flash)return;const html=b.innerHTML,w=b.offsetWidth;b.dataset.flash='1';b.classList.add('saved');b.style.minWidth=w+'px';b.innerHTML='<span>✓ تم الحفظ</span>';setTimeout(()=>{if(b.isConnected){b.innerHTML=html;b.classList.remove('saved');b.style.minWidth=''}delete b.dataset.flash},1100)}
 const toast=m=>{if(SAVEMSG.test(m)&&Date.now()-lastBtnT<4000){const b=likeBtn(lastBtn);if(b&&b.offsetParent!==null)flashSaved(b);return}
  const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2200)};
-const newSalon=()=>({type:'salon',shape:'',depth:settings.depth,height:settings.height,wood:{A:'',B:'',C:'',D:''},corners:[],ends:{},cush:{},note:'',uid:'i'+rid(10)});
+const newSalon=()=>({type:'salon',shape:'',depth:settings.depth,height:settings.height,wood:{A:'',B:'',C:'',D:''},corners:[],ends:{},cush:{},cdreq:1,note:'',uid:'i'+rid(10)});
 function ensure(it){const cs=cornersOf(it)||[];if(it.shape==='P'){while(it.corners.length<cs.length)it.corners.push({type:'poly',a:settings.corner,b:settings.corner});it.corners.forEach(c=>{c.type='poly';c.b=c.a})}
  while(it.corners.length<cs.length)it.corners.push({type:'cushion',a:settings.corner,b:settings.corner});it.corners.length=cs.length;
  cs.forEach(([p,n],i)=>{const c=it.corners[i];if(c.over!==p&&c.over!==n)c.over=n==='A'?n:p});

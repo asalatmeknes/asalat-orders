@@ -1,9 +1,10 @@
 /* ---------- stage bar ---------- */
 /* decision of 08/12: wood, corner sizes, arms, foam and tables are separate stages */
-const SST=['الشكل','النوع','الظهر','الزوايا','قياس الجدار','مقاسات الزوايا','المساند','لون الخشب','الإسفنج والمخدات','الطاولات','المراجعة'],SLAST=10,SSTAB={4:'wood',5:'corners',6:'arms',8:'mat'};
+/* 16/12: «تصاميم المخدات» is its own stage after the foam and cushions (9); the tables and the review move to 10 and 11 */
+const SST=['الشكل','النوع','الظهر','الزوايا','قياس الجدار','مقاسات الزوايا','المساند','لون الخشب','الإسفنج والمخدات','تصاميم المخدات','الطاولات','المراجعة'],SLAST=11,SSTAB={4:'wood',5:'corners',6:'arms',8:'mat'};
 let selE='';
 const ARMSH={straight:'مستقيم',slant:'مائل',curve:'مقوّس',steps:'مدرّج'};
-function sskip(it){const k=[];if(it.shape!=='O'&&it.shape!=='P')k.push(1);if(it.shape==='P'||!(cornersOf(it)||[]).length)k.push(3,5);return k}
+function sskip(it){const k=[];if(it.shape!=='O'&&it.shape!=='P')k.push(1);if(it.shape==='P'||!(cornersOf(it)||[]).length)k.push(3,5);if(!SHAPES[it.shape]||!cdList(it,calc(it)).length)k.push(9);return k}
 const GVARS=[{k:'B',n:'المدخل يسار',d:'3 زوايا · C متصل بـ B'},{k:'D',n:'المدخل يمين',d:'3 زوايا · C متصل بـ D'},{k:'M',n:'مدخل في الوسط',d:'4 زوايا · C مقسوم C1 وC2'},{k:'AA',n:'مدخلان',d:'4 زوايا · في A وفي C'},{k:'US',n:'U مقابل مستقيم',d:'2 زوايا · C منفصل'},{k:'LS',n:'L مقابل مستقيم',d:'1 زاوية · C منفصل'},{k:'LL',n:'L مقابل L',d:'2 زوايا · A-B وC-D'}];
 const GI=f=>`<svg viewBox="0 0 72 56"><path d="${['M26 46H62V10H10V50','M46 46H10V10H62V50','M44 46H62V10H10V46H28','M44 10H62V46H44M28 46H10V10H28','M10 40V10H62V40M24 48H48','M14 10H62V36M14 48H58','M24 10H62V34M48 46H10V22'][f]}" fill="none" stroke="currentColor" stroke-width="9" opacity=".8"/></svg>`;
 function sPType(it){const n=pN(it);return `<h2>عدد أضلاع المضلع</h2><p class="note">ضلع واحد يبقى مفتوحاً للمدخل، والجلسة على ${n-1} أضلاع بدون زوايا: الأضلاع تلتقي بقطع مائل ${f1(180/n)}°.</p><div class="tiles" style="margin-top:12px;grid-template-columns:repeat(5,1fr)">${[3,4,5,6,7,8,9,10,11,12].map(k=>`<button class="tile" style="min-height:64px" data-pn="${k}" aria-pressed="${n===k}"><b style="font-size:calc(22px*var(--fs,1))">${k}</b><small>${k-1} للجلسة</small></button>`).join('')}</div>`}
@@ -53,8 +54,6 @@ function sDims(it){const sh=SHAPES[it.shape],c=calc(it),cs=cornersOf(it)||[],end
   return `<div class="side">${mini(k)}${o.wood?o.segs.map(g=>{const sg=cushSug(g),cu=it.cush[g.key]||{},n=Math.round(num(cu.n)),sd=g.sd,man=n&&(cu.man||!sg.some(x=>x.n===n&&x.s===sd));return `<div class="cseg" id="cseg${g.key}"><div class="cline"><span>الإسفنج ${g.name}</span><b>${f1(g.len)}</b></div>
   ${sg.length?`<div class="copl">العدد · الطول</div><div class="cops" style="grid-template-columns:repeat(${sg.length},minmax(0,1fr))">${sg.map(x=>`<button data-opt="${g.key}:${x.n}:${x.s}" aria-pressed="${n===x.n&&sd===x.s}"><b>${x.n}</b><small>${f1(rc(x.w))}‎ cm</small>${x.m?'<span class="csd"><i dir="ltr">75–100</i></span>':''}${x.x||x.s?`<span class="csd">${x.x?'<i>حتى 100</i> ':''}${x.s?'+ '+(x.s>1?'2 × ':'')+'جانبية 28':''}</span>`:''}</button>`).join('')}</div>`:`<p class="cnone">لا يوجد عدد ضمن ${g.ns?'78–90':'75–100'}، اكتب العدد يدوياً</p>`}
   <input id="cn${g.key}" class="cman ${man?'on':''}" data-cush="${g.key}:n" inputmode="numeric" pattern="[0-9]*" lang="en" dir="ltr" value="${man?n:''}" placeholder="أو اكتب العدد" aria-label="عدد مخدات الإسفنج ${g.name}">${man?`<div class="cmanl">كل مخدة <bdi dir="ltr">${f1(g.cs)} cm</bdi>${sd?' + '+(sd>1?'2 × ':'')+'جانبية 28':''}${g.cs<CUSH_MIN||g.cs>CUSH_MAX?' · <span style="color:var(--warn,#b45309)">خارج المعتاد</span>':''}</div>`:''}</div>`}).join(''):'<p class="note">أدخل الخشب أولاً.</p>'}</div>`}).join('')}</div>`;
- /* 16/12: cushion designs (model ج) under the foam and cushions */
- if(tab==='mat')body+=cdBlock(it,c);
  return `<h2>${SST[sstep]||''}</h2>${body}`}
 /* decision of 09/12 (B): the wood colour is its own stage, after the arms */
 /* decision of 10/12: the back (الظهر) — walls with a back, one thickness and height; plus separate back pieces */
@@ -108,7 +107,7 @@ function sReview(it){const is=issues(it);
  <span class="lbl">إضافة منتج آخر لنفس الزبون</span><div class="tiles"><button class="tile" style="min-height:96px" data-add="curtain">${ICON.curtain}+ ستائر</button><button class="tile" style="min-height:96px" data-add="salon">${ICON.salon}+ صالون آخر</button></div>
  <div class="row"><button class="btn" data-delitem><i data-lucide="trash-2"></i>حذف هذا الصالون</button></div>`}
 function vSalon(it){ensure(it);const skip=sskip(it);if(!(sstep>=0&&sstep<=SLAST))sstep=0;while(skip.includes(sstep)&&sstep<SLAST)sstep++;
- return stageBar(SST,sstep,skip,sstep===SLAST?'حفظ الصالون':'التالي',!!it.shape)+[sShape,it=>it.shape==='P'?sPType(it):sGType(it),sBack,sCorners,sDims,sDims,sDims,sColor,sDims,sTables,sReview][sstep](it)}
+ return stageBar(SST,sstep,skip,sstep===SLAST?'حفظ الصالون':'التالي',!!it.shape)+[sShape,it=>it.shape==='P'?sPType(it):sGType(it),sBack,sCorners,sDims,sDims,sDims,sColor,sDims,sCush,sTables,sReview][sstep](it)}
 function vCurtain(it){ensureC(it);const n=Math.min(3,+it.layers||1);
  return stageBar(['الستارة'],0,[],'حفظ والعودة',true)+`<h2>ستارة</h2>
  <div class="plan" style="height:260px;background:var(--soft)"><div id="cprev" style="position:absolute;inset:0;display:grid;place-items:center">${curtainSVG(it,360,260).replace('<svg ','<svg style="width:100%;height:100%" ')}</div></div>

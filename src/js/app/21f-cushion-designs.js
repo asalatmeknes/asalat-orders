@@ -63,33 +63,37 @@ function cdLanes(cuts,W){const n=Math.max(1,Math.floor((W||CD_FW)/CD_HC)),L=Arra
 const cdFW=it=>num(it.cfw)||CD_FW;
 const cdR=x=>String(Math.round(x*10)/10);
 
-/* ---- the order: under «الإسفنج والمخدات» (model ج: one design for all the cushions, a tap on one cushion changes it alone) ---- */
-let CDSEL=null;
-function cdBlock(it,c){const L=cdList(it,c);if(!L.length)return'';const s=it.cdes||{},fab=it.cfab||{},picks=cdPicks(it);
- const tile=(m,attr,on)=>`<button class="cdt" ${attr} aria-pressed="${on}" aria-label="${esc(m.c+' '+m.n)}"><span class="cdc">${esc(m.c)}</span>${cdSVG(m,{w:120})}</button>`;
- let h=`<div class="side cdblk" id="cdblk"><h3>تصاميم المخدات</h3>
+/* ---- the order: its own stage «تصاميم المخدات» after «الإسفنج والمخدات» (16/12): each foam piece with its cushions;
+   a tap on a cushion opens the designs (bottom sheet); «طبّق على كل المخدات التي بدون تصميم» fills the others too.
+   (it.cdes.all, from the first version of the same day, is still read as the design of every cushion not set alone) ---- */
+let CDSEL=null,CDFILL=true;
+const cdMissing=it=>{const c=calc(it);return c?cdList(it,c).filter(q=>!cdIdOf(it,q.key)).map(q=>q.key):[]};
+function sCush(it){const c=calc(it),L=cdList(it,c),fab=it.cfab||{};
+ if(!L.length)return `<h2>تصاميم المخدات</h2><p class="note">اختر عدد المخدات أولاً في مرحلة «الإسفنج والمخدات».</p>`;
+ if(CDSEL&&!L.some(q=>q.key===CDSEL))CDSEL=null;
+ let h=`<h2>تصاميم المخدات</h2><div class="side cdblk" id="cdblk">
  <span class="lbl" style="margin-top:0">أقمشة المخدات (رقم القماش عند المورّد)</span><div class="cdfab">${['A','B','C'].map(k=>`<div><label for="cdf${k}"><span class="cdsw" style="background:${CD_FCOL[k]}">${k}</span>${CD_FNAME[k]}</label><input id="cdf${k}" data-cfab="${k}" value="${esc(fab[k]||'')}" placeholder="رقم القماش"></div>`).join('')}
- <div><label for="cdfw">عرض الثوب</label><div class="unit"><input id="cdfw" data-cfw inputmode="decimal" lang="en" dir="ltr" value="${esc(it.cfw||CD_FW)}"><span>cm</span></div></div></div>
- <span class="lbl">تصميم كل المخدات</span><div class="cdgrid">${picks.map(m=>tile(m,`data-cdall="${esc(m.id)}"`,s.all===m.id)).join('')}</div>`;
- if(!s.all&&!Object.keys(s.ov||{}).length)return h+'<p class="note">اختر تصميماً لكل المخدات، ثم يمكنك تغيير مخدة وحدها.</p></div>';
- h+=`<span class="lbl">اضغط على مخدة لتغيير تصميمها وحدها</span>`;
+ <div><label for="cdfw">عرض الثوب</label><div class="unit"><input id="cdfw" data-cfw inputmode="decimal" lang="en" dir="ltr" value="${esc(it.cfw||CD_FW)}"><span>cm</span></div></div></div></div>`;
  const bySeg=new Map();L.forEach(q=>{const a=bySeg.get(q.seg.key)||[];a.push(q);bySeg.set(q.seg.key,a)});
- bySeg.forEach(A=>{const g=A[0].seg;h+=`<div class="cdside"><small>الإسفنج ${esc(g.name)}</small><div class="cdstrip">${A.map(q=>{const id=cdIdOf(it,q.key),m=id&&cdModel(it,id);return `<button class="cdcu${CDSEL===q.key?' on':''}" data-cdcu="${esc(q.key)}" style="flex:${q.len}" aria-label="المخدة ${q.i+1} في ${esc(g.name)}">${m?cdSVG(m,{w:80}):'<span class="cdnone">—</span>'}<span dir="rtl">${m?esc(m.c):'؟'}${(s.ov||{})[q.key]?' •':''}</span></button>`}).join('')}</div></div>`});
+ bySeg.forEach(A=>{const g=A[0].seg;h+=`<div class="side cdfoam"><div class="cdfh"><b>الإسفنج ${esc(g.name)} · <bdi dir="ltr">${cdR(g.len)}</bdi></b><small>${g.cn} ${g.cn===1?'مخدة':'مخدات'} × <bdi dir="ltr">${cdR(g.cs)}</bdi>${g.sd?' + '+(g.sd>1?'2 × ':'')+'جانبية 28':''}</small></div>
+  <div class="cdstrip">${A.map(q=>{const id=cdIdOf(it,q.key),m=id&&cdModel(it,id);return `<button class="cdcu${m?'':' cdempty'}${CDSEL===q.key?' on':''}" data-cdcu="${esc(q.key)}" style="flex:${q.len}" aria-label="المخدة ${q.i+1} في الإسفنج ${esc(g.name)}">${m?cdSVG(m,{w:80})+`<span dir="rtl">${esc(m.c)}</span>`:'<span class="cdnone">+</span><span dir="rtl">اختر</span>'}</button>`}).join('')}</div></div>`});
+ const G=cdGroups(it,c),miss=L.filter(q=>!cdIdOf(it,q.key)).length;
+ h+=`<div class="cdsum"><b>ملخص المخدات</b>${G.length?G.map(g=>`<div><span class="cdc">${esc(g.d.c)}</span> ${esc(g.d.n)} <span class="grow"></span>${g.sizes.map(([l,n])=>`<bdi dir="ltr">${cdR(l)}</bdi> × ${n}`).join(' · ')}</div>`).join(''):'<div style="color:var(--mut)">لم تختر أي تصميم بعد</div>'}${miss?`<div class="cdmiss">باقي ${miss} ${miss===1?'مخدة':'مخدات'} بدون تصميم</div>`:''}</div>`;
  const cur=CDSEL&&L.find(q=>q.key===CDSEL);
- if(cur){const id=cdIdOf(it,cur.key);h+=`<div class="cdov"><span class="lbl" style="margin-top:0">المخدة ${cur.i+1} في الإسفنج ${esc(cur.seg.name)} — <bdi dir="ltr">${cdR(cur.len)} cm</bdi></span><div class="cdgrid">${picks.map(m=>tile(m,`data-cdov="${esc(m.id)}"`,id===m.id)).join('')}</div>
-  <div class="row"><button class="btn" data-cdrst>رجوع لتصميم الجلسة</button><button class="btn" data-cdcls>إغلاق</button></div></div>`}
- const G=cdGroups(it,c);h+=`<div class="cdsum"><b>ملخص المخدات</b>${G.map(g=>`<div><span class="cdc">${esc(g.d.c)}</span> ${esc(g.d.n)} <span class="grow"></span>${g.sizes.map(([l,n])=>`<bdi dir="ltr">${cdR(l)}</bdi> × ${n}`).join(' · ')}</div>`).join('')}</div></div>`;
+ if(cur){const id=cdIdOf(it,cur.key),picks=cdPicks(it);h+=`<div class="tbsheet" data-cdx><div class="tbsb" role="dialog" aria-modal="true" aria-label="اختيار تصميم المخدة"><h3>المخدة ${cur.i+1} في الإسفنج ${esc(cur.seg.name)} · <bdi dir="ltr">${cdR(cur.len)} cm</bdi></h3><p class="note" style="margin:0 0 8px">اختر التصميم</p>
+  <div class="cdgrid">${picks.map(m=>`<button class="cdt" data-cdov="${esc(m.id)}" aria-pressed="${id===m.id}" aria-label="${esc(m.c+' '+m.n)}"><span class="cdc">${esc(m.c)}</span>${cdSVG(m,{w:120,lbl:true})}<small>${esc(m.n)}</small></button>`).join('')}</div>
+  ${miss>(id?0:1)?`<label class="cdall"><input type="checkbox" data-cdfill ${CDFILL?'checked':''}> طبّق على كل المخدات التي بدون تصميم</label>`:''}
+  <div class="row" style="margin-top:10px"><button class="btn" data-cdx>إغلاق</button></div></div></div>`}
  return h}
 const cdItem=()=>edit!=null&&order&&order.items&&order.items[edit]&&order.items[edit].type==='salon'?order.items[edit]:null;
-window.addEventListener('click',e=>{const b=e.target.closest('[data-cdall],[data-cdcu],[data-cdov],[data-cdrst],[data-cdcls]');if(!b||!b.closest('#app'))return;e.stopPropagation();const it=cdItem();if(!it)return;const d=b.dataset,s=cdState(it);
- if(d.cdall){s.all=d.cdall;Object.keys(s.ov).forEach(k=>{if(s.ov[k]===s.all)delete s.ov[k]});cdKeep(it,s.all)}
- else if(d.cdcu){CDSEL=CDSEL===d.cdcu?null:d.cdcu}
- else if(d.cdov){if(!CDSEL)return;if(d.cdov===s.all)delete s.ov[CDSEL];else s.ov[CDSEL]=d.cdov;cdKeep(it,d.cdov)}
- else if(d.cdrst!=null){if(CDSEL)delete s.ov[CDSEL];cdKeep(it,s.all)}
- else CDSEL=null;
- save();render(true);const k=document.getElementById('cdblk');if(k&&(d.cdcu||d.cdov))k.scrollIntoView({block:'nearest'})},true);
+window.addEventListener('click',e=>{const b=e.target.closest('[data-cdcu],[data-cdov],[data-cdx]');if(!b||!b.closest('#app'))return;
+ if(b.matches('.tbsheet')&&e.target!==b)return;e.stopPropagation();const it=cdItem();if(!it)return;const d=b.dataset,s=cdState(it);
+ if(d.cdcu){CDSEL=d.cdcu;render(true);return}
+ if(d.cdov){if(!CDSEL)return;const L=cdList(it,calc(it));if(CDFILL)L.forEach(q=>{if(q.key!==CDSEL&&!cdIdOf(it,q.key))s.ov[q.key]=d.cdov});s.ov[CDSEL]=d.cdov;cdKeep(it,d.cdov);CDSEL=null;save();render(true);return}
+ CDSEL=null;render(true)},true);
+document.addEventListener('change',e=>{if(e.target.matches&&e.target.matches('[data-cdfill]'))CDFILL=e.target.checked});
 document.addEventListener('input',e=>{const t=e.target,d=t.dataset||{};if(d.cfab==null&&d.cfw==null)return;const it=cdItem();if(!it)return;
- if(d.cfab!=null){it.cfab=it.cfab&&typeof it.cfab==='object'?it.cfab:{};it.cfab[d.cfab]=t.value}else it.cfw=t.value;clearTimeout(cdBlock.t);cdBlock.t=setTimeout(save,500)});
+ if(d.cfab!=null){it.cfab=it.cfab&&typeof it.cfab==='object'?it.cfab:{};it.cfab[d.cfab]=t.value}else it.cfw=t.value;clearTimeout(sCush.t);sCush.t=setTimeout(save,500)});
 
 /* ---- Settings → المقاسات الافتراضية → «تصاميم المخدات» (held: saved with «حفظ التغييرات») ---- */
 let CDED=null,CDERR='';
