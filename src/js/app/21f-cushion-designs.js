@@ -224,9 +224,11 @@ document.addEventListener('input',e=>{const t=e.target,d=t.dataset||{};if((d.cdn
 
 /* ---- the sheet: «تفصيل المخدات» (approved 16/12) ---- */
 /* a model card: the drawing once, then one line per net size with its count */
-function cdCardSVG(d,sizes){const W=300,top=150,H=top+sizes.length*30+6;
- return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><g transform="translate(40,4) scale(1.57)">${cdDraw(d,{lbl:true})}</g>`+
-  sizes.map(([l,n],j)=>{const y=top+18+j*30;return `<line x1="20" y1="${y+9}" x2="${W-20}" y2="${y+9}" stroke="#cfcfcf" stroke-width="1" stroke-dasharray="3 3"/><text x="${W-24}" y="${y}" font-size="17" font-weight="700" text-anchor="end" fill="#111111" direction="ltr">${cdR(l)} × ${CD_H}</text><text x="24" y="${y}" font-size="17" font-weight="700" text-anchor="start" fill="#3E5C55" direction="ltr">× ${n}</text>`}).join('')+'</svg>'}
+/* 17/12: smaller cards, three to a row, so the models fit on one page */
+const cdCardH=sizes=>112+sizes.length*34+8;
+function cdCardSVG(d,sizes){const W=300,top=112,H=cdCardH(sizes);
+ return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><g transform="translate(66,2) scale(1.2)">${cdDraw(d,{lbl:true})}</g>`+
+  sizes.map(([l,n],j)=>{const y=top+22+j*34;return `<line x1="14" y1="${y+10}" x2="${W-14}" y2="${y+10}" stroke="#cfcfcf" stroke-width="1" stroke-dasharray="3 3"/><text x="${W-18}" y="${y}" font-size="23" font-weight="700" text-anchor="end" fill="#111111" direction="ltr">${cdR(l)} × ${CD_H}</text><text x="18" y="${y}" font-size="23" font-weight="700" text-anchor="start" fill="#3E5C55" direction="ltr">× ${n}</text>`}).join('')+'</svg>'}
 /* the fabric: lanes along the roll, the rest of the width kept */
 /* the fabric: lanes along the roll, the rest of the width kept — drawn to real scale (17/12): one scale for the length and the width */
 const cdLaneS=pl=>Math.min(680/Math.max(pl.len,60),480/(pl.lanes.length*CD_HC+pl.rest)),cdLaneH=pl=>Math.round(8+(pl.lanes.length*CD_HC+pl.rest)*cdLaneS(pl)+30);
@@ -246,11 +248,11 @@ function cdSheet(it,c,T,B){const G=cdGroups(it,c);if(!G.length)return false;cons
   if(cdExt(it,c).length||cdMads(it,c).length){const sv2=cdPlanSVG(it,c,true,true);B.push(bDiag([{cap:'مقاسات القطع على الإسفنج (القياس الصافي، والسامبل بالرمادي)',w:700,h,mk:()=>strSvgEl(sv2)}],1),bGap(6))}}
  T('الأقمشة',[.2,.4,.4],['القماش','النوع','رقم القماش'],used.map(f=>[{t:f,swatch:CD_FCOL[f]},CD_FNAME[f],fab[f]||'لم يُحدَّد']));
  B.push(...bPara(`الارتفاع ${CD_H} صافي / ${CD_HC} قص · هامش 1 سم لكل حافة تلتقي بقطعة أخرى · عرض الثوب ${cdR(W)}`,{size:PFS.sm,c:PC.m}),bGap(6));
- const cells=G.map(g=>({cap:g.d.c+' · '+cdN(g.d)+' — '+g.n+(g.n===1?' مخدة':' مخدات'),w:300,h:150+g.sizes.length*30+6,mk:()=>strSvgEl(cdCardSVG(g.d,g.sizes))}));
+ const cells=G.map(g=>({cap:g.d.c+' · '+cdN(g.d),w:300,h:cdCardH(g.sizes),mk:()=>strSvgEl(cdCardSVG(g.d,g.sizes))}));
  /* 17/12: the corner cushions drawn like the others, one card per corner fabric, with the count of each size */
  {const ZG=new Map();cdCorners(it).forEach(z=>z.cush.forEach(q=>{const g=ZG.get(z.f)||new Map();g.set(q.len,(g.get(q.len)||0)+1);ZG.set(z.f,g)}));
-  ZG.forEach((m,f)=>{const sizes=[...m].sort((a,b)=>b[0]-a[0]),n=sizes.reduce((t,x)=>t+x[1],0);cells.push({cap:'مخدات الزوايا · '+CD_FNAME[f]+' — '+n+(n===1?' مخدة':' مخدات'),w:300,h:150+sizes.length*30+6,mk:()=>strSvgEl(cdCardSVG({t:1,f:[f]},sizes))})})}
- B.push(bHead('الموديلات والمقاسات'));for(let k=0;k<cells.length;k+=2){const row=cells.slice(k,k+2);B.push(bDiag(row.length<2?row.concat([{blank:true,w:1,h:1}]):row,2),bGap(6))}
+  ZG.forEach((m,f)=>{const sizes=[...m].sort((a,b)=>b[0]-a[0]),n=sizes.reduce((t,x)=>t+x[1],0);cells.push({cap:'مخدات الزوايا · '+CD_FNAME[f],w:300,h:cdCardH(sizes),mk:()=>strSvgEl(cdCardSVG({t:1,f:[f]},sizes))})})}
+ {const items=[bHead('الموديلات والمقاسات')];for(let k=0;k<cells.length;k+=3){const row=cells.slice(k,k+3);while(row.length<3)row.push({blank:true,w:1,h:1});items.push(bDiag(row,3),bGap(4))}B.push({group:true,items})}
  /* 17/12: no table of the corner cushions (their cards above say it) */
  const R=new Map();P.forEach(p=>{const k=p.f+'|'+p.name+'|'+p.cut+'|'+p.h;R.set(k,(R.get(k)||0)+1)});
  const ord={A:0,B:1,C:2},nm={'وجه كامل':0,'وجه وسط':1,'نصف وردة':2,'نصف اكسسوار':3,'امتداد على الإسفنج':4,'مضمة':4.5,'وجه مخدة زاوية':4.7,'وجه طرف':5,'نصف سامبل':6,'ظهر':7};
