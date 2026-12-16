@@ -241,6 +241,9 @@ function cdSheet(it,c,T,B){const G=cdGroups(it,c);if(!G.length)return false;cons
  T('الأقمشة',[.2,.4,.4],['القماش','النوع','رقم القماش'],used.map(f=>[{t:f,swatch:CD_FCOL[f]},CD_FNAME[f],fab[f]||'لم يُحدَّد']));
  B.push(...bPara(`الارتفاع ${CD_H} صافي / ${CD_HC} قص · هامش 1 سم لكل حافة تلتقي بقطعة أخرى · عرض الثوب ${cdR(W)}`,{size:PFS.sm,c:PC.m}),bGap(6));
  const cells=G.map(g=>({cap:g.d.c+' · '+cdN(g.d)+' — '+g.n+(g.n===1?' مخدة':' مخدات'),w:300,h:150+g.sizes.length*30+6,mk:()=>strSvgEl(cdCardSVG(g.d,g.sizes))}));
+ /* 17/12: the corner cushions drawn like the others, one card per corner fabric, with the count of each size */
+ {const ZG=new Map();cdCorners(it).forEach(z=>z.cush.forEach(q=>{const g=ZG.get(z.f)||new Map();g.set(q.len,(g.get(q.len)||0)+1);ZG.set(z.f,g)}));
+  ZG.forEach((m,f)=>{const sizes=[...m].sort((a,b)=>b[0]-a[0]),n=sizes.reduce((t,x)=>t+x[1],0);cells.push({cap:'مخدات الزوايا · '+CD_FNAME[f]+' — '+n+(n===1?' مخدة':' مخدات'),w:300,h:150+sizes.length*30+6,mk:()=>strSvgEl(cdCardSVG({t:1,f:[f]},sizes))})})}
  B.push(bHead('الموديلات والمقاسات'));for(let k=0;k<cells.length;k+=2){const row=cells.slice(k,k+2);B.push(bDiag(row.length<2?row.concat([{blank:true,w:1,h:1}]):row,2),bGap(6))}
  {const Z=cdCorners(it);if(Z.length)T('مخدات الزوايا',[.2,.3,.15,.2,.15],['الزاوية','النوع','العدد','المقاس','القماش'],Z.map(z=>['الزاوية '+(z.i+1),z.type==='tri'?'مائلة (فرماجة)':z.type==='pass'?'تداخل':'على كل جدار',String(z.cush.length),(z.cush[0].len+' × '+CD_H).replace(/ /g,'\u00a0'),{t:z.f+' '+CD_FNAME[z.f],swatch:CD_FCOL[z.f]}]))}
  const R=new Map();P.forEach(p=>{const k=p.f+'|'+p.name+'|'+p.cut+'|'+p.h;R.set(k,(R.get(k)||0)+1)});
