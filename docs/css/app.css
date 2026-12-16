@@ -674,3 +674,4 @@ body.ro.nocli .tabbar{grid-template-columns:repeat(3,minmax(0,1fr))}
 .cdall{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:.9rem}
 .cdall input{width:22px;height:22px;flex:none;margin:0;accent-color:var(--pri)}
 .cdplan{background:var(--soft);border-radius:16px;padding:10px 8px 8px;margin:6px 0 10px}.cdplansvg{width:100%;max-height:340px;display:block;margin:0 auto}
+.cdextrow{margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:12px;gap:10px}.cdextrow small{display:block;font-size:.75rem;color:var(--mut)}.cdextrow.off{opacity:.5}
