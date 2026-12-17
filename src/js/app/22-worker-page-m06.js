@@ -69,7 +69,8 @@ $('#app').addEventListener('input',e=>{const t=e.target,d=t.dataset;
  else if(d.end)it.ends[d.end]=t.value;
  else if(d.dlen)(it.dlen=it.dlen||{})[d.dlen]=t.value;
  else if(d.mid){const[k,j,f]=d.mid.split(':');it.mids[k][+j][f]=t.value}
- else if(d.bk){(it.back=it.back||{})[d.bk]=t.value;const x=document.getElementById('bkinfo');if(x)x.innerHTML=bkInfo(it)}
+ else if(d.bk){const b=it.back=it.back||{},old=b[d.bk];b[d.bk]=t.value;if(d.bk==='t'&&b.ts)Object.keys(b.ts).forEach(k=>{if(b.ts[k]===old||b.ts[k]===''){b.ts[k]=t.value;const y=document.getElementById('bkts'+k);if(y)y.value=t.value}});const x=document.getElementById('bkinfo');if(x)x.innerHTML=bkInfo(it)}
+ else if(d.bkts){const b=it.back=it.back||{};(b.ts=b.ts||{})[d.bkts]=t.value;const x=document.getElementById('bkinfo');if(x)x.innerHTML=bkInfo(it);const lb=document.querySelector('label[for="bkts'+d.bkts+'"]');if(lb){const df=num(t.value)&&num(t.value)!==num(b.t);lb.innerHTML='الجهة '+d.bkts+(df?'<span class="bkdf">مختلف</span>':'')}}
  else if(d.bpx){const[j,f]=d.bpx.split(':'),x=((it.back||{}).extra||[])[+j];if(x)x[f]=t.value}
  else if(d.cush){const[k,f]=d.cush.split(':');(it.cush[k]=it.cush[k]||{})[f]=t.value;if(f==='n'){delete it.cush[k].sd;it.cush[k].man=1}document.querySelectorAll(`[data-opt^="${k}:"]`).forEach(b=>{const[,n,s]=b.dataset.opt.split(':');b.setAttribute('aria-pressed',Math.round(num(it.cush[k].n))===+n&&!+s)});t.classList.toggle('on',!!Math.round(num(t.value)));const cs=document.getElementById('cseg'+k);if(cs&&num(t.value))cs.classList.remove('bad');if(cs){const n=Math.round(num(t.value)),g=Object.values(calc(it)).flatMap(o=>o.segs||[]).find(g=>g.key===k);let l=cs.querySelector('.cmanl');if(g&&n){if(!l){l=document.createElement('div');l.className='cmanl';t.after(l)}const w=rc(g.len/n);l.innerHTML=`كل مخدة <bdi dir="ltr">${f1(w)} cm</bdi>${w<CUSH_MIN||w>CUSH_MAX?' · <span style="color:var(--warn,#b45309)">خارج المعتاد</span>':''}`}else if(l)l.remove()}}
  else if(d.fab!=null){ensureC(it);it.fabrics[+d.fab]=t.value}
@@ -123,6 +124,7 @@ $('#app').addEventListener('click',async e=>{const row=e.target.closest('.crow')
  else if(d.bstyle){const[e,v]=d.bstyle.split(':');(it.bstyle=it.bstyle||{})[e]=v;const bm=abModel(v);if(bm&&bm.w)it.ends[e]=String(bm.w);save();render(true)}
  else if(d.mbs){const[k,j,v]=d.mbs.split(':');it.mids[k][+j].style=v;const bm=abModel(v);if(bm&&bm.w)it.mids[k][+j].w=String(bm.w);save();render(true)}
  else if(d.bside)bkToggle(it,d.bside);
+ else if(d.bkdiff!=null){const b=it.back=it.back||{};b.diff=!b.diff;if(b.diff){b.ts=b.ts||{};(b.sides||[]).forEach(k=>{if(b.ts[k]==null||b.ts[k]==='')b.ts[k]=b.t})}save();render(true)}
  else if(d.bpadd!=null){const b=it.back=it.back||{};(b.extra=b.extra||[]).push({len:'',h:b.h||settings.backH||'78',t:b.t||settings.backT||'4',n:'1',note:''});save();render(true)}
  else if(d.bpdel!=null){const b=it.back||{};(b.extra||[]).splice(+d.bpdel,1);save();render(true)}
  else if(d.addmid){(it.mids[d.addmid]=it.mids[d.addmid]||[]).push({pos:'',w:settings.box||'40'});save();render(true)}

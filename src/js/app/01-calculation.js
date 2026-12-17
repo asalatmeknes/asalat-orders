@@ -7,8 +7,11 @@ const SIDEC=28,CUSH_MIN=78,CUSH_MAX=90,CUSH_X=100,CUSH_MIN2=75;
 const BACK_OVER=20,BACKC='#C9A46A';
 const backOK=it=>['I','L','U','O','P'].includes(it.shape);
 const hasBack=(it,k)=>backOK(it)&&!!(it.back&&Array.isArray(it.back.sides)&&it.back.sides.includes(k)&&sidesOf(it).includes(k));
-const backT=it=>backOK(it)&&it.back&&Array.isArray(it.back.sides)&&it.back.sides.some(k=>sidesOf(it).includes(k))?(num(it.back.t)||0):0;
-function backCut(it,k){const t=backT(it);let s=0,e=0;if(t&&it.shape!=='P')(cornersOf(it)||[]).forEach(([p,n])=>{if(p===k&&hasBack(it,n))e+=t;if(n===k&&hasBack(it,p))s+=t});return{s,e}}
+/* decision of 17/12: the back may have a different thickness per wall (back.diff + back.ts[k]); an empty value = the default back.t */
+const backTk=(it,k)=>{const b=it.back||{},v=b.diff&&b.ts?num(b.ts[k]):0;return v||num(b.t)||0};
+const backDiff=it=>{const b=it.back||{};return !!(b.diff&&(b.sides||[]).some(k=>sidesOf(it).includes(k)&&backTk(it,k)!==(num(b.t)||0)))};
+const backT=it=>backOK(it)&&it.back&&Array.isArray(it.back.sides)&&it.back.sides.some(k=>sidesOf(it).includes(k))?Math.max(0,...it.back.sides.filter(k=>sidesOf(it).includes(k)).map(k=>backTk(it,k))):0;
+function backCut(it,k){const t=backT(it);let s=0,e=0;if(t&&it.shape!=='P')(cornersOf(it)||[]).forEach(([p,n])=>{if(p===k&&hasBack(it,n))e+=backTk(it,n);if(n===k&&hasBack(it,p))s+=backTk(it,p)});return{s,e}}
 /* front panel (لوح الواجهة) — decision of 10/12: an open end with an armrest or a box has a 2 cm panel on its face; its thickness comes off
    the side (wood, foam, cushions). An end with nothing ("بدون") loses nothing. The panel is not listed as a piece. */
 const ENDP=2;
@@ -33,11 +36,11 @@ function backExt(it){const d=num(it.depth)||75,t=backT(it),IW=innerWood(it),ext=
  /* the back runs to the wall end: over the front panel too */
  sidesOf(it).forEach(k=>{const f=endCut(it,k);ext[k].s+=f.s;ext[k].e+=f.e});
  return{IW,ext,cp}}
-function backPieces(it){const out=[];if(!backT(it))return out;if(it.shape==='P'){sidesOf(it).forEach(k=>{const w=Math.round(num(it.wood[k]));if(!hasBack(it,k)||!w)return;const n=Math.ceil(w/SHEET);for(let r=0;r<n;r++)out.push({k,place:n>1?k+'-'+(r+1):k,len:Math.round(w/n)})});return out}const{IW,ext,cp}=backExt(it);
+function backPieces(it){const out=[];if(!backT(it))return out;if(it.shape==='P'){sidesOf(it).forEach(k=>{const w=Math.round(num(it.wood[k]));if(!hasBack(it,k)||!w)return;const n=Math.ceil(w/SHEET);for(let r=0;r<n;r++)out.push({k,place:n>1?k+'-'+(r+1):k,len:Math.round(w/n),t:backTk(it,k)})});return out}const{IW,ext,cp}=backExt(it);
  /* decision of 10/12: pieces split over 244 get their own numbers along the side (D-1, D-2 …), never the same name twice */
-sidesOf(it).forEach(k=>{if(!hasBack(it,k)||!num(it.wood[k]))return;let seq=0;const pc=IW[k]||[],corner=v=>{if(v)out.push({k,place:'زاوية '+k,len:Math.round(v),corner:true})};corner(cp[k].s);
+sidesOf(it).forEach(k=>{if(!hasBack(it,k)||!num(it.wood[k]))return;let seq=0;const pc=IW[k]||[],corner=v=>{if(v)out.push({k,place:'زاوية '+k,len:Math.round(v),corner:true,t:backTk(it,k)})};corner(cp[k].s);
   const L=pc.map((q,j)=>Math.round(q.len+(j===0?ext[k].s:0)+(j===pc.length-1?ext[k].e:0)));backFit(L);
-  L.forEach(len=>{const n=Math.ceil(len/SHEET);for(let r=0;r<n;r++)out.push({k,place:`${k}-${++seq}`,len:Math.round(len/n)})});corner(cp[k].e)});return out}
+  L.forEach(len=>{const n=Math.ceil(len/SHEET);for(let r=0;r<n;r++)out.push({k,place:`${k}-${++seq}`,len:Math.round(len/n),t:backTk(it,k)})});corner(cp[k].e)});return out}
 /* decision of 14/12: an end piece up to 30 cm over the sheet is cut to the sheet; its extra goes into the next piece on the wall
    (corner or not) when that one stays within the sheet; a wall of one piece is just cut to the sheet. Otherwise: equal parts. */
 const BACK_FIT=30;
@@ -77,7 +80,7 @@ function calc(it){syncR(it);const sh=SHAPES[it.shape];if(!sh)return null;const d
  return out}
 function options(L){if(L<40)return[];const r=[];for(let n=1;n<=20;n++){const sz=L/n;if(sz>=70&&sz<=110)r.push({n,s:rc(sz)})}return r}
 function issues(it){if(isSimple(it))return issuesSimple(it);const out=[];
- if(backOK(it)&&it.back&&(it.back.sides||[]).some(k=>sidesOf(it).includes(k))){if(!num(it.back.t))out.push('الظهر: السمك ناقص.');if(!num(it.back.h))out.push('الظهر: الارتفاع ناقص.')}
+ if(backOK(it)&&it.back&&(it.back.sides||[]).some(k=>sidesOf(it).includes(k))){if(!num(it.back.t))out.push('الظهر: السمك ناقص.');else if(it.back.diff)(it.back.sides||[]).filter(k=>sidesOf(it).includes(k)).forEach(k=>{const v=(it.back.ts||{})[k];if(v!=null&&v!==''&&!num(v))out.push(`الظهر: سمك الجهة ${k} غير صحيح.`)});if(!num(it.back.h))out.push('الظهر: الارتفاع ناقص.')}
  if(it.type!=='salon'){ensureC(it);if(!cTotal(it)||!num(it.height))out.push(cshape(it)==='R'?'أدخل طول القوس والارتفاع.':'أدخل العرض والارتفاع.');for(let i=0;i<Math.min(3,+it.layers||1);i++)if(!it.fabrics[i])out.push(`قماش ${layerName(i)} غير محدد.`);return out}
  const sh=SHAPES[it.shape];if(!sh)return['اختر شكل الجلسة.'];const c=calc(it);
  if(!String(it.color||'').trim())out.push('لون الخشب غير محدد.');
@@ -165,7 +168,7 @@ if(two&&!F[k].arc){const lq=at(k,len/2,off-G2);labels.push({x:lq[0],y:lq[1],t:f1
   /* decoration space: wood colour, dashed edge, no foam; the armrest/box (if any) comes after it */
   if(dc)P(p==='s'?quad(k,0,dc,0,d):quad(k,len-dc,len,0,d),`fill="${hi==='e'+k+p?HOT:"#fbf7ee"}" stroke="#b39b76" stroke-width="1.2" stroke-dasharray="5 4"${tap}`);
   if(!w){if(dc)return;if(tap){const g=Math.min(25,len/4);P(p==='s'?quad(k,0,g,0,d):quad(k,len-g,len,0,d),`fill="${hi==='e'+k+p?HOT:'#888'}" fill-opacity="${hi==='e'+k+p?.6:.15}" stroke="${DARK}" stroke-dasharray="4 3"${tap}`)}return}P(p==='s'?quad(k,dc,dc+w,0,d):quad(k,len-dc-w,len-dc,0,d),`fill="${hi==='e'+k+p?HOT:t==='box'?BOX:DARK}"${tap}`)});
- if(!inner&&!mini){const BP=backPanels(it),bt=Math.max(backT(it),svg.dataset&&svg.dataset.bpieces?24:mode==='back'?10:6);Object.keys(BP).forEach(k=>P(quad(k,BP[k].a,BP[k].b,-bt,0),`fill="${BACKC}" stroke="#6b4a2b" stroke-width="1"`));
+ if(!inner&&!mini){const BP=backPanels(it),bmin=svg.dataset&&svg.dataset.bpieces?24:mode==='back'?10:6,bt0=backT(it),bt=Math.max(bt0,bmin),btk=k=>backDiff(it)?Math.max(bmin*.6,bmin*backTk(it,k)/Math.max(1,bt0)):Math.max(bt0,bmin);Object.keys(BP).forEach(k=>P(quad(k,BP[k].a,BP[k].b,-btk(k),0),`fill="${BACKC}" stroke="#6b4a2b" stroke-width="1"`));
   /* sheet (10/12): the back plan — each back piece with its length outside the wall and its name inside */
   if(svg.dataset&&svg.dataset.bpieces){const PC=backPieces(it);Object.keys(BP).forEach(k=>{if(F[k].arc)return;let p=BP[k].a;const e1=at(k,0,0),e2=at(k,1,0);let ang=Math.atan2(e2[1]-e1[1],e2[0]-e1[0])*180/Math.PI;if(ang>90)ang-=180;if(ang<=-90)ang+=180;
    PC.filter(q=>q.k===k).forEach(q=>{const a=p,b=Math.min(BP[k].b,p+q.len);P(quad(k,a,b,-bt,0),`fill="${q.corner?'#E39B5B':BACKC}" stroke="#6b4a2b" stroke-width="1.2"`);/* decision of 10/12: the back strip is drawn wider and each piece's name is written on it, in the middle of the piece */

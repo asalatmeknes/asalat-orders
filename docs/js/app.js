@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261217091031 from src/js/app (43 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261217100426 from src/js/app (43 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -251,8 +251,11 @@ const SIDEC=28,CUSH_MIN=78,CUSH_MAX=90,CUSH_X=100,CUSH_MIN2=75;
 const BACK_OVER=20,BACKC='#C9A46A';
 const backOK=it=>['I','L','U','O','P'].includes(it.shape);
 const hasBack=(it,k)=>backOK(it)&&!!(it.back&&Array.isArray(it.back.sides)&&it.back.sides.includes(k)&&sidesOf(it).includes(k));
-const backT=it=>backOK(it)&&it.back&&Array.isArray(it.back.sides)&&it.back.sides.some(k=>sidesOf(it).includes(k))?(num(it.back.t)||0):0;
-function backCut(it,k){const t=backT(it);let s=0,e=0;if(t&&it.shape!=='P')(cornersOf(it)||[]).forEach(([p,n])=>{if(p===k&&hasBack(it,n))e+=t;if(n===k&&hasBack(it,p))s+=t});return{s,e}}
+/* decision of 17/12: the back may have a different thickness per wall (back.diff + back.ts[k]); an empty value = the default back.t */
+const backTk=(it,k)=>{const b=it.back||{},v=b.diff&&b.ts?num(b.ts[k]):0;return v||num(b.t)||0};
+const backDiff=it=>{const b=it.back||{};return !!(b.diff&&(b.sides||[]).some(k=>sidesOf(it).includes(k)&&backTk(it,k)!==(num(b.t)||0)))};
+const backT=it=>backOK(it)&&it.back&&Array.isArray(it.back.sides)&&it.back.sides.some(k=>sidesOf(it).includes(k))?Math.max(0,...it.back.sides.filter(k=>sidesOf(it).includes(k)).map(k=>backTk(it,k))):0;
+function backCut(it,k){const t=backT(it);let s=0,e=0;if(t&&it.shape!=='P')(cornersOf(it)||[]).forEach(([p,n])=>{if(p===k&&hasBack(it,n))e+=backTk(it,n);if(n===k&&hasBack(it,p))s+=backTk(it,p)});return{s,e}}
 /* front panel (لوح الواجهة) — decision of 10/12: an open end with an armrest or a box has a 2 cm panel on its face; its thickness comes off
    the side (wood, foam, cushions). An end with nothing ("بدون") loses nothing. The panel is not listed as a piece. */
 const ENDP=2;
@@ -277,11 +280,11 @@ function backExt(it){const d=num(it.depth)||75,t=backT(it),IW=innerWood(it),ext=
  /* the back runs to the wall end: over the front panel too */
  sidesOf(it).forEach(k=>{const f=endCut(it,k);ext[k].s+=f.s;ext[k].e+=f.e});
  return{IW,ext,cp}}
-function backPieces(it){const out=[];if(!backT(it))return out;if(it.shape==='P'){sidesOf(it).forEach(k=>{const w=Math.round(num(it.wood[k]));if(!hasBack(it,k)||!w)return;const n=Math.ceil(w/SHEET);for(let r=0;r<n;r++)out.push({k,place:n>1?k+'-'+(r+1):k,len:Math.round(w/n)})});return out}const{IW,ext,cp}=backExt(it);
+function backPieces(it){const out=[];if(!backT(it))return out;if(it.shape==='P'){sidesOf(it).forEach(k=>{const w=Math.round(num(it.wood[k]));if(!hasBack(it,k)||!w)return;const n=Math.ceil(w/SHEET);for(let r=0;r<n;r++)out.push({k,place:n>1?k+'-'+(r+1):k,len:Math.round(w/n),t:backTk(it,k)})});return out}const{IW,ext,cp}=backExt(it);
  /* decision of 10/12: pieces split over 244 get their own numbers along the side (D-1, D-2 …), never the same name twice */
-sidesOf(it).forEach(k=>{if(!hasBack(it,k)||!num(it.wood[k]))return;let seq=0;const pc=IW[k]||[],corner=v=>{if(v)out.push({k,place:'زاوية '+k,len:Math.round(v),corner:true})};corner(cp[k].s);
+sidesOf(it).forEach(k=>{if(!hasBack(it,k)||!num(it.wood[k]))return;let seq=0;const pc=IW[k]||[],corner=v=>{if(v)out.push({k,place:'زاوية '+k,len:Math.round(v),corner:true,t:backTk(it,k)})};corner(cp[k].s);
   const L=pc.map((q,j)=>Math.round(q.len+(j===0?ext[k].s:0)+(j===pc.length-1?ext[k].e:0)));backFit(L);
-  L.forEach(len=>{const n=Math.ceil(len/SHEET);for(let r=0;r<n;r++)out.push({k,place:`${k}-${++seq}`,len:Math.round(len/n)})});corner(cp[k].e)});return out}
+  L.forEach(len=>{const n=Math.ceil(len/SHEET);for(let r=0;r<n;r++)out.push({k,place:`${k}-${++seq}`,len:Math.round(len/n),t:backTk(it,k)})});corner(cp[k].e)});return out}
 /* decision of 14/12: an end piece up to 30 cm over the sheet is cut to the sheet; its extra goes into the next piece on the wall
    (corner or not) when that one stays within the sheet; a wall of one piece is just cut to the sheet. Otherwise: equal parts. */
 const BACK_FIT=30;
@@ -321,7 +324,7 @@ function calc(it){syncR(it);const sh=SHAPES[it.shape];if(!sh)return null;const d
  return out}
 function options(L){if(L<40)return[];const r=[];for(let n=1;n<=20;n++){const sz=L/n;if(sz>=70&&sz<=110)r.push({n,s:rc(sz)})}return r}
 function issues(it){if(isSimple(it))return issuesSimple(it);const out=[];
- if(backOK(it)&&it.back&&(it.back.sides||[]).some(k=>sidesOf(it).includes(k))){if(!num(it.back.t))out.push('الظهر: السمك ناقص.');if(!num(it.back.h))out.push('الظهر: الارتفاع ناقص.')}
+ if(backOK(it)&&it.back&&(it.back.sides||[]).some(k=>sidesOf(it).includes(k))){if(!num(it.back.t))out.push('الظهر: السمك ناقص.');else if(it.back.diff)(it.back.sides||[]).filter(k=>sidesOf(it).includes(k)).forEach(k=>{const v=(it.back.ts||{})[k];if(v!=null&&v!==''&&!num(v))out.push(`الظهر: سمك الجهة ${k} غير صحيح.`)});if(!num(it.back.h))out.push('الظهر: الارتفاع ناقص.')}
  if(it.type!=='salon'){ensureC(it);if(!cTotal(it)||!num(it.height))out.push(cshape(it)==='R'?'أدخل طول القوس والارتفاع.':'أدخل العرض والارتفاع.');for(let i=0;i<Math.min(3,+it.layers||1);i++)if(!it.fabrics[i])out.push(`قماش ${layerName(i)} غير محدد.`);return out}
  const sh=SHAPES[it.shape];if(!sh)return['اختر شكل الجلسة.'];const c=calc(it);
  if(!String(it.color||'').trim())out.push('لون الخشب غير محدد.');
@@ -409,7 +412,7 @@ if(two&&!F[k].arc){const lq=at(k,len/2,off-G2);labels.push({x:lq[0],y:lq[1],t:f1
   /* decoration space: wood colour, dashed edge, no foam; the armrest/box (if any) comes after it */
   if(dc)P(p==='s'?quad(k,0,dc,0,d):quad(k,len-dc,len,0,d),`fill="${hi==='e'+k+p?HOT:"#fbf7ee"}" stroke="#b39b76" stroke-width="1.2" stroke-dasharray="5 4"${tap}`);
   if(!w){if(dc)return;if(tap){const g=Math.min(25,len/4);P(p==='s'?quad(k,0,g,0,d):quad(k,len-g,len,0,d),`fill="${hi==='e'+k+p?HOT:'#888'}" fill-opacity="${hi==='e'+k+p?.6:.15}" stroke="${DARK}" stroke-dasharray="4 3"${tap}`)}return}P(p==='s'?quad(k,dc,dc+w,0,d):quad(k,len-dc-w,len-dc,0,d),`fill="${hi==='e'+k+p?HOT:t==='box'?BOX:DARK}"${tap}`)});
- if(!inner&&!mini){const BP=backPanels(it),bt=Math.max(backT(it),svg.dataset&&svg.dataset.bpieces?24:mode==='back'?10:6);Object.keys(BP).forEach(k=>P(quad(k,BP[k].a,BP[k].b,-bt,0),`fill="${BACKC}" stroke="#6b4a2b" stroke-width="1"`));
+ if(!inner&&!mini){const BP=backPanels(it),bmin=svg.dataset&&svg.dataset.bpieces?24:mode==='back'?10:6,bt0=backT(it),bt=Math.max(bt0,bmin),btk=k=>backDiff(it)?Math.max(bmin*.6,bmin*backTk(it,k)/Math.max(1,bt0)):Math.max(bt0,bmin);Object.keys(BP).forEach(k=>P(quad(k,BP[k].a,BP[k].b,-btk(k),0),`fill="${BACKC}" stroke="#6b4a2b" stroke-width="1"`));
   /* sheet (10/12): the back plan — each back piece with its length outside the wall and its name inside */
   if(svg.dataset&&svg.dataset.bpieces){const PC=backPieces(it);Object.keys(BP).forEach(k=>{if(F[k].arc)return;let p=BP[k].a;const e1=at(k,0,0),e2=at(k,1,0);let ang=Math.atan2(e2[1]-e1[1],e2[0]-e1[0])*180/Math.PI;if(ang>90)ang-=180;if(ang<=-90)ang+=180;
    PC.filter(q=>q.k===k).forEach(q=>{const a=p,b=Math.min(BP[k].b,p+q.len);P(quad(k,a,b,-bt,0),`fill="${q.corner?'#E39B5B':BACKC}" stroke="#6b4a2b" stroke-width="1.2"`);/* decision of 10/12: the back strip is drawn wider and each piece's name is written on it, in the middle of the piece */
@@ -541,7 +544,7 @@ function sDims(it){const sh=SHAPES[it.shape],c=calc(it),cs=cornersOf(it)||[],end
  return `<h2>${SST[sstep]||''}</h2>${body}`}
 /* decision of 09/12 (B): the wood colour is its own stage, after the arms */
 /* decision of 10/12: the back (الظهر) — walls with a back, one thickness and height; plus separate back pieces */
-function bkInfo(it){const PN=backPieces(it),eff=sidesOf(it).filter(k=>num(it.wood[k])&&woodEff(it,k)!==num(it.wood[k]));return `${PN.length?`<table class="bktbl"><tr><th>قطعة الظهر</th><th>الطول</th></tr>${PN.map(p=>`<tr><td>${esc(p.place)}</td><td class="n">${p.len}‎ cm</td></tr>`).join('')}</table>`:'<p class="note">أدخل قياس الجدران في مرحلة «قياس الجدار» ليظهر طول كل قطعة.</p>'}
+function bkInfo(it){const PN=backPieces(it),eff=sidesOf(it).filter(k=>num(it.wood[k])&&woodEff(it,k)!==num(it.wood[k]));return `${PN.length?`<table class="bktbl"><tr><th>قطعة الظهر</th><th>الطول</th>${backDiff(it)?'<th>السمك</th>':''}</tr>${PN.map(p=>`<tr><td>${esc(p.place)}</td><td class="n">${p.len}‎ cm</td>${backDiff(it)?`<td class="n">${f1(p.t)}‎ cm</td>`:''}</tr>`).join('')}</table>`:'<p class="note">أدخل قياس الجدران في مرحلة «قياس الجدار» ليظهر طول كل قطعة.</p>'}
  ${eff.length?`<p class="note">الخشب بعد الخصم: ${eff.map(k=>`${k} ${f1(num(it.wood[k]))} ← <b>${f1(woodEff(it,k))}</b>`).join(' · ')}</p>`:''}`}
 function sBack(it){const b=it.back=it.back||{},ok=backOK(it),sd=sidesOf(it),on=k=>Array.isArray(b.sides)&&b.sides.includes(k),PN=backPanels(it),X=b.extra||[];
   return `<h2>الظهر</h2>${ok?`<p class="note">اختر الجدران التي فيها ظهر، من المخطط أو من الأزرار. ${it.shape==='P'?'في الصالون المضلع: قطعة الظهر بطول الجلسة من جهة الجدار، بقص مستقيم، ولا يتغير الخشب.':'القياسات التي تُدخلها هي أطوال الجدران، وسمك الظهر يُنقص تلقائياً من الخشب والإسفنج.'}</p>
@@ -549,6 +552,8 @@ function sBack(it){const b=it.back=it.back||{},ok=backOK(it),sd=sidesOf(it),on=k
  <div class="srow" style="justify-content:center;margin:6px 0 12px">${sd.map(k=>`<button class="pill ${on(k)?'on':''}" data-bside="${k}" aria-pressed="${on(k)}">${on(k)?'✓ ':''}ظهر ${k}</button>`).join('')}</div>
  ${(b.sides||[]).length?`<div class="side"><div class="grid2"><div><label class="lbl" for="bkt">سمك الظهر</label><div class="unit"><input id="bkt" data-bk="t" inputmode="decimal" lang="en" dir="ltr" value="${esc(b.t)}"><span>cm</span></div></div>
  <div><label class="lbl" for="bkh">ارتفاع الظهر</label><div class="unit"><input id="bkh" data-bk="h" inputmode="decimal" lang="en" dir="ltr" value="${esc(b.h)}"><span>cm</span></div></div></div>
+ ${it.shape==='P'?'':`<div class="bkdrow"><span>سمك مختلف لكل جهة</span><button class="lksw" role="switch" aria-checked="${!!b.diff}" aria-label="سمك مختلف لكل جهة" data-bkdiff></button></div>
+ ${b.diff?`<div class="bkts">${sd.filter(on).map(k=>{const v=(b.ts||{})[k],df=num(v)&&num(v)!==num(b.t);return `<div class="dfrow"><label for="bkts${k}">الجهة ${k}${df?'<span class="bkdf">مختلف</span>':''}</label><div class="unit dfin"><input id="bkts${k}" data-bkts="${k}" inputmode="decimal" lang="en" dir="ltr" value="${esc(v==null||v===''?b.t:v)}"><span>cm</span></div></div>`}).join('')}</div>`:''}`}
  <div id="bkinfo">${bkInfo(it)}</div></div>`:''}`:'<p class="note">الظهر المرتبط بالجلسة غير متاح لهذا الشكل. يمكنك إضافة قطع ظهر منفصلة.</p>'}
  <h3 style="margin-top:16px">قطع ظهر منفصلة</h3><p class="note">قطع لا علاقة لها بقياسات الجلسة، تظهر وحدها في ورقة التصنيع.</p>
  ${X.map((x,j)=>`<div class="side bkx"><div class="srow" style="justify-content:space-between"><b>قطعة ${j+1}</b><button class="pill sm" data-bpdel="${j}" aria-label="حذف القطعة ${j+1}">×</button></div>
@@ -576,7 +581,7 @@ const armName=(it,e)=>{const t=eKind(it,e),dc=(it.etype||{})[e]==='decor',a=t===
 function sTables(it){return `<h2>الطاولات</h2><p class="note">اختر الطاولات بصورها. المقاسات تأتي من الإعدادات، ويمكن تعديلها لهذه الطلبية فقط.</p>${tablesBlock(it)}${tbPickHtml()}`}
 const fitTxt=g=>g.cn&&g.len?`${g.cn} × ${g.cs}${g.sd?' + '+(g.sd>1?'2 × ':'')+'28':''} = ${f1(g.ctot+SIDEC*g.sd)}‎ cm`+(f1(g.ctot+SIDEC*g.sd)!==f1(g.len)?` (الإسفنج ${f1(g.len)})`:''):'';
 function sheetHTML(it){const sh=SHAPES[it.shape],c=calc(it);if(!sh)return'';const cs=cornersOf(it)||[],ends=endsOf(it)||[];
- return `<div class="sheet"><h3>الخشب</h3><table><tr><th>الضلع</th><th>الطول</th></tr>${sidesOf(it).map(k=>`<tr><td>${k}</td><td class="n">${num(it.wood[k])?f1(woodEff(it,k))+'‎ cm':'ناقص'}</td></tr>`).join('')}${backT(it)?`<tr><td>الظهر</td><td>${backPieces(it).map(p=>p.place+' '+p.len).join(' · ')} · سمك ${f1(num(it.back.t))} · ارتفاع ${f1(num(it.back.h))}</td></tr>`:''}${backExtra(it).length?`<tr><td>قطع ظهر منفصلة</td><td class="n">${backExtra(it).length}</td></tr>`:''}${it.color?`<tr><td>لون الخشب</td><td>${esc(it.color)}</td></tr>`:''}<tr><td>عرض الخشب</td><td class="n">${f1(num(it.depth))}‎ cm</td></tr>${it.shape==='R'?`<tr><td>عرض المدخل · القطر</td><td class="n">${f1(rGeo(it).c)} · ${f1(rGeo(it).D)}‎ cm</td></tr>`:''}${it.shape==='P'?`<tr><td>القطع المائل في الأطراف المتصلة</td><td class="n">${f1(180/pN(it))}° · ينقص من الأمام ${f1((num(it.depth)||75)*Math.tan(Math.PI/pN(it)))}‎ cm</td></tr>`:''}</table></div>
+ return `<div class="sheet"><h3>الخشب</h3><table><tr><th>الضلع</th><th>الطول</th></tr>${sidesOf(it).map(k=>`<tr><td>${k}</td><td class="n">${num(it.wood[k])?f1(woodEff(it,k))+'‎ cm':'ناقص'}</td></tr>`).join('')}${backT(it)?`<tr><td>الظهر</td><td>${backPieces(it).map(p=>p.place+' '+p.len).join(' · ')} · سمك ${backDiff(it)?(it.back.sides||[]).filter(k=>sidesOf(it).includes(k)).map(k=>k+' '+f1(backTk(it,k))).join('، '):f1(num(it.back.t))} · ارتفاع ${f1(num(it.back.h))}</td></tr>`:''}${backExtra(it).length?`<tr><td>قطع ظهر منفصلة</td><td class="n">${backExtra(it).length}</td></tr>`:''}${it.color?`<tr><td>لون الخشب</td><td>${esc(it.color)}</td></tr>`:''}<tr><td>عرض الخشب</td><td class="n">${f1(num(it.depth))}‎ cm</td></tr>${it.shape==='R'?`<tr><td>عرض المدخل · القطر</td><td class="n">${f1(rGeo(it).c)} · ${f1(rGeo(it).D)}‎ cm</td></tr>`:''}${it.shape==='P'?`<tr><td>القطع المائل في الأطراف المتصلة</td><td class="n">${f1(180/pN(it))}° · ينقص من الأمام ${f1((num(it.depth)||75)*Math.tan(Math.PI/pN(it)))}‎ cm</td></tr>`:''}</table></div>
  ${cs.length?`${(()=>{const dr=cs.map(([p,n],i)=>{const cn=it.corners[i];const hd=`<b style="display:block;font-size:calc(14px*var(--fs,1));margin-bottom:2px">الزاوية ${i+1} (${p}-${n}) · ${CTYPE[cn.type].n}</b>`;if(cn.type!=='tri'&&cn.type!=='cushion')return `<div style="flex:1 1 0;min-width:0;text-align:center">${hd}<div style="margin-top:30px;font-size:calc(15px*var(--fs,1))">${cn.type==='pass'?'يمر '+esc(cn.over||''):cn.type==='poly'?f1(num(cn.a)):f1(num(cn.a))+'‎ cm × '+f1(num(cn.b))+'‎ cm'}</div></div>`;const g=triGeom(num(cn.a),num(it.depth)||75);if(!g.ok)return'';return `<div style="flex:1 1 0;min-width:0;text-align:center">${hd}${triSVG(g.S,g.d,300,270,cn.type==='cushion').replace('<svg ','<svg style="width:100%;height:auto" ')}</div>`}).filter(Boolean);return dr.length?`<div class="sheet"><h3 style="margin-bottom:10px">الزوايا</h3><div style="display:flex;gap:10px;align-items:flex-start">${dr.join('')}</div></div>`:''})()}`:''}
  ${(()=>{const rows=ends.map(([k,p])=>{const e=k+p,dc=eDecor(it,e),w=eW(it,e);return `<tr><td>${p==='s'?'بداية':'نهاية'} ${k}</td><td>${armName(it,e)}</td><td class="n">${dc||w?[dc,w].filter(Boolean).map(v=>f1(v)+'‎ cm').join(' + '):'—'}</td></tr>`});sidesOf(it).forEach(k=>(c[k].boxes||[]).forEach(([x,y])=>rows.push(`<tr><td>وسط ${k}</td><td>بوكس</td><td class="n">${f1(y-x)}‎ cm (من ${f1(x)})</td></tr>`)));return rows.length?`<div class="sheet"><h3>المساند والبوكس</h3><table><tr><th>المكان</th><th>النوع</th><th>العرض</th></tr>${rows.join('')}</table></div>`:''})()}
  <div class="sheet"><h3>الإسفنج والمخدات</h3><table><tr><th>الضلع</th><th>الإسفنج</th><th>المخدات</th></tr>${sidesOf(it).map(k=>c[k].wood?c[k].segs.map(g=>`<tr><td>${g.name}</td><td class="n">${f1(g.len)}‎ cm</td><td class="n">${g.cn?g.cn+' × '+g.cs+'‎ cm':'لم تُحدَّد'}</td></tr>`).join('')+(c[k].ccush||[]).map(g=>`<tr><td>${g.name}</td><td class="n">—</td><td class="n">1 × ${f1(g.len)}‎ cm</td></tr>`).join(''):`<tr><td>${k}</td><td class="n">—</td><td class="n">—</td></tr>`).join('')}</table></div>`}
@@ -3388,7 +3393,7 @@ function prodBlocks(o,i,aud,sh,secs){const it=o.items[i],on=k=>secs.includes(k),
   if(on('back')||on('iplan')||on('mplan')){const bk=it.back||{},h=num(bk.h),t=num(bk.t),grp=L=>{const m=new Map();L.forEach(x=>{const key=[x.len,x.h,x.t].join('|');const g=m.get(key)||{len:x.len,h:x.h,t:x.t,n:0,pl:[]};g.n+=x.n||1;if(x.place&&!g.pl.includes(x.place))g.pl.push(x.place);m.set(key,g)});return[...m.values()].sort((a,b)=>b.len-a.len)};
    const sec=(title,G)=>{if(!G.length)return;const bl=tblBlocks('',[.22,.18,.14,.12,.34],['الطول','الارتفاع','السمك','العدد','المكان'],G.map(g=>[g.len?cm(g.len):'ناقص',g.h?cm(g.h):'ناقص',g.t?cm(g.t):'—',String(g.n),g.pl.join(' · ')]));B.push({group:true,items:[bHead(title),bGap(4),bBackDraw(G),bGap(6),...bl]},bGap(10))};
    if(backPieces(it).length){const m=new Map();backPieces(it).forEach(p=>{const c=p.place.replace(/ ÷ \d+$/,''),g=m.get(c)||{len:p.len,n:0};g.n++;m.set(c,g)});B.push(BRK,bPlanPage('مخطط قطع الظهر',()=>planSvgEl(it,'bpieces'),[...m].map(([c,g])=>[c,cm(g.len)+(g.n>1?' × '+g.n:'')])),bGap(10))}
-   sec('قطع الظهر',grp(backPieces(it).map(x=>({len:x.len,h,t,place:x.place}))));
+   sec('قطع الظهر',grp(backPieces(it).map(x=>({len:x.len,h,t:x.t||t,place:x.place}))));
    sec('قطع ظهر منفصلة',grp(backExtra(it).flatMap((x,j)=>{const len=Math.round(num(x.len)),n=len>SHEET?Math.ceil(len/SHEET):1,c=Math.max(1,Math.round(num(x.n))||1);return[{len:len?Math.round(len/n):0,h:Math.round(num(x.h)),t:num(x.t)||t,n:c*n,place:(x.note?String(x.note):'قطعة '+(j+1))+(n>1?' ÷ '+n:'')}]})))}
   /* decision of 10/12: no arms/box table — the arms and boxes page (plan, circles, cards) carries it */
   const icons=(title,cells,per=2)=>{if(!cells.length)return;B.push(bHead(title));for(let k=0;k<cells.length;k+=per)B.push(bDiag(cells.slice(k,k+per),per),bGap(6))};
@@ -4356,7 +4361,8 @@ $('#app').addEventListener('input',e=>{const t=e.target,d=t.dataset;
  else if(d.end)it.ends[d.end]=t.value;
  else if(d.dlen)(it.dlen=it.dlen||{})[d.dlen]=t.value;
  else if(d.mid){const[k,j,f]=d.mid.split(':');it.mids[k][+j][f]=t.value}
- else if(d.bk){(it.back=it.back||{})[d.bk]=t.value;const x=document.getElementById('bkinfo');if(x)x.innerHTML=bkInfo(it)}
+ else if(d.bk){const b=it.back=it.back||{},old=b[d.bk];b[d.bk]=t.value;if(d.bk==='t'&&b.ts)Object.keys(b.ts).forEach(k=>{if(b.ts[k]===old||b.ts[k]===''){b.ts[k]=t.value;const y=document.getElementById('bkts'+k);if(y)y.value=t.value}});const x=document.getElementById('bkinfo');if(x)x.innerHTML=bkInfo(it)}
+ else if(d.bkts){const b=it.back=it.back||{};(b.ts=b.ts||{})[d.bkts]=t.value;const x=document.getElementById('bkinfo');if(x)x.innerHTML=bkInfo(it);const lb=document.querySelector('label[for="bkts'+d.bkts+'"]');if(lb){const df=num(t.value)&&num(t.value)!==num(b.t);lb.innerHTML='الجهة '+d.bkts+(df?'<span class="bkdf">مختلف</span>':'')}}
  else if(d.bpx){const[j,f]=d.bpx.split(':'),x=((it.back||{}).extra||[])[+j];if(x)x[f]=t.value}
  else if(d.cush){const[k,f]=d.cush.split(':');(it.cush[k]=it.cush[k]||{})[f]=t.value;if(f==='n'){delete it.cush[k].sd;it.cush[k].man=1}document.querySelectorAll(`[data-opt^="${k}:"]`).forEach(b=>{const[,n,s]=b.dataset.opt.split(':');b.setAttribute('aria-pressed',Math.round(num(it.cush[k].n))===+n&&!+s)});t.classList.toggle('on',!!Math.round(num(t.value)));const cs=document.getElementById('cseg'+k);if(cs&&num(t.value))cs.classList.remove('bad');if(cs){const n=Math.round(num(t.value)),g=Object.values(calc(it)).flatMap(o=>o.segs||[]).find(g=>g.key===k);let l=cs.querySelector('.cmanl');if(g&&n){if(!l){l=document.createElement('div');l.className='cmanl';t.after(l)}const w=rc(g.len/n);l.innerHTML=`كل مخدة <bdi dir="ltr">${f1(w)} cm</bdi>${w<CUSH_MIN||w>CUSH_MAX?' · <span style="color:var(--warn,#b45309)">خارج المعتاد</span>':''}`}else if(l)l.remove()}}
  else if(d.fab!=null){ensureC(it);it.fabrics[+d.fab]=t.value}
@@ -4410,6 +4416,7 @@ $('#app').addEventListener('click',async e=>{const row=e.target.closest('.crow')
  else if(d.bstyle){const[e,v]=d.bstyle.split(':');(it.bstyle=it.bstyle||{})[e]=v;const bm=abModel(v);if(bm&&bm.w)it.ends[e]=String(bm.w);save();render(true)}
  else if(d.mbs){const[k,j,v]=d.mbs.split(':');it.mids[k][+j].style=v;const bm=abModel(v);if(bm&&bm.w)it.mids[k][+j].w=String(bm.w);save();render(true)}
  else if(d.bside)bkToggle(it,d.bside);
+ else if(d.bkdiff!=null){const b=it.back=it.back||{};b.diff=!b.diff;if(b.diff){b.ts=b.ts||{};(b.sides||[]).forEach(k=>{if(b.ts[k]==null||b.ts[k]==='')b.ts[k]=b.t})}save();render(true)}
  else if(d.bpadd!=null){const b=it.back=it.back||{};(b.extra=b.extra||[]).push({len:'',h:b.h||settings.backH||'78',t:b.t||settings.backT||'4',n:'1',note:''});save();render(true)}
  else if(d.bpdel!=null){const b=it.back||{};(b.extra||[]).splice(+d.bpdel,1);save();render(true)}
  else if(d.addmid){(it.mids[d.addmid]=it.mids[d.addmid]||[]).push({pos:'',w:settings.box||'40'});save();render(true)}
