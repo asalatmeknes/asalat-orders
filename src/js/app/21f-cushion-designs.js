@@ -253,11 +253,12 @@ document.addEventListener('input',e=>{const t=e.target,d=t.dataset||{};if((d.cdn
 const cdCardH=sizes=>112+sizes.length*34+8;
 /* 17/12 (solution 1): one card per size — the drawing at its real proportions with the cut width written on each piece, and the count in a large badge */
 const CD_SZH=224;
-function cdSizeSVG(d,len,n){const W=300,H=CD_SZH,bw=n>9?96:84,bx=12,by=10,bh=38,r=9,ink='#3E5C55',fill=cdNorm(d).f.includes('B')?CD_FCOL.B:CD_FCOL[cdNorm(d).f[0]];
+function cdSizeSVG(d,len,n){const W=300,H=CD_SZH,bw=n>99?92:76,bx=12,by=4,bh=50,r=10,ink='#3E5C55',fill=cdNorm(d).f.includes('B')?CD_FCOL.B:CD_FCOL[cdNorm(d).f[0]];
  let g=`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">`;
  g+=`<text x="${W-14}" y="40" font-size="27" font-weight="700" text-anchor="end" fill="#111111" direction="ltr">${cdR(len)} × ${CD_H}</text>`;
  g+=`<path d="M${bx+r} ${by} H${bx+bw-r} A${r} ${r} 0 0 1 ${bx+bw} ${by+r} V${by+bh-r} A${r} ${r} 0 0 1 ${bx+bw-r} ${by+bh} H${bx+r} A${r} ${r} 0 0 1 ${bx} ${by+bh-r} V${by+r} A${r} ${r} 0 0 1 ${bx+r} ${by} Z" fill="${ink}"/>`;
- g+=`<text x="${bx+bw-8}" y="${by+25}" font-size="13" text-anchor="end" fill="#FFFFFF" direction="ltr">العدد</text><text x="${bx+10}" y="${by+29}" font-size="26" font-weight="700" text-anchor="start" fill="#FFFFFF" direction="ltr">${n}</text>`;
+ /* 17/12 (option ب): «العدد» on its own line on top, the number large under it, both centred in the badge */
+ g+=`<text x="${bx+bw/2}" y="${by+17}" font-size="14" font-weight="700" text-anchor="middle" fill="#FFFFFF">العدد</text><text x="${bx+bw/2}" y="${by+44}" font-size="28" font-weight="700" text-anchor="middle" fill="#FFFFFF" direction="ltr">${n}</text>`;
  g+=`<g transform="translate(45,54) scale(1.5)">${cdDraw(d,{L:len,cut:1})}</g>`;
  const k=Math.min(n,10),dw=20,gap=6,tw=k*dw+(k-1)*gap,x0=(W-tw-(n>10?30:0))/2;
  for(let i=0;i<k;i++){const x=x0+i*(dw+gap);g+=`<path d="M${x+2} 196 Q${x+dw/2} 193 ${x+dw-2} 196 Q${x+dw+1} 202 ${x+dw-2} 208 Q${x+dw/2} 211 ${x+2} 208 Q${x-1} 202 ${x+2} 196 Z" fill="${fill}" stroke="${ink}" stroke-width="1.4"/>`}
