@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261217183017 from src/js/app (43 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261217184241 from src/js/app (43 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -4053,7 +4053,8 @@ function cdDraw(d,o={}){const L=o.L||85,parts=cdParts(d,L),xs=[12];let acc=0;par
   if(i>0){const Y=P.filter(q=>Math.abs(q[0]-xs[i])<.01).map(q=>q[1]);if(Y.length>1)g+=`<line x1="${xs[i].toFixed(1)}" y1="${Math.min(...Y).toFixed(1)}" x2="${xs[i].toFixed(1)}" y2="${Math.max(...Y).toFixed(1)}" stroke="#5E6F69" stroke-width="1" stroke-dasharray="2.5 2"/>`}
   const cx=((xs[i]+xs[i+1])/2).toFixed(1);
   /* 17/12: o.cut — the letter small, the cut width of the piece large under it */
-  if(o.cut){const t=cdR(p.net+2*CD_SA),fs=Math.min(19,(xs[i+1]-xs[i]-3)/(String(t).length*.6));g+=`<text x="${cx}" y="33" font-size="10" font-weight="700" text-anchor="middle" fill="#3E5C55" direction="ltr">${p.f}</text><text x="${cx}" y="${(48+fs*.36).toFixed(1)}" font-size="${fs.toFixed(1)}" font-weight="700" text-anchor="middle" fill="#111111" direction="ltr">${t}</text>`}
+  /* 17/12 (card ب): the cut size «width × 60» of the piece, and the fabric name under it — no net size, no letter */
+  if(o.cut){const t=cdR(p.net+2*CD_SA)+' × '+CD_HC,fs=Math.min(14,(xs[i+1]-xs[i]-3)/(t.length*.56)),nf=Math.max(5,Math.min(9,fs*.7));g+=`<text x="${cx}" y="${(42+fs*.3).toFixed(1)}" font-size="${fs.toFixed(1)}" font-weight="700" text-anchor="middle" fill="#111111" direction="ltr">${t.replace(/ /g,'\u00a0')}</text><text x="${cx}" y="${(42+fs*.3+nf+4).toFixed(1)}" font-size="${nf.toFixed(1)}" font-weight="700" text-anchor="middle" fill="#3E5C55">${CD_FNAME[p.f]}</text>`}
   else if(o.lbl)g+=`<text x="${cx}" y="50" font-size="15" font-weight="700" text-anchor="middle" fill="#2b2b2b" direction="ltr">${p.f}</text>`});
  g+=`<polygon points="${cdPts(CD_OUT)}" fill="none" stroke="#3E5C55" stroke-width="2.2" stroke-linejoin="round"/>`;
  g+='<path d="M14 16 Q19 19 21 24 M126 16 Q121 19 119 24 M14 72 Q19 69 21 64 M126 72 Q121 69 119 64" fill="none" stroke="#3E5C55" stroke-width=".8" stroke-opacity=".55"/>';
@@ -4258,17 +4259,18 @@ document.addEventListener('input',e=>{const t=e.target,d=t.dataset||{};if((d.cdn
 /* 17/12: smaller cards, three to a row, so the models fit on one page */
 const cdCardH=sizes=>112+sizes.length*34+8;
 /* 17/12 (solution 1): one card per size — the drawing at its real proportions with the cut width written on each piece, and the count in a large badge */
-const CD_SZH=224;
+const CD_SZH=234;
 function cdSizeSVG(d,len,n){const W=300,H=CD_SZH,bw=n>99?92:76,bx=12,by=4,bh=50,r=10,ink='#3E5C55',fill=cdNorm(d).f.includes('B')?CD_FCOL.B:CD_FCOL[cdNorm(d).f[0]];
  let g=`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">`;
- g+=`<text x="${W-14}" y="40" font-size="27" font-weight="700" text-anchor="end" fill="#111111" direction="ltr">${cdR(len)} × ${CD_H}</text>`;
  g+=`<path d="M${bx+r} ${by} H${bx+bw-r} A${r} ${r} 0 0 1 ${bx+bw} ${by+r} V${by+bh-r} A${r} ${r} 0 0 1 ${bx+bw-r} ${by+bh} H${bx+r} A${r} ${r} 0 0 1 ${bx} ${by+bh-r} V${by+r} A${r} ${r} 0 0 1 ${bx+r} ${by} Z" fill="${ink}"/>`;
  /* 17/12 (option ب): «العدد» on its own line on top, the number large under it, both centred in the badge */
  g+=`<text x="${bx+bw/2}" y="${by+17}" font-size="14" font-weight="700" text-anchor="middle" fill="#FFFFFF">العدد</text><text x="${bx+bw/2}" y="${by+44}" font-size="28" font-weight="700" text-anchor="middle" fill="#FFFFFF" direction="ltr">${n}</text>`;
- g+=`<g transform="translate(45,54) scale(1.5)">${cdDraw(d,{L:len,cut:1})}</g>`;
- const k=Math.min(n,10),dw=20,gap=6,tw=k*dw+(k-1)*gap,x0=(W-tw-(n>10?30:0))/2;
- for(let i=0;i<k;i++){const x=x0+i*(dw+gap);g+=`<path d="M${x+2} 196 Q${x+dw/2} 193 ${x+dw-2} 196 Q${x+dw+1} 202 ${x+dw-2} 208 Q${x+dw/2} 211 ${x+2} 208 Q${x-1} 202 ${x+2} 196 Z" fill="${fill}" stroke="${ink}" stroke-width="1.4"/>`}
- if(n>10)g+=`<text x="${x0+tw+6}" y="207" font-size="14" font-weight="700" fill="${ink}" direction="ltr">+${n-10}</text>`;
+ g+=`<g transform="translate(45,46) scale(1.5)">${cdDraw(d,{L:len,cut:1})}</g>`;
+ /* 17/12 (card ب): a strip under the cushion — the back piece (سامبل C, full width) | «تم القص» with a box to tick by hand */
+ const bk=cdR(len+2*CD_SA)+' × '+CD_HC;
+ g+=`<rect x="8" y="186" width="${W-16}" height="44" fill="#F6F1E7" stroke="#E3DCCB" stroke-width="1"/><line x1="${W/2}" y1="190" x2="${W/2}" y2="226" stroke="#D9CDB4" stroke-width="1"/>`;
+ g+=`<text x="${W*.75}" y="203" font-size="12" font-weight="700" text-anchor="middle" fill="#555555">ظهر · ${CD_FNAME.C}</text><text x="${W*.75}" y="222" font-size="15" font-weight="700" text-anchor="middle" fill="#111111" direction="ltr">${bk.replace(/ /g,'\u00a0')}</text>`;
+ g+=`<text x="${W*.25+16}" y="213" font-size="14" font-weight="700" text-anchor="middle" fill="#111111">تم القص</text><rect x="20" y="196" width="24" height="24" fill="#FFFFFF" stroke="${ink}" stroke-width="2"/>`;
  return g+'</svg>'}
 function cdCardSVG(d,sizes){const W=300,top=112,H=cdCardH(sizes);
  return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><g transform="translate(66,2) scale(1.2)">${cdDraw(d,{lbl:true})}</g>`+
