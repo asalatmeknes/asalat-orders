@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261217184241 from src/js/app (43 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261217190041 from src/js/app (44 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -3537,14 +3537,14 @@ function paginate(P,prods){let pg=null,y=0,T=PTOP,avail=PTOP-PBOT;
    if(b.diag&&b.h>avail){b.draw(P,pg,y,(avail-30)/(b.h-30));y-=avail;continue}
    b.draw(P,pg,y);y-=b.h}}}
 /* first-page header: logo on the right, «ورقة تصنيع #no» in the middle; under it the client (right) and the date (left); then the numbered product list */
-function sheetHeadH(H){return 50+22+(H.list||[]).length*17+12}
+function sheetHeadH(H){return H.cover?62:50+22+(H.list||[]).length*17+12}
 function sheetHeaderFooter(P){const n=P.pages.length,d=new Date(),date=`${d.getDate()}/${d.getMonth()+1}/${d.getFullYear()}`,H=P.head||{};
  P.pages.forEach((pg,k)=>{const o=[];const sav=pg.ops;pg.ops=o;const top=PH-PMG;
   if(k===0){
    if(P.img){const lh=40,lw=lh*P.img.w/P.img.h,lx=MIR()?PMG:XR-lw;o.push(`q ${nf(lw)} 0 0 ${nf(lh)} ${nf(lx)} ${nf(top-lh)} cm /Im1 Do Q\n`)}
    pText(P,pg,'ورقة تصنيع '+(H.no||'رقم مؤقت'),PW/2,top-26,{size:19,bold:true,color:PC.g,align:'c'});
-   const y2=top-50;pText(P,pg,'الزبون: '+(H.client||''),XR,y2-12,{size:12.5,bold:true,color:PC.t,align:'r'});pText(P,pg,'تاريخ الإصدار: '+date,PMG,y2-12,{size:11.5,color:PC.m,align:'l'});
-   let y3=y2-22;(H.list||[]).forEach(([t,q],j)=>{const yy=y3-13-j*17;pText(P,pg,t,XR,yy,{size:11.5,color:PC.t,align:'r'});pText(P,pg,'العدد '+q,PMG,yy,{size:10.5,color:PC.m,align:'l'});pLine(pg,PMG,yy-4,XR,yy-4,PC.l,.4)});
+   const y2=top-50;if(H.cover)pText(P,pg,'تاريخ الإصدار: '+date,PMG,y2+4,{size:11.5,color:PC.m,align:'l'});else{pText(P,pg,'الزبون: '+(H.client||''),XR,y2-12,{size:12.5,bold:true,color:PC.t,align:'r'});pText(P,pg,'تاريخ الإصدار: '+date,PMG,y2-12,{size:11.5,color:PC.m,align:'l'});
+   let y3=y2-22;(H.list||[]).forEach(([t,q],j)=>{const yy=y3-13-j*17;pText(P,pg,t,XR,yy,{size:11.5,color:PC.t,align:'r'});pText(P,pg,'العدد '+q,PMG,yy,{size:10.5,color:PC.m,align:'l'});pLine(pg,PMG,yy-4,XR,yy-4,PC.l,.4)});}
    const yl=top-sheetHeadH(H)+4;pLine(pg,PMG,yl,XR,yl,PC.go,1.3)}
   pLine(pg,PMG,PMG+16,XR,PMG+16,PC.l,.6);pText(P,pg,`صفحة ${k+1} من ${n}`,PW/2,PMG+4,{size:9.5,color:PC.m,align:'c'});pText(P,pg,[H.no,H.client].filter(Boolean).join(' · '),XR,PMG+4,{size:8.5,color:PC.m,align:'r'});
   pg.ops=o.concat(sav)})}
@@ -3562,11 +3562,13 @@ function pHeaderFooter(P,title){const n=P.pages.length,d=new Date(),date=`${d.ge
 /* build the manufacturing sheet PDF for an order (all products or one) for one audience */
 async function sheetPDF(o,idxs,aud,shares,secs){const P=pdfNew(),prods=[];secs=secs||secsFor(aud);
  for(const i of idxs){const b=prodBlocks(o,i,aud,shares[i],secs);if(b&&b.length){if(idxs.length>1)b.unshift(bHead(itemName(o.items[i],i),{big:true}),bGap(4));prods.push({hd:{},blocks:b})}}
- if(!prods.length)return null;{const dv=delivBlocks(o,idxs);if(dv.length)prods.push({hd:{},blocks:dv})}try{P.img=await pImg(logoDoc())}catch(e){P.img=null}
+ if(!prods.length)return null;
+ /* decision of 17/12: a cover page first (client, item names, tables, foam, wood colour, design, delivery place) */
+ prods.unshift({hd:{},blocks:coverBlocks(o,idxs)});{const dv=delivBlocks(o,idxs);if(dv.length)prods.push({hd:{},blocks:dv})}try{P.img=await pImg(logoDoc())}catch(e){P.img=null}
  /* the numbered product list of the header (a salon's tables are listed after it) */
  const list=[];idxs.forEach(i=>{const it=o.items[i];list.push([itemName(it,i),String(isSimple(it)?qtyOf(it):1)]);if(it.type==='salon')tbList(it).forEach(t=>list.push(['    '+(TBT[t.type]||'طاولة')+(tbModelName(t)?' · '+tbModelName(t):''),String(Math.max(1,+t.qty||1))]))});
  /* decision of 11/12: a sheet for one curtain → no product line under the client (its place is in the details) */
- P.head={no:oNo(o),client:dn(o.client),list:list.length===1&&o.items[idxs[0]]&&o.items[idxs[0]].type==='curtain'?[]:list};P.h1=sheetHeadH(P.head);
+ P.head={no:oNo(o),client:dn(o.client),cover:true,list:[]};P.h1=sheetHeadH(P.head);
  paginate(P,prods);sheetHeaderFooter(P);const bytes=await pdfBytes(P,{title:'ورقة تصنيع · '+dn(o.client)});return{bytes,pages:P.pages.length,dbg:P.dbg||[]}}
 
 async function makeSheet(o,only,aud,opt={}){const idxs=o.items.map((_,i)=>i).filter(i=>only==null||i===only);const shares={},secs=opt.secs||secsFor(aud);
@@ -4317,6 +4319,44 @@ function cdSheet(it,c,T,B){const G=cdGroups(it,c);if(!G.length)return false;cons
   pl.parts.forEach((pt,i)=>{const dg=bDiag([{cap:N>1?(i?`قماش ${f}`:cap)+` · الجزء ${i+1} من ${N}`:cap,w:700,h,mk:()=>strSvgEl(cdLaneSVG(f,pl,i))}],1);B.push(!q&&!i?{group:true,items:[...head,dg]}:dg,bGap(6))});
   if(pl.warn)B.push(...bPara(`تنبيه: ${pl.warn} قطعة في قماش ${f} أطول من عرض الثوب (${cdR(W)})، وُضعت بالعرض (البرتقالي) فيكون وبرها عرضياً.`,{size:PFS.sm,c:PC.dgo}),bGap(6))});
  T('الاستهلاك',[.2,.4,.2,.2],['القماش','رقم القماش','الطول','الهدر'],tot);return true}
+/* ---- cover page of the manufacturing sheet — decision of 17/12 (model «هـ · أرقام بارزة»):
+   the client in a box with the order number beside it, the order's item names (no numbers, they read like counts),
+   big tables counts, the foam «width × height» in one box, the wood colour, the design (the cushion fabrics) and the delivery place. */
+function coverData(o,idxs){const its=idxs.map(i=>o.items[i]).filter(Boolean),sal=its.filter(it=>it.type==='salon'),uniq=a=>[...new Set(a.filter(Boolean))];
+ const names=idxs.map(i=>{const it=o.items[i];if(!it)return'';const q=isSimple(it)?qtyOf(it):1;return itemTitle(it)+(q>1?' × '+q:'')}).filter(Boolean);
+ let tb=0,ts=0;sal.forEach(it=>tbList(it).forEach(t=>{const q=Math.max(1,+t.qty||1);if(t.type==='tbig')tb+=q;else if(t.type==='tsmall')ts+=q}));
+ const foam=uniq(sal.map(it=>{const w=num(it.depth),h=num(it.height);return w||h?`${w?f1(w):'—'} × ${h?f1(h):'—'} cm`:''}));
+ const wood=uniq(its.map(it=>it.color?String(it.color):''));
+ const fab=new Set();sal.forEach(it=>{try{cdPieces(it,calc(it)).forEach(p=>fab.add(p.f))}catch(e){}});
+ const c=o.client||{},full=clients.find(x=>x.id===o.clientId)||{},loc=uniq([c.emirate||full.emirate,full.city,full.address].map(x=>x&&String(x).trim()));
+ return{no:oNo(o)||'',client:dn(c)||'',names,tb,ts,hasSalon:sal.length>0,foam,wood,fab:['A','B','C'].filter(f=>fab.has(f)),loc}}
+function coverSVG(D){const W=700,ink='#3E5C55',mut='#6B5F48',e=s=>esc(String(s)),rr=(x,y,w,h,r)=>`M${x+r} ${y} H${x+w-r} A${r} ${r} 0 0 1 ${x+w} ${y+r} V${y+h-r} A${r} ${r} 0 0 1 ${x+w-r} ${y+h} H${x+r} A${r} ${r} 0 0 1 ${x} ${y+h-r} V${y+r} A${r} ${r} 0 0 1 ${x+r} ${y} Z`;
+ const box=(x,y,w,h,fill,stroke,sw=3)=>`<path d="${rr(x,y,w,h,12)}" fill="${fill}"${stroke?` stroke="${stroke}" stroke-width="${sw}"`:''}/>`;
+ const T=(x,y,t,fs,col='#111111',a='middle',ltr)=>`<text x="${x}" y="${y}" font-size="${fs}" font-weight="700" text-anchor="${a}" fill="${col}"${ltr?' direction="ltr"':''}>${e(t)}</text>`;
+ const fit=(t,w,fs)=>Math.min(fs,(w-24)/(Math.max(1,String(t).length)*.56));
+ let g='',y=0;
+ /* the client in a box, the order number in a dark box beside it */
+ g+=box(0,0,590,108,'#F6F1E7',ink)+T(295,34,'الزبون',18,mut)+T(295,84,D.client||'—',fit(D.client||'—',590,42));
+ g+=box(606,0,94,108,ink)+T(653,40,'طلبية',17,'#FFFFFF')+T(653,84,D.no||'—',fit(D.no||'—',94,30),'#FFFFFF','middle',1);y=136;
+ /* the item names, two to a row, large, without numbers */
+ g+=T(W,y,'أسماء الطلبية',20,ink,'start');y+=14;
+ const N=D.names.length?D.names:['—'],ih=N.length>8?52:66,ifs=N.length>8?20:26;
+ N.forEach((t,j)=>{const col=j%2,row=Math.floor(j/2),bx=col?0:360,by=y+row*(ih+12);g+=box(bx,by,340,ih,'#F4F7F5',ink)+T(bx+170,by+ih/2+ifs*.36,t,fit(t,340,ifs),'#1D2B27')});
+ y+=Math.ceil(N.length/2)*(ih+12)+16;
+ const kbox=(x,w,lbl,val,ltr)=>box(x,y,w,100,'#FFFFFF',ink,2.5)+T(x+w/2,y+32,lbl,18,mut)+T(x+w/2,y+80,val,fit(val,w,40),ink,'middle',ltr);
+ if(D.hasSalon){g+=kbox(360,340,'طاولات كبيرة',String(D.tb))+kbox(0,340,'طاولات صغيرة',String(D.ts));y+=116;
+  const fv=D.foam.join('  ·  ')||'—';g+=kbox(0,W,'الإسفنج (عرض × ارتفاع)',fv,1);y+=116}
+ /* the wood colour and the design (cushion fabrics with their colours) */
+ const wv=D.wood.join('، ')||'—';g+=box(360,y,340,110,'#F6F1E7',ink,2.5)+T(530,y+34,'لون الخشب',18,mut)+T(530,y+86,wv,fit(wv,340,36),'#111111');
+ g+=box(0,y,340,110,'#FFFFFF',ink,2.5)+T(170,y+34,'الديزاين',18,mut);
+ if(D.fab.length){const sw=D.fab.map(f=>({f,w:28+CD_FNAME[f].length*11})),tot=sw.reduce((a,s)=>a+s.w,0)+(sw.length-1)*14;let x=170+tot/2;
+  sw.forEach(s=>{g+=`<path d="${rr(x-20,y+64,20,20,4)}" fill="${CD_FCOL[s.f]}" stroke="${ink}" stroke-width="1.5"/>`+T(x-26,y+81,CD_FNAME[s.f],18,'#111111','start');x-=s.w+14})}
+ else g+=T(170,y+86,'—',30);
+ y+=126;
+ /* the delivery place, at the foot of the page */
+ const lv=D.loc.join(' · ')||'—';g+=box(0,y,W,84,ink)+T(350,y+30,'موقع التوصيل',17,'#DDE7E3')+T(350,y+68,lv,fit(lv,W,28),'#FFFFFF');y+=84;
+ return{svg:`<svg viewBox="0 0 ${W} ${y+4}" width="${W}" height="${y+4}">${g}</svg>`,h:y+4}}
+function coverBlocks(o,idxs){const D=coverData(o,idxs),{svg,h}=coverSVG(D);return[bDiag([{w:700,h,mk:()=>strSvgEl(svg)}],1)]}
 /* ---------- worker page (M06) ---------- */
 const WM=/^#w-[a-z0-9]+/i.test(location.hash);
 if(WM&&window.claudeAnonDB)DB=window.claudeAnonDB();

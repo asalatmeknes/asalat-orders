@@ -16,14 +16,14 @@ function paginate(P,prods){let pg=null,y=0,T=PTOP,avail=PTOP-PBOT;
    if(b.diag&&b.h>avail){b.draw(P,pg,y,(avail-30)/(b.h-30));y-=avail;continue}
    b.draw(P,pg,y);y-=b.h}}}
 /* first-page header: logo on the right, «ورقة تصنيع #no» in the middle; under it the client (right) and the date (left); then the numbered product list */
-function sheetHeadH(H){return 50+22+(H.list||[]).length*17+12}
+function sheetHeadH(H){return H.cover?62:50+22+(H.list||[]).length*17+12}
 function sheetHeaderFooter(P){const n=P.pages.length,d=new Date(),date=`${d.getDate()}/${d.getMonth()+1}/${d.getFullYear()}`,H=P.head||{};
  P.pages.forEach((pg,k)=>{const o=[];const sav=pg.ops;pg.ops=o;const top=PH-PMG;
   if(k===0){
    if(P.img){const lh=40,lw=lh*P.img.w/P.img.h,lx=MIR()?PMG:XR-lw;o.push(`q ${nf(lw)} 0 0 ${nf(lh)} ${nf(lx)} ${nf(top-lh)} cm /Im1 Do Q\n`)}
    pText(P,pg,'ورقة تصنيع '+(H.no||'رقم مؤقت'),PW/2,top-26,{size:19,bold:true,color:PC.g,align:'c'});
-   const y2=top-50;pText(P,pg,'الزبون: '+(H.client||''),XR,y2-12,{size:12.5,bold:true,color:PC.t,align:'r'});pText(P,pg,'تاريخ الإصدار: '+date,PMG,y2-12,{size:11.5,color:PC.m,align:'l'});
-   let y3=y2-22;(H.list||[]).forEach(([t,q],j)=>{const yy=y3-13-j*17;pText(P,pg,t,XR,yy,{size:11.5,color:PC.t,align:'r'});pText(P,pg,'العدد '+q,PMG,yy,{size:10.5,color:PC.m,align:'l'});pLine(pg,PMG,yy-4,XR,yy-4,PC.l,.4)});
+   const y2=top-50;if(H.cover)pText(P,pg,'تاريخ الإصدار: '+date,PMG,y2+4,{size:11.5,color:PC.m,align:'l'});else{pText(P,pg,'الزبون: '+(H.client||''),XR,y2-12,{size:12.5,bold:true,color:PC.t,align:'r'});pText(P,pg,'تاريخ الإصدار: '+date,PMG,y2-12,{size:11.5,color:PC.m,align:'l'});
+   let y3=y2-22;(H.list||[]).forEach(([t,q],j)=>{const yy=y3-13-j*17;pText(P,pg,t,XR,yy,{size:11.5,color:PC.t,align:'r'});pText(P,pg,'العدد '+q,PMG,yy,{size:10.5,color:PC.m,align:'l'});pLine(pg,PMG,yy-4,XR,yy-4,PC.l,.4)});}
    const yl=top-sheetHeadH(H)+4;pLine(pg,PMG,yl,XR,yl,PC.go,1.3)}
   pLine(pg,PMG,PMG+16,XR,PMG+16,PC.l,.6);pText(P,pg,`صفحة ${k+1} من ${n}`,PW/2,PMG+4,{size:9.5,color:PC.m,align:'c'});pText(P,pg,[H.no,H.client].filter(Boolean).join(' · '),XR,PMG+4,{size:8.5,color:PC.m,align:'r'});
   pg.ops=o.concat(sav)})}
@@ -41,11 +41,13 @@ function pHeaderFooter(P,title){const n=P.pages.length,d=new Date(),date=`${d.ge
 /* build the manufacturing sheet PDF for an order (all products or one) for one audience */
 async function sheetPDF(o,idxs,aud,shares,secs){const P=pdfNew(),prods=[];secs=secs||secsFor(aud);
  for(const i of idxs){const b=prodBlocks(o,i,aud,shares[i],secs);if(b&&b.length){if(idxs.length>1)b.unshift(bHead(itemName(o.items[i],i),{big:true}),bGap(4));prods.push({hd:{},blocks:b})}}
- if(!prods.length)return null;{const dv=delivBlocks(o,idxs);if(dv.length)prods.push({hd:{},blocks:dv})}try{P.img=await pImg(logoDoc())}catch(e){P.img=null}
+ if(!prods.length)return null;
+ /* decision of 17/12: a cover page first (client, item names, tables, foam, wood colour, design, delivery place) */
+ prods.unshift({hd:{},blocks:coverBlocks(o,idxs)});{const dv=delivBlocks(o,idxs);if(dv.length)prods.push({hd:{},blocks:dv})}try{P.img=await pImg(logoDoc())}catch(e){P.img=null}
  /* the numbered product list of the header (a salon's tables are listed after it) */
  const list=[];idxs.forEach(i=>{const it=o.items[i];list.push([itemName(it,i),String(isSimple(it)?qtyOf(it):1)]);if(it.type==='salon')tbList(it).forEach(t=>list.push(['    '+(TBT[t.type]||'طاولة')+(tbModelName(t)?' · '+tbModelName(t):''),String(Math.max(1,+t.qty||1))]))});
  /* decision of 11/12: a sheet for one curtain → no product line under the client (its place is in the details) */
- P.head={no:oNo(o),client:dn(o.client),list:list.length===1&&o.items[idxs[0]]&&o.items[idxs[0]].type==='curtain'?[]:list};P.h1=sheetHeadH(P.head);
+ P.head={no:oNo(o),client:dn(o.client),cover:true,list:[]};P.h1=sheetHeadH(P.head);
  paginate(P,prods);sheetHeaderFooter(P);const bytes=await pdfBytes(P,{title:'ورقة تصنيع · '+dn(o.client)});return{bytes,pages:P.pages.length,dbg:P.dbg||[]}}
 
 async function makeSheet(o,only,aud,opt={}){const idxs=o.items.map((_,i)=>i).filter(i=>only==null||i===only);const shares={},secs=opt.secs||secsFor(aud);
