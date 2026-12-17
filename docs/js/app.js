@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261217141026 from src/js/app (43 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261217142832 from src/js/app (43 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -412,7 +412,7 @@ if(two&&!F[k].arc){const lq=at(k,len/2,off-G2);labels.push({x:lq[0],y:lq[1],t:f1
  const etx=[],ECOL=!!(svg.dataset&&svg.dataset.bare);
  if(!inner)(endsOf(it)||[]).forEach(([k,p])=>{const t=eKind(it,k+p),v=t==='none'?0:num(it.ends[k+p]),dc=eDecor(it,k+p);const len=L(k),tap=mode==='arms'?` data-esel="${k}${p}" style="cursor:pointer"`:'',w=Math.max(v,mini&&!dc?8:0);
   /* decoration space: wood colour, dashed edge, no foam; the armrest/box (if any) comes after it */
-  const col=ECOL&&dc&&w;if(dc)P(p==='s'?quad(k,0,dc,0,d):quad(k,len-dc,len,0,d),col?`fill="#9FE1CB" stroke="#0F6E56" stroke-width="1.5"`:`fill="${hi==='e'+k+p?HOT:"#fbf7ee"}" stroke="#b39b76" stroke-width="1.2" stroke-dasharray="5 4"${tap}`);if(col)etx.push({p:at(k,p==='s'?dc/2:len-dc/2,d/2),t:f1(dc),dc});
+  const col=ECOL&&dc&&w;if(dc)P(p==='s'?quad(k,0,dc,0,d):quad(k,len-dc,len,0,d),col?`fill="#9FE1CB" stroke="#0F6E56" stroke-width="1.5"`:`fill="${hi==='e'+k+p?HOT:"#fbf7ee"}" stroke="#b39b76" stroke-width="1.2" stroke-dasharray="5 4"${tap}`);if(col)etx.push({p:at(k,p==='s'?dc*.4:len-dc*.4,d/2),t:f1(dc),dc});
   if(!w){if(dc)return;if(tap){const g=Math.min(25,len/4);P(p==='s'?quad(k,0,g,0,d):quad(k,len-g,len,0,d),`fill="${hi==='e'+k+p?HOT:'#888'}" fill-opacity="${hi==='e'+k+p?.6:.15}" stroke="${DARK}" stroke-dasharray="4 3"${tap}`)}return}P(p==='s'?quad(k,dc,dc+w,0,d):quad(k,len-dc-w,len-dc,0,d),col?`fill="#FAC775" stroke="#854F0B" stroke-width="1.5"`:`fill="${hi==='e'+k+p?HOT:t==='box'?BOX:DARK}"${tap}`)});
  if(!inner&&!mini){const BP=backPanels(it),bmin=svg.dataset&&svg.dataset.bpieces?24:mode==='back'?10:6,bt0=backT(it),bt=Math.max(bt0,bmin),btk=k=>backDiff(it)?Math.max(bmin*.6,bmin*backTk(it,k)/Math.max(1,bt0)):Math.max(bt0,bmin);Object.keys(BP).forEach(k=>P(quad(k,BP[k].a,BP[k].b,-btk(k),0),`fill="${BACKC}" stroke="#6b4a2b" stroke-width="1"`));
   /* sheet (10/12): the back plan — each back piece with its length outside the wall and its name inside */
@@ -467,8 +467,8 @@ if(l.cls==='bpid')return `<text x="${x}" y="${y+4}" transform="rotate(${l.deg} $
   if(l.cls==='mdim')return l.t?`<text x="${x}" y="${y+5}" transform="rotate(${l.deg} ${x} ${y})" text-anchor="middle" font-size="15" font-weight="700" fill="#3e4fb8" paint-order="stroke" stroke="var(--soft)" stroke-width="4">${esc(l.t)}</text>`:'';
   if(l.cls==='dim'){const m=X(l.mid),o=l.vert?62:30;dims[l.key]=[m[0]-l.n[0]*o,m[1]-l.n[1]*o];if(wood||!l.t)return'';return `<text x="${x}" y="${y+5}" transform="rotate(${l.deg} ${x} ${y})" text-anchor="middle" font-size="15" font-weight="700" fill="currentColor" paint-order="stroke" stroke="var(--soft)" stroke-width="4"${l.word?` data-word="${esc(l.word)}" data-ws="${l.ws}"`:''}>${esc(l.t)}</text>`}
   return `<text x="${x}" y="${y+5}" text-anchor="middle" font-size="13" fill="currentColor" paint-order="stroke" stroke="var(--soft)" stroke-width="4">${esc(l.t)}</text>`}).join('');
- /* 17/12 (variant «أ»): the plan is now page-wide — the decoration's length and name are written inside it when there is room; the circle sits on the armrest/box */
- s+=etx.filter(z=>z.dc*sc>=24).map(z=>{const[x,y]=X(z.p);return `<text x="${x}" y="${y-1}" text-anchor="middle" font-size="15" font-weight="700" fill="#085041">${esc(z.t)}‎ cm</text><text x="${x}" y="${y+15}" text-anchor="middle" font-size="13" font-weight="700" fill="#0F6E56">ديكور</text>`}).join('');
+ /* 17/12 (variant «أ»): the plan is now page-wide — the decoration's length is written inside it when there is room, toward the open end, away from the circle on the armrest/box (one line: the word «ديكور» overflowed short pieces) */
+ s+=etx.filter(z=>z.dc*sc>=24).map(z=>{const[x,y]=X(z.p);return `<text x="${x}" y="${y+5}" text-anchor="middle" font-size="15" font-weight="700" fill="#085041">${esc(z.t)}‎ cm</text>`}).join('');
  /* decision of 10/12 (sheet): the seat depth in a note circle, in the emptiest place of the plan */
  if(svg.dataset&&svg.dataset.wnote&&!mini){const polys=shapes.map(z=>z.arr.map(X)),lp=labels.map(l=>X([l.x,l.y])),inP=(p,q)=>{let c=false;for(let i=0,j=q.length-1;i<q.length;j=i++){const[a,b]=q[i],[e,f]=q[j];if((b>p[1])!==(f>p[1])&&p[0]<(e-a)*(p[1]-b)/(f-b)+a)c=!c}return c},
    dSeg=(p,a,b)=>{const vx=b[0]-a[0],vy=b[1]-a[1],t=Math.max(0,Math.min(1,((p[0]-a[0])*vx+(p[1]-a[1])*vy)/((vx*vx+vy*vy)||1)));return Math.hypot(p[0]-a[0]-t*vx,p[1]-a[1]-t*vy)};
