@@ -40,12 +40,15 @@ function cdClip(P,x,keepMore){const O=[];for(let i=0;i<P.length;i++){const a=P[i
   if(ia)O.push(a);if(ia!==ib){const t=(x-a[0])/(b[0]-a[0]);O.push([x,a[1]+t*(b[1]-a[1])])}}return O}
 const cdPts=P=>P.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ');
 /* inner markup in a 140 × 90 box; o.lbl: write A/B/C on each piece */
-function cdDraw(d,o={}){const L=85,parts=cdParts(d,L),xs=[12];let acc=0;parts.forEach(p=>{acc+=p.net;xs.push(12+116*acc/L)});
+function cdDraw(d,o={}){const L=o.L||85,parts=cdParts(d,L),xs=[12];let acc=0;parts.forEach(p=>{acc+=p.net;xs.push(12+116*acc/L)});
  let g='<ellipse cx="70" cy="86" rx="54" ry="3.5" fill="#000000" fill-opacity=".07"/>';
  parts.forEach((p,i)=>{let P=CD_OUT;if(i>0)P=cdClip(P,xs[i],true);if(i<parts.length-1)P=cdClip(P,xs[i+1],false);
   g+=`<polygon points="${cdPts(P)}" fill="${CD_FCOL[p.f]}"/>`;
   if(i>0){const Y=P.filter(q=>Math.abs(q[0]-xs[i])<.01).map(q=>q[1]);if(Y.length>1)g+=`<line x1="${xs[i].toFixed(1)}" y1="${Math.min(...Y).toFixed(1)}" x2="${xs[i].toFixed(1)}" y2="${Math.max(...Y).toFixed(1)}" stroke="#5E6F69" stroke-width="1" stroke-dasharray="2.5 2"/>`}
-  if(o.lbl)g+=`<text x="${((xs[i]+xs[i+1])/2).toFixed(1)}" y="50" font-size="15" font-weight="700" text-anchor="middle" fill="#2b2b2b" direction="ltr">${p.f}</text>`});
+  const cx=((xs[i]+xs[i+1])/2).toFixed(1);
+  /* 17/12: o.cut — the letter small, the cut width of the piece large under it */
+  if(o.cut){const t=cdR(p.net+2*CD_SA),fs=Math.min(19,(xs[i+1]-xs[i]-3)/(String(t).length*.6));g+=`<text x="${cx}" y="33" font-size="10" font-weight="700" text-anchor="middle" fill="#3E5C55" direction="ltr">${p.f}</text><text x="${cx}" y="${(48+fs*.36).toFixed(1)}" font-size="${fs.toFixed(1)}" font-weight="700" text-anchor="middle" fill="#111111" direction="ltr">${t}</text>`}
+  else if(o.lbl)g+=`<text x="${cx}" y="50" font-size="15" font-weight="700" text-anchor="middle" fill="#2b2b2b" direction="ltr">${p.f}</text>`});
  g+=`<polygon points="${cdPts(CD_OUT)}" fill="none" stroke="#3E5C55" stroke-width="2.2" stroke-linejoin="round"/>`;
  g+='<path d="M14 16 Q19 19 21 24 M126 16 Q121 19 119 24 M14 72 Q19 69 21 64 M126 72 Q121 69 119 64" fill="none" stroke="#3E5C55" stroke-width=".8" stroke-opacity=".55"/>';
  return g}
@@ -248,6 +251,18 @@ document.addEventListener('input',e=>{const t=e.target,d=t.dataset||{};if((d.cdn
 /* a model card: the drawing once, then one line per net size with its count */
 /* 17/12: smaller cards, three to a row, so the models fit on one page */
 const cdCardH=sizes=>112+sizes.length*34+8;
+/* 17/12 (solution 1): one card per size — the drawing at its real proportions with the cut width written on each piece, and the count in a large badge */
+const CD_SZH=224;
+function cdSizeSVG(d,len,n){const W=300,H=CD_SZH,bw=n>9?96:84,bx=12,by=10,bh=38,r=9,ink='#3E5C55',fill=cdNorm(d).f.includes('B')?CD_FCOL.B:CD_FCOL[cdNorm(d).f[0]];
+ let g=`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">`;
+ g+=`<text x="${W-14}" y="40" font-size="27" font-weight="700" text-anchor="end" fill="#111111" direction="ltr">${cdR(len)} × ${CD_H}</text>`;
+ g+=`<path d="M${bx+r} ${by} H${bx+bw-r} A${r} ${r} 0 0 1 ${bx+bw} ${by+r} V${by+bh-r} A${r} ${r} 0 0 1 ${bx+bw-r} ${by+bh} H${bx+r} A${r} ${r} 0 0 1 ${bx} ${by+bh-r} V${by+r} A${r} ${r} 0 0 1 ${bx+r} ${by} Z" fill="${ink}"/>`;
+ g+=`<text x="${bx+bw-8}" y="${by+25}" font-size="13" text-anchor="end" fill="#FFFFFF" direction="ltr">العدد</text><text x="${bx+10}" y="${by+29}" font-size="26" font-weight="700" text-anchor="start" fill="#FFFFFF" direction="ltr">${n}</text>`;
+ g+=`<g transform="translate(45,54) scale(1.5)">${cdDraw(d,{L:len,cut:1})}</g>`;
+ const k=Math.min(n,10),dw=20,gap=6,tw=k*dw+(k-1)*gap,x0=(W-tw-(n>10?30:0))/2;
+ for(let i=0;i<k;i++){const x=x0+i*(dw+gap);g+=`<path d="M${x+2} 196 Q${x+dw/2} 193 ${x+dw-2} 196 Q${x+dw+1} 202 ${x+dw-2} 208 Q${x+dw/2} 211 ${x+2} 208 Q${x-1} 202 ${x+2} 196 Z" fill="${fill}" stroke="${ink}" stroke-width="1.4"/>`}
+ if(n>10)g+=`<text x="${x0+tw+6}" y="207" font-size="14" font-weight="700" fill="${ink}" direction="ltr">+${n-10}</text>`;
+ return g+'</svg>'}
 function cdCardSVG(d,sizes){const W=300,top=112,H=cdCardH(sizes);
  return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><g transform="translate(66,2) scale(1.2)">${cdDraw(d,{lbl:true})}</g>`+
   sizes.map(([l,n],j)=>{const y=top+22+j*34;return `<line x1="14" y1="${y+10}" x2="${W-14}" y2="${y+10}" stroke="#cfcfcf" stroke-width="1" stroke-dasharray="3 3"/><text x="${W-18}" y="${y}" font-size="23" font-weight="700" text-anchor="end" fill="#111111" direction="ltr">${cdR(l)} × ${CD_H}</text><text x="18" y="${y}" font-size="23" font-weight="700" text-anchor="start" fill="#3E5C55" direction="ltr">× ${n}</text>`}).join('')+'</svg>'}
@@ -276,10 +291,10 @@ function cdSheet(it,c,T,B){const G=cdGroups(it,c);if(!G.length)return false;cons
   if(cdExt(it,c).length||cdMads(it,c).length){const sv2=cdPlanSVG(it,c,true,true);B.push(bDiag([{cap:'مقاسات القطع على الإسفنج (القياس الصافي، والسامبل بالرمادي)',w:700,h,mk:()=>strSvgEl(sv2)}],1),bGap(6))}}
  T('الأقمشة',[.2,.4,.4],['القماش','النوع','رقم القماش'],used.map(f=>[{t:f,swatch:CD_FCOL[f]},CD_FNAME[f],fab[f]||'لم يُحدَّد']));
  B.push(...bPara(`الارتفاع ${CD_H} صافي / ${CD_HC} قص · هامش 1 سم لكل حافة تلتقي بقطعة أخرى · عرض الثوب ${cdR(W)}`,{size:PFS.sm,c:PC.m}),bGap(6));
- const cells=G.map(g=>({cap:g.d.c+' · '+cdN(g.d),w:300,h:cdCardH(g.sizes),mk:()=>strSvgEl(cdCardSVG(g.d,g.sizes))}));
+ const cells=[];G.forEach(g=>g.sizes.forEach(([l,n])=>cells.push({cap:g.d.c+' · '+cdN(g.d),w:300,h:CD_SZH,mk:()=>strSvgEl(cdSizeSVG(g.d,l,n))})));
  /* 17/12: the corner cushions drawn like the others, one card per corner fabric, with the count of each size */
  {const ZG=new Map();cdCorners(it).forEach(z=>z.cush.forEach(q=>{const g=ZG.get(z.f)||new Map();g.set(q.len,(g.get(q.len)||0)+1);ZG.set(z.f,g)}));
-  ZG.forEach((m,f)=>{const sizes=[...m].sort((a,b)=>b[0]-a[0]),n=sizes.reduce((t,x)=>t+x[1],0);cells.push({cap:'مخدات الزوايا · '+CD_FNAME[f],w:300,h:cdCardH(sizes),mk:()=>strSvgEl(cdCardSVG({t:1,f:[f]},sizes))})})}
+  ZG.forEach((m,f)=>{const sizes=[...m].sort((a,b)=>b[0]-a[0]),n=sizes.reduce((t,x)=>t+x[1],0);sizes.forEach(([l,k])=>cells.push({cap:'مخدات الزوايا · '+CD_FNAME[f],w:300,h:CD_SZH,mk:()=>strSvgEl(cdSizeSVG({t:1,f:[f]},l,k))}))})}
  {const items=[bHead('الموديلات والمقاسات')];for(let k=0;k<cells.length;k+=3){const row=cells.slice(k,k+3);while(row.length<3)row.push({blank:true,w:1,h:1});items.push(bDiag(row,3),bGap(4))}B.push({group:true,items})}
  /* 17/12: no table of the corner cushions (their cards above say it) */
  const R=new Map();P.forEach(p=>{const k=p.f+'|'+p.name+'|'+p.cut+'|'+p.h;R.set(k,(R.get(k)||0)+1)});
