@@ -96,7 +96,13 @@ function cdPieces(it,c){const P=[];cdList(it,c).forEach(q=>{const id=cdIdOf(it,q
    A piece longer than the width cannot lie that way: it is laid across, marked. A long layout is cut into nearly equal parts between rows / columns. */
 function cdLanes(cuts,W){W=W||CD_FW;const n=Math.max(1,Math.floor(W/CD_HC)),all=cuts.map(x=>typeof x==='number'?{cut:x,name:''}:x),hh=o=>o.h||CD_HC;
  const isB=o=>o.name==='ظهر',nap=all.filter(o=>!isB(o)),backs=all.filter(isB);
- const rows=list=>{const R=[];list.filter(o=>o.cut<=W).sort((a,b)=>hh(b)-hh(a)||b.cut-a.cut).forEach(o=>{let r=null;R.forEach(x=>{if(x.h===hh(o)&&x.u+o.cut<=W+1e-6&&(!r||x.u>r.u))r=x});if(!r){r={h:hh(o),u:0,p:[]};R.push(r)}o.y=r.u;r.u+=o.cut;r.p.push(o)});return R.sort((a,b)=>b.h-a.h)};
+ /* 17/12: the space left in a 120 row (across the width) takes two rows of 60-high pieces, one after the other along the roll */
+ const rows=list=>{const R=[],S=[],ok=list.filter(o=>o.cut<=W),put=(o,h)=>{let r=null;S.forEach(x=>{if(x.h===h&&x.u+o.cut<=W+1e-6&&(!r||x.u>r.u))r=x});
+   if(!r){const row={h,u:0,p:[]};R.push(row);r={h,u:0,row,dx:0};S.push(r)}o.y=r.u;o.dx=r.dx;r.u+=o.cut;r.row.u=Math.max(r.row.u,r.u);r.row.p.push(o)};
+  const big=[...new Set(ok.map(hh))].filter(h=>h>CD_HC).sort((a,b)=>b-a);
+  big.forEach(h=>ok.filter(o=>hh(o)===h).sort((a,b)=>b.cut-a.cut).forEach(o=>put(o,h)));
+  R.forEach(row=>{for(let d=0;d+CD_HC<=row.h;d+=CD_HC)S.push({h:CD_HC,u:row.u,row,dx:d})});
+  ok.filter(o=>hh(o)<=CD_HC).sort((a,b)=>b.cut-a.cut).forEach(o=>put(o,CD_HC));return R.sort((a,b)=>b.h-a.h)};
  const cols=list=>{const by=new Map();list.forEach(o=>{const k=cdR(o.cut);by.has(k)?by.get(k).push(o):by.set(k,[o])});const C=[],single=[];
   [...by.values()].sort((a,b)=>b[0].cut-a[0].cut).forEach(g=>{let i=0;for(;i+n<=g.length;i+=n)C.push(g.slice(i,i+n));single.push(...g.slice(i))});
   single.sort((a,b)=>b.cut-a.cut);for(let i=0;i<single.length;i+=n)C.push(single.slice(i,i+n));
@@ -257,14 +263,14 @@ function cdLaneSVG(f,pl,pi){const W=700,s=cdLaneS(pl),FW=pl.W*s,top=8,H=cdLaneH(
   if(fs>=6){if(showN)g+=`<text x="${(x+w/2).toFixed(1)}" y="${(y+h/2-fs*.35).toFixed(1)}" font-size="${nf.toFixed(1)}" text-anchor="middle" fill="${ink}">${esc(nm)}</text>`;
    g+=`<text x="${(x+w/2).toFixed(1)}" y="${(y+h/2+(showN?fs*.85:fs*.35)).toFixed(1)}" font-size="${fs.toFixed(1)}" font-weight="700" text-anchor="middle" fill="#111111">${num.replace(/ /g,'\u00a0')}</text>`}};
  let x=10;P.b.forEach(bk=>{const bw=bk.w*s;
-  if(bk.row){bk.row.p.forEach(o=>box(x,top+o.y*s,bw,o.cut*s,o,o.name!=='ظهر'));cut.add(x.toFixed(1));cut.add((x+bw).toFixed(1))}
+  if(bk.row){bk.row.p.forEach(o=>box(x+(o.dx||0)*s,top+o.y*s,(o.h||CD_HC)*s,o.cut*s,o,o.name!=='ظهر'));cut.add(x.toFixed(1));cut.add((x+bw).toFixed(1))}
   else if(bk.rot){box(x,top,bw,(bk.rot.h||CD_HC)*s,bk.rot,false,true)}
   else{bk.p.forEach((o,i)=>box(x,top+i*CD_HC*s,o.cut*s,CD_HC*s,o,false));if(bk.eq&&pl.n>1){cut.add(x.toFixed(1));cut.add((x+bw).toFixed(1))}}
   x+=bw});
  /* the nap: faint arrows over the whole fabric */
  {const st=Math.max(14,22*s/1.6);for(let ax=10+st/2;ax<10+PL*s;ax+=st)for(let ay=top+st/2;ay<top+FW;ay+=st)g+=`<path d="M${(ax-4).toFixed(1)} ${ay.toFixed(1)} L${(ax+4).toFixed(1)} ${ay.toFixed(1)} M${(ax+1.5).toFixed(1)} ${(ay-2.5).toFixed(1)} L${(ax+4).toFixed(1)} ${ay.toFixed(1)} L${(ax+1.5).toFixed(1)} ${(ay+2.5).toFixed(1)}" stroke="${ink}" stroke-width="0.9" fill="none" opacity="0.25"/>`}
  cut.forEach(v=>{g+=`<line x1="${v}" y1="${(top-7).toFixed(1)}" x2="${v}" y2="${(top+FW+7).toFixed(1)}" stroke="#c0392b" stroke-width="1.4" stroke-dasharray="5 3"/>`});
- g+=`<text x="${(10+Math.max(PL*s,380)/2).toFixed(1)}" y="${H-8}" font-size="13" font-weight="700" text-anchor="middle" fill="#333333">${pl.parts.length>1?'طول الجزء':'طول الثوب'} ${cdR(PL)} cm · عرض الثوب ${cdR(pl.W)} · الوبر على طول الثوب · بالمقياس الحقيقي</text></svg>`;return g}
+ g+=`<text x="${(10+Math.max(PL*s,600)/2).toFixed(1)}" y="${H-8}" font-size="13" font-weight="700" text-anchor="middle" fill="#333333">${pl.parts.length>1?'طول الجزء':'طول الثوب'} ${cdR(PL)} cm · عرض الثوب ${cdR(pl.W)} · الوبر على طول الثوب · بالمقياس الحقيقي</text></svg>`;return g}
 function cdSheet(it,c,T,B){const G=cdGroups(it,c);if(!G.length)return false;const fab=it.cfab||{},W=cdFW(it),P=cdPieces(it,c),used=['A','B','C'].filter(f=>P.some(p=>p.f===f));
  B.push({brk:true},bHead('تفصيل المخدات'),bGap(4));
  /* 17/12: the salon with its cushions outside, each with its design and code, as in the order */
