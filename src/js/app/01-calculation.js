@@ -26,7 +26,7 @@ const backExtra=it=>((it.back||{}).extra||[]).filter(x=>x&&(num(x.len)||num(x.h)
    triangular corner + its adjacent side d(√2−1) + 20; wood box + 20; cushion corner: up to the wall end (with backs on both walls the
    longer one runs to the end, the other stops at its thickness); pass: the side next to the entering piece + the seat depth.
    At an armrest/box end the back runs to the wall end. Whole cm; any piece over 244 is split in equal parts. */
-function backExt(it){const d=num(it.depth)||75,t=backT(it),IW=innerWood(it),ext={},cp={};sidesOf(it).forEach(k=>{ext[k]={s:0,e:0};cp[k]={s:0,e:0}});
+function backExt(it){const d=num(it.depth)||75,t=backT(it),IW=innerWood(it,true),ext={},cp={};sidesOf(it).forEach(k=>{ext[k]={s:0,e:0};cp[k]={s:0,e:0}});
  (cornersOf(it)||[]).forEach(([p,n],i)=>{const c=it.corners[i]||{},a=num(c.a)||d,b=num(c.b)||d,both=hasBack(it,p)&&hasBack(it,n);
   const add=(k,pos,cut,typ)=>{let v=0;if(typ==='tri'){const g=triGeom(pos==='e'?a:b,d);v=Math.min(cut,(g.ok?g.back:0)+BACK_OVER)}else if(typ==='table')v=Math.min(cut,BACK_OVER);else v=cut;ext[k][pos]=v};
   if(c.type==='pass'){if(c.over===n)add(p,'e',d,'pass');else add(n,'s',d,'pass')}
@@ -122,10 +122,12 @@ function frames(it){syncR(it);const d=num(it.depth)||75,L=k=>woodEff(it,k)||(k==
 of the wall it joins (D or B); only the open end takes the difference in length */
 if(sh==='O'){F.D={o:[0,L('D')],u:[0,-1],n:[1,0]};F.C=cjoin(it)==='D'?{o:[L('C'),L('D')],u:[-1,0],n:[0,-1]}:{o:[W,L('B')],u:[-1,0],n:[0,-1]}}
  return{d,W,H,L,F}}
-const SHEET=244,rnd5=x=>x-Math.floor(x)>0.5?Math.ceil(x):Math.floor(x);
-function innerWood(it){const d=num(it.depth)||75,{L}=frames(it),sides=sidesOf(it),st={},en={};sides.forEach(k=>{st[k]=0;en[k]=0});
+const SHEET=244,rnd5=x=>x-Math.floor(x)>0.5?Math.ceil(x):Math.floor(x),rndH=x=>Math.round(x*2)/2;
+/* decision of 17/12: the inner wood pieces are split in equal parts to the half cm (152.5 + 152.5); whole=true keeps the old
+   whole-cm split, which the back pieces still follow (the back is unchanged) */
+function innerWood(it,whole){const R=whole?rnd5:rndH;const d=num(it.depth)||75,{L}=frames(it),sides=sidesOf(it),st={},en={};sides.forEach(k=>{st[k]=0;en[k]=0});
  (cornersOf(it)||[]).forEach(([p,n],i)=>{const cn=it.corners[i]||{},a=num(cn.a)||d,b=num(cn.b)||d;if(cn.type==='pass'){if(cn.over===n)en[p]=d;else st[n]=d}else{en[p]=a;st[n]=b}});
- const out={};sides.forEach(k=>{const s0=st[k],e0=L(k)-en[k],len=e0-s0;if(!(len>0)){out[k]=[];return}const nP=Math.ceil(len/SHEET),pc=[];let p=s0;for(let i=0;i<nP;i++){const sz=i<nP-1?rnd5(len/nP):rnd5(e0-p);pc.push({a:p,b:i<nP-1?p+sz:e0,len:sz});p+=sz}out[k]=pc});return out}
+ const out={};sides.forEach(k=>{const s0=st[k],e0=L(k)-en[k],len=e0-s0;if(!(len>0)){out[k]=[];return}const nP=Math.ceil(len/SHEET),pc=[];let p=s0;for(let i=0;i<nP;i++){const sz=i<nP-1?R(len/nP):R(e0-p);pc.push({a:p,b:i<nP-1?p+sz:e0,len:sz});p+=sz}out[k]=pc});return out}
 function drawPlan(svg,it,hi,mode){
  if(!svg||!SHAPES[it.shape])return;
  const{d,W,H,L,F}=frames(it),c=calc(it),sides=sidesOf(it),mini=mode==='mini',wood=mode==='wood';

@@ -16,7 +16,7 @@ function delivRows(it){const rows=[],uid=itemUid(it),add=(code,name,n,short)=>{i
   if(hook)add('kt',`مرابط الستارة ومعلقها`,cSplits(it)[0]==='2'?2:1);
   return rows}
  if(it.type!=='salon'){add('item',itemTitle(it),1);return rows}
- const IW=innerWood(it);sidesOf(it).forEach(k=>(IW[k]||[]).forEach((g,j)=>add('w'+k+j,`خشب ${(IW[k].length>1?k+'-'+(j+1):k)} · ${Math.round(g.len)} cm`,1,`${(IW[k].length>1?k+'-'+(j+1):k)} · ${Math.round(g.len)} cm`)));
+ const IW=innerWood(it);sidesOf(it).forEach(k=>(IW[k]||[]).forEach((g,j)=>add('w'+k+j,`خشب ${(IW[k].length>1?k+'-'+(j+1):k)} · ${f1(g.len)} cm`,1,`${(IW[k].length>1?k+'-'+(j+1):k)} · ${f1(g.len)} cm`)));
  /* decision of 11/12: a corner is delivered as its pieces — its wood under «الخشب», its foam under «الإسفنج»; no «الزوايا» heading.
     Polygon salons have no corners (their pieces are ordinary salon pieces); «تداخل» has nothing of its own */
  const CDLV={cushion:[['cw','خشب الزاوية'],['cf','إسفنج الزاوية']],tri:[['cw','بوكس مثلث'],['cf','إسفنج فرماجة']],table:[['cw','بوكس مربع']]},cPieces=it.shape==='P'?[]:(cornersOf(it)||[]).map(([p,n],j)=>((CDLV[(it.corners[j]||{}).type])||[]).map(([c,nm])=>[c+j,`${nm} ${j+1} (${p}-${n})`])).flat();
