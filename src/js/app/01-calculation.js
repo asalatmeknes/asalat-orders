@@ -165,10 +165,10 @@ if(two&&!F[k].arc){const lq=at(k,len/2,off-G2);labels.push({x:lq[0],y:lq[1],t:f1
    if(wood)LN(k,0,len,-14-bx);else if((mode==='plan'||mode==='arms'||mode==='back')){LN(k,0,len,-9-bx,'w');lines.push([at(k,0,0),at(k,0,-15-bx),'t']);lines.push([at(k,len,0),at(k,len,-15-bx),'t'])}}});
  if(!mini&&it.shape==='R'){const len=L('A'),p1=at('A',0,0),p2=at('A',len,0),g=rGeo(it);lines.push([p1,p2,'e']);const m=[(p1[0]+p2[0])/2,(p1[1]+p2[1])/2+22];pts.push([m[0],m[1]+14]);labels.push({x:m[0],y:m[1],t:'المدخل '+f1(g.c)+'‎ cm',cls:'edim'})}
  /* decision of 17/12 (sheet, arms page): a decoration piece with an armrest/box — teal decoration and amber armrest/box, colours only: the numbers are on the card rows in the same colours (numbers in the small plan collided with the red circle) */
- const etx=[],ECOL=!!(svg.dataset&&svg.dataset.bare);
+ const ECOL=!!(svg.dataset&&svg.dataset.bare);
  if(!inner)(endsOf(it)||[]).forEach(([k,p])=>{const t=eKind(it,k+p),v=t==='none'?0:num(it.ends[k+p]),dc=eDecor(it,k+p);const len=L(k),tap=mode==='arms'?` data-esel="${k}${p}" style="cursor:pointer"`:'',w=Math.max(v,mini&&!dc?8:0);
   /* decoration space: wood colour, dashed edge, no foam; the armrest/box (if any) comes after it */
-  const col=ECOL&&dc&&w;if(dc)P(p==='s'?quad(k,0,dc,0,d):quad(k,len-dc,len,0,d),col?`fill="#9FE1CB" stroke="#0F6E56" stroke-width="1.5"`:`fill="${hi==='e'+k+p?HOT:"#fbf7ee"}" stroke="#b39b76" stroke-width="1.2" stroke-dasharray="5 4"${tap}`);if(col)etx.push({p:at(k,p==='s'?dc*.4:len-dc*.4,d/2),t:f1(dc),dc});
+  const col=ECOL&&dc&&w;if(dc)P(p==='s'?quad(k,0,dc,0,d):quad(k,len-dc,len,0,d),col?`fill="#9FE1CB" stroke="#0F6E56" stroke-width="1.5"`:`fill="${hi==='e'+k+p?HOT:"#fbf7ee"}" stroke="#b39b76" stroke-width="1.2" stroke-dasharray="5 4"${tap}`);
   if(!w){if(dc)return;if(tap){const g=Math.min(25,len/4);P(p==='s'?quad(k,0,g,0,d):quad(k,len-g,len,0,d),`fill="${hi==='e'+k+p?HOT:'#888'}" fill-opacity="${hi==='e'+k+p?.6:.15}" stroke="${DARK}" stroke-dasharray="4 3"${tap}`)}return}P(p==='s'?quad(k,dc,dc+w,0,d):quad(k,len-dc-w,len-dc,0,d),col?`fill="#FAC775" stroke="#854F0B" stroke-width="1.5"`:`fill="${hi==='e'+k+p?HOT:t==='box'?BOX:DARK}"${tap}`)});
  if(!inner&&!mini){const BP=backPanels(it),bmin=svg.dataset&&svg.dataset.bpieces?24:mode==='back'?10:6,bt0=backT(it),bt=Math.max(bt0,bmin),btk=k=>backDiff(it)?Math.max(bmin*.6,bmin*backTk(it,k)/Math.max(1,bt0)):Math.max(bt0,bmin);Object.keys(BP).forEach(k=>P(quad(k,BP[k].a,BP[k].b,-btk(k),0),`fill="${BACKC}" stroke="#6b4a2b" stroke-width="1"`));
   /* sheet (10/12): the back plan — each back piece with its length outside the wall and its name inside */
@@ -223,8 +223,6 @@ if(l.cls==='bpid')return `<text x="${x}" y="${y+4}" transform="rotate(${l.deg} $
   if(l.cls==='mdim')return l.t?`<text x="${x}" y="${y+5}" transform="rotate(${l.deg} ${x} ${y})" text-anchor="middle" font-size="15" font-weight="700" fill="#3e4fb8" paint-order="stroke" stroke="var(--soft)" stroke-width="4">${esc(l.t)}</text>`:'';
   if(l.cls==='dim'){const m=X(l.mid),o=l.vert?62:30;dims[l.key]=[m[0]-l.n[0]*o,m[1]-l.n[1]*o];if(wood||!l.t)return'';return `<text x="${x}" y="${y+5}" transform="rotate(${l.deg} ${x} ${y})" text-anchor="middle" font-size="15" font-weight="700" fill="currentColor" paint-order="stroke" stroke="var(--soft)" stroke-width="4"${l.word?` data-word="${esc(l.word)}" data-ws="${l.ws}"`:''}>${esc(l.t)}</text>`}
   return `<text x="${x}" y="${y+5}" text-anchor="middle" font-size="13" fill="currentColor" paint-order="stroke" stroke="var(--soft)" stroke-width="4">${esc(l.t)}</text>`}).join('');
- /* 17/12 (variant «أ»): the plan is now page-wide — the decoration's length is written inside it when there is room, toward the open end, away from the circle on the armrest/box (one line: the word «ديكور» overflowed short pieces) */
- s+=etx.filter(z=>z.dc*sc>=24).map(z=>{const[x,y]=X(z.p);return `<text x="${x}" y="${y+5}" text-anchor="middle" font-size="15" font-weight="700" fill="#085041">${esc(z.t)}‎ cm</text>`}).join('');
  /* decision of 10/12 (sheet): the seat depth in a note circle, in the emptiest place of the plan */
  if(svg.dataset&&svg.dataset.wnote&&!mini){const polys=shapes.map(z=>z.arr.map(X)),lp=labels.map(l=>X([l.x,l.y])),inP=(p,q)=>{let c=false;for(let i=0,j=q.length-1;i<q.length;j=i++){const[a,b]=q[i],[e,f]=q[j];if((b>p[1])!==(f>p[1])&&p[0]<(e-a)*(p[1]-b)/(f-b)+a)c=!c}return c},
    dSeg=(p,a,b)=>{const vx=b[0]-a[0],vy=b[1]-a[1],t=Math.max(0,Math.min(1,((p[0]-a[0])*vx+(p[1]-a[1])*vy)/((vx*vx+vy*vy)||1)));return Math.hypot(p[0]-a[0]-t*vx,p[1]-a[1]-t*vy)};
@@ -237,7 +235,8 @@ if(l.cls==='bpid')return `<text x="${x}" y="${y+4}" transform="rotate(${l.deg} $
   /* decision of 10/12: corner pieces without the black outline in the sheet plans */
   s=s.replace(/(<polygon [^>]*?) stroke="#16203a" stroke-width="1(?:\.5)?"/g,'$1');
   s=s.replace(/<line /g,`<line data-ptw="${FP.l}" `).replace(/<path d=/g,`<path data-ptw="${FP.l}" d=`).replace(/data-ptw="[\d.]+"( x1="[^"]*" y1="[^"]*" x2="[^"]*" y2="[^"]*" stroke="#9aa0b4")/g,`data-ptw="${FP.l/2}"$1`)}
- if(svg.__items)svg.__marks=svg.__items.map(o=>X(at(o.k,o.p,d/2)));
+ /* 17/12: a decoration piece with its armrest/box gets one circle around both — [x, y, radius] (radius 0 = the usual small circle) */
+ if(svg.__items)svg.__marks=svg.__items.map(o=>{const c=X(at(o.k,o.p,d/2));if(!o.span)return c;const a=X(at(o.k,o.p-o.span/2,0)),b=X(at(o.k,o.p+o.span/2,d));return [c[0],c[1],Math.hypot(b[0]-a[0],b[1]-a[1])/2]});
  svg.innerHTML=s;
  if(wood){const ov=svg.parentElement.querySelector('.ov');if(ov)ov.querySelectorAll('.dimin').forEach(el=>{const p=dims[el.dataset.k];if(p){el.style.left=p[0]+'px';el.style.top=p[1]+'px'}})}}
 function drawAll(){const it=edit!=null&&order.items[edit];if(!it||it.type!=='salon')return;document.querySelectorAll('svg[data-plan]').forEach(s=>drawPlan(s,it,s.dataset.hi||null,s.dataset.plan))}

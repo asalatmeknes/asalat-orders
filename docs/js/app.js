@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261217142832 from src/js/app (43 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261217143314 from src/js/app (43 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -409,10 +409,10 @@ if(two&&!F[k].arc){const lq=at(k,len/2,off-G2);labels.push({x:lq[0],y:lq[1],t:f1
    if(wood)LN(k,0,len,-14-bx);else if((mode==='plan'||mode==='arms'||mode==='back')){LN(k,0,len,-9-bx,'w');lines.push([at(k,0,0),at(k,0,-15-bx),'t']);lines.push([at(k,len,0),at(k,len,-15-bx),'t'])}}});
  if(!mini&&it.shape==='R'){const len=L('A'),p1=at('A',0,0),p2=at('A',len,0),g=rGeo(it);lines.push([p1,p2,'e']);const m=[(p1[0]+p2[0])/2,(p1[1]+p2[1])/2+22];pts.push([m[0],m[1]+14]);labels.push({x:m[0],y:m[1],t:'المدخل '+f1(g.c)+'‎ cm',cls:'edim'})}
  /* decision of 17/12 (sheet, arms page): a decoration piece with an armrest/box — teal decoration and amber armrest/box, colours only: the numbers are on the card rows in the same colours (numbers in the small plan collided with the red circle) */
- const etx=[],ECOL=!!(svg.dataset&&svg.dataset.bare);
+ const ECOL=!!(svg.dataset&&svg.dataset.bare);
  if(!inner)(endsOf(it)||[]).forEach(([k,p])=>{const t=eKind(it,k+p),v=t==='none'?0:num(it.ends[k+p]),dc=eDecor(it,k+p);const len=L(k),tap=mode==='arms'?` data-esel="${k}${p}" style="cursor:pointer"`:'',w=Math.max(v,mini&&!dc?8:0);
   /* decoration space: wood colour, dashed edge, no foam; the armrest/box (if any) comes after it */
-  const col=ECOL&&dc&&w;if(dc)P(p==='s'?quad(k,0,dc,0,d):quad(k,len-dc,len,0,d),col?`fill="#9FE1CB" stroke="#0F6E56" stroke-width="1.5"`:`fill="${hi==='e'+k+p?HOT:"#fbf7ee"}" stroke="#b39b76" stroke-width="1.2" stroke-dasharray="5 4"${tap}`);if(col)etx.push({p:at(k,p==='s'?dc*.4:len-dc*.4,d/2),t:f1(dc),dc});
+  const col=ECOL&&dc&&w;if(dc)P(p==='s'?quad(k,0,dc,0,d):quad(k,len-dc,len,0,d),col?`fill="#9FE1CB" stroke="#0F6E56" stroke-width="1.5"`:`fill="${hi==='e'+k+p?HOT:"#fbf7ee"}" stroke="#b39b76" stroke-width="1.2" stroke-dasharray="5 4"${tap}`);
   if(!w){if(dc)return;if(tap){const g=Math.min(25,len/4);P(p==='s'?quad(k,0,g,0,d):quad(k,len-g,len,0,d),`fill="${hi==='e'+k+p?HOT:'#888'}" fill-opacity="${hi==='e'+k+p?.6:.15}" stroke="${DARK}" stroke-dasharray="4 3"${tap}`)}return}P(p==='s'?quad(k,dc,dc+w,0,d):quad(k,len-dc-w,len-dc,0,d),col?`fill="#FAC775" stroke="#854F0B" stroke-width="1.5"`:`fill="${hi==='e'+k+p?HOT:t==='box'?BOX:DARK}"${tap}`)});
  if(!inner&&!mini){const BP=backPanels(it),bmin=svg.dataset&&svg.dataset.bpieces?24:mode==='back'?10:6,bt0=backT(it),bt=Math.max(bt0,bmin),btk=k=>backDiff(it)?Math.max(bmin*.6,bmin*backTk(it,k)/Math.max(1,bt0)):Math.max(bt0,bmin);Object.keys(BP).forEach(k=>P(quad(k,BP[k].a,BP[k].b,-btk(k),0),`fill="${BACKC}" stroke="#6b4a2b" stroke-width="1"`));
   /* sheet (10/12): the back plan — each back piece with its length outside the wall and its name inside */
@@ -467,8 +467,6 @@ if(l.cls==='bpid')return `<text x="${x}" y="${y+4}" transform="rotate(${l.deg} $
   if(l.cls==='mdim')return l.t?`<text x="${x}" y="${y+5}" transform="rotate(${l.deg} ${x} ${y})" text-anchor="middle" font-size="15" font-weight="700" fill="#3e4fb8" paint-order="stroke" stroke="var(--soft)" stroke-width="4">${esc(l.t)}</text>`:'';
   if(l.cls==='dim'){const m=X(l.mid),o=l.vert?62:30;dims[l.key]=[m[0]-l.n[0]*o,m[1]-l.n[1]*o];if(wood||!l.t)return'';return `<text x="${x}" y="${y+5}" transform="rotate(${l.deg} ${x} ${y})" text-anchor="middle" font-size="15" font-weight="700" fill="currentColor" paint-order="stroke" stroke="var(--soft)" stroke-width="4"${l.word?` data-word="${esc(l.word)}" data-ws="${l.ws}"`:''}>${esc(l.t)}</text>`}
   return `<text x="${x}" y="${y+5}" text-anchor="middle" font-size="13" fill="currentColor" paint-order="stroke" stroke="var(--soft)" stroke-width="4">${esc(l.t)}</text>`}).join('');
- /* 17/12 (variant «أ»): the plan is now page-wide — the decoration's length is written inside it when there is room, toward the open end, away from the circle on the armrest/box (one line: the word «ديكور» overflowed short pieces) */
- s+=etx.filter(z=>z.dc*sc>=24).map(z=>{const[x,y]=X(z.p);return `<text x="${x}" y="${y+5}" text-anchor="middle" font-size="15" font-weight="700" fill="#085041">${esc(z.t)}‎ cm</text>`}).join('');
  /* decision of 10/12 (sheet): the seat depth in a note circle, in the emptiest place of the plan */
  if(svg.dataset&&svg.dataset.wnote&&!mini){const polys=shapes.map(z=>z.arr.map(X)),lp=labels.map(l=>X([l.x,l.y])),inP=(p,q)=>{let c=false;for(let i=0,j=q.length-1;i<q.length;j=i++){const[a,b]=q[i],[e,f]=q[j];if((b>p[1])!==(f>p[1])&&p[0]<(e-a)*(p[1]-b)/(f-b)+a)c=!c}return c},
    dSeg=(p,a,b)=>{const vx=b[0]-a[0],vy=b[1]-a[1],t=Math.max(0,Math.min(1,((p[0]-a[0])*vx+(p[1]-a[1])*vy)/((vx*vx+vy*vy)||1)));return Math.hypot(p[0]-a[0]-t*vx,p[1]-a[1]-t*vy)};
@@ -481,7 +479,8 @@ if(l.cls==='bpid')return `<text x="${x}" y="${y+4}" transform="rotate(${l.deg} $
   /* decision of 10/12: corner pieces without the black outline in the sheet plans */
   s=s.replace(/(<polygon [^>]*?) stroke="#16203a" stroke-width="1(?:\.5)?"/g,'$1');
   s=s.replace(/<line /g,`<line data-ptw="${FP.l}" `).replace(/<path d=/g,`<path data-ptw="${FP.l}" d=`).replace(/data-ptw="[\d.]+"( x1="[^"]*" y1="[^"]*" x2="[^"]*" y2="[^"]*" stroke="#9aa0b4")/g,`data-ptw="${FP.l/2}"$1`)}
- if(svg.__items)svg.__marks=svg.__items.map(o=>X(at(o.k,o.p,d/2)));
+ /* 17/12: a decoration piece with its armrest/box gets one circle around both — [x, y, radius] (radius 0 = the usual small circle) */
+ if(svg.__items)svg.__marks=svg.__items.map(o=>{const c=X(at(o.k,o.p,d/2));if(!o.span)return c;const a=X(at(o.k,o.p-o.span/2,0)),b=X(at(o.k,o.p+o.span/2,d));return [c[0],c[1],Math.hypot(b[0]-a[0],b[1]-a[1])/2]});
  svg.innerHTML=s;
  if(wood){const ov=svg.parentElement.querySelector('.ov');if(ov)ov.querySelectorAll('.dimin').forEach(el=>{const p=dims[el.dataset.k];if(p){el.style.left=p[0]+'px';el.style.top=p[1]+'px'}})}}
 function drawAll(){const it=edit!=null&&order.items[edit];if(!it||it.type!=='salon')return;document.querySelectorAll('svg[data-plan]').forEach(s=>drawPlan(s,it,s.dataset.hi||null,s.dataset.plan))}
@@ -3319,7 +3318,7 @@ function bArmsPage(title,mk,items){const NUM=ARMSLAY==='num',BEL=ARMSLAY==='belo
   ['L','R'].forEach(k=>{const L=S.filter(z=>z.sd===k);place(L,1,Math.max(by0,qy0),Math.min(by1,qy1),ch);L.forEach(z=>{z.cy=z.v;z.cx=k==='L'?Math.max(x0+10,qx0-gap-cw):Math.min(x1-10-cw,qx1+gap)})});
   if(NUM)S.forEach((z,i)=>{const r=Math.floor(i/per),c=i%per,inRow=Math.min(per,S.length-r*per),w0=inRow*gw+(inRow-1)*10,start=PW/2+w0/2;z.cw=gw;z.cx=start-(c+1)*gw-c*10;z.cy=by0-6-(r+1)*(ch+10)+10});
   const RED='#C0392B',circ=(x,yy,r)=>{const k=r*.5523;return `${nf(x+r)} ${nf(yy)} m ${nf(x+r)} ${nf(yy+k)} ${nf(x+k)} ${nf(yy+r)} ${nf(x)} ${nf(yy+r)} c ${nf(x-k)} ${nf(yy+r)} ${nf(x-r)} ${nf(yy+k)} ${nf(x-r)} ${nf(yy)} c ${nf(x-r)} ${nf(yy-k)} ${nf(x-k)} ${nf(yy-r)} ${nf(x)} ${nf(yy-r)} c ${nf(x+k)} ${nf(yy-r)} ${nf(x+r)} ${nf(yy-k)} ${nf(x+r)} ${nf(yy)} c`};
-  S.forEach(z=>{const[px,py]=z.q,r=13,tx=z.sd==='L'?z.cx+cw:z.sd==='R'?z.cx:z.cx+(z.cw||cw)/2,ty=z.sd==='T'?z.cy:z.sd==='B'?z.cy+ch:z.cy+ch/2,dx=tx-px,dy=ty-py,dl=Math.hypot(dx,dy)||1,ux=dx/dl,uy=dy/dl,sx=px+ux*r,sy=py+uy*r,ex=tx-ux*3,ey=ty-uy*3,ah=8;
+  S.forEach(z=>{const[px,py]=z.q,r=z.p[2]?Math.max(13,z.p[2]*sc+4):13,tx=z.sd==='L'?z.cx+cw:z.sd==='R'?z.cx:z.cx+(z.cw||cw)/2,ty=z.sd==='T'?z.cy:z.sd==='B'?z.cy+ch:z.cy+ch/2,dx=tx-px,dy=ty-py,dl=Math.hypot(dx,dy)||1,ux=dx/dl,uy=dy/dl,sx=px+ux*r,sy=py+uy*r,ex=tx-ux*3,ey=ty-uy*3,ah=8;
    pg.ops.push(`q ${hx(RED)} RG 2.2 w ${circ(px,py,r)} S Q\n`);if(NUM){pg.ops.push(`q ${hx(RED)} rg ${circ(px+r,py+r,8)} f Q\n`);pText(P,pg,String(z.n),px+r,py+r-3.5,{size:10,bold:true,color:'#FFFFFF',align:'c',rtl:false});return}pg.ops.push(`q ${hx(RED)} RG 1.6 w ${nf(sx)} ${nf(sy)} m ${nf(ex-ux*ah)} ${nf(ey-uy*ah)} l S Q\n`);
    pg.ops.push(`q ${hx(RED)} rg ${nf(ex)} ${nf(ey)} m ${nf(ex-ux*ah-uy*ah*.5)} ${nf(ey-uy*ah+ux*ah*.5)} l ${nf(ex-ux*ah+uy*ah*.5)} ${nf(ey-uy*ah-ux*ah*.5)} l f Q\n`)});
   S.forEach(z=>{const{o}=z,x=z.cx,yy=z.cy,cw=z.cw||140;pRect(pg,x,yy,cw,ch,{fill:'#FFFFFF',stroke:'#D9C9A8',lw:1.2,r:8});const ps=86,ix=x+(cw-ps)/2,iy=yy+ch-10-ps;
@@ -3418,12 +3417,12 @@ function prodBlocks(o,i,aud,sh,secs){const it=o.items[i],on=k=>secs.includes(k),
      the arm shape is shown by its picture only; a box says with or without a drawer (10/12) */
   if(on('arms')){const I=[];(endsOf(it)||[]).forEach(([k,p])=>{const e=k+p,t=eKind(it,e),dc=eDecor(it,e),L=FR.L(k);
     /* decision of 10/12: the decoration space gets its own card: length × seat width */
-    if(dc&&t==='none'){I.push({k,p:p==='s'?dc/2:L-dc/2,decor:true,name:'قطعة ديكور',w:cm(dc)+' × '+cm(num(it.depth)||75)});return}
-    if(t==='none')return;const w=num(it.ends[e])||num(settings[t==='box'?'box':'arm'])||10,pp=dc?(p==='s'?dc+w/2:L-dc-w/2):(p==='s'?w/2:L-w/2),ws=dc?f1(dc)+' + '+cm(w):cm(w),pre=dc?'قطعة ديكور + ':'';
+    if(dc&&t==='none'){I.push({k,p:p==='s'?dc/2:L-dc/2,span:dc,decor:true,name:'قطعة ديكور',w:cm(dc)+' × '+cm(num(it.depth)||75)});return}
+    if(t==='none')return;const w=num(it.ends[e])||num(settings[t==='box'?'box':'arm'])||10,pp=dc?(p==='s'?(dc+w)/2:L-(dc+w)/2):(p==='s'?w/2:L-w/2),ws=dc?f1(dc)+' + '+cm(w):cm(w),pre=dc?'قطعة ديكور + ':'';
     /* decision of 10/12: a decoration piece with an armrest/box is one card with one combined icon (one circle on the plan) */
     /* decision of 17/12: «68 + 8» confused the workers — the card gives each piece its own coloured row: ديكور (teal) and مسند/بوكس (amber) */
-    if(t==='arm'){const shp=(it.eshape||{})[e];I.push({k,p:pp,ph:(dc&&decPh(shp))||armPh(shp)||tbPh(abModel(shp)),name:pre+'مسند',w:ws,dc:dc?cm(dc):0,aw:cm(w),an:'مسند',warn:'لم يتم اختيار شكل المسند'});return}
-    const bs=(it.bstyle||{})[e];I.push({k,p:pp,ph:(dc&&decPh(bs))||boxPh(bs)||tbPh(abModel(bs)),name:pre+'بوكس'+abDr(bs),w:ws,dc:dc?cm(dc):0,aw:cm(w),an:'بوكس'+abDr(bs),warn:'لم يتم اختيار نوع البوكس'})});
+    if(t==='arm'){const shp=(it.eshape||{})[e];I.push({k,p:pp,ph:(dc&&decPh(shp))||armPh(shp)||tbPh(abModel(shp)),name:pre+'مسند',w:ws,dc:dc?cm(dc):0,aw:cm(w),an:'مسند',span:dc?dc+w:0,warn:'لم يتم اختيار شكل المسند'});return}
+    const bs=(it.bstyle||{})[e];I.push({k,p:pp,ph:(dc&&decPh(bs))||boxPh(bs)||tbPh(abModel(bs)),name:pre+'بوكس'+abDr(bs),w:ws,dc:dc?cm(dc):0,aw:cm(w),an:'بوكس'+abDr(bs),span:dc?dc+w:0,warn:'لم يتم اختيار نوع البوكس'})});
    sidesOf(it).forEach(k=>(c[k].boxes||[]).forEach(([x,y],j)=>{const bs=(((it.mids||{})[k]||[])[j]||{}).style;I.push({k,p:(x+y)/2,ph:boxPh(bs)||tbPh(abModel(bs)),name:'بوكس'+abDr(bs),w:cm(y-x),warn:'لم يتم اختيار نوع البوكس'})}));
    if(I.length&&!FR.F[sidesOf(it)[0]].arc)B.push(BRK,bArmsPage('المساند والبوكس',()=>planSvgEl(it,'armsmap',I),I))}
   if(on('mtbl')&&!on('mplan'))T('الإسفنج والمخدات',[.3,.32,.38],['الضلع','الإسفنج','المخدات'],sidesOf(it).flatMap(k=>c[k].wood?c[k].segs.map((g,j,A)=>[g.name,cm(g.len),(g.cn?g.cn+' × '+cm(g.cs)+(g.sd?' + '+(g.sd>1?'2 × ':'')+'جانبية 28':''):'لم تُحدَّد')+ccNote(k,j,A.length)]):[[k,'—','—']]))
