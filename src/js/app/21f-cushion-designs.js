@@ -91,30 +91,32 @@ function cdPieces(it,c){const P=[];cdList(it,c).forEach(q=>{const id=cdIdOf(it,q
 /* lanes along the roll: floor(width / 60) lanes, longest pieces first, each into the shortest lane */
 /* lanes along the roll: floor(width / 60) lanes, longest pieces first, each into the shortest lane; a piece = a length or {cut, name} */
 /* 17/12: the nap runs along the roll. Every piece with a nap (faces, extensions, مضمة, corner faces) lies with its height along the roll
-   and its length across the width, its top (wall side) always on the same side: rows of 60 (or 120) across the whole width, one cut each.
-   The backs have no nap: they go with the faces in the rows, or in lanes of 60 along the roll, whichever is shorter.
-   A piece longer than the width cannot lie that way: it is laid across, marked. A long layout is cut into nearly equal parts between rows / columns. */
-function cdLanes(cuts,W){W=W||CD_FW;const n=Math.max(1,Math.floor(W/CD_HC)),all=cuts.map(x=>typeof x==='number'?{cut:x,name:''}:x),hh=o=>o.h||CD_HC;
- const isB=o=>o.name==='ظهر',nap=all.filter(o=>!isB(o)),backs=all.filter(isB);
- /* 17/12: the space left in a 120 row (across the width) takes two rows of 60-high pieces, one after the other along the roll */
- const rows=list=>{const R=[],S=[],ok=list.filter(o=>o.cut<=W),put=(o,h)=>{let r=null;S.forEach(x=>{if(x.h===h&&x.u+o.cut<=W+1e-6&&(!r||x.u>r.u))r=x});
-   if(!r){const row={h,u:0,p:[]};R.push(row);r={h,u:0,row,dx:0};S.push(r)}o.y=r.u;o.dx=r.dx;r.u+=o.cut;r.row.u=Math.max(r.row.u,r.u);r.row.p.push(o)};
-  const big=[...new Set(ok.map(hh))].filter(h=>h>CD_HC).sort((a,b)=>b-a);
-  big.forEach(h=>ok.filter(o=>hh(o)===h).sort((a,b)=>b.cut-a.cut).forEach(o=>put(o,h)));
-  R.forEach(row=>{for(let d=0;d+CD_HC<=row.h;d+=CD_HC)S.push({h:CD_HC,u:row.u,row,dx:d})});
-  ok.filter(o=>hh(o)<=CD_HC).sort((a,b)=>b.cut-a.cut).forEach(o=>put(o,CD_HC));return R.sort((a,b)=>b.h-a.h)};
- const cols=list=>{const by=new Map();list.forEach(o=>{const k=cdR(o.cut);by.has(k)?by.get(k).push(o):by.set(k,[o])});const C=[],single=[];
-  [...by.values()].sort((a,b)=>b[0].cut-a[0].cut).forEach(g=>{let i=0;for(;i+n<=g.length;i+=n)C.push(g.slice(i,i+n));single.push(...g.slice(i))});
-  single.sort((a,b)=>b.cut-a.cut);for(let i=0;i<single.length;i+=n)C.push(single.slice(i,i+n));
-  return C.map(p=>({w:Math.max(...p.map(o=>o.cut)),p,eq:p.length===n&&p.every(o=>cdR(o.cut)===cdR(p[0].cut))})).sort((a,b)=>b.w-a.w)};
- const long=nap.filter(o=>o.cut>W).map(o=>({w:o.cut,rot:o,warn:1}));
- const lenOf=B=>B.reduce((t,x)=>t+x.w,0),cp=l=>l.map(o=>Object.assign({},o));
- const mk=mode=>{const R=rows(mode==='rows'?cp(nap).concat(cp(backs)):cp(nap)),C=mode==='rows'?[]:cols(cp(backs));
-  return[...R.map(r=>({w:r.h,row:r})),...C,...long]};
- let blk=mk('rows');if(backs.length){const b2=mk('lanes');if(lenOf(b2)<lenOf(blk))blk=b2}
- const len=lenOf(blk),k=len<=450?1:len<=900?2:Math.ceil(len/450),parts=[];
- {let st=0,acc=0;const cum=blk.map(x=>acc+=x.w);for(let j=1;j<k;j++){const t=len*j/k;let best=-1;for(let i=st;i<blk.length-1;i++)if(best<0||Math.abs(cum[i]-t)<Math.abs(cum[best]-t))best=i;if(best<0)break;parts.push(blk.slice(st,best+1));st=best+1}if(st<blk.length)parts.push(blk.slice(st))}
- return{n,W,len,blocks:blk,warn:long.length,parts:parts.map(b=>({b,len:lenOf(b)})),rest:Math.max(0,W-n*CD_HC)}}
+   and its length across the width, never turned, its top always on the same side. The backs have no nap: turned either way.
+   Packing: free rectangles (each piece at the lowest place along the roll), hundreds of orders tried, the shortest kept: every gap is filled.
+   A nap piece longer than the width cannot lie that way: it is laid across, marked.
+   A long layout is cut into nearly equal parts, only where a straight cut across the width crosses no piece. */
+function cdPack(list,W){let fr=[{x:0,y:0,w:1e6,h:W}];const out=[];
+ for(const o of list){const H=o.h||CD_HC,opts=o.back?[[H,o.cut],[o.cut,H]]:o.cut>W?[[o.cut,H]]:[[H,o.cut]];let b=null;
+  for(const f of fr)for(const[aa,bb]of opts)if(aa<=f.w+1e-6&&bb<=f.h+1e-6){const sc=f.x+aa;if(!b||sc<b.s-1e-6||(Math.abs(sc-b.s)<1e-6&&f.y<b.y))b={s:sc,x:f.x,y:f.y,a:aa,b:bb}}
+  if(!b)return null;const r={x:b.x,y:b.y,a:b.a,b:b.b,o,rot:!o.back&&o.cut>W};out.push(r);const nf=[];
+  for(const f of fr){if(r.x>=f.x+f.w-1e-6||r.x+r.a<=f.x+1e-6||r.y>=f.y+f.h-1e-6||r.y+r.b<=f.y+1e-6){nf.push(f);continue}
+   if(r.x>f.x)nf.push({x:f.x,y:f.y,w:r.x-f.x,h:f.h});if(r.x+r.a<f.x+f.w)nf.push({x:r.x+r.a,y:f.y,w:f.x+f.w-r.x-r.a,h:f.h});
+   if(r.y>f.y)nf.push({x:f.x,y:f.y,w:f.w,h:r.y-f.y});if(r.y+r.b<f.y+f.h)nf.push({x:f.x,y:r.y+r.b,w:f.w,h:f.y+f.h-r.y-r.b})}
+  fr=nf.filter((a,i)=>!nf.some((c,j)=>j!==i&&a.x>=c.x-1e-6&&a.y>=c.y-1e-6&&a.x+a.w<=c.x+c.w+1e-6&&a.y+a.h<=c.y+c.h+1e-6&&(j<i||a.x!==c.x||a.y!==c.y||a.w!==c.w||a.h!==c.h)))}
+ return{p:out,len:out.length?Math.max(...out.map(r=>r.x+r.a)):0}}
+function cdLanes(cuts,W){W=W||CD_FW;const all=cuts.map(x=>typeof x==='number'?{cut:x,name:''}:Object.assign({},x));all.forEach(o=>{o.back=o.name==='ظهر'});
+ const ar=o=>o.cut*(o.h||CD_HC);let best=null;const tryO=L=>{const r=cdPack(L,W);if(r&&(!best||r.len<best.len-1e-6))best=r};
+ tryO(all.slice().sort((a,b)=>(b.h||CD_HC)-(a.h||CD_HC)||b.cut-a.cut));tryO(all.slice().sort((a,b)=>b.cut-a.cut));tryO(all.slice().sort((a,b)=>ar(b)-ar(a)));
+ tryO(all.slice().sort((a,b)=>(a.back-b.back)||(b.h||CD_HC)-(a.h||CD_HC)||b.cut-a.cut));
+ let sd=7;const rnd=()=>(sd=sd*16807%2147483647)/2147483647,base=all.slice().sort((a,b)=>(b.h||CD_HC)-(a.h||CD_HC)||b.cut-a.cut);
+ for(let t=0;t<(all.length>60?150:400);t++){const L=base.slice(),k=1+Math.floor(rnd()*5);for(let i=0;i<k;i++){const a=Math.floor(rnd()*L.length),b=Math.floor(rnd()*L.length),z=L[a];L[a]=L[b];L[b]=z}tryO(L)}
+ const P=best?best.p:[],len=best?best.len:0;
+ /* the straight cuts across the whole width: where no piece crosses */
+ const cuts2=[...new Set(P.map(r=>+(r.x+r.a).toFixed(2)))].filter(x=>x<len-1e-6&&!P.some(r=>r.x<x-1e-6&&r.x+r.a>x+1e-6)).sort((a,b)=>a-b);
+ const k=len<=450?1:len<=900?2:Math.ceil(len/450),br=[0];for(let j=1;j<k;j++){const t=len*j/k,c=cuts2.filter(x=>x>br[br.length-1]+1e-6);if(!c.length)break;br.push(c.reduce((a,x)=>Math.abs(x-t)<Math.abs(a-t)?x:a))}br.push(len);
+ const parts=[];for(let i=0;i+1<br.length;i++)parts.push({from:br[i],to:br[i+1],len:br[i+1]-br[i]});
+ const area=all.reduce((t,o)=>t+ar(o),0);
+ return{W,len,placed:P,cuts:cuts2,parts,warn:P.filter(r=>r.rot).length,waste:len?Math.max(0,1-area/(len*W)):0}}
 const cdFW=it=>num(it.cfw)||CD_FW;
 const cdR=x=>String(Math.round(x*10)/10);
 
@@ -253,23 +255,18 @@ function cdCardSVG(d,sizes){const W=300,top=112,H=cdCardH(sizes);
 /* the fabric: lanes along the roll, the rest of the width kept — drawn to real scale (17/12): one scale for the length and the width */
 const cdLaneS=pl=>Math.min(680/Math.max(...pl.parts.map(p=>p.len),60),440/pl.W),cdLaneH=pl=>Math.round(8+pl.W*cdLaneS(pl)+34);
 /* 17/12: one part of the layout, real scale. Faint arrows = the nap along the roll; the dark edge of a piece = its top (wall side);
-   red dashed = one cut across the whole width */
-function cdLaneSVG(f,pl,pi){const W=700,s=cdLaneS(pl),FW=pl.W*s,top=8,H=cdLaneH(pl),P=pl.parts[pi||0],PL=P.len,col=CD_FCOL[f],ink='#3E5C55';
- let g=`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><rect x="10" y="${top}" width="${(PL*s).toFixed(1)}" height="${FW.toFixed(1)}" fill="#F4F4F2" stroke="#999999" stroke-width="1"/>`;
- const cut=new Set(),fs0=Math.max(10,Math.min(15,CD_HC*s*.26));
- const box=(x,y,w,h,o,topSide,warn)=>{const fill=warn?'#F7D9CC':o.name==='ظهر'?'#FFFFFF':col;g+=`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="${fill}" stroke="${ink}" stroke-width="1"/>`;
-  if(topSide)g+=`<line x1="${(x+1.2).toFixed(1)}" y1="${y.toFixed(1)}" x2="${(x+1.2).toFixed(1)}" y2="${(y+h).toFixed(1)}" stroke="${ink}" stroke-width="2.6"/>`;
+   red dashed = a straight cut across the whole width; grey = fabric left over */
+function cdLaneSVG(f,pl,pi){const W=700,s=cdLaneS(pl),FW=pl.W*s,top=8,H=cdLaneH(pl),P=pl.parts[pi||0],PL=P.len,col=CD_FCOL[f],ink='#3E5C55',X=x=>10+(x-P.from)*s;
+ let g=`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><rect x="10" y="${top}" width="${(PL*s).toFixed(1)}" height="${FW.toFixed(1)}" fill="#E4E1DA" stroke="#999999" stroke-width="1"/>`;
+ const fs0=Math.max(10,Math.min(15,CD_HC*s*.26));
+ pl.placed.filter(r=>r.x>=P.from-1e-6&&r.x<P.to-1e-6).forEach(r=>{const o=r.o,x=X(r.x),y=top+r.y*s,w=r.a*s,h=r.b*s,fill=r.rot?'#F7D9CC':o.back?'#FFFFFF':col;
+  g+=`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="${fill}" stroke="${ink}" stroke-width="1"/>`;
+  if(!o.back&&!r.rot)g+=`<line x1="${(x+1.2).toFixed(1)}" y1="${y.toFixed(1)}" x2="${(x+1.2).toFixed(1)}" y2="${(y+h).toFixed(1)}" stroke="${ink}" stroke-width="2.6"/>`;
   const num=cdR(o.cut)+((o.h||CD_HC)>CD_HC?' × '+(o.h||CD_HC):''),fs=Math.min(fs0,(w-4)/(num.length*.62),h/2.6),nm=o.name==='امتداد على الإسفنج'?'امتداد':o.name==='وجه مخدة زاوية'?'وجه زاوية':o.name||'',nf=Math.min(fs*.8,11),showN=nm&&nm.length*nf*.55<w-4&&h>fs*2.4;
   if(fs>=6){if(showN)g+=`<text x="${(x+w/2).toFixed(1)}" y="${(y+h/2-fs*.35).toFixed(1)}" font-size="${nf.toFixed(1)}" text-anchor="middle" fill="${ink}">${esc(nm)}</text>`;
-   g+=`<text x="${(x+w/2).toFixed(1)}" y="${(y+h/2+(showN?fs*.85:fs*.35)).toFixed(1)}" font-size="${fs.toFixed(1)}" font-weight="700" text-anchor="middle" fill="#111111">${num.replace(/ /g,'\u00a0')}</text>`}};
- let x=10;P.b.forEach(bk=>{const bw=bk.w*s;
-  if(bk.row){bk.row.p.forEach(o=>box(x+(o.dx||0)*s,top+o.y*s,(o.h||CD_HC)*s,o.cut*s,o,o.name!=='ظهر'));cut.add(x.toFixed(1));cut.add((x+bw).toFixed(1))}
-  else if(bk.rot){box(x,top,bw,(bk.rot.h||CD_HC)*s,bk.rot,false,true)}
-  else{bk.p.forEach((o,i)=>box(x,top+i*CD_HC*s,o.cut*s,CD_HC*s,o,false));if(bk.eq&&pl.n>1){cut.add(x.toFixed(1));cut.add((x+bw).toFixed(1))}}
-  x+=bw});
- /* the nap: faint arrows over the whole fabric */
+   g+=`<text x="${(x+w/2).toFixed(1)}" y="${(y+h/2+(showN?fs*.85:fs*.35)).toFixed(1)}" font-size="${fs.toFixed(1)}" font-weight="700" text-anchor="middle" fill="#111111">${num.replace(/ /g,'\u00a0')}</text>`}});
  {const st=Math.max(14,22*s/1.6);for(let ax=10+st/2;ax<10+PL*s;ax+=st)for(let ay=top+st/2;ay<top+FW;ay+=st)g+=`<path d="M${(ax-4).toFixed(1)} ${ay.toFixed(1)} L${(ax+4).toFixed(1)} ${ay.toFixed(1)} M${(ax+1.5).toFixed(1)} ${(ay-2.5).toFixed(1)} L${(ax+4).toFixed(1)} ${ay.toFixed(1)} L${(ax+1.5).toFixed(1)} ${(ay+2.5).toFixed(1)}" stroke="${ink}" stroke-width="0.9" fill="none" opacity="0.25"/>`}
- cut.forEach(v=>{g+=`<line x1="${v}" y1="${(top-7).toFixed(1)}" x2="${v}" y2="${(top+FW+7).toFixed(1)}" stroke="#c0392b" stroke-width="1.4" stroke-dasharray="5 3"/>`});
+ pl.cuts.filter(c=>c>P.from+1e-6&&c<P.to-1e-6).forEach(c=>{const v=X(c).toFixed(1);g+=`<line x1="${v}" y1="${(top-7).toFixed(1)}" x2="${v}" y2="${(top+FW+7).toFixed(1)}" stroke="#c0392b" stroke-width="1.4" stroke-dasharray="5 3"/>`});
  g+=`<text x="${(10+Math.max(PL*s,600)/2).toFixed(1)}" y="${H-8}" font-size="13" font-weight="700" text-anchor="middle" fill="#333333">${pl.parts.length>1?'طول الجزء':'طول الثوب'} ${cdR(PL)} cm · عرض الثوب ${cdR(pl.W)} · الوبر على طول الثوب · بالمقياس الحقيقي</text></svg>`;return g}
 function cdSheet(it,c,T,B){const G=cdGroups(it,c);if(!G.length)return false;const fab=it.cfab||{},W=cdFW(it),P=cdPieces(it,c),used=['A','B','C'].filter(f=>P.some(p=>p.f===f));
  B.push({brk:true},bHead('تفصيل المخدات'),bGap(4));
@@ -289,10 +286,10 @@ function cdSheet(it,c,T,B){const G=cdGroups(it,c);if(!G.length)return false;cons
  const ord={A:0,B:1,C:2},nm={'وجه كامل':0,'وجه وسط':1,'نصف وردة':2,'نصف اكسسوار':3,'امتداد على الإسفنج':4,'مضمة':4.5,'وجه مخدة زاوية':4.7,'وجه طرف':5,'نصف سامبل':6,'ظهر':7};
  /* 17/12: the cut pieces on their own page, in two tables side by side */
  {const RR=[...R].map(([k,n])=>{const[f,name,cut,h]=k.split('|');return{f,name,cut:+cut,h:+h,n}}).sort((a,b)=>ord[a.f]-ord[b.f]||(nm[a.name]??9)-(nm[b.name]??9)||b.cut-a.cut).map(r=>[{t:r.f,swatch:CD_FCOL[r.f]},r.name==='امتداد على الإسفنج'?'امتداد':r.name==='وجه مخدة زاوية'?'وجه زاوية':r.name,(cdR(r.cut)+' × '+r.h).replace(/ /g,'\u00a0'),String(r.n)]),h2=Math.ceil(RR.length/2),E=['','','',''];B.push({brk:true});T('قطع القص (طول × ارتفاع)',[.06,.17,.19,.08,.06,.17,.19,.08],['','القطعة','القص','العدد','','القطعة','القص','العدد'],RR.slice(0,h2).map((r,i)=>r.concat(RR[h2+i]||E)))}
- const head=[bHead('مخطط القص على الثوب'),...bPara('الوبر على طول الثوب (الأسهم الباهتة): كل قطعة بارتفاعها على طول الثوب وطولها على عرضه، والحافة الغامقة جهتها العليا (جهة الحائط) — الوبر من فوق إلى تحت على المخدة ومن الحائط إلى الأمام على الإسفنج. الظهر (أبيض) بلا اتجاه. الخط الأحمر قصة واحدة على عرض الثوب.',{size:PFS.sm,c:PC.m}),bGap(4)];
- const tot=[];used.forEach((f,q)=>{const pl=cdLanes(P.filter(p=>p.f===f).map(p=>({cut:p.cut,name:p.name,h:p.h})),W),m=(pl.len/100).toFixed(2),N=pl.parts.length;tot.push([{t:f,swatch:CD_FCOL[f]},fab[f]||CD_FNAME[f],m+' م']);
-  const h=cdLaneH(pl),cap=`قماش ${f}${fab[f]?' · '+fab[f]:''} — ${m} م · ${P.filter(p=>p.f===f).length} قطعة`;
+ const head=[bHead('مخطط القص على الثوب'),...bPara('الوبر على طول الثوب (الأسهم الباهتة): كل قطعة بارتفاعها على طول الثوب وطولها على عرضه، والحافة الغامقة جهتها العليا (جهة الحائط) — الوبر من فوق إلى تحت على المخدة ومن الحائط إلى الأمام على الإسفنج. الظهر (أبيض) بلا اتجاه فيُدار كما يناسب. الرمادي باقي القماش، والخط الأحمر قصة مستقيمة على كل عرض الثوب.',{size:PFS.sm,c:PC.m}),bGap(4)];
+ const tot=[];used.forEach((f,q)=>{const pl=cdLanes(P.filter(p=>p.f===f).map(p=>({cut:p.cut,name:p.name,h:p.h})),W),m=(pl.len/100).toFixed(2),N=pl.parts.length;tot.push([{t:f,swatch:CD_FCOL[f]},fab[f]||CD_FNAME[f],m+' م',Math.round(pl.waste*100)+'%']);
+  const h=cdLaneH(pl),cap=`قماش ${f}${fab[f]?' · '+fab[f]:''} — ${m} م · ${P.filter(p=>p.f===f).length} قطعة · الهدر ${Math.round(pl.waste*100)}%`;
   /* 17/12: each part its own drawing, under the fabric's title */
   pl.parts.forEach((pt,i)=>{const dg=bDiag([{cap:N>1?(i?`قماش ${f}`:cap)+` · الجزء ${i+1} من ${N}`:cap,w:700,h,mk:()=>strSvgEl(cdLaneSVG(f,pl,i))}],1);B.push(!q&&!i?{group:true,items:[...head,dg]}:dg,bGap(6))});
   if(pl.warn)B.push(...bPara(`تنبيه: ${pl.warn} قطعة في قماش ${f} أطول من عرض الثوب (${cdR(W)})، وُضعت بالعرض (البرتقالي) فيكون وبرها عرضياً.`,{size:PFS.sm,c:PC.dgo}),bGap(6))});
- T('الاستهلاك',[.2,.45,.35],['القماش','رقم القماش','الطول'],tot);return true}
+ T('الاستهلاك',[.2,.4,.2,.2],['القماش','رقم القماش','الطول','الهدر'],tot);return true}
