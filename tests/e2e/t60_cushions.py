@@ -109,7 +109,7 @@ with sync_playwright() as p:
     ok('pieces counted with the extension', pc == E(A, "cdPieces(order.items[0],calc(order.items[0])).length"))
     pl = E(A, "(()=>{const p=cdLanes([87,87,87,44.5],140);return{len:p.len,rows:p.blocks.filter(b=>b.row).map(b=>b.row.p.map(o=>o.cut))}})()")
     ok('nap: faces in rows of 60 across the width', pl['len'] == 180 and len(pl['rows']) == 3 and [87,44.5] in pl['rows'], pl)
-    pe = E(A, "(()=>{const p=cdLanes([{cut:84,name:'امتداد على الإسفنج',h:120},{cut:44,name:'امتداد على الإسفنج',h:120},{cut:90,name:'وجه كامل'},{cut:44.5,name:'نصف وردة'}],140);return{len:p.len,h:p.blocks.map(b=>b.w)}})()")
+    pe = E(A, "(()=>{const p=cdLanes([{cut:34,name:'امتداد على الإسفنج',h:120},{cut:34,name:'امتداد على الإسفنج',h:120},...Array(4).fill(0).map(()=>({cut:34,name:'وجه وسط'}))],140);return{len:p.len,h:p.blocks.map(b=>b.w)}})()")
     ok('nap: 60-high pieces fill the space left in the 120 row', pe['len'] == 120 and pe['h'] == [120], pe)
     pb = E(A, "(()=>{const B=[92,92,88,88,88,88,81,81,81,81,77,77].map(c=>({cut:c,name:'ظهر'}));const p=cdLanes(B.concat([{cut:29,name:'وجه طرف'},{cut:29,name:'وجه طرف'}]),140);return{len:p.len,cols:p.blocks.filter(b=>b.p).map(b=>b.p.map(o=>o.cut)),rows:p.blocks.filter(b=>b.row).length,n:p.parts.length}})()")
     ok('backs: the shorter way (lanes, equal sizes stacked)', [92,92] in pb['cols'] and [88,88] in pb['cols'] and pb['rows'] == 1, pb)
