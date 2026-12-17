@@ -64,7 +64,7 @@ function prodBlocks(o,i,aud,sh,secs){const it=o.items[i],on=k=>secs.includes(k),
   if(on('arms')){const I=[];(endsOf(it)||[]).forEach(([k,p])=>{const e=k+p,t=eKind(it,e),dc=eDecor(it,e),L=FR.L(k);
     /* decision of 10/12: the decoration space gets its own card: length × seat width */
     if(dc&&t==='none'){I.push({k,p:p==='s'?dc/2:L-dc/2,decor:true,name:'قطعة ديكور',w:cm(dc)+' × '+cm(num(it.depth)||75)});return}
-    if(t==='none')return;const w=num(it.ends[e])||num(settings[t==='box'?'box':'arm'])||10,pp=dc?(p==='s'?(dc+w)/2:L-(dc+w)/2):(p==='s'?w/2:L-w/2),ws=dc?f1(dc)+' + '+cm(w):cm(w),pre=dc?'قطعة ديكور + ':'';
+    if(t==='none')return;const w=num(it.ends[e])||num(settings[t==='box'?'box':'arm'])||10,pp=dc?(p==='s'?dc+w/2:L-dc-w/2):(p==='s'?w/2:L-w/2),ws=dc?f1(dc)+' + '+cm(w):cm(w),pre=dc?'قطعة ديكور + ':'';
     /* decision of 10/12: a decoration piece with an armrest/box is one card with one combined icon (one circle on the plan) */
     /* decision of 17/12: «68 + 8» confused the workers — the card gives each piece its own coloured row: ديكور (teal) and مسند/بوكس (amber) */
     if(t==='arm'){const shp=(it.eshape||{})[e];I.push({k,p:pp,ph:(dc&&decPh(shp))||armPh(shp)||tbPh(abModel(shp)),name:pre+'مسند',w:ws,dc:dc?cm(dc):0,aw:cm(w),an:'مسند',warn:'لم يتم اختيار شكل المسند'});return}
