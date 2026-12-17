@@ -1,5 +1,9 @@
 /* decision of 11/12: cushions 78–90 cm; over 90 at an open end, a 28 cm side cushion; only if nothing fits, up to 100 with the side cushion */
 const SIDEC=28,CUSH_MIN=78,CUSH_MAX=90,CUSH_X=100,CUSH_MIN2=75;
+/* 18/12: a count is recorded with the foam length it was chosen for (cush.at); if that length changes, the count is dropped and asked again.
+   A cushion under 75 or over 100 cm is refused: red card, listed in the missing items, asked before going on (old orders without «at» keep their count). */
+const cushLenOf=(it,k)=>{const c=calc(it);for(const s of sidesOf(it)){const g=c&&c[s]&&(c[s].segs||[]).find(x=>x.key===k);if(g)return g.len}return null};
+const cushBadSegs=it=>{const c=calc(it);return c?sidesOf(it).flatMap(k=>c[k]&&c[k].wood?c[k].segs.filter(g=>g.bad):[]):[]};
 /* ---------- calculation ---------- */
 /* back panel (الظهر) — decision of 10/12: on the walls the manager chooses, one thickness (default 4) and height (default 78) for the order.
    Lengths are wall lengths: a back on wall n shortens the side that meets it (wood, foam, cushions…) by its thickness.
@@ -73,7 +77,7 @@ function calc(it){syncR(it);const sh=SHAPES[it.shape];if(!sh)return null;const d
    segs=segs.flatMap(([x,y])=>p0+w<=x||p0>=y?[[x,y]]:[[x,Math.min(p0,y)],[Math.max(p0+w,x),y]].filter(([u,v])=>v-u>0.5))});
   /* decision of 11/12: a 28 cm side cushion may lie across the foam at an open end (armrest, box, none) or next to a middle box — never at a corner */
   const eS=(endsOf(it)||[]).some(([q,p])=>q===k&&p==='s'),eE=(endsOf(it)||[]).some(([q,p])=>q===k&&p==='e');
-  const multi=segs.length>1;o.segs=segs.map(([x,y],j)=>{const key=multi?k+(j+1):k,c=it.cush[key]||{},len=y-x,okS=j>0||eS,okE=j<segs.length-1||eE,ns=(okS?1:0)+(okE?1:0),cn=Math.round(num(c.n)),sd=Math.min(ns,Math.round(num(c.sd))||0),sdS=sd&&okS?1:0,sdE=sd-sdS,net=len-SIDEC*sd,cs=cn&&len?rc(net/cn):0;return{key,name:multi?k+(j+1):k,a:x,b:y,len,cn,cs,ctot:cn*cs,ns,sd,sdS,sdE}});
+  const multi=segs.length>1;o.segs=segs.map(([x,y],j)=>{const key=multi?k+(j+1):k,c=it.cush[key]||{},len=y-x,okS=j>0||eS,okE=j<segs.length-1||eE,ns=(okS?1:0)+(okE?1:0),cn0=Math.round(num(c.n)),chg=cn0&&c.at!=null&&c.at!==''&&Math.abs(num(c.at)-len)>.01?num(c.at):0,cn=chg?0:cn0,sd=Math.min(ns,Math.round(num(c.sd))||0),sdS=sd&&okS?1:0,sdE=sd-sdS,net=len-SIDEC*sd,cs=cn&&len?rc(net/cn):0;return{key,name:multi?k+(j+1):k,a:x,b:y,len,cn,cs,ctot:cn*cs,ns,sd,sdS,sdE,chg,bad:!!(cn&&cs&&(cs<CUSH_MIN2||cs>CUSH_X))}});
   o.mat=o.segs.reduce((t,g)=>t+g.len,0);o.ccush=[]});
 /* decision of 10/12: where one side passes over the other, the side that stops gets one corner cushion across the seat width (depth − 10) */
 (cornersOf(it)||[]).forEach(([p,n],i)=>{const c=it.corners[i]||{};if(c.type!=='pass')return;const k=c.over===n?p:n,o=out[k];if(!o||!o.wood||d<=10)return;const len=d-10,a=k===p?o.wood-d:10;o.ccush.push({name:'زاوية '+k,a,b:a+len,len})});
@@ -89,7 +93,7 @@ function issues(it){if(isSimple(it))return issuesSimple(it);const out=[];
  sidesOf(it).forEach(k=>{const w=num(it.wood[k]);if(!w){out.push(`الضلع ${k}: قياس الجدار ناقص.`);return}
   if(w<20)out.push(`الضلع ${k}: ${w} صغير جداً، هل هو بالمتر؟`);else if(w<60||w>2000)out.push(`الضلع ${k}: ${w}‎ cm غير معتاد.`);
   if(c[k].mat<=0)out.push(`الضلع ${k}: لا يبقى طول للإسفنج بعد الزوايا والمساند.`);
-  else c[k].segs.forEach(g=>{if(!g.cn)out.push(`الإسفنج ${g.name}: اختر عدد المخدات (${f1(g.len)}‎ cm).`);/* 12/12: a count written by hand is accepted; an unusual size is only a warning on the card, not a missing item */});
+  else c[k].segs.forEach(g=>{if(!g.cn)out.push(g.chg?`الإسفنج ${g.name}: تغيّر الطول من ${f1(g.chg)} إلى ${f1(g.len)}‎ cm، اختر عدد المخدات من جديد.`:`الإسفنج ${g.name}: اختر عدد المخدات (${f1(g.len)}‎ cm).`);else if(g.bad)out.push(`الإسفنج ${g.name}: مقاس المخدة ${f1(g.cs)}‎ cm خارج الحد 75–100.`);/* 12/12: a count written by hand is accepted; an unusual size is only a warning on the card, not a missing item */});
   c[k].boxes.forEach(([x,y])=>{if(x<0||y>c[k].wood)out.push(`بوكس وسط ${k} يخرج عن طول الخشب.`)})});
  /* 16/12: a new salon needs a design for each cushion (old orders are not asked) */
  if(it.cdreq){const n=cdMissing(it).length;if(n)out.push(`تصميم المخدات: ${n} ${n===1?'مخدة':'مخدات'} بدون تصميم.`)}

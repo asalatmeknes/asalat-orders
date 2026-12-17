@@ -24,7 +24,7 @@ with sync_playwright() as p:
     ok('«أكمل الآن»: stays, missing parts outlined', E(A, "sstep") == 8 and A.query_selector('#csegA1.bad') is not None and A.query_selector('#csegC.bad') is None)
     A.fill('#cnA1', '2'); A.wait_for_timeout(200)
     ok('typed count framed', 'on' in A.get_attribute('#cnA1', 'class'))
-    A.fill('#cnA2', '1'); A.click('#csegB .cops button'); A.wait_for_timeout(200)
+    for kk in ('A1','A2','B'): A.click('#cseg%s .cops button >> nth=0' % kk); A.wait_for_timeout(150)  # 18/12: a typed size outside 75–100 is now asked before going on
     A.click('[data-next]'); A.wait_for_timeout(300)
     ok('all chosen → goes on', E(A, "sstep") == 9)
     E(A, "(()=>{delete order.items[0].cush.B;sstep=8;render();return 1})()"); A.click('[data-next]'); A.wait_for_timeout(300)
