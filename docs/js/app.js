@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261217015916 from src/js/app (43 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261217081533 from src/js/app (43 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -4085,8 +4085,17 @@ function cdPieces(it,c){const P=[];cdList(it,c).forEach(q=>{const id=cdIdOf(it,q
 function cdLanes(cuts,W){const n=Math.max(1,Math.floor((W||CD_FW)/CD_HC)),L=Array.from({length:n},()=>({u:0,p:[]})),all=cuts.map(x=>typeof x==='number'?{cut:x,name:''}:x),
   ext=all.filter(o=>(o.h||CD_HC)>CD_HC),elen=ext.reduce((t,o)=>t+o.cut,0);
  /* 17/12: the 120-deep extension pieces lie across the width one after the other, before the 60 lanes */
- all.filter(o=>(o.h||CD_HC)<=CD_HC).sort((a,b)=>b.cut-a.cut).forEach(o=>{const b=L.reduce((a,x)=>x.u<a.u?x:a);b.u+=o.cut;b.p.push(o)});const ll=Math.max(...L.map(x=>x.u));
- return{lanes:L,ext,elen,llen:ll,len:elen+ll,rest:Math.max(0,(W||CD_FW)-n*CD_HC)}}
+ /* 17/12: equal sizes one above the other: pieces of the same length fill a column across all the lanes (one cut serves them all);
+    the pieces left alone are put together, longest first; columns longest first */
+ const by=new Map();all.filter(o=>(o.h||CD_HC)<=CD_HC).forEach(o=>{const k=cdR(o.cut);by.has(k)?by.get(k).push(o):by.set(k,[o])});
+ const cols=[],single=[];[...by.values()].sort((a,b)=>b[0].cut-a[0].cut).forEach(g=>{let i=0;for(;i+n<=g.length;i+=n)cols.push(g.slice(i,i+n));single.push(...g.slice(i))});
+ single.sort((a,b)=>b.cut-a.cut);for(let i=0;i<single.length;i+=n)cols.push(single.slice(i,i+n));
+ const C=cols.map(p=>({w:Math.max(...p.map(o=>o.cut)),p,eq:p.length===n&&p.every(o=>cdR(o.cut)===cdR(p[0].cut))})).sort((a,b)=>b.w-a.w);
+ C.forEach(c=>c.p.forEach((o,i)=>{L[i].u+=c.w;L[i].p.push(o)}));const ll=C.reduce((t,c)=>t+c.w,0),len=elen+ll;
+ /* 17/12: a long layout is cut into 2 or 3 nearly equal parts (about 4.5 m each), only between columns: no piece is ever split */
+ const blk=[...ext.map(o=>({w:o.cut,ext:o})),...C],k=len<=450?1:len<=900?2:Math.ceil(len/450),parts=[];
+ {let st=0,acc=0,cum=[];blk.forEach(x=>{acc+=x.w;cum.push(acc)});for(let j=1;j<k;j++){const t=len*j/k;let best=-1;for(let i=st;i<blk.length-1;i++)if(best<0||Math.abs(cum[i]-t)<Math.abs(cum[best]-t))best=i;if(best<0)break;parts.push(blk.slice(st,best+1));st=best+1}if(st<blk.length)parts.push(blk.slice(st))}
+ return{lanes:L,cols:C,ext,elen,llen:ll,len,parts:parts.map(b=>({b,len:b.reduce((t,x)=>t+x.w,0)})),rest:Math.max(0,(W||CD_FW)-n*CD_HC)}}
 const cdFW=it=>num(it.cfw)||CD_FW;
 const cdR=x=>String(Math.round(x*10)/10);
 
@@ -4216,20 +4225,27 @@ document.addEventListener('input',e=>{const t=e.target,d=t.dataset||{};if((d.cdn
 
 /* ---- the sheet: «تفصيل المخدات» (approved 16/12) ---- */
 /* a model card: the drawing once, then one line per net size with its count */
-function cdCardSVG(d,sizes){const W=300,top=150,H=top+sizes.length*30+6;
- return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><g transform="translate(40,4) scale(1.57)">${cdDraw(d,{lbl:true})}</g>`+
-  sizes.map(([l,n],j)=>{const y=top+18+j*30;return `<line x1="20" y1="${y+9}" x2="${W-20}" y2="${y+9}" stroke="#cfcfcf" stroke-width="1" stroke-dasharray="3 3"/><text x="${W-24}" y="${y}" font-size="17" font-weight="700" text-anchor="end" fill="#111111" direction="ltr">${cdR(l)} × ${CD_H}</text><text x="24" y="${y}" font-size="17" font-weight="700" text-anchor="start" fill="#3E5C55" direction="ltr">× ${n}</text>`}).join('')+'</svg>'}
+/* 17/12: smaller cards, three to a row, so the models fit on one page */
+const cdCardH=sizes=>112+sizes.length*34+8;
+function cdCardSVG(d,sizes){const W=300,top=112,H=cdCardH(sizes);
+ return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><g transform="translate(66,2) scale(1.2)">${cdDraw(d,{lbl:true})}</g>`+
+  sizes.map(([l,n],j)=>{const y=top+22+j*34;return `<line x1="14" y1="${y+10}" x2="${W-14}" y2="${y+10}" stroke="#cfcfcf" stroke-width="1" stroke-dasharray="3 3"/><text x="${W-18}" y="${y}" font-size="23" font-weight="700" text-anchor="end" fill="#111111" direction="ltr">${cdR(l)} × ${CD_H}</text><text x="18" y="${y}" font-size="23" font-weight="700" text-anchor="start" fill="#3E5C55" direction="ltr">× ${n}</text>`}).join('')+'</svg>'}
 /* the fabric: lanes along the roll, the rest of the width kept */
 /* the fabric: lanes along the roll, the rest of the width kept — drawn to real scale (17/12): one scale for the length and the width */
-const cdLaneS=pl=>Math.min(680/Math.max(pl.len,60),480/(pl.lanes.length*CD_HC+pl.rest)),cdLaneH=pl=>Math.round(8+(pl.lanes.length*CD_HC+pl.rest)*cdLaneS(pl)+30);
-function cdLaneSVG(f,pl){const W=700,s=cdLaneS(pl),lh=CD_HC*s,top=8,n=pl.lanes.length,rh=pl.rest*s,H=cdLaneH(pl),fs=Math.max(11,Math.min(16,lh*.3));
- let g=`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><rect x="10" y="${top}" width="${(pl.len*s).toFixed(1)}" height="${(n*lh+rh).toFixed(1)}" fill="#F4F4F2" stroke="#999999" stroke-width="1"/>`;
- let ex=10;(pl.ext||[]).forEach(o=>{const ww=o.cut*s,eh=Math.min(n*lh+rh,CD_EXT*s);g+=`<rect x="${ex.toFixed(1)}" y="${top}" width="${ww.toFixed(1)}" height="${eh.toFixed(1)}" fill="${CD_FCOL[f]}" stroke="#3E5C55" stroke-width="1"/><text x="${(ex+ww/2).toFixed(1)}" y="${(top+eh/2-fs*.3).toFixed(1)}" font-size="${Math.min(fs*.8,12).toFixed(1)}" text-anchor="middle" fill="#3E5C55">${o.name==='مضمة'?'مضمة':'امتداد'}</text><text x="${(ex+ww/2).toFixed(1)}" y="${(top+eh/2+fs*.9).toFixed(1)}" font-size="${fs.toFixed(1)}" font-weight="700" text-anchor="middle" fill="#111111">${(cdR(o.cut)+' × '+CD_EXT).replace(/ /g,'\u00a0')}</text>`;ex+=ww});
- pl.lanes.forEach((l,i)=>{let x=ex;const y=top+i*lh;l.p.forEach(o=>{const w=o.cut,ww=w*s,nf=Math.min(fs*.8,12),NL=o.name?(o.name.length*nf*.8<ww-6?[o.name]:o.name.split(' ')):[],two=NL.length&&lh>fs*(1.6+NL.length);g+=`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${ww.toFixed(1)}" height="${lh.toFixed(1)}" fill="${CD_FCOL[f]}" stroke="#3E5C55" stroke-width="1"/>`+
-  (two?NL.map((t,q)=>`<text x="${(x+ww/2).toFixed(1)}" y="${(y+lh/2-fs*.25-(NL.length-1-q)*nf*1.15).toFixed(1)}" font-size="${nf.toFixed(1)}" text-anchor="middle" fill="#3E5C55">${esc(t)}</text>`).join(''):'')+
-  (ww>fs*2.2?`<text x="${(x+ww/2).toFixed(1)}" y="${(y+lh/2+(two?fs*1.05:fs*.35)).toFixed(1)}" font-size="${fs.toFixed(1)}" font-weight="700" text-anchor="middle" fill="#111111" direction="ltr">${cdR(w)}</text>`:'');x+=ww})});
- if(pl.rest)g+=`<text x="${(10+pl.len*s/2).toFixed(1)}" y="${(top+n*lh+rh/2+4).toFixed(1)}" font-size="${Math.max(10,Math.min(13,rh*.6)).toFixed(1)}" text-anchor="middle" fill="#666666">باقي ${cdR(pl.rest)} للاستعمال</text>`;
- g+=`<text x="${(10+Math.max(pl.len*s,360)/2).toFixed(1)}" y="${H-8}" font-size="14" font-weight="700" text-anchor="middle" fill="#333333">طول الثوب ${cdR(pl.len)} cm · عرض الثوب ${cdR(n*CD_HC+pl.rest)} · بالمقياس الحقيقي</text></svg>`;return g}
+const cdLaneN=pl=>pl.lanes.length,cdLaneS=pl=>Math.min(680/Math.max(...pl.parts.map(p=>p.len),60),440/(cdLaneN(pl)*CD_HC+pl.rest)),cdLaneH=pl=>Math.round(8+(cdLaneN(pl)*CD_HC+pl.rest)*cdLaneS(pl)+30);
+/* 17/12: one part of the layout (all parts drawn at the same real scale); a dashed line where one cut crosses all the lanes */
+function cdLaneSVG(f,pl,pi){const W=700,s=cdLaneS(pl),n=cdLaneN(pl),lh=CD_HC*s,top=8,rh=pl.rest*s,H=cdLaneH(pl),fs=Math.max(11,Math.min(16,lh*.3)),P=pl.parts[pi||0],PL=P.len;
+ let g=`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><rect x="10" y="${top}" width="${(PL*s).toFixed(1)}" height="${(n*lh+rh).toFixed(1)}" fill="#F4F4F2" stroke="#999999" stroke-width="1"/>`;
+ let x=10;const cl=new Set();P.b.forEach(bk=>{const bw=bk.w*s;
+  if(bk.ext){const o=bk.ext,eh=Math.min(n*lh+rh,CD_EXT*s),lab=cdR(o.cut)+' × '+CD_EXT,fe=Math.min(fs,(bw-6)/(lab.length*.62));g+=`<rect x="${x.toFixed(1)}" y="${top}" width="${bw.toFixed(1)}" height="${eh.toFixed(1)}" fill="${CD_FCOL[f]}" stroke="#3E5C55" stroke-width="1"/><text x="${(x+bw/2).toFixed(1)}" y="${(top+eh/2-fs*.3).toFixed(1)}" font-size="${Math.min(fs*.8,12,fe).toFixed(1)}" text-anchor="middle" fill="#3E5C55">${o.name==='مضمة'?'مضمة':'امتداد'}</text><text x="${(x+bw/2).toFixed(1)}" y="${(top+eh/2+fs*.9).toFixed(1)}" font-size="${fe.toFixed(1)}" font-weight="700" text-anchor="middle" fill="#111111">${lab.replace(/ /g,'\u00a0')}</text>`}
+  else bk.p.forEach((o,i)=>{const y=top+i*lh,ww=o.cut*s,nf=Math.min(fs*.8,12),NL=o.name?(o.name.length*nf*.8<ww-6?[o.name]:o.name.split(' ')):[],two=NL.length&&lh>fs*(1.6+NL.length);g+=`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${ww.toFixed(1)}" height="${lh.toFixed(1)}" fill="${CD_FCOL[f]}" stroke="#3E5C55" stroke-width="1"/>`+
+   (two?NL.map((t,q)=>`<text x="${(x+ww/2).toFixed(1)}" y="${(y+lh/2-fs*.25-(NL.length-1-q)*nf*1.15).toFixed(1)}" font-size="${nf.toFixed(1)}" text-anchor="middle" fill="#3E5C55">${esc(t)}</text>`).join(''):'')+
+   (ww>fs*2.2?`<text x="${(x+ww/2).toFixed(1)}" y="${(y+lh/2+(two?fs*1.05:fs*.35)).toFixed(1)}" font-size="${fs.toFixed(1)}" font-weight="700" text-anchor="middle" fill="#111111" direction="ltr">${cdR(o.cut)}</text>`:'')});
+  if(bk.eq&&n>1)[x,x+bw].forEach(v=>cl.add(v.toFixed(1)));
+  x+=bw});
+ cl.forEach(v=>{g+=`<line x1="${v}" y1="${(top-7).toFixed(1)}" x2="${v}" y2="${(top+n*lh+7).toFixed(1)}" stroke="#c0392b" stroke-width="1.6" stroke-dasharray="5 3"/>`});
+ if(pl.rest)g+=`<text x="${(10+PL*s/2).toFixed(1)}" y="${(top+n*lh+rh/2+4).toFixed(1)}" font-size="${Math.max(10,Math.min(13,rh*.6)).toFixed(1)}" text-anchor="middle" fill="#666666">باقي ${cdR(pl.rest)} للاستعمال</text>`;
+ g+=`<text x="${(10+Math.max(PL*s,360)/2).toFixed(1)}" y="${H-8}" font-size="14" font-weight="700" text-anchor="middle" fill="#333333">${pl.parts.length>1?'طول الجزء':'طول الثوب'} ${cdR(PL)} cm · عرض الثوب ${cdR(n*CD_HC+pl.rest)} · بالمقياس الحقيقي</text></svg>`;return g}
 function cdSheet(it,c,T,B){const G=cdGroups(it,c);if(!G.length)return false;const fab=it.cfab||{},W=cdFW(it),P=cdPieces(it,c),used=['A','B','C'].filter(f=>P.some(p=>p.f===f));
  B.push({brk:true},bHead('تفصيل المخدات'),bGap(4));
  /* 17/12: the salon with its cushions outside, each with its design and code, as in the order */
@@ -4238,18 +4254,21 @@ function cdSheet(it,c,T,B){const G=cdGroups(it,c);if(!G.length)return false;cons
   if(cdExt(it,c).length||cdMads(it,c).length){const sv2=cdPlanSVG(it,c,true,true);B.push(bDiag([{cap:'مقاسات القطع على الإسفنج (القياس الصافي، والسامبل بالرمادي)',w:700,h,mk:()=>strSvgEl(sv2)}],1),bGap(6))}}
  T('الأقمشة',[.2,.4,.4],['القماش','النوع','رقم القماش'],used.map(f=>[{t:f,swatch:CD_FCOL[f]},CD_FNAME[f],fab[f]||'لم يُحدَّد']));
  B.push(...bPara(`الارتفاع ${CD_H} صافي / ${CD_HC} قص · هامش 1 سم لكل حافة تلتقي بقطعة أخرى · عرض الثوب ${cdR(W)}`,{size:PFS.sm,c:PC.m}),bGap(6));
- const cells=G.map(g=>({cap:g.d.c+' · '+cdN(g.d)+' — '+g.n+(g.n===1?' مخدة':' مخدات'),w:300,h:150+g.sizes.length*30+6,mk:()=>strSvgEl(cdCardSVG(g.d,g.sizes))}));
+ const cells=G.map(g=>({cap:g.d.c+' · '+cdN(g.d),w:300,h:cdCardH(g.sizes),mk:()=>strSvgEl(cdCardSVG(g.d,g.sizes))}));
  /* 17/12: the corner cushions drawn like the others, one card per corner fabric, with the count of each size */
  {const ZG=new Map();cdCorners(it).forEach(z=>z.cush.forEach(q=>{const g=ZG.get(z.f)||new Map();g.set(q.len,(g.get(q.len)||0)+1);ZG.set(z.f,g)}));
-  ZG.forEach((m,f)=>{const sizes=[...m].sort((a,b)=>b[0]-a[0]),n=sizes.reduce((t,x)=>t+x[1],0);cells.push({cap:'مخدات الزوايا · '+CD_FNAME[f]+' — '+n+(n===1?' مخدة':' مخدات'),w:300,h:150+sizes.length*30+6,mk:()=>strSvgEl(cdCardSVG({t:1,f:[f]},sizes))})})}
- B.push(bHead('الموديلات والمقاسات'));for(let k=0;k<cells.length;k+=2){const row=cells.slice(k,k+2);B.push(bDiag(row.length<2?row.concat([{blank:true,w:1,h:1}]):row,2),bGap(6))}
+  ZG.forEach((m,f)=>{const sizes=[...m].sort((a,b)=>b[0]-a[0]),n=sizes.reduce((t,x)=>t+x[1],0);cells.push({cap:'مخدات الزوايا · '+CD_FNAME[f],w:300,h:cdCardH(sizes),mk:()=>strSvgEl(cdCardSVG({t:1,f:[f]},sizes))})})}
+ {const items=[bHead('الموديلات والمقاسات')];for(let k=0;k<cells.length;k+=3){const row=cells.slice(k,k+3);while(row.length<3)row.push({blank:true,w:1,h:1});items.push(bDiag(row,3),bGap(4))}B.push({group:true,items})}
  /* 17/12: no table of the corner cushions (their cards above say it) */
  const R=new Map();P.forEach(p=>{const k=p.f+'|'+p.name+'|'+p.cut+'|'+p.h;R.set(k,(R.get(k)||0)+1)});
  const ord={A:0,B:1,C:2},nm={'وجه كامل':0,'وجه وسط':1,'نصف وردة':2,'نصف اكسسوار':3,'امتداد على الإسفنج':4,'مضمة':4.5,'وجه مخدة زاوية':4.7,'وجه طرف':5,'نصف سامبل':6,'ظهر':7};
- T('قطع القص',[.16,.3,.34,.2],['القماش','القطعة','القص (طول × ارتفاع)','العدد'],[...R].map(([k,n])=>{const[f,name,cut,h]=k.split('|');return{f,name,cut:+cut,h:+h,n}}).sort((a,b)=>ord[a.f]-ord[b.f]||(nm[a.name]??9)-(nm[b.name]??9)||b.cut-a.cut).map(r=>[{t:r.f,swatch:CD_FCOL[r.f]},r.name,(cdR(r.cut)+' × '+r.h).replace(/ /g,'\u00a0'),String(r.n)]));
- const head=[bHead('مخطط القص على الثوب'),...bPara('الارتفاع '+CD_HC+' على عرض الثوب، والطول على طول الثوب — كل القطع في نفس اتجاه القماش.',{size:PFS.sm,c:PC.m}),bGap(4)];
- const tot=[];used.forEach((f,q)=>{const pl=cdLanes(P.filter(p=>p.f===f).map(p=>({cut:p.cut,name:p.name,h:p.h})),W),m=(pl.len/100).toFixed(2);tot.push([{t:f,swatch:CD_FCOL[f]},fab[f]||CD_FNAME[f],m+' م']);
-  const h=cdLaneH(pl);const dg=bDiag([{cap:`قماش ${f}${fab[f]?' · '+fab[f]:''} — ${m} م · ${P.filter(p=>p.f===f).length} قطعة`,w:700,h,mk:()=>strSvgEl(cdLaneSVG(f,pl))}],1);B.push(q?dg:{group:true,items:[...head,dg]},bGap(6))});
+ /* 17/12: the cut pieces on their own page, in two tables side by side */
+ {const RR=[...R].map(([k,n])=>{const[f,name,cut,h]=k.split('|');return{f,name,cut:+cut,h:+h,n}}).sort((a,b)=>ord[a.f]-ord[b.f]||(nm[a.name]??9)-(nm[b.name]??9)||b.cut-a.cut).map(r=>[{t:r.f,swatch:CD_FCOL[r.f]},r.name==='امتداد على الإسفنج'?'امتداد':r.name==='وجه مخدة زاوية'?'وجه زاوية':r.name,(cdR(r.cut)+' × '+r.h).replace(/ /g,'\u00a0'),String(r.n)]),h2=Math.ceil(RR.length/2),E=['','','',''];B.push({brk:true});T('قطع القص (طول × ارتفاع)',[.06,.17,.19,.08,.06,.17,.19,.08],['','القطعة','القص','العدد','','القطعة','القص','العدد'],RR.slice(0,h2).map((r,i)=>r.concat(RR[h2+i]||E)))}
+ const head=[bHead('مخطط القص على الثوب'),...bPara('الارتفاع '+CD_HC+' على عرض الثوب، والطول على طول الثوب — كل القطع في نفس اتجاه القماش. المقاسات المتساوية فوق بعضها، والخط الأحمر قصة واحدة عبر المسارين.',{size:PFS.sm,c:PC.m}),bGap(4)];
+ const tot=[];used.forEach((f,q)=>{const pl=cdLanes(P.filter(p=>p.f===f).map(p=>({cut:p.cut,name:p.name,h:p.h})),W),m=(pl.len/100).toFixed(2),N=pl.parts.length;tot.push([{t:f,swatch:CD_FCOL[f]},fab[f]||CD_FNAME[f],m+' م']);
+  const h=cdLaneH(pl),cap=`قماش ${f}${fab[f]?' · '+fab[f]:''} — ${m} م · ${P.filter(p=>p.f===f).length} قطعة`;
+  /* 17/12: each part its own drawing, under the fabric's title */
+  pl.parts.forEach((pt,i)=>{const dg=bDiag([{cap:N>1?(i?`قماش ${f}`:cap)+` · الجزء ${i+1} من ${N}`:cap,w:700,h,mk:()=>strSvgEl(cdLaneSVG(f,pl,i))}],1);B.push(!q&&!i?{group:true,items:[...head,dg]}:dg,bGap(6))})});
  T('الاستهلاك',[.2,.45,.35],['القماش','رقم القماش','الطول'],tot);return true}
 /* ---------- worker page (M06) ---------- */
 const WM=/^#w-[a-z0-9]+/i.test(location.hash);
