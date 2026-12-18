@@ -732,12 +732,17 @@ body.ro.nocli .tabbar{grid-template-columns:repeat(3,minmax(0,1fr))}
 .cncrow.cncmini .cnctop>.grow>b{font-size:calc(17px*var(--fs,1));padding-inline-end:40px}
 .cncrow.cncmini small{font-size:calc(14px*var(--fs,1));margin-top:1px}
 .cncrow.cncmini .cncacts{margin-top:8px}.cncrow.cncmini .cncacts .btn{min-height:46px;font-size:calc(16px*var(--fs,1))}
-.cncunl{position:absolute;top:6px;inset-inline-end:6px;width:44px;height:44px;min-height:0;padding:0;border:0;background:none;color:var(--mut);display:grid;place-items:center;cursor:pointer;z-index:1}
-.cncunl::before{content:"";position:absolute;inset:6px;border-radius:50%;border:1.5px solid var(--line);background:var(--bg)}
-.cncunl svg{width:16px;height:16px;position:relative}
+.cncordhd{display:flex;align-items:center;gap:8px;margin-top:16px}.cncordhd .cnch{margin:0;flex:1}.cncordhd .btn{min-height:44px;padding:0 12px;font-size:calc(15px*var(--fs,1));flex:none}.cncordhd .btn svg{width:18px;height:18px}
+.cncdots{position:absolute;top:4px;inset-inline-end:4px;width:44px;height:44px;min-height:0;padding:0;border:0;background:none;color:var(--mut);display:grid;place-items:center;cursor:pointer;z-index:1}.cncdots svg{width:22px;height:22px}
+.cncmenu{position:absolute;top:46px;inset-inline-end:8px;z-index:4;background:var(--bg);border:1.5px solid var(--line);border-radius:14px;box-shadow:0 8px 22px rgba(0,0,0,.18);min-width:230px;overflow:hidden}
+.cncmenu[hidden]{display:none}
+.cncmenu button{font:inherit;color:inherit;width:100%;text-align:start;background:none;border:0;border-bottom:1px solid var(--line);min-height:52px;padding:0 14px;display:flex;align-items:center;gap:10px;cursor:pointer}.cncmenu button:last-child{border-bottom:0}
+.cncmenu button.dang{color:#c0392b}.cncmenu button svg{width:20px;height:20px;flex:none}.cncmenu button:disabled{opacity:.5}
+.cncrow.cncmini{overflow:visible}
 .cncundo{position:fixed;inset-inline:16px;bottom:calc(96px + env(safe-area-inset-bottom));max-width:520px;margin:auto;background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 14px;display:flex;align-items:center;gap:10px;z-index:7;box-shadow:0 4px 14px rgba(0,0,0,.25)}
 .cncundo[hidden]{display:none}.cncundo span{flex:1;min-width:0}
 .cncundo button{font:inherit;font-weight:700;background:none;border:0;color:var(--gold);min-height:44px;padding:0 8px;cursor:pointer}
+.cncmenu{scroll-margin-bottom:calc(120px + env(safe-area-inset-bottom))}.cncord{padding-bottom:70px}
 
 /* 18/12: medium green head, search behind a magnifier beside the bell */
 .hero.hmid{padding:8px 12px 10px}

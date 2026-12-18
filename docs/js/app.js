@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261219013805 from src/js/app (45 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261219014701 from src/js/app (45 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -4827,12 +4827,19 @@ function cncSendSheet(id){const j=CNC.find(x=>x.id===id);if(!j)return;const S=CN
 async function cncSendOk(){const S=CNX.send,j=S&&CNC.find(x=>x.id===S.id);if(!j)return;const to=[...S.to],oids=[...S.oids],fresh=to.some(w=>!(j.to||[]).includes(w));
  try{await cncPut(Object.assign({},j,{to,oids,sent:fresh?Date.now():j.sent||0,upd:Date.now()}));CNX.send=null;$('#shsheet').hidden=true;render(true);toast(to.length||oids.length?'تم الإرسال':'تم الحفظ')}catch(e){toast('تعذّر الإرسال، تحقق من الاتصال')}}
 /* the jobs linked to an order, at the bottom of its page */
-/* 19/12: on the order page the card is small (one line of info), and the manager unlinks it there: ✕ in the corner,
-   a question first, then «تراجع» for a few seconds. The file stays in the library; workers get no ✕. */
+/* 19/12: on the order page the card is small (one line of info). Workers get «تحميل». The manager gets a ⋮ menu instead
+   (تحميل / إلغاء الربط — a question first, then «تراجع» for a few seconds; the file stays in the library) and a «ربط ملف»
+   button beside the title to link library files to this order from here. */
 function cncMini(j,oid){const M=CANW(),nf=(j.files||[]).length,meta=cncKV(j).map(x=>x[1]).join(' · ');
- return `<div class="cncrow cncmini" data-cncid="${j.id}">${M?`<button class="cncunl" data-cncunl="${j.id}" data-oid="${oid}" aria-label="إلغاء ربط «${esc(j.name)}» بهذه الطلبية"><i data-lucide="x"></i></button>`:''}<div class="cnctop">${j.pv?`<img class="cncpv" src="${esc(j.pv)}" alt="">`:`<span class="cncpv"><i data-lucide="file-cog"></i></span>`}<div class="grow"><b>${esc(j.name)}</b>${meta?`<small>${esc(meta)}</small>`:''}${j.note?`<small class="cncnote">${esc(j.note)}</small>`:''}</div></div>
- <div class="cncacts"><button class="btn main" data-cncdl="${j.id}" ${nf?'':'disabled'}><i data-lucide="download"></i>تحميل</button></div></div>`}
-function cncOrderHtml(oid){let L=[];try{L=CNC.filter(j=>(j.oids||[]).includes(oid))}catch(e){}if(!L.length)return'';return `<div class="cncord"><h3 class="cnch"><i data-lucide="file-cog"></i>ملفات CNC لهذه الطلبية</h3>${L.map(j=>cncMini(j,oid)).join('')}</div>`}
+ return `<div class="cncrow cncmini" data-cncid="${j.id}">${M?`<button class="cncdots" data-cncmenu="${j.id}" aria-haspopup="menu" aria-expanded="false" aria-label="خيارات «${esc(j.name)}»"><i data-lucide="more-vertical"></i></button><div class="cncmenu" role="menu" hidden><button role="menuitem" data-cncdl="${j.id}" ${nf?'':'disabled'}><i data-lucide="download"></i>تحميل</button><button role="menuitem" class="dang" data-cncunl="${j.id}" data-oid="${oid}"><i data-lucide="unlink"></i>إلغاء الربط بهذه الطلبية</button></div>`:''}<div class="cnctop">${j.pv?`<img class="cncpv" src="${esc(j.pv)}" alt="">`:`<span class="cncpv"><i data-lucide="file-cog"></i></span>`}<div class="grow"><b>${esc(j.name)}</b>${meta?`<small>${esc(meta)}</small>`:''}${j.note?`<small class="cncnote">${esc(j.note)}</small>`:''}</div></div>
+ ${M?'':`<div class="cncacts"><button class="btn main" data-cncdl="${j.id}" ${nf?'':'disabled'}><i data-lucide="download"></i>تحميل</button></div>`}</div>`}
+function cncOrderHtml(oid){let L=[],M=false;try{L=CNC.filter(j=>(j.oids||[]).includes(oid));M=CANW()&&CNC.length>0}catch(e){}if(!L.length&&!M)return'';
+ return `<div class="cncord"><div class="cncordhd"><h3 class="cnch"><i data-lucide="file-cog"></i>ملفات CNC لهذه الطلبية</h3>${M?`<button class="btn" data-cnclink="${oid}"><i data-lucide="plus"></i>ربط ملف</button>`:''}</div>${L.map(j=>cncMini(j,oid)).join('')||'<p class="note">لا ملفات مربوطة بهذه الطلبية.</p>'}</div>`}
+function cncLinkSheet(oid){const K=CNX.link=CNX.link&&CNX.link.oid===oid?CNX.link:{oid,set:new Set(CNC.filter(j=>(j.oids||[]).includes(oid)).map(j=>j.id))};
+ cncSheet(`<h3 id="shtt">ربط ملفات CNC بالطلبية</h3><div class="shb"><p class="note">أشّر على الملفات التي تظهر في هذه الطلبية.</p>${CNC.slice().sort((a,b)=>cncJ(cncP(a.cat)).localeCompare(cncJ(cncP(b.cat)),'ar')||String(a.name).localeCompare(String(b.name),'ar')).map(j=>`<label class="cncck"><input type="checkbox" data-cnclk="${j.id}" ${K.set.has(j.id)?'checked':''}><span>${esc(j.name)}${j.cat?`<small style="display:block">${esc(cncShow(j.cat))}</small>`:''}</span></label>`).join('')}</div>
+ <div class="row" style="margin:12px 16px 0"><button class="btn main" data-cnclinkok>حفظ</button><button class="btn" data-cncx>إلغاء</button></div>`)}
+async function cncLinkOk(){const K=CNX.link;if(!K||!CANW())return;const ch=CNC.filter(j=>(j.oids||[]).includes(K.oid)!==K.set.has(j.id));
+ try{for(const j of ch)await cncPut(Object.assign({},j,{oids:K.set.has(j.id)?[...new Set([...(j.oids||[]),K.oid])]:(j.oids||[]).filter(x=>x!==K.oid),upd:Date.now()}));CNX.link=null;$('#shsheet').hidden=true;render(true);toast(ch.length?'تم الحفظ':'لا تغيير')}catch(e){toast('تعذّر الحفظ، تحقق من الاتصال')}}
 async function cncUnlink(id,oid){const j=CNC.find(x=>x.id===id);if(!j||!CANW())return;if(!(await askDlg({title:'إلغاء ربط الملف',msg:`يُزال «${j.name}» من هذه الطلبية فقط، ويبقى في المكتبة.`,ok:'إلغاء الربط',cancel:'رجوع',danger:true})))return;
  try{await cncPut(Object.assign({},j,{oids:(j.oids||[]).filter(x=>x!==oid),upd:Date.now()}));render(true);cncUndoBar(id,oid,j.name)}catch(e){toast('تعذّر إلغاء الربط، تحقق من الاتصال')}}
 function cncUndoBar(id,oid,name){let el=$('#cncundo');if(!el){el=document.createElement('div');el.id='cncundo';el.className='cncundo';el.setAttribute('role','status');document.body.appendChild(el)}
@@ -4844,9 +4851,15 @@ function cncPick(kind){const inp=document.createElement('input');inp.type='file'
   else fs.forEach(f=>{if(f.size>MAXMEDIA)toast('الملف أكبر من '+mb(MAXMEDIA));else if(f.size)e.add.push(f)});render(true)};
  document.body.appendChild(inp);inp.click()}
 document.addEventListener('input',e=>{const el=e.target.closest&&e.target.closest('[data-cncf]');if(!el||!CNX.edit)return;CNX.edit[el.dataset.cncf]=el.value});
-document.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset||!CNX.send)return;if(t.dataset.cncw!=null)CNX.send.to[t.checked?'add':'delete'](t.dataset.cncw);else if(t.dataset.cnco!=null)CNX.send.oids[t.checked?'add':'delete'](t.dataset.cnco)});
-document.addEventListener('click',e=>{const b=e.target.closest('[data-cncnew],[data-cncedit],[data-cnccancel],[data-cncsave],[data-cncdel],[data-cncdl],[data-cncwa],[data-cncsend],[data-cncsendok],[data-cncx],[data-cncfile],[data-cncpick],[data-cncnopv],[data-cncrm],[data-cncgo],[data-cncfpick],[data-cncin],[data-cncsel],[data-cncfadd],[data-cncfnew],[data-cncfren],[data-cncfdel],[data-cncfok],[data-cncunl],[data-cncundo]');if(!b)return;const d=b.dataset;e.preventDefault();
+function cncMenuShut(){document.querySelectorAll('.cncmenu:not([hidden])').forEach(m=>{m.hidden=true;const b=m.previousElementSibling;if(b)b.setAttribute('aria-expanded','false')})}
+document.addEventListener('click',e=>{if(!(e.target.closest&&e.target.closest('.cncdots,.cncmenu')))cncMenuShut()},true);
+document.addEventListener('change',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.cnclk!=null&&CNX.link){CNX.link.set[t.checked?'add':'delete'](t.dataset.cnclk);return}if(!t||!t.dataset||!CNX.send)return;if(t.dataset.cncw!=null)CNX.send.to[t.checked?'add':'delete'](t.dataset.cncw);else if(t.dataset.cnco!=null)CNX.send.oids[t.checked?'add':'delete'](t.dataset.cnco)});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-cncnew],[data-cncedit],[data-cnccancel],[data-cncsave],[data-cncdel],[data-cncdl],[data-cncwa],[data-cncsend],[data-cncsendok],[data-cncx],[data-cncfile],[data-cncpick],[data-cncnopv],[data-cncrm],[data-cncgo],[data-cncfpick],[data-cncin],[data-cncsel],[data-cncfadd],[data-cncfnew],[data-cncfren],[data-cncfdel],[data-cncfok],[data-cncunl],[data-cncundo],[data-cncmenu],[data-cnclink],[data-cnclinkok]');if(!b)return;const d=b.dataset;e.preventDefault();
+ if(d.cncmenu!=null){const m=b.nextElementSibling,op=m&&m.hidden;cncMenuShut();if(m&&op){m.hidden=false;b.setAttribute('aria-expanded','true');try{m.scrollIntoView({block:'nearest',behavior:'smooth'})}catch(x){}}return}
+ cncMenuShut();
  if(d.cncunl!=null)cncUnlink(d.cncunl,d.oid);
+ else if(d.cnclink!=null){if(CANW()){CNX.link=null;cncLinkSheet(d.cnclink)}}
+ else if(d.cnclinkok!=null)cncLinkOk();
  else if(d.cncundo!=null)cncRelink(d.cncundo,d.oid);
  else if(d.cncnew!=null){if(CANW())cncNew()}
  else if(d.cncedit!=null){const j=CNC.find(x=>x.id===d.cncedit);if(j&&CANW())cncNew(j)}
@@ -4857,7 +4870,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-cncnew],[d
  else if(d.cncwa!=null)cncAct(d.cncwa,true);
  else if(d.cncsend!=null){CNX.send=null;cncSendSheet(d.cncsend)}
  else if(d.cncsendok!=null)cncSendOk();
- else if(d.cncx!=null){$('#shsheet').hidden=true;CNX.send=null;CNX.files=null;CNX.pick=null}
+ else if(d.cncx!=null){$('#shsheet').hidden=true;CNX.send=null;CNX.files=null;CNX.pick=null;CNX.link=null}
  else if(d.cncfile!=null){const F=CNX.files,j=F&&CNC.find(x=>x.id===F.id);if(j&&j.files[+d.cncfile])cncGet(j,j.files[+d.cncfile],F.share)}
  else if(d.cncpick!=null)cncPick(d.cncpick);
  else if(d.cncnopv!=null){CNX.edit.pv='';render(true)}
