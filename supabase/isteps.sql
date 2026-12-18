@@ -126,10 +126,16 @@ begin
   return jsonb_build_object('ok', true);
 end $$;
 
--- the manager completes every remaining step of a product (p_fill) or clears them all; no notification
+-- 19/12: what a worker marked is never lost by a change of the product status.
+--   p_fill = true : the manager completes the steps that are missing; each one he adds carries m:true (by ''),
+--                   and a department he closes carries m:true too. The workers' own steps stay as they are.
+--   p_fill = false: take back what the manager added (steps and closings with m:true or by ''): the product is
+--                   again as the workers left it. The time _t is NOT moved, so the manual status just set stands.
+--   item_steps_wipe: the old «clear»: every step of the product goes, the workers' too (asked for explicitly).
+-- no notification
 create or replace function public.item_steps_set(p_order text, p_item text, p_fill boolean) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare o jsonb; it jsonb; kind text; r jsonb; cur jsonb; rec jsonb; d jsonb; g jsonb; x text; n int; groups jsonb;
+declare o jsonb; it jsonb; kind text; r jsonb; cur jsonb; old jsonb; rec jsonb; d jsonb; g jsonb; x text; k text; n int; total int; groups jsonb; was boolean;
 begin
   if not public.is_manager() then raise exception 'forbidden'; end if;
   select data into o from public.docs where path = 'orders/' || p_order;
@@ -139,19 +145,43 @@ begin
   kind := public.item_kind(it->>'type');
   select data into r from public.docs where path = 'ireps/' || p_order;
   r := coalesce(r, jsonb_build_object('id', p_order, 'items', '{}'::jsonb));
-  cur := jsonb_build_object('_t', public.fnow());
+  old := coalesce(r->'items'->p_item, '{}'::jsonb);
   if p_fill then
+    cur := old || jsonb_build_object('_t', public.fnow());
     for d in select * from jsonb_array_elements(coalesce((select data->'depts' from public.docs where path = 'meta/staff'), '[]'::jsonb)) loop
       groups := public.dept_steps(d->>'id', kind); if jsonb_array_length(groups) = 0 then continue; end if;
-      rec := coalesce(r->'items'->p_item->(d->>'id'), '{}'::jsonb); if not rec ? 's' then rec := jsonb_build_object('s', '{}'::jsonb); end if;
+      rec := coalesce(old->(d->>'id'), '{}'::jsonb);
+      if rec ? 'at' and not rec ? 's' then continue; end if;          -- an older whole-department report: already finished
+      if not rec ? 's' then rec := jsonb_build_object('s', '{}'::jsonb); end if;
+      was := coalesce((rec->>'done')::boolean, false);
       n := 0;
       for g in select * from jsonb_array_elements(groups) loop
         for x in select * from jsonb_array_elements_text(g) loop
-          if not rec->'s' ? n::text then rec := jsonb_set(rec, array['s', n::text], jsonb_build_object('n', x, 'by', '', 'name', public.my_name(), 'at', public.fnow())); end if;
+          if not rec->'s' ? n::text then rec := jsonb_set(rec, array['s', n::text], jsonb_build_object('n', x, 'by', '', 'name', public.my_name(), 'at', public.fnow(), 'm', true)); end if;
           n := n + 1;
         end loop;
       end loop;
-      cur := cur || jsonb_build_object(d->>'id', rec || jsonb_build_object('done', true, 'by', '', 'name', public.my_name(), 'at', public.fnow()));
+      if not was then rec := rec || jsonb_build_object('done', true, 'by', '', 'name', public.my_name(), 'at', public.fnow(), 'm', true); end if;
+      cur := cur || jsonb_build_object(d->>'id', rec);
+    end loop;
+  else
+    cur := jsonb_build_object('_t', coalesce(old->'_t', to_jsonb(public.fnow())));
+    for k in select * from jsonb_object_keys(old) loop
+      if k = '_t' then continue; end if;
+      rec := old->k;
+      if jsonb_typeof(rec) <> 'object' then continue; end if;
+      if not rec ? 's' then                                           -- an older whole-department report
+        if rec ? 'at' and coalesce(rec->>'by','') <> '' then cur := cur || jsonb_build_object(k, rec); end if;
+        continue;
+      end if;
+      for x in select * from jsonb_object_keys(rec->'s') loop
+        if coalesce((rec->'s'->x->>'m')::boolean, false) or coalesce(rec->'s'->x->>'by','') = '' then rec := jsonb_set(rec, array['s'], (rec->'s') - x); end if;
+      end loop;
+      total := (select count(*) from jsonb_array_elements(public.dept_steps(k, kind)) gg, jsonb_array_elements(gg) xx);
+      if coalesce((rec->>'m')::boolean, false) or coalesce(rec->>'by','') = '' or (select count(*) from jsonb_object_keys(rec->'s')) < total then
+        rec := rec - 'done' - 'by' - 'name' - 'at' - 'm';
+      end if;
+      if (select count(*) from jsonb_object_keys(rec->'s')) > 0 or coalesce((rec->>'done')::boolean, false) then cur := cur || jsonb_build_object(k, rec); end if;
     end loop;
   end if;
   r := jsonb_set(r, array['items', p_item], cur, true);
@@ -159,6 +189,21 @@ begin
   return jsonb_build_object('ok', true);
 end $$;
 
+create or replace function public.item_steps_wipe(p_order text, p_item text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare r jsonb;
+begin
+  if not public.is_manager() then raise exception 'forbidden'; end if;
+  if not exists (select 1 from public.docs where path = 'orders/' || p_order) then raise exception 'no_order'; end if;
+  select data into r from public.docs where path = 'ireps/' || p_order;
+  r := coalesce(r, jsonb_build_object('id', p_order, 'items', '{}'::jsonb));
+  r := jsonb_set(r, array['items', p_item], jsonb_build_object('_t', public.fnow()), true);
+  perform public.fput('ireps/' || p_order, r);
+  return jsonb_build_object('ok', true);
+end $$;
+
+revoke all on function public.item_steps_wipe(text,text) from public, anon;
+grant execute on function public.item_steps_wipe(text,text) to authenticated;
 revoke all on function public.item_steps_set(text,text,boolean) from public, anon;
 grant execute on function public.item_steps_set(text,text,boolean) to authenticated;
 revoke all on function public.item_step(text,text,int,text) from public, anon;

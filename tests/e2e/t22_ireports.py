@@ -50,7 +50,7 @@ with sync_playwright() as p:
     ok('order status follows', E(A, f"stageOf(orders.find(o=>o.id==='{oid}'))") == 'ready')
     print('— model ب: a manual status that does not match the steps')
     E(A, f"(()=>{{setItemStatus('{oid}',0,'new');return 1}})()"); A.wait_for_timeout(300)
-    ok('asks: clear the steps / status only / back', 'لا تطابق المراحل' in A.inner_text('#v6dlg') and A.query_selector('[data-stch=clear]') is not None and A.query_selector('[data-stch=only]') is not None)
+    ok('19/12: asks status only / wipe / back — no silent clearing of the workers\' steps', 'لا تطابق المراحل' in A.inner_text('#v6dlg') and 'أنجزها العمال' in A.inner_text('#v6dlg') and A.query_selector('[data-stch=clear]') is None and A.query_selector('[data-stch=wipe]') is not None and A.query_selector('[data-stch=only]') is not None)
     A.click('[data-stch=only]'); A.wait_for_timeout(400)
     ok('status only: manual «waiting» shown', E(A, f"(o=>itStage(o,o.items[0]))(orders.find(o=>o.id==='{oid}'))") == 'new')
     E(A, f"(()=>{{setItemStatus('{oid}',0,'ready');return 1}})()"); A.wait_for_timeout(300)
@@ -63,6 +63,30 @@ with sync_playwright() as p:
     ok('product delivered', E(A, f"(o=>itStage(o,o.items[0]))(orders.find(o=>o.id==='{oid}'))") == 'done')
     wait(W2, f"window.__ev('orders.find(o=>o.id===\"{oid}\").items[0].stage===\"done\"')", 15000); wopen(W2)
     ok('delivered: worker steps closed', W2.query_selector('[data-stu]') is None and 'المراحل مقفلة' in W2.inner_text('.dtc'))
+    print('— 19/12: going back gives the steps as the workers left them')
+    REC = f"((IREP['{oid}']||{{}}).items||{{}})[itemUid(orders.find(o=>o.id==='{oid}').items[0])]||{{}}"
+    def WT(js, ms=15000):
+        import time; t=time.time()
+        while time.time()-t < ms/1000:
+            if E(A, js): return True
+            A.wait_for_timeout(250)
+        return False
+    N = lambda d: E(A, f"(r=>Object.values((r['{{0}}']||{{}}).s||{{}}).filter(x=>x.by&&!x.m).length+':'+Object.values((r['{{0}}']||{{}}).s||{{}}).filter(x=>x.m||!x.by).length+':'+!!(r['{{0}}']||{{}}).done)({REC})".replace('{0}', d))
+    ok('after the fill: carpentry all by the worker, sewing by the manager', N('d1') == '4:0:true' and N('d2').endswith(':true') and N('d2').split(':')[0] == '0', (N('d1'), N('d2')))
+    E(A, f"(()=>{{setItemStatus('{oid}',0,'new');return 1}})()"); A.wait_for_timeout(300)
+    ok('to «waiting»: the workers\' steps stay, only the manager\'s go', 'ويُزال ما أكمله المدير فقط' in A.inner_text('#v6dlg') and A.query_selector('[data-stch=wipe]') is not None); A.click('[data-stch=only]')
+    ok('carpentry kept, sewing open again', WT(f"!fq.length&&(r=>!(r.d2||{{}}).done&&!Object.keys((r.d2||{{}}).s||{{}}).length&&Object.keys(r.d1.s).length===4&&!!r.d1.done)({REC})"), (N('d1'), N('d2')))
+    ok('the manual «waiting» stands', E(A, f"(o=>itStage(o,o.items[0]))(orders.find(o=>o.id==='{oid}'))") == 'new')
+    E(A, f"(()=>{{setItemStatus('{oid}',0,'work');return 1}})()"); A.wait_for_timeout(300); A.click('#v6dlg [data-v6ok]'); A.wait_for_timeout(400)
+    ok('«in progress» shows the real progress', E(A, f"(o=>itStage(o,o.items[0]))(orders.find(o=>o.id==='{oid}'))") == 'work' and N('d1') == '4:0:true')
+    E(A, f"(()=>{{setItemStatus('{oid}',0,'ready');return 1}})()"); A.wait_for_timeout(300); A.click('[data-stch=fill]'); WT(f"!fq.length&&(({REC}).d2||{{}}).done===true")
+    E(A, f"(()=>{{setItemStatus('{oid}',0,'work');return 1}})()"); A.wait_for_timeout(300)
+    ok('done → in progress: one question, «as the workers left them»', A.query_selector('[data-stch]') is None and 'كما أنجزها العمال' in A.inner_text('#v6dlg')); A.click('#v6dlg [data-v6ok]')
+    ok('restored without touching the worker\'s steps', WT(f"!fq.length&&(r=>!(r.d2||{{}}).done&&Object.keys(r.d1.s).length===4&&!!r.d1.done)({REC})") and E(A, f"(o=>itStage(o,o.items[0]))(orders.find(o=>o.id==='{oid}'))") == 'work')
+    ok('the worker still sees his steps done', wait(W, f"window.__ev('stepState(orders.find(o=>o.id===\"{oid}\"),orders.find(o=>o.id===\"{oid}\").items[0],\"d1\").done')", 15000))
+    E(A, f"(()=>{{setItemStatus('{oid}',0,'new');return 1}})()"); A.wait_for_timeout(300); A.click('[data-stch=wipe]'); A.wait_for_timeout(300)
+    ok('wiping asks again', 'ولا يمكن استرجاعه' in A.inner_text('#v6dlg')); A.click('#v6dlg [data-v6ok]')
+    ok('explicit wipe clears the workers\' steps', WT(f"!fq.length&&(r=>!r.d1&&!r.d2)({REC})"))
     print('— order status follows its products')
     o2 = E(A, """(()=>{const a=newSalon();a.shape='I';a.wood.A='300';ensure(a);const c=JSON.parse(JSON.stringify(a));c.uid='u2';const o={...blank(),client:{nick:'س',name:'',phone:'0500000000',emirate:'دبي'},items:[a,c],no:9,noFinal:true,status:'saved',stage:'new'};orders.push(o);dirty[o.id]=1;return o.id})()""")
     def st(i, to):

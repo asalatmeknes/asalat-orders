@@ -49,7 +49,7 @@ window.addEventListener('click',async e=>{const b=e.target.closest('[data-sto],[
 
 /* model ب (13/12): every device works out the product status from the steps when they changed after the
    manager's last manual status; a manual status (with the time it was set) wins until the next step change */
-function stT(o,it){try{const u=itemUid(it);let t=(((IREP[o.id]||{}).items||{})[u]||{})._t||0;fq.forEach(e=>{const a=e.args||{};if((e.fn==='item_step'||e.fn==='item_step_undo'||e.fn==='item_steps_set')&&a.p_order===o.id&&a.p_item===u&&e.at>t)t=e.at});return t}catch(e){return 0}}
+function stT(o,it){try{const u=itemUid(it);let t=(((IREP[o.id]||{}).items||{})[u]||{})._t||0;fq.forEach(e=>{const a=e.args||{};if((e.fn==='item_step'||e.fn==='item_step_undo'||e.fn==='item_steps_wipe'||(e.fn==='item_steps_set'&&a.p_fill))&&a.p_order===o.id&&a.p_item===u&&e.at>t)t=e.at});return t}catch(e){return 0}}
 const stManT=(o,it)=>Math.max(o.stAt||0,it.stage?(it.stAt||0):0);
 function stRaw(o,it){try{const ds=stDepts(it);if(!ds.length)return null;let any=false,all=true;ds.forEach(d=>{const S=stepState(o,it,d.id);if(S.legacy||Object.keys(S.s).length)any=true;if(!S.done)all=false});return all?'ready':any?'work':'new'}catch(e){return null}}
 const stFresh=(o,it)=>{const t=stT(o,it);return t>0&&t>stManT(o,it)};
@@ -62,13 +62,26 @@ function stChoose({title,msg,opts}){return new Promise(res=>{const el=$('#v6dlg'
  const done=v=>{el.hidden=true;el.onclick=null;el.onkeydown=null;res(v)};el.onclick=e=>{const b=e.target.closest('[data-stch]');if(b)done(b.dataset.stch);else if(e.target===el)done(null)};el.onkeydown=e=>{if(e.key==='Escape')done(null)}})}
 /* a manual status against the steps: «waiting» with steps done, «in progress» with all done, «done»/«delivered» with steps missing */
 const stBad=(o,it,to)=>{const r=stRaw(o,it);return !!r&&(to==='new'?r!=='new':to==='work'?r==='ready':(to==='ready'||to==='done')?r!=='ready':false)};
-/* a status that does not match the steps: complete them, clear them, or change the status only */
+/* 19/12: what a worker marked is never lost by a change of status. A step the manager added with «إكمال المراحل الباقية»
+   carries m (or an empty «by»); going back to «انتظار» / «قيد التنفيذ» takes those back, so the product is again as the
+   workers left it. Wiping the workers' own steps is a separate, explicit choice. (same rule in isteps.sql) */
+const stIsM=r=>!!r&&(r.m===true||(!r.pend&&(r.by==null||r.by==='')));
+function stHasM(o,it){try{const R=irepOf(o,it)||{};return Object.keys(R).some(k=>{const rec=R[k];if(k==='_t'||!rec||typeof rec!=='object')return false;return (rec.s&&Object.values(rec.s).some(stIsM))||(rec.done&&stIsM(rec))})}catch(e){return false}}
+/* the status the steps give once the manager's additions are taken back */
+function stRawReal(o,it){try{const ds=stDepts(it);if(!ds.length)return null;let any=false,all=true;ds.forEach(d=>{const S=stepState(o,it,d.id);if(S.legacy){any=true;return}const mine=S.G.flat().filter(x=>S.s[x.i]&&!stIsM(S.s[x.i]));if(mine.length)any=true;if(!S.G.flat().length||mine.length<S.G.flat().length)all=false});return all?'ready':any?'work':'new'}catch(e){return null}}
+/* a status that does not match the steps: complete them, take back the manager's additions, or change the status only */
 async function stCheck(o,items,to){if(!['new','work','ready','done'].includes(to))return true;const bad=items.filter(it=>stBad(o,it,to));if(!bad.length)return true;
- const miss=[...new Set(bad.flatMap(it=>stDepts(it).filter(d=>!stepState(o,it,d.id).done).map(d=>d.name)))];
- const msg=to==='new'?'هناك مراحل منجزة على '+(bad.length>1?'هذه المنتجات':'هذا المنتج')+'.':miss.length?'لم تكتمل مراحل: '+miss.join('، ')+'.':'المراحل منجزة كلها.';
- const opts=[...(to==='ready'||to==='done'?[['fill','إكمال المراحل الباقية','main']]:to==='new'?[['clear','إلغاء كل المراحل','main']]:[]),['only','تغيير الحالة فقط'],['back','رجوع']];
- const c=await stChoose({title:`«${itName(to)}» لا تطابق المراحل`,msg,opts});if(!c||c==='back')return false;
- if(c==='fill'||c==='clear')bad.forEach(it=>fCall('item_steps_set',{p_order:o.id,p_item:itemUid(it),p_fill:c==='fill'},null,null));return true}
+ const set=(L,fill)=>L.forEach(it=>fCall('item_steps_set',{p_order:o.id,p_item:itemUid(it),p_fill:fill},null,null));
+ if(to==='ready'||to==='done'){const miss=[...new Set(bad.flatMap(it=>stDepts(it).filter(d=>!stepState(o,it,d.id).done).map(d=>d.name)))];
+  const c=await stChoose({title:`«${itName(to)}» لا تطابق المراحل`,msg:miss.length?'لم تكتمل مراحل: '+miss.join('، ')+'.':'المراحل منجزة كلها.',opts:[['fill','إكمال المراحل الباقية','main'],['only','تغيير الحالة فقط'],['back','رجوع']]});
+  if(!c||c==='back')return false;if(c==='fill')set(bad,true);return true}
+ const mine=bad.filter(it=>stHasM(o,it)),still=bad.filter(it=>{const r=stRawReal(o,it);return to==='new'?r!=='new':r==='ready'});
+ if(!still.length){if(!(await askDlg({title:'تغيير الحالة إلى «'+itName(to)+'»؟',msg:'تعود المراحل كما أنجزها العمال: يُزال ما أكمله المدير فقط.',ok:'تأكيد',cancel:'رجوع'})))return false;set(mine,false);return true}
+ const c=await stChoose({title:`«${itName(to)}» لا تطابق المراحل`,msg:to==='new'?'هناك مراحل أنجزها العمال على '+(still.length>1?'هذه المنتجات':'هذا المنتج')+'. تبقى كما هي'+(mine.length?'، ويُزال ما أكمله المدير فقط':'')+'.':'العمال أنجزوا المراحل كلها.',
+  opts:[['only','تغيير الحالة فقط','main'],...(to==='new'?[['wipe','مسح كل المراحل حتى ما أنجزه العمال','dang']]:[]),['back','رجوع']]});
+ if(!c||c==='back')return false;
+ if(c==='wipe'){if(!(await askDlg({title:'مسح كل المراحل؟',msg:'يُمسح كل ما أنجزه العمال على '+(bad.length>1?'هذه المنتجات':'هذا المنتج')+' ولا يمكن استرجاعه.',ok:'مسح الكل',cancel:'رجوع',danger:1})))return false;bad.forEach(it=>fCall('item_steps_wipe',{p_order:o.id,p_item:itemUid(it)},null,null));return true}
+ set(mine,false);return true}
 
 /* departments without steps get the suggested ones once (the manager's app) */
 function stSeedAll(){if(!CANW())return false;let ch=false;(staff.depts||[]).forEach(d=>{if(d.name&&!d.steps){d.steps=stepSeed(d.name);ch=true}});return ch}

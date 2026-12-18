@@ -49,7 +49,19 @@ do $$ begin insert into docs(path,data) values('ireps/o9','{}'); raise notice 'S
 select 'S26 every change records its time' t, (data->'items'->'i1'->>'_t')::bigint > 0 ok from docs where path='ireps/o1';
 select pg_temp.as_user('11111111-1111-1111-1111-111111111111');
 select public.item_steps_set('o1','i1',false);
-select 'S27 manager clears all steps of a product' t, not ((data->'items'->'i1') ? 'd1') and (data->'items'->'i1') ? '_t' ok from docs where path='ireps/o1';
+select 'S27 19/12: taking back the manager''s additions keeps every step the workers marked' t, (data->'items'->'i1'->'d1'->>'done')::bool and (select count(*) from jsonb_object_keys(data->'items'->'i1'->'d1'->'s'))=6 and (data->'items'->'i1'->'d2'->>'done')::bool ok from docs where path='ireps/o1';
+select public.item_step_undo('o1','i1','d1',3);
+select (select count(*) from jsonb_object_keys(data->'items'->'i1'->'d1'->'s')) as n0 from docs where path='ireps/o1' \gset
+select public.item_steps_set('o1','i1',true);
+select 'S27b fill adds only the missing steps, marked as the manager''s' t, :n0 < 6 and (data->'items'->'i1'->'d1'->>'done')::bool and (data->'items'->'i1'->'d1'->>'m')::bool and (data->'items'->'i1'->'d1'->'s'->'5'->>'m')::bool and (select count(*) from jsonb_each(data->'items'->'i1'->'d1'->'s') e where (e.value->>'m')::bool) = 6 - :n0 and not (data->'items'->'i1'->'d1'->'s'->'0' ? 'm') and data->'items'->'i1'->'d1'->'s'->'0'->>'by' = 'w1' and not (data->'items'->'i1'->'d2' ? 'm') ok from docs where path='ireps/o1';
+select data->'items'->'i1'->>'_t' as t1 from docs where path='ireps/o1' \gset
+select public.item_steps_set('o1','i1',false);
+select 'S27c back: the manager''s steps go, the workers'' stay, the department is open again, the other one untouched' t, not (data->'items'->'i1'->'d1' ? 'done') and not (data->'items'->'i1'->'d1' ? 'm') and (select count(*) from jsonb_object_keys(data->'items'->'i1'->'d1'->'s'))= :n0 and (select count(*) from jsonb_each(data->'items'->'i1'->'d1'->'s') e where e.value ? 'm') = 0 and (data->'items'->'i1'->'d2'->>'done')::bool ok from docs where path='ireps/o1';
+select 'S27d back does not move the time of the steps' t, data->'items'->'i1'->>'_t' = :'t1' ok from docs where path='ireps/o1';
+select public.item_steps_wipe('o1','i1');
+select 'S27e wipe clears all steps of a product, the workers'' too' t, not ((data->'items'->'i1') ? 'd1') and not ((data->'items'->'i1') ? 'd2') and (data->'items'->'i1') ? '_t' ok from docs where path='ireps/o1';
+select public.item_steps_set('o1','i1',false);
+select 'S27f back on an empty product stays empty' t, not ((data->'items'->'i1') ? 'd1') ok from docs where path='ireps/o1';
 select public.item_steps_set('o1','i1',true);
 select 'S28 manager completes every step' t, (data->'items'->'i1'->'d1'->>'done')::bool and jsonb_typeof(data->'items'->'i1'->'d1'->'s'->'4')='object' and (data->'items'->'i1'->'d2'->>'done')::bool ok from docs where path='ireps/o1';
 update docs set data = jsonb_set(data,'{items,0,stage}','"done"') where path='orders/o1';
@@ -62,3 +74,4 @@ select pg_temp.as_user('22222222-2222-2222-2222-222222222222');
 do $$ begin perform public.item_step('o1','i1',0,'p1'); raise notice 'S30 FAIL'; exception when others then if sqlerrm like '%step_locked%' then raise notice 'S30 ok: steps closed on a paused order'; else raise notice 'S30 FAIL %', sqlerrm; end if; end $$;
 select pg_temp.as_user('22222222-2222-2222-2222-222222222222');
 do $$ begin perform public.item_steps_set('o1','i1',true); raise notice 'S31 FAIL'; exception when others then raise notice 'S31 ok: only the manager completes'; end $$;
+do $$ begin perform public.item_steps_wipe('o1','i1'); raise notice 'S32 FAIL'; exception when others then raise notice 'S32 ok: only the manager wipes'; end $$;
