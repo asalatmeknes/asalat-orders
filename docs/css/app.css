@@ -726,3 +726,12 @@ body.ro.nocli .tabbar{grid-template-columns:repeat(3,minmax(0,1fr))}
 .cncfbtn span{flex:1}.cncfbtn span.ph{color:var(--mut)}.cncfbtn svg{width:22px;height:22px;color:var(--pri);flex:none}
 .cncnewf{display:flex;gap:8px;margin-top:12px}.cncnewf input{flex:1;min-width:0}.cncnewf .btn{flex:none}
 .cncfacts{margin-top:22px;flex-wrap:wrap}.cncfacts .btn{flex:1;min-height:48px;font-size:calc(15px*var(--fs,1));padding:0 10px}.cncfacts .btn svg{width:18px;height:18px}
+
+/* 18/12: medium green head, search behind a magnifier beside the bell */
+.hero.hmid{padding:8px 12px 10px}
+.hero.hmid .ib{width:42px;height:42px}
+.hero.hmid .logo img{height:58px}
+.hero .hside{display:flex;gap:6px;flex:0 0 90px}.hero .hside.end{justify-content:flex-end}
+.hero .ib[data-hsopen][aria-expanded=true]{background:var(--gold);color:var(--green)}
+.hsearch[hidden]{display:none!important}
+.hero.hmid .hsearch{margin-top:8px}.hero.hmid .hsearch input{min-height:48px}

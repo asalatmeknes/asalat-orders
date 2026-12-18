@@ -1,0 +1,8 @@
+/* 18/12: medium green head, search behind a magnifier beside the bell */
+.hero.hmid{padding:8px 12px 10px}
+.hero.hmid .ib{width:42px;height:42px}
+.hero.hmid .logo img{height:58px}
+.hero .hside{display:flex;gap:6px;flex:0 0 90px}.hero .hside.end{justify-content:flex-end}
+.hero .ib[data-hsopen][aria-expanded=true]{background:var(--gold);color:var(--green)}
+.hsearch[hidden]{display:none!important}
+.hero.hmid .hsearch{margin-top:8px}.hero.hmid .hsearch input{min-height:48px}
