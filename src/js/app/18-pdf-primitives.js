@@ -76,14 +76,18 @@ const TECH_LW={thin:.6,norm:1.1,thick:2,dash:1.1,dot:1.2},TECH_DA={dash:'5 3',do
 const TECH_PAGE={
  plan:{wood:['norm','k','w'],foam:0,back:['thin','k','dg'],box:['thin','k','k'],arm:['norm','k','k'],decor:['norm','k','lg'],dim:['thin','k','k']},
  inner:{wood:['norm','k','w'],foam:['norm','k','w'],corner:['norm','k','none'],dim:['thin','k','none']},
- mat:{wood:['thin','l','w'],foam:['norm','k','w'],back:['thin','l','lg'],box:['thin','k','k'],arm:['norm','k','k'],decor:['thin','k','lg'],cushion:['none','k','none'],dim:['thin','k','none']},
+ /* 18/12: the foam page shows the cushions' division on the foam (thin lines), the corner cushion of a pass corner and the corner foam */
+ mat:{wood:['thin','l','w'],foam:['norm','k','w'],back:0,/* 18/12: no back on the foam page */box:['thin','k','k'],arm:['norm','k','k'],decor:['thin','k','lg'],cushion:['thin','k','none'],dim:['thin','k','none']},
  bpieces:{wood:['norm','k','w'],foam:0,back:['thick','k','dg'],box:['norm','k','k'],arm:['norm','k','k'],decor:['norm','k','lg'],dim:['thin','k','none']},
- armsmap:{wood:['norm','k','w'],foam:0,back:['thin','k','lg'],box:['norm','k','k'],arm:['norm','k','k'],cushion:['none','k','none']},
+ armsmap:{wood:['norm','k','w'],foam:0,back:['thin','k','lg'],box:['norm','k','k'],arm:['norm','k','k'],decor:['norm','k','lg'],cushion:['none','k','none']},
+ /* 18/12: the corner cards (triangle corner, pass corner): black box, white wood and foam, no colours */
+ crn:{wood:['norm','k','w'],foam:['norm','k','w'],box:['norm','k','k'],dim:['thin','k','none']},
  cush:{wood:['none','l','none'],box:['norm','k','k'],cushion:['norm','k','w'],fabA:['norm','k','diag'],fabB:['norm','k','cross'],fabC:['norm','k','lg'],dim:['thin','k','k']}};
 function techRole(el,pm){const t=el.tagName.toLowerCase(),f=(el.getAttribute('fill')||'').toLowerCase(),s=(el.getAttribute('stroke')||'').toLowerCase(),closed=!/^(line|polyline)$/.test(t);
+ if(el.dataset&&el.dataset.crn)return pm==='mat'?'foam':'corner';if(f==='#9fe1cb')return'decor';if(f==='#fac775')return'arm';
  if(f==='#8b6b4a')return'wood';if(f==='#5a6fd6'||(!f&&s==='#5a6fd6'))return'foam';if(f==='#c9a46a')return'back';if(closed&&(f==='#6b4a2b'||f==='#c9ae86'))return'box';if(f==='#262b3d')return'arm';
  if(f==='#fbf7ee')return'decor';if(f==='#efe4cf'||f==='#faf6ee')return'corner';if(f==='#e3cfa7')return'fabA';if(f==='#a8c3b7')return'fabB';if(f==='#f4f7f6')return'fabC';
- if(f==='#ffffff'&&closed&&pm!=='inner')return'cushion';if(f==='none'&&s==='#3e5c55')return'cushion';if(!closed||!f||f==='none')return'dim';return null}
+ if(f==='#e0643a')return pm==='cush'?null:'cushion';if(f==='#ffffff'&&closed&&pm!=='inner')return'cushion';if(f==='none'&&s==='#3e5c55')return'cushion';if(!closed||!f||f==='none')return'dim';return null}
 const TECH_INK='#111111',TECH_FAB={'#e3cfa7':'A','#a8c3b7':'B','#f4f7f6':'C'};
 function techKind(c){c=String(c||'').toLowerCase();if(TECH_FAB[c])return'f'+TECH_FAB[c];const v=hx(c).split(' ').map(Number),mx=Math.max(...v),mn=Math.min(...v),L=(mx+mn)/2,S=mx===mn?0:(mx-mn)/(1-Math.abs(2*L-1));
  if(L>.8&&L<.93&&S<.17)return'g';if(L>.68)return'w';if(S>.55)return'keep';if(L<.32||(L<.42&&S<.2))return'k';return'h'}
@@ -100,8 +104,8 @@ function svgDraw0(P,pg,svg,bx,by,bw,bh,cr){const TECH=svg.dataset&&svg.dataset.t
   const M=CTM(c),op=+cs.opacity||1;
   if(t==='text'){const txt=c.textContent.replace(/\s+/g,' ').trim();if(!txt)continue;const x=parseFloat(c.getAttribute('x'))||0,y=parseFloat(c.getAttribute('y'))||0,fs=parseFloat(cs.fontSize)||14,k=Math.hypot(M[0],M[1]),u=[M[0]/k,M[1]/k],up=[-u[1],u[0]],size=c.dataset&&c.dataset.pt?+c.dataset.pt:fs*k;
    let p=mAp(M,x,y);const db=cs.dominantBaseline||c.getAttribute('dominant-baseline')||'';if(/middle|central/.test(db))p=[p[0]-up[0]*.35*size,p[1]-up[1]*.35*size];
-   const rtl=cs.direction==='rtl',an=cs.textAnchor||'start',al=an==='middle'?'c':(an==='end')!==rtl?'r':'l';let fill=rgbHex(cs.fill)||'#000000';const fo=(+cs.fillOpacity||1)*op;fill=PMAP[fill]||fill;if(TECH&&fill!=='#ffffff'&&techKind(fill)!=='keep')fill=TECH_INK;let thalo=null;if(TECH)thalo=fill==='#ffffff'?TECH_INK:'#ffffff';
-   const st=rgbHex(cs.stroke),halo=thalo||(/stroke/.test(cs.paintOrder||'')&&st&&cs.stroke!=='none'?(PMAP[st]||st):(fill==='#ffffff'?PC.g:null)),hw=thalo?1.6:halo?(fill==='#ffffff'?1.8:Math.max(1.2,(parseFloat(cs.strokeWidth)||1)*k*.5)):0,hop=fill==='#ffffff'?.85:1;
+   const rtl=cs.direction==='rtl',an=cs.textAnchor||'start',al=an==='middle'?'c':(an==='end')!==rtl?'r':'l';let fill=rgbHex(cs.fill)||'#000000';const fo=(+cs.fillOpacity||1)*op;fill=PMAP[fill]||fill;if(TECH&&fill!=='#ffffff'&&(TECH_PAGE[svg.dataset.pm||'']||techKind(fill)!=='keep'))fill=TECH_INK;let thalo=null;if(TECH)thalo=fill==='#ffffff'?TECH_INK:'#ffffff';
+   const st=rgbHex(cs.stroke),halo=thalo||(/stroke/.test(cs.paintOrder||'')&&st&&cs.stroke!=='none'?(PMAP[st]||st):(fill==='#ffffff'?((svg.dataset&&svg.dataset.halo)||PC.g):null)),hw=thalo?Math.min(1.6,size*.13):halo?(fill==='#ffffff'?1.8:Math.max(1.2,(parseFloat(cs.strokeWidth)||1)*k*.5)):0,hop=fill==='#ffffff'?.85:1;
    if(fo<1)pg.ops.push(`q /${pGS(P,fo,1)} gs\n`);const bo=(parseInt(cs.fontWeight)||400)>=600;
    /* decision of 10/12: in the sheet plans the unit «cm» is written at half the size of the number */
    if(c.dataset&&c.dataset.unit&&/\scm$/.test(txt)){const n=txt.replace(/\s*cm$/,'').trim(),s2=size/2,w1=tW(n,bo,size),gp=size*.14,w2=tW('cm',bo,s2),tot=w1+gp+w2,off=al==='c'?-tot/2:al==='r'?-tot:0,sx=p[0]+u[0]*off,sy=p[1]+u[1]*off;
@@ -113,7 +117,7 @@ function svgDraw0(P,pg,svg,bx,by,bw,bh,cr){const TECH=svg.dataset&&svg.dataset.t
   const closed=!/^(line|polyline)$/.test(t),isWood=fillRaw==='#8b6b4a',isBox=fillRaw==='#6b4a2b',fill=fillRaw&&(isWood?'#F2E8D5':isBox?'#C9AE86':fillRaw==='#ffffff'&&closed?'#F4F7F5':(PMAP[fillRaw]||fillRaw)),stroke=strokeRaw&&(closed&&WOODLINE[strokeRaw]?'#ffffff':(PMAP[strokeRaw]||strokeRaw));
   if(TECH){const pm=svg.dataset.pm||'',PS=TECH_PAGE[pm];
    if(PS){const r=techRole(c,pm);
-    if(!r){const fr=(c.getAttribute('fill')||'').toLowerCase();if(['#d9603b','#9fe1cb','#fac775'].includes(fr)){if(fill&&closed)pg.ops.push(`q ${hx(fill)} rg ${segOps(S,M)} f Q\n`);if(stroke)pg.ops.push(`q ${hx(stroke)} RG ${nf(sw*sc(M))} w ${segOps(S,M)} S Q\n`);continue}
+    if(!r){const fr=(c.getAttribute('fill')||'').toLowerCase();if(['#d9603b','#9fe1cb','#fac775','#e0643a'].includes(fr)){if(fill&&closed)pg.ops.push(`q ${hx(fill)} rg ${segOps(S,M)} f Q\n`);if(stroke)pg.ops.push(`q ${hx(stroke)} RG ${nf(sw*sc(M))} w ${segOps(S,M)} S Q\n`);continue}
      if(fill&&closed&&fo>=.3)pg.ops.push(`q ${hx(techKind(fill)==='k'||techKind(fill)==='h'?TECH_INK:'#ffffff')} rg ${segOps(S,M)} f Q\n`);if(stroke)pg.ops.push(`q ${hx(TECH_INK)} RG ${nf(sw*sc(M))} w ${segOps(S,M)} S Q\n`);continue}
     const st=PS[r];if(st===0)continue;const[ln,co,fi]=st||['norm','k','w'],col=TECH_COL[co];
     if(r==='dim'){if(fill&&closed&&fi!=='none')pg.ops.push(`q ${hx(fi==='k'?col:TECH_FILL[fi]||col)} rg ${segOps(S,M)} f Q\n`);if(stroke&&ln!=='none'){const da=cs.strokeDasharray&&cs.strokeDasharray!=='none'?'['+cs.strokeDasharray.split(/[ ,]+/).map(v=>nf(parseFloat(v)*sc(M))).join(' ')+'] 0 d ':'';pg.ops.push(`q ${hx(col)} RG ${nf(sw*sc(M))} w ${da}${segOps(S,M)} S Q\n`)}

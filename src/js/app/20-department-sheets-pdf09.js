@@ -43,8 +43,9 @@ function prodBlocks(o,i,aud,sh,secs){const it=o.items[i],on=k=>secs.includes(k),
   /* back pieces (10/12): drawn as rectangles to real scale (identical ones grouped ×N), then one line per size with its count */
   if(on('back')||on('iplan')||on('mplan')){const bk=it.back||{},h=num(bk.h),t=num(bk.t),grp=L=>{const m=new Map();L.forEach(x=>{const key=[x.len,x.h,x.t].join('|');const g=m.get(key)||{len:x.len,h:x.h,t:x.t,n:0,pl:[]};g.n+=x.n||1;if(x.place&&!g.pl.includes(x.place))g.pl.push(x.place);m.set(key,g)});return[...m.values()].sort((a,b)=>b.len-a.len)};
    const sec=(title,G)=>{if(!G.length)return;const bl=tblBlocks('',[.22,.18,.14,.12,.34],['الطول','الارتفاع','السمك','العدد','المكان'],G.map(g=>[g.len?cm(g.len):'ناقص',g.h?cm(g.h):'ناقص',g.t?cm(g.t):'—',String(g.n),g.pl.join(' · ')]));B.push({group:true,items:[bHead(title),bGap(4),bBackDraw(G),bGap(6),...bl]},bGap(10))};
-   if(backPieces(it).length){const m=new Map();backPieces(it).forEach(p=>{const c=p.place.replace(/ ÷ \d+$/,''),g=m.get(c)||{len:p.len,n:0};g.n++;m.set(c,g)});B.push(BRK,bPlanPage('مخطط قطع الظهر',()=>planSvgEl(it,'bpieces'),[...m].map(([c,g])=>[c,cm(g.len)+(g.n>1?' × '+g.n:'')])),bGap(10))}
-   sec('قطع الظهر',grp(backPieces(it).map(x=>({len:x.len,h,t:x.t||t,place:x.place}))));
+   /* decision of 18/12: one back page — the plan, and under it a card per size (length × height, thickness, count, place); no separate «قطع الظهر» page or table */
+   const BG=grp(backPieces(it).map(x=>({len:x.len,h,t:x.t||t,place:x.place.replace(/ ÷ \d+$/,'')})));
+   if(BG.length)B.push(BRK,bPlanPage('قطع الظهر',()=>planSvgEl(it,'bpieces'),BG.map(g=>[`${g.len||'؟'} × ${g.h||'؟'}`,'السمك '+(g.t?cm(g.t):'—')+' · العدد',String(g.n),g.pl.join(' · ')]),true),bGap(10));
    sec('قطع ظهر منفصلة',grp(backExtra(it).flatMap((x,j)=>{const len=Math.round(num(x.len)),n=len>SHEET?Math.ceil(len/SHEET):1,c=Math.max(1,Math.round(num(x.n))||1);return[{len:len?Math.round(len/n):0,h:Math.round(num(x.h)),t:num(x.t)||t,n:c*n,place:(x.note?String(x.note):'قطعة '+(j+1))+(n>1?' ÷ '+n:'')}]})))}
   /* decision of 10/12: no arms/box table — the arms and boxes page (plan, circles, cards) carries it */
   const icons=(title,cells,per=2)=>{if(!cells.length)return;B.push(bHead(title));for(let k=0;k<cells.length;k+=per)B.push(bDiag(cells.slice(k,k+per),per),bGap(6))};
@@ -53,9 +54,9 @@ function prodBlocks(o,i,aud,sh,secs){const it=o.items[i],on=k=>secs.includes(k),
   const BL={blank:true,w:1,h:1},lrRows=(R,L,half)=>{const rows=[];for(let k=0;k<Math.max(R.length,L.length);k+=half){const rr=R.slice(k,k+half),ll=L.slice(k,k+half);while(rr.length<half)rr.push(BL);while(ll.length<half)ll.unshift(BL);let row=rr.concat(ll);if(MIR())row=row.reverse();if(row.some(x=>!x.blank))rows.push(row)}return rows};
   /* decision of 11/12: a polygon salon has no corners — no corners page */
   let CRN=null;const cs=it.shape==='P'?[]:cornersOf(it)||[];if(on('corners')&&cs.length){const R=[],Lf=[];cs.forEach(([p,n],j)=>{const cn=it.corners[j],sd=sideAt(p,FR.L(p)),cap=`الزاوية ${j+1} (${p}-${n}) · ${CTYPE[cn.type].n} · ${LR[sd]}`;let cell;
-    if(cn.type==='pass'){const ov=cn.over||n,st=ov===n?p:n;cell={cap,w:300,h:270,mk:()=>planStrEl(passSVG(ov,st,300,270,sd==='r'))}}
+    if(cn.type==='pass'){const ov=cn.over||n,st=ov===n?p:n;cell={cap,w:300,h:270,mk:()=>planStrEl(passPlanSVG(it,j,300,270),'crn')}}
     else if(cn.type!=='tri'&&cn.type!=='cushion')cell={cap,text:cn.type==='poly'?String(f1(num(cn.a))):cm(num(cn.a))+' × '+cm(num(cn.b))};
-    else{const g=triGeom(num(cn.a),num(it.depth)||75);if(!g.ok)return;cell={cap,w:300,h:270,mk:()=>planStrEl(triSVG(g.S,g.d,300,270,cn.type==='cushion',sd==='r'))}}
+    else{const g=triGeom(num(cn.a),num(it.depth)||75);if(!g.ok)return;cell={cap,w:300,h:270,mk:()=>planStrEl(triSVG(g.S,g.d,300,270,cn.type==='cushion',sd==='r',true),'crn')}}
     (sd==='r'?R:Lf).push(cell)});
    /* decision of 10/12: all the corners together on one page (the section moves to the next page rather than being split) */
    /* decision of 18/12: the corners go on the page of the arms and boxes (one row under them); alone only when there is no such page */

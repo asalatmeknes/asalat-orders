@@ -42,7 +42,7 @@ with sync_playwright() as p:
     ok('sheet (10/12): title once, on the first page only; a footer on every page', txt.count('ورقة تصنيع') == 1 and 'صفحة 1 من' in txt and 'الزبون: زبون الظهر' in txt)
     ok('sheet (10/12): no colour legend, «مقاسات تفصيل الخشب» label', 'مقاسات تفصيل الخشب' in txt and 'مسند / زاوية خشبية' not in txt and 'قياسات الخشب الداخلية' not in txt)
     ok('sheet (10/12): one general sheet for every department', E(A, "secsFor('d:x')===TPLS.all"))
-    ok('sheet (10/12): back plan with each piece', 'مخطط قطع الظهر' in txt)
+    ok('sheet (18/12): one back page — the plan with a card per size', 'قطع الظهر' in txt and 'مخطط قطع الظهر' not in txt and 'السمك' in txt)
     ok('back plan: one length label and one name per piece', E(A, "(()=>{const it=JSON.parse(JSON.stringify(order.items[0])),m=planSvgEl(it,'bpieces');try{const t=[...m.sv.querySelectorAll('text')].map(x=>x.textContent);return backPieces(it).every(p=>t.some(x=>x.includes(String(p.len))))&&t.filter(x=>/^[A-C]-\\d$/.test(x)).length===backPieces(it).filter(p=>!p.corner).length}finally{m.done()}})()"))
     ok('sheet: separate pieces table', 'قطع ظهر منفصلة' in txt and 'للمدخل' in txt and '150' in txt)
     ok('back pieces split over 244 are numbered in sequence, no name twice (10/12)', E(A, "(()=>{const it=newSalon();it.shape='L';it.wood={A:'500',B:'300'};ensure(it);it.corners[0].type='tri';it.corners[0].a='100';it.corners[0].b='100';it.back={sides:['A','B'],t:'4',h:'78'};const P=backPieces(it).map(p=>p.place);return new Set(P).size===P.length&&P.includes('A-2')})()"))

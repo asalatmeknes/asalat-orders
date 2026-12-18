@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261218120524 from src/js/app (44 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261218141942 from src/js/app (44 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -303,11 +303,17 @@ function passSVG(ov,st,W=300,H=270,flip){const k=1.25,d=75*k,x0=40,y0=H-36,X=x=>
  s+=`<defs><marker id="pr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#c0392b"/></marker></defs><line x1="${ax1}" y1="${ay}" x2="${ax2}" y2="${ay}" stroke="#c0392b" stroke-width="3" stroke-dasharray="7 5" marker-end="url(#pr)"/>`;
  s+=`<text x="${X(x0+d+(W-x0-d-40)/2)}" y="${y0-d-14}" text-anchor="middle" font-size="15" font-weight="700" fill="#c0392b">يمر ${esc(ov)} حتى الجدار</text>`;
  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Tajawal, Arial, sans-serif">${s}</svg>`}
-function triSVG(S,d,W=340,H=300,full,flip){const g=triGeom(S,d);if(!g.ok)return'';const pad=56,R=Math.max(S,130),sc=Math.min((W-pad*2)/R,(H-pad*2)/R),fx=flip?-1:1,X=x=>flip?W-pad-x*sc:pad+x*sc,Y=y=>pad+y*sc,pt=(x,y)=>`${X(x).toFixed(1)},${Y(y).toFixed(1)}`;
+/* 18/12 (sheet): the pass corner drawn as it lies on the salon plan — same directions, not a fixed picture — so the worker reads it without turning it */
+function passPlanSVG(it,i,W=300,H=270){const{F}=frames(it),[p,n]=cornersOf(it)[i],cn=it.corners[i]||{},ov=cn.over||n,st=ov===n?p:n,dir=k=>k===n?F[n].u:[-F[p].u[0],-F[p].u[1]],d=75,LO=d*2.7,LS=d*1.5;
+ const uo=dir(ov),no=F[ov].n,us=dir(st),ns=F[st].n,pt=(u,a,nn,q)=>[u[0]*a+nn[0]*q,u[1]*a+nn[1]*q],RO=[pt(uo,0,no,0),pt(uo,LO,no,0),pt(uo,LO,no,d),pt(uo,0,no,d)],RS=[pt(us,d,ns,0),pt(us,d+LS,ns,0),pt(us,d+LS,ns,d),pt(us,d,ns,d)];
+ const all=RO.concat(RS),xs=all.map(q=>q[0]),ys=all.map(q=>q[1]),x0=Math.min(...xs),y0=Math.min(...ys),bw=Math.max(...xs)-x0,bh=Math.max(...ys)-y0,sc=Math.min((W-50)/bw,(H-80)/bh),ox=(W-bw*sc)/2,oy=(H-34-bh*sc)/2,X=q=>[(q[0]-x0)*sc+ox,(q[1]-y0)*sc+oy],PT=A=>A.map(q=>X(q).map(v=>v.toFixed(1)).join(',')).join(' ');
+ const tag=(q,t)=>{const[x,y]=X(q);return `<rect x="${x-13}" y="${y-12}" width="26" height="24" rx="4" fill="#0a4040"/><text x="${x}" y="${y+5}" text-anchor="middle" font-size="15" font-weight="700" fill="#ffffff">${esc(t)}</text>`},a1=X(pt(uo,LO-14,no,d/2)),a2=X(pt(uo,10,no,d/2));
+ return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Tajawal, Arial, sans-serif"><defs><marker id="pr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#111111"/></marker></defs><polygon points="${PT(RS)}" fill="#8b6b4a"/><polygon points="${PT(RO)}" fill="#8b6b4a"/><line x1="${a1[0].toFixed(1)}" y1="${a1[1].toFixed(1)}" x2="${a2[0].toFixed(1)}" y2="${a2[1].toFixed(1)}" stroke="#111111" stroke-width="2.4" stroke-dasharray="7 5" marker-end="url(#pr)"/>${tag(pt(uo,LO*.62,no,d/2),ov)}${tag(pt(us,d+LS/2,ns,d/2),st)}<text x="${W/2}" y="${H-12}" text-anchor="middle" font-size="15" font-weight="700" fill="#111111">يمر ${esc(ov)} حتى الجدار</text></svg>`}
+function triSVG(S,d,W=340,H=300,full,flip,nolab){const g=triGeom(S,d);if(!g.ok)return'';const pad=56,R=Math.max(S,130),sc=Math.min((W-pad*2)/R,(H-pad*2)/R),fx=flip?-1:1,X=x=>flip?W-pad-x*sc:pad+x*sc,Y=y=>pad+y*sc,pt=(x,y)=>`${X(x).toFixed(1)},${Y(y).toFixed(1)}`;
  const hex=full?[[0,0],[S,0],[S,d],[d,S],[0,S]]:[[g.c,0],[S,0],[S,d],[d,S],[0,S],[0,g.c]],lab=(x1,y1,x2,y2,t,ox,oy)=>{const mx=(X(x1)+X(x2))/2+ox*fx,my=(Y(y1)+Y(y2))/2+oy;return `<text x="${mx}" y="${my}" text-anchor="middle" dominant-baseline="middle" font-size="14" font-weight="700" fill="#d9603b" paint-order="stroke" stroke="#ffffff" stroke-width="4">${t}</text>`};
  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Tajawal, Arial, sans-serif"><rect x="${Math.min(X(0),X(S))}" y="${Y(0)}" width="${S*sc}" height="${S*sc}" fill="none" stroke="#9aa0b4" stroke-dasharray="5 4"/>
  ${full?'':`<polygon points="${pt(0,0)} ${pt(g.c,0)} ${pt(0,g.c)}" fill="#6b4a2b"/>`}<polygon points="${hex.map(p=>pt(...p)).join(' ')}" fill="#5a6fd6" fill-opacity=".85"/>
- ${full?lab(0,0,S,0,fU(S),0,-14)+lab(0,S,0,0,fU(S),-24,0):lab(g.c,0,S,0,fU(g.back),0,-14)+lab(0,S,0,g.c,fU(g.back),-24,0)+lab(0,g.c,g.c,0,fU(g.diag),14,14)+`<text x="${X(g.c/3)}" y="${Y(g.c/3)+4}" text-anchor="middle" font-size="11" fill="#ffffff">بوكس مثلث</text>`}${lab(S,0,S,d,fU(g.side),24,0)}${lab(S,d,d,S,fU(g.chamfer),18,18)}${lab(d,S,0,S,fU(g.side),0,16)}
+ ${full?lab(0,0,S,0,fU(S),0,-14)+lab(0,S,0,0,fU(S),-24,0):lab(g.c,0,S,0,fU(g.back),0,-14)+lab(0,S,0,g.c,fU(g.back),-24,0)+lab(0,g.c,g.c,0,fU(g.diag),14,14)+(nolab?'':`<text x="${X(g.c/3)}" y="${Y(g.c/3)+4}" text-anchor="middle" font-size="11" fill="#ffffff">بوكس مثلث</text>`)}${lab(S,0,S,d,fU(g.side),24,0)}${lab(S,d,d,S,fU(g.chamfer),18,18)}${lab(d,S,0,S,fU(g.side),0,16)}
  <text x="${W/2}" y="${Y(S)+38}" text-anchor="middle" font-size="14" fill="#5d6680">الزاوية ${fU(S)}</text></svg>`}
 function calc(it){syncR(it);const sh=SHAPES[it.shape];if(!sh)return null;const d=num(it.depth)||75,out={};
  sidesOf(it).forEach(k=>{out[k]={wood:woodEff(it,k),s:0,e:0,ded:[]}});
@@ -389,11 +395,15 @@ function drawPlan(svg,it,hi,mode){
  /* decision of 12/12: cushions (side cushions included) are drawn after all the foam, so no foam of another side covers them */
  const LATE=[],PL=(arr,attr)=>{arr.forEach(p=>pts.push(p));LATE.push({arr,attr})};
  const MAT=mini?'#9aa0b4':'#5a6fd6',DARK='#262b3d',BOX='#6b4a2b';
- const inner0=mode==='inner';sides.forEach(k=>P(quad(k,0,L(k),0,d),`fill="${mini?'#c9ccd8':'#8b6b4a'}" fill-opacity="${mini?1:inner0?.12:.55}"`));
+ /* 18/12 (sheet plans, technical style): the base wood of a side stops at its corner — a passing side runs to the wall and the other stops at it,
+   and a corner piece is drawn in its own shape — so no crossing lines at the corners */
+ const TK=!!(svg.dataset&&svg.dataset.tech),TS={},TE={};if(TK&&mode!=='inner')(cornersOf(it)||[]).forEach(([p,n],i)=>{const cn=it.corners[i]||{},a=num(cn.a)||d,b=num(cn.b)||d;if(cn.type==='poly')return;if(cn.type==='pass'){if(cn.over===n)TE[p]=d;else TS[n]=d}else{TE[p]=a;TS[n]=b}});
+ /* 18/12 (sheet, inner wood plan): no faint wall frame behind the pieces and no gap between two pieces — they only added useless lines */
+ const inner0=mode==='inner';if(!(TK&&inner0))sides.forEach(k=>P(quad(k,TS[k]||0,L(k)-(TE[k]||0),0,d),`fill="${mini?'#c9ccd8':'#8b6b4a'}" fill-opacity="${mini?1:inner0?.12:.55}"`));
  const inner=mode==='inner',IW=inner?innerWood(it):null;
  sides.forEach(k=>{const len=L(k),o=c[k];
   if(inner){const e1=at(k,0,0),e2=at(k,len,0);let ang=Math.atan2(e2[1]-e1[1],e2[0]-e1[0])*180/Math.PI;if(ang>90)ang-=180;if(ang<=-90)ang+=180;pts.push(at(k,len/2,-44));
-   IW[k].forEach((g,j)=>{P(quad(k,g.a+1,g.b-1,0,d),'fill="#8b6b4a" stroke="#4a3520" stroke-width="1"');const m=at(k,(g.a+g.b)/2,d/2);labels.push({x:m[0],y:m[1],t:IW[k].length>1?k+'-'+(j+1):k,cls:'side'});const mp=at(k,(g.a+g.b)/2,-26);labels.push({x:mp[0],y:mp[1],t:f1(g.len)+'‎ cm',cls:'wdim',deg:F[k].arc?tang(k,(g.a+g.b)/2):ang});LN(k,g.a,g.b,-9,'w');lines.push([at(k,g.a,0),at(k,g.a,-15),'t']);lines.push([at(k,g.b,0),at(k,g.b,-15),'t'])});return}
+   IW[k].forEach((g,j)=>{P(quad(k,g.a+(TK?0:1),g.b-(TK?0:1),0,d),'fill="#8b6b4a" stroke="#4a3520" stroke-width="1"');const m=at(k,(g.a+g.b)/2,d/2);labels.push({x:m[0],y:m[1],t:IW[k].length>1?k+'-'+(j+1):k,cls:'side'});const mp=at(k,(g.a+g.b)/2,-26);labels.push({x:mp[0],y:mp[1],t:f1(g.len)+'‎ cm',cls:'wdim',deg:F[k].arc?tang(k,(g.a+g.b)/2):ang});LN(k,g.a,g.b,-9,'w');lines.push([at(k,g.a,0),at(k,g.a,-15),'t']);lines.push([at(k,g.b,0),at(k,g.b,-15),'t'])});return}
   const ms=o.s,me=len-o.e;
   const ins=mini?0:Math.min(6,d*.08);
   const gsg=o.wood?o.segs:[{a:ms,b:me,len:me-ms,cn:0,cs:0,name:k}];
@@ -411,7 +421,8 @@ const wsOf=(n,deg)=>{const t=deg*Math.PI/180,ux=Math.sin(t),uy=-Math.cos(t);retu
 const two=!wood&&mode==='plan'&&svg.dataset&&svg.dataset.noside&&num(it.wood[k])&&woodEff(it,k)!==num(it.wood[k]),G2=60;
 /* decision of 10/12 («قياسات الصالة»): the number alone on the line, and above it, away from the plan, a small «قياس الخشب» / «قياس الجدار» */
 if(mode!=='mat')labels.push({x:lp[0],y:lp[1],t:num(it.wood[k])?(wood?num(it.wood[k]):woodEff(it,k))+'‎ cm':'',cls:'dim',deg:F[k].arc?tang(k,len/2):ang,key:k,mid:at(k,len/2,0),n:F[k].n,vert,word:two?'قياس الخشب':'',ws:wsOf(F[k].n,ang)});
-if(two&&!F[k].arc){const lq=at(k,len/2,off-G2);labels.push({x:lq[0],y:lq[1],t:f1(num(it.wood[k]))+'‎ cm',cls:'wallg',deg:ang,word:'قياس الجدار',ws:wsOf(F[k].n,ang)});pts.push(at(k,len/2,-62-bx-G2));LN(k,0,len,-9-bx-G2,'g');lines.push([at(k,0,-15-bx),at(k,0,-15-bx-G2),'t']);lines.push([at(k,len,-15-bx),at(k,len,-15-bx-G2),'t']);pts.push(at(k,len/2,-44-bx-G2))}
+if(two&&!F[k].arc){const lq=at(k,len/2,off-G2);labels.push({x:lq[0],y:lq[1],t:f1(num(it.wood[k]))+'‎ cm',cls:'wallg',deg:ang,word:'قياس الجدار',ws:wsOf(F[k].n,ang)});pts.push(at(k,len/2,-62-bx-G2));/* 18/12: the wall line runs over the back thickness and the end pieces — longer than the wood line by what was deducted */
+const bc=backCut(it,k),ec=endCut(it,k),w0=-(bc.s+ec.s),w1=len+bc.e+ec.e;LN(k,w0,w1,-9-bx-G2,'g');lines.push([at(k,w0,-15-bx),at(k,w0,-15-bx-G2),'t']);lines.push([at(k,w1,-15-bx),at(k,w1,-15-bx-G2),'t']);pts.push(at(k,w0,-9-bx-G2),at(k,w1,-9-bx-G2));pts.push(at(k,len/2,-44-bx-G2))}
    if(wood)LN(k,0,len,-14-bx);else if((mode==='plan'||mode==='arms'||mode==='back')){LN(k,0,len,-9-bx,'w');lines.push([at(k,0,0),at(k,0,-15-bx),'t']);lines.push([at(k,len,0),at(k,len,-15-bx),'t'])}}});
  if(!mini&&it.shape==='R'){const len=L('A'),p1=at('A',0,0),p2=at('A',len,0),g=rGeo(it);lines.push([p1,p2,'e']);const m=[(p1[0]+p2[0])/2,(p1[1]+p2[1])/2+22];pts.push([m[0],m[1]+14]);labels.push({x:m[0],y:m[1],t:'المدخل '+f1(g.c)+'‎ cm',cls:'edim'})}
  /* decision of 17/12 (sheet, arms page): a decoration piece with an armrest/box — teal decoration and amber armrest/box, colours only: the numbers are on the card rows in the same colours (numbers in the small plan collided with the red circle) */
@@ -439,11 +450,13 @@ const G=0;lines.push([at(k,a,-bt-18-G),at(k,b,-bt-18-G),'w',1]);lines.push([at(k
 if(inner){if(cn.type==='pass')return;const LW='#faf6ee',LS='#d9c9a8',L2=(u,v)=>[C[0]+un[0]*u-up[0]*v,C[1]+un[1]*u-up[1]*v];let cen;
  if(cn.type==='tri'||cn.type==='cushion'){const g=triGeom(a,d);if(g.ok){if(cn.type==='tri')P([L2(0,0),L2(g.c,0),L2(0,g.c)],'fill="#efe4cf"');P((cn.type==='tri'?[[g.c,0],[a,0],[a,d],[d,a],[0,a],[0,g.c]]:[[0,0],[a,0],[a,d],[d,a],[0,a]]).map(([u,v])=>L2(u,v)),`fill="${LW}" stroke="${LS}" stroke-width="1"`);cen=L2(a*.6,a*.6)}}
  if(!cen){P(q,`fill="${LW}" stroke="${LS}" stroke-width="1"`);cen=L2(b/2,a/2)}
- labels.push({x:cen[0],y:cen[1],t:'زاوية '+(i+1),cls:'cnr'});return}
+ if(!TK){labels.push({x:cen[0],y:cen[1],t:'زاوية '+(i+1),cls:'cnr'});return}
+ /* 18/12 (sheet): the corner's size on its two wall sides, like the other pieces — no «زاوية N» */
+ [[n,0,b,1],[p,L(p)-a,L(p),0]].forEach(([k,x0,x1])=>{const e1=at(k,0,0),e2=at(k,1,0);let ang=Math.atan2(e2[1]-e1[1],e2[0]-e1[0])*180/Math.PI;if(ang>90)ang-=180;if(ang<=-90)ang+=180;const mp=at(k,(x0+x1)/2,-26);labels.push({x:mp[0],y:mp[1],t:f1(x1-x0)+'‎ cm',cls:'wdim',deg:ang});LN(k,x0,x1,-9,'w');lines.push([at(k,x0,0),at(k,x0,-15),'t']);lines.push([at(k,x1,0),at(k,x1,-15),'t']);pts.push(at(k,(x0+x1)/2,-44))});return}
   if(cn.type==='pass'){if(fillOn)P(box,`fill="${HOT}"`);return}
-  if(cn.type==='tri'){const g=triGeom(a,d),L2=(u,v)=>[C[0]+un[0]*u-up[0]*v,C[1]+un[1]*u-up[1]*v];if(g.ok){P([L2(0,0),L2(g.c,0),L2(0,g.c)],`fill="${fillOn?HOT:BOX}"`);P([[g.c,0],[a,0],[a,d],[d,a],[0,a],[0,g.c]].map(([u,v])=>L2(u,v)),`fill="${fillOn?HOT:MAT}" fill-opacity="${mini?1:.9}" stroke="#16203a" stroke-width="1"`)}else P(q,`fill="${DARK}"`)}
-  else if(cn.type==='cushion'&&a>d){const L2=(u,v)=>[C[0]+un[0]*u-up[0]*v,C[1]+un[1]*u-up[1]*v];P([[0,0],[a,0],[a,d],[d,a],[0,a]].map(([u,v])=>L2(u,v)),`fill="${fillOn?HOT:MAT}" fill-opacity="${mini?1:.9}" stroke="#16203a" stroke-width="1"`)}
-  else P(q,`fill="${fillOn?HOT:cn.type==='table'?DARK:mini?DARK:'#3e4fb8'}"`)});
+  if(cn.type==='tri'){const g=triGeom(a,d),L2=(u,v)=>[C[0]+un[0]*u-up[0]*v,C[1]+un[1]*u-up[1]*v];if(g.ok){P([L2(0,0),L2(g.c,0),L2(0,g.c)],`fill="${fillOn?HOT:BOX}"`);P([[g.c,0],[a,0],[a,d],[d,a],[0,a],[0,g.c]].map(([u,v])=>L2(u,v)),`fill="${fillOn?HOT:MAT}" fill-opacity="${mini?1:.9}" stroke="#16203a" stroke-width="1" data-crn="1"`)}else P(q,`fill="${DARK}"`)}
+  else if(cn.type==='cushion'&&a>d){const L2=(u,v)=>[C[0]+un[0]*u-up[0]*v,C[1]+un[1]*u-up[1]*v];P([[0,0],[a,0],[a,d],[d,a],[0,a]].map(([u,v])=>L2(u,v)),`fill="${fillOn?HOT:MAT}" fill-opacity="${mini?1:.9}" stroke="#16203a" stroke-width="1" data-crn="1"`)}
+  else P(q,`fill="${fillOn?HOT:cn.type==='table'?DARK:mini?DARK:'#3e4fb8'}" data-crn="1"`)});
  const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),x0=Math.min(...xs),y0=Math.min(...ys),x1=Math.max(...xs),y1=Math.max(...ys);
  const bw=svg.clientWidth||600,bh=svg.clientHeight||300,hasV=sides.some(k=>F[k].u[0]===0),px=mini?10:wood?(hasV?112:24):22,py=mini?10:wood?46:22,sc=Math.min((bw-px*2)/(x1-x0||1),(bh-py*2)/(y1-y0||1));
  const ox=(bw-(x1-x0)*sc)/2-x0*sc,oy=(bh-(y1-y0)*sc)/2-y0*sc,X=p=>[p[0]*sc+ox,p[1]*sc+oy],T=p=>X(p).map(v=>v.toFixed(1)).join(',');
@@ -3201,14 +3214,18 @@ const TECH_LW={thin:.6,norm:1.1,thick:2,dash:1.1,dot:1.2},TECH_DA={dash:'5 3',do
 const TECH_PAGE={
  plan:{wood:['norm','k','w'],foam:0,back:['thin','k','dg'],box:['thin','k','k'],arm:['norm','k','k'],decor:['norm','k','lg'],dim:['thin','k','k']},
  inner:{wood:['norm','k','w'],foam:['norm','k','w'],corner:['norm','k','none'],dim:['thin','k','none']},
- mat:{wood:['thin','l','w'],foam:['norm','k','w'],back:['thin','l','lg'],box:['thin','k','k'],arm:['norm','k','k'],decor:['thin','k','lg'],cushion:['none','k','none'],dim:['thin','k','none']},
+ /* 18/12: the foam page shows the cushions' division on the foam (thin lines), the corner cushion of a pass corner and the corner foam */
+ mat:{wood:['thin','l','w'],foam:['norm','k','w'],back:0,/* 18/12: no back on the foam page */box:['thin','k','k'],arm:['norm','k','k'],decor:['thin','k','lg'],cushion:['thin','k','none'],dim:['thin','k','none']},
  bpieces:{wood:['norm','k','w'],foam:0,back:['thick','k','dg'],box:['norm','k','k'],arm:['norm','k','k'],decor:['norm','k','lg'],dim:['thin','k','none']},
- armsmap:{wood:['norm','k','w'],foam:0,back:['thin','k','lg'],box:['norm','k','k'],arm:['norm','k','k'],cushion:['none','k','none']},
+ armsmap:{wood:['norm','k','w'],foam:0,back:['thin','k','lg'],box:['norm','k','k'],arm:['norm','k','k'],decor:['norm','k','lg'],cushion:['none','k','none']},
+ /* 18/12: the corner cards (triangle corner, pass corner): black box, white wood and foam, no colours */
+ crn:{wood:['norm','k','w'],foam:['norm','k','w'],box:['norm','k','k'],dim:['thin','k','none']},
  cush:{wood:['none','l','none'],box:['norm','k','k'],cushion:['norm','k','w'],fabA:['norm','k','diag'],fabB:['norm','k','cross'],fabC:['norm','k','lg'],dim:['thin','k','k']}};
 function techRole(el,pm){const t=el.tagName.toLowerCase(),f=(el.getAttribute('fill')||'').toLowerCase(),s=(el.getAttribute('stroke')||'').toLowerCase(),closed=!/^(line|polyline)$/.test(t);
+ if(el.dataset&&el.dataset.crn)return pm==='mat'?'foam':'corner';if(f==='#9fe1cb')return'decor';if(f==='#fac775')return'arm';
  if(f==='#8b6b4a')return'wood';if(f==='#5a6fd6'||(!f&&s==='#5a6fd6'))return'foam';if(f==='#c9a46a')return'back';if(closed&&(f==='#6b4a2b'||f==='#c9ae86'))return'box';if(f==='#262b3d')return'arm';
  if(f==='#fbf7ee')return'decor';if(f==='#efe4cf'||f==='#faf6ee')return'corner';if(f==='#e3cfa7')return'fabA';if(f==='#a8c3b7')return'fabB';if(f==='#f4f7f6')return'fabC';
- if(f==='#ffffff'&&closed&&pm!=='inner')return'cushion';if(f==='none'&&s==='#3e5c55')return'cushion';if(!closed||!f||f==='none')return'dim';return null}
+ if(f==='#e0643a')return pm==='cush'?null:'cushion';if(f==='#ffffff'&&closed&&pm!=='inner')return'cushion';if(f==='none'&&s==='#3e5c55')return'cushion';if(!closed||!f||f==='none')return'dim';return null}
 const TECH_INK='#111111',TECH_FAB={'#e3cfa7':'A','#a8c3b7':'B','#f4f7f6':'C'};
 function techKind(c){c=String(c||'').toLowerCase();if(TECH_FAB[c])return'f'+TECH_FAB[c];const v=hx(c).split(' ').map(Number),mx=Math.max(...v),mn=Math.min(...v),L=(mx+mn)/2,S=mx===mn?0:(mx-mn)/(1-Math.abs(2*L-1));
  if(L>.8&&L<.93&&S<.17)return'g';if(L>.68)return'w';if(S>.55)return'keep';if(L<.32||(L<.42&&S<.2))return'k';return'h'}
@@ -3225,8 +3242,8 @@ function svgDraw0(P,pg,svg,bx,by,bw,bh,cr){const TECH=svg.dataset&&svg.dataset.t
   const M=CTM(c),op=+cs.opacity||1;
   if(t==='text'){const txt=c.textContent.replace(/\s+/g,' ').trim();if(!txt)continue;const x=parseFloat(c.getAttribute('x'))||0,y=parseFloat(c.getAttribute('y'))||0,fs=parseFloat(cs.fontSize)||14,k=Math.hypot(M[0],M[1]),u=[M[0]/k,M[1]/k],up=[-u[1],u[0]],size=c.dataset&&c.dataset.pt?+c.dataset.pt:fs*k;
    let p=mAp(M,x,y);const db=cs.dominantBaseline||c.getAttribute('dominant-baseline')||'';if(/middle|central/.test(db))p=[p[0]-up[0]*.35*size,p[1]-up[1]*.35*size];
-   const rtl=cs.direction==='rtl',an=cs.textAnchor||'start',al=an==='middle'?'c':(an==='end')!==rtl?'r':'l';let fill=rgbHex(cs.fill)||'#000000';const fo=(+cs.fillOpacity||1)*op;fill=PMAP[fill]||fill;if(TECH&&fill!=='#ffffff'&&techKind(fill)!=='keep')fill=TECH_INK;let thalo=null;if(TECH)thalo=fill==='#ffffff'?TECH_INK:'#ffffff';
-   const st=rgbHex(cs.stroke),halo=thalo||(/stroke/.test(cs.paintOrder||'')&&st&&cs.stroke!=='none'?(PMAP[st]||st):(fill==='#ffffff'?PC.g:null)),hw=thalo?1.6:halo?(fill==='#ffffff'?1.8:Math.max(1.2,(parseFloat(cs.strokeWidth)||1)*k*.5)):0,hop=fill==='#ffffff'?.85:1;
+   const rtl=cs.direction==='rtl',an=cs.textAnchor||'start',al=an==='middle'?'c':(an==='end')!==rtl?'r':'l';let fill=rgbHex(cs.fill)||'#000000';const fo=(+cs.fillOpacity||1)*op;fill=PMAP[fill]||fill;if(TECH&&fill!=='#ffffff'&&(TECH_PAGE[svg.dataset.pm||'']||techKind(fill)!=='keep'))fill=TECH_INK;let thalo=null;if(TECH)thalo=fill==='#ffffff'?TECH_INK:'#ffffff';
+   const st=rgbHex(cs.stroke),halo=thalo||(/stroke/.test(cs.paintOrder||'')&&st&&cs.stroke!=='none'?(PMAP[st]||st):(fill==='#ffffff'?((svg.dataset&&svg.dataset.halo)||PC.g):null)),hw=thalo?Math.min(1.6,size*.13):halo?(fill==='#ffffff'?1.8:Math.max(1.2,(parseFloat(cs.strokeWidth)||1)*k*.5)):0,hop=fill==='#ffffff'?.85:1;
    if(fo<1)pg.ops.push(`q /${pGS(P,fo,1)} gs\n`);const bo=(parseInt(cs.fontWeight)||400)>=600;
    /* decision of 10/12: in the sheet plans the unit «cm» is written at half the size of the number */
    if(c.dataset&&c.dataset.unit&&/\scm$/.test(txt)){const n=txt.replace(/\s*cm$/,'').trim(),s2=size/2,w1=tW(n,bo,size),gp=size*.14,w2=tW('cm',bo,s2),tot=w1+gp+w2,off=al==='c'?-tot/2:al==='r'?-tot:0,sx=p[0]+u[0]*off,sy=p[1]+u[1]*off;
@@ -3238,7 +3255,7 @@ function svgDraw0(P,pg,svg,bx,by,bw,bh,cr){const TECH=svg.dataset&&svg.dataset.t
   const closed=!/^(line|polyline)$/.test(t),isWood=fillRaw==='#8b6b4a',isBox=fillRaw==='#6b4a2b',fill=fillRaw&&(isWood?'#F2E8D5':isBox?'#C9AE86':fillRaw==='#ffffff'&&closed?'#F4F7F5':(PMAP[fillRaw]||fillRaw)),stroke=strokeRaw&&(closed&&WOODLINE[strokeRaw]?'#ffffff':(PMAP[strokeRaw]||strokeRaw));
   if(TECH){const pm=svg.dataset.pm||'',PS=TECH_PAGE[pm];
    if(PS){const r=techRole(c,pm);
-    if(!r){const fr=(c.getAttribute('fill')||'').toLowerCase();if(['#d9603b','#9fe1cb','#fac775'].includes(fr)){if(fill&&closed)pg.ops.push(`q ${hx(fill)} rg ${segOps(S,M)} f Q\n`);if(stroke)pg.ops.push(`q ${hx(stroke)} RG ${nf(sw*sc(M))} w ${segOps(S,M)} S Q\n`);continue}
+    if(!r){const fr=(c.getAttribute('fill')||'').toLowerCase();if(['#d9603b','#9fe1cb','#fac775','#e0643a'].includes(fr)){if(fill&&closed)pg.ops.push(`q ${hx(fill)} rg ${segOps(S,M)} f Q\n`);if(stroke)pg.ops.push(`q ${hx(stroke)} RG ${nf(sw*sc(M))} w ${segOps(S,M)} S Q\n`);continue}
      if(fill&&closed&&fo>=.3)pg.ops.push(`q ${hx(techKind(fill)==='k'||techKind(fill)==='h'?TECH_INK:'#ffffff')} rg ${segOps(S,M)} f Q\n`);if(stroke)pg.ops.push(`q ${hx(TECH_INK)} RG ${nf(sw*sc(M))} w ${segOps(S,M)} S Q\n`);continue}
     const st=PS[r];if(st===0)continue;const[ln,co,fi]=st||['norm','k','w'],col=TECH_COL[co];
     if(r==='dim'){if(fill&&closed&&fi!=='none')pg.ops.push(`q ${hx(fi==='k'?col:TECH_FILL[fi]||col)} rg ${segOps(S,M)} f Q\n`);if(stroke&&ln!=='none'){const da=cs.strokeDasharray&&cs.strokeDasharray!=='none'?'['+cs.strokeDasharray.split(/[ ,]+/).map(v=>nf(parseFloat(v)*sc(M))).join(' ')+'] 0 d ':'';pg.ops.push(`q ${hx(col)} RG ${nf(sw*sc(M))} w ${da}${segOps(S,M)} S Q\n`)}
@@ -3292,7 +3309,7 @@ async function pdfBytes(P,meta={}){const enc=new TextEncoder(),objs=[null],add=o
   if(P.gold){const g=new Uint8Array(I.rgb.length);for(let i=0;i<g.length;i+=3){g[i]=0xD1;g[i+1]=0xAF;g[i+2]=0x82}im2=add(await stream(`/Type /XObject /Subtype /Image /Width ${I.w} /Height ${I.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /SMask ${sm} 0 R`,g))}}
  /* photos of a follow-up sheet (JPEG as is) */
  const phR=[];for(const ph of P.photos||[])phR.push(add(await stream(`/Type /XObject /Subtype /Image /Width ${ph.w} /Height ${ph.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode`,ph.jpg,true)));
- const gsD=[...P.gs.entries()].map(([k,n])=>{const[ca,CA]=k.split('_');return `/${n} << /Type /ExtGState /ca ${ca} /CA ${CA} >>`}).join(' ');
+ const gsD=[...P.gs.entries()].map(([k,n])=>{if(k==='sat')return `/${n} << /Type /ExtGState /BM /Saturation >>`;const[ca,CA]=k.split('_');return `/${n} << /Type /ExtGState /ca ${ca} /CA ${CA} >>`}).join(' ');
  const res=`<< /Font << ${Object.entries(fontRef).map(([k,r])=>`/F${k} ${r} 0 R`).join(' ')} >>${imRef||phR.length?` /XObject << ${imRef?`/Im1 ${imRef} 0 R`:''}${im2?` /Im2 ${im2} 0 R`:''}${phR.map((r,i)=>` /Ph${i} ${r} 0 R`).join('')} >>`:''}${gsD?` /ExtGState << ${gsD} >>`:''} >>`,resRef=add(res);
  const pagesRef=add(null),kids=[];
  for(const pg of P.pages){const ct=add(await stream('',pg.ops.join('')));const an=pg.links.map(l=>add(`<< /Type /Annot /Subtype /Link /Rect [${[l.x1,l.y1,l.x2,l.y2].map(nf).join(' ')}] /Border [0 0 0] /A << /Type /Action /S /URI /URI (${String(l.url).replace(/[\\()]/g,'\\$&').replace(/[^\x20-\x7e]/g,'')}) >> >>`));
@@ -3318,7 +3335,7 @@ function tblBlocks(title,cols,head,rows,o={}){const xs=[];let x=XR;cols.forEach(
   return{h,keep:!!isHead,draw:(P,pg,y)=>{if(isHead)pRect(pg,PMG,y-h,PCW,h,{fill:PC.iv});
    L.forEach((l,i)=>{const[x0,x1]=xs[i],z=isHead?PFS.th:(l.cc.size||PFS.body);let yy=y-6-z*.95;
     if(l.cc.box){pRect(pg,(x0+x1)/2-6,y-h/2-6,12,12,{stroke:PC.g,lw:1});return}
-    let xr=x1-4;if(l.cc.swatch){pRect(pg,xr-12,yy-1,12,12,{fill:l.cc.swatch,stroke:'#6f5a35',lw:.6});xr-=18}
+    let xr=x1-4;if(l.cc.swatch){const hk=l.cc.hatch;/* 18/12: fabric squares drawn like the plans — A diagonal lines, B cross, C light grey */if(hk){const bx0=xr-12,bx=MIR()?PW-bx0-12:bx0,by=yy-1,ln=(a,b,c,e)=>`${nf(a)} ${nf(b)} m ${nf(c)} ${nf(e)} l S `;let o=`q ${hk==='C'?hx('#E4E4E4'):'1 1 1'} rg ${nf(bx)} ${nf(by)} 12 12 re f ${nf(bx)} ${nf(by)} 12 12 re W n ${hx('#111111')} RG .45 w `;if(hk!=='C')for(let t=-12;t<=12;t+=hk==='B'?4:3){o+=ln(bx+t,by,bx+t+12,by+12);if(hk==='B')o+=ln(bx+t,by+12,bx+t+12,by)}pg.ops.push(o+'Q\n');pRect(pg,bx0,by,12,12,{stroke:'#111111',lw:.7})}else pRect(pg,xr-12,yy-1,12,12,{fill:l.cc.swatch,stroke:'#6f5a35',lw:.6});xr-=18}
     l.ls.forEach(t=>{pText(P,pg,t,xr,yy,{size:z,bold:isHead?false:l.cc.b,color:isHead?PC.m:(l.cc.c||PC.t),align:'r',link:l.cc.link});if(l.cc.link)pLine(pg,xr-tW(t,l.cc.b,z),yy-2,xr,yy-2,l.cc.c||PC.g,.6);yy-=z*1.3});
     l.sub.forEach(t=>{pText(P,pg,t,xr,yy,{size:PFS.sm,color:PC.m,align:'r'});yy-=PFS.sm*1.3})});
    pLine(pg,PMG,y-h,XR,y-h,PC.l,.7)}}};
@@ -3340,12 +3357,13 @@ function bPlanSec(title,mk,rows,badge,big){rows=rows.slice().sort((p,q)=>String(
    const vx=t0+(tw-cw)/2;pText(P,pg,r[1],vx,yy-(sub.length?vz+4:rh/2+vz*.35),{size:vz,bold:true,color:PC.t,align:'c',rtl:false});
    sub.forEach((t,q)=>pText(P,pg,t,vx,yy-vz-8-sz*1.3*(q+1),{size:sz,color:PC.m,align:'c'}));yy-=rh+rg})}}}
 /* decision of 10/12: one diagram per page — the plan as large as the page allows, its table under it in rows of three */
-function bPlanPage(title,mk,rows){rows=rows.slice().sort((p,q)=>String(p[0]).localeCompare(String(q[0]),'en',{numeric:true}));const m0=mk();let cr=null;try{cr=svgCrop(m0.sv,10)}finally{m0.done()}
- const barH=30,cols=3,gx=8,gy=6,cw=(PCW-16-gx*(cols-1))/cols,kw=Math.min(64,cw*.36),vz=15,sz=9,R=rows.map(r=>{const code=tWrap(r[0],true,r[0].length>4?11:14,kw-6),sub=r[2]?tWrap(r[2],false,sz,cw-kw-10):[];return{r,code,sub,h:Math.max(30,code.length*14+10,vz*1.25+12+sub.length*sz*1.3)}}),
+/* 18/12: cards=true — a card per size under the plan (big «length × height», thickness, count, place) in place of the code/value chips */
+function bPlanPage(title,mk,rows,cards){if(!cards)rows=rows.slice().sort((p,q)=>String(p[0]).localeCompare(String(q[0]),'en',{numeric:true}));const m0=mk();let cr=null;try{cr=svgCrop(m0.sv,10)}finally{m0.done()}
+ const barH=30,cols=3,gx=8,gy=6,cw=(PCW-16-gx*(cols-1))/cols,kw=Math.min(64,cw*.36),vz=15,sz=9,R=rows.map(r=>{const code=tWrap(r[0],true,r[0].length>4?11:14,kw-6),sub=r[2]?tWrap(r[2],false,sz,cw-kw-10):[];return{r,code,sub,h:cards?58:Math.max(30,code.length*14+10,vz*1.25+12+sub.length*sz*1.3)}}),
   lines=[];for(let k=0;k<R.length;k+=cols)lines.push(R.slice(k,k+cols));const tH=lines.reduce((t,l)=>t+Math.max(...l.map(x=>x.h))+gy,0),avail=PH-PMG-6-PBOT,dw=PCW-16,dh=Math.max(200,Math.min(dw*(cr?cr.h/cr.w:290/360),avail-barH-tH-36)),h=barH+dh+tH+30;
  return{h,diag:true,draw:(P,pg,y,sc=1)=>{const H=(h-barH)*sc;pRect(pg,PMG,y-barH-H,PCW,barH+H,{stroke:PC.l,lw:1,r:8});pRect(pg,PMG,y-barH,PCW,barH,{fill:PC.g,r:8});pRect(pg,PMG,y-barH,PCW,10,{fill:PC.g});
   pText(P,pg,title,PW/2,y-20,{size:16,bold:true,color:'#FFFFFF',align:'c'});const dhh=dh*sc,top=y-barH-10,m=mk();try{svgDraw(P,pg,m.sv,PMG+8,top,dw,dhh,cr)}finally{m.done()}
-  let yy=top-dhh-12;lines.forEach(l=>{const lh=Math.max(...l.map(x=>x.h));l.forEach(({r,code,sub},i)=>{const x1=XR-8-i*(cw+gx),x0=x1-cw;pRect(pg,x0,yy-lh,cw,lh,{fill:'#F1E9DA',stroke:'#E2D6BF',lw:.6,r:7});pRect(pg,x1-kw,yy-lh,kw,lh,{fill:PC.g,r:7});
+  let yy=top-dhh-12;lines.forEach(l=>{const lh=Math.max(...l.map(x=>x.h));l.forEach(({r,code,sub},i)=>{const x1=XR-8-i*(cw+gx),x0=x1-cw;if(cards){const cx=x0+cw/2;pRect(pg,x0,yy-lh,cw,lh,{fill:'#FFFFFF',stroke:'#111111',lw:1.2,r:6});pText(P,pg,r[0],cx,yy-20,{size:17,bold:true,color:'#111111',align:'c',rtl:false});const nw=22,tw=tW(trText(r[1],pdfLang()),false,10.5),sx=cx+(tw+nw+6)/2;pText(P,pg,r[1],sx,yy-35,{size:10.5,color:'#111111',align:'r'});pRect(pg,sx-tw-6-nw,yy-39,nw,14,{fill:'#111111',r:4});pText(P,pg,r[2],sx-tw-6-nw/2,yy-36,{size:11,bold:true,color:'#FFFFFF',align:'c',rtl:false});pText(P,pg,r[3],cx,yy-52,{size:11,bold:true,color:'#111111',align:'c',rtl:false});return}pRect(pg,x0,yy-lh,cw,lh,{fill:'#F1E9DA',stroke:'#E2D6BF',lw:.6,r:7});pRect(pg,x1-kw,yy-lh,kw,lh,{fill:PC.g,r:7});
    const cs=r[0].length>4?11:14;code.forEach((t,q)=>pText(P,pg,t,x1-kw/2,yy-lh/2-cs*.35+(code.length-1)*7-q*14,{size:cs,bold:true,color:'#FFFFFF',align:'c',rtl:!/^[A-Z0-9-]+$/.test(r[0])}));
    const vx=x0+(cw-kw)/2;pText(P,pg,r[1],vx,yy-(sub.length?vz+4:lh/2+vz*.35),{size:vz,bold:true,color:PC.t,align:'c',rtl:false});sub.forEach((t,q)=>pText(P,pg,t,vx,yy-vz-8-sz*1.3*(q+1),{size:sz,color:PC.m,align:'c'}))});yy-=lh+gy})}}}
 /* decision of 10/12: arms and boxes page — the seating plan, a circle on each arm/box (ends and middle), an arrow to a card
@@ -3368,22 +3386,23 @@ function bArmsPage(title,mk,items,foot){const NUM=ARMSLAY==='num',BEL=ARMSLAY===
   else ['T','B'].forEach(k=>{const L=S.filter(z=>z.sd===k);place(L,0,x0+10,x1-10,cw);L.forEach(z=>{z.cx=z.v;z.cy=k==='T'?Math.min(y-barH-10-ch,qy1+gap):Math.max(yb+10,qy0-gap-ch)})});
   ['L','R'].forEach(k=>{const L=S.filter(z=>z.sd===k);place(L,1,Math.max(by0,qy0),Math.min(by1,qy1),ch);L.forEach(z=>{z.cy=z.v;z.cx=k==='L'?Math.max(x0+10,qx0-gap-cw):Math.min(x1-10-cw,qx1+gap)})});
   if(NUM)S.forEach((z,i)=>{const r=Math.floor(i/per),c=i%per,inRow=Math.min(per,S.length-r*per),w0=inRow*gw+(inRow-1)*10,start=PW/2+w0/2;z.cw=gw;z.cx=start-(c+1)*gw-c*10;z.cy=by0-6-(r+1)*(ch+10)+10});
-  const RED='#C0392B',circ=(x,yy,r)=>{const k=r*.5523;return `${nf(x+r)} ${nf(yy)} m ${nf(x+r)} ${nf(yy+k)} ${nf(x+k)} ${nf(yy+r)} ${nf(x)} ${nf(yy+r)} c ${nf(x-k)} ${nf(yy+r)} ${nf(x-r)} ${nf(yy+k)} ${nf(x-r)} ${nf(yy)} c ${nf(x-r)} ${nf(yy-k)} ${nf(x-k)} ${nf(yy-r)} ${nf(x)} ${nf(yy-r)} c ${nf(x+k)} ${nf(yy-r)} ${nf(x+r)} ${nf(yy-k)} ${nf(x+r)} ${nf(yy)} c`};
+  /* 18/12: the arms page is not coloured — circles and arrows black, pictures grey, card rows grey/black like the plan */
+  const RED='#111111',circ=(x,yy,r)=>{const k=r*.5523;return `${nf(x+r)} ${nf(yy)} m ${nf(x+r)} ${nf(yy+k)} ${nf(x+k)} ${nf(yy+r)} ${nf(x)} ${nf(yy+r)} c ${nf(x-k)} ${nf(yy+r)} ${nf(x-r)} ${nf(yy+k)} ${nf(x-r)} ${nf(yy)} c ${nf(x-r)} ${nf(yy-k)} ${nf(x-k)} ${nf(yy-r)} ${nf(x)} ${nf(yy-r)} c ${nf(x+k)} ${nf(yy-r)} ${nf(x+r)} ${nf(yy-k)} ${nf(x+r)} ${nf(yy)} c`};
   S.forEach(z=>{const[px,py]=z.q,r=z.p[2]?Math.max(13,z.p[2]*sc+4):13,tx=z.sd==='L'?z.cx+cw:z.sd==='R'?z.cx:z.cx+(z.cw||cw)/2,ty=z.sd==='T'?z.cy:z.sd==='B'?z.cy+ch:z.cy+ch/2,dx=tx-px,dy=ty-py,dl=Math.hypot(dx,dy)||1,ux=dx/dl,uy=dy/dl,sx=px+ux*r,sy=py+uy*r,ex=tx-ux*3,ey=ty-uy*3,ah=8;
    pg.ops.push(`q ${hx(RED)} RG 2.2 w ${circ(px,py,r)} S Q\n`);if(NUM){pg.ops.push(`q ${hx(RED)} rg ${circ(px+r,py+r,8)} f Q\n`);pText(P,pg,String(z.n),px+r,py+r-3.5,{size:10,bold:true,color:'#FFFFFF',align:'c',rtl:false});return}pg.ops.push(`q ${hx(RED)} RG 1.6 w ${nf(sx)} ${nf(sy)} m ${nf(ex-ux*ah)} ${nf(ey-uy*ah)} l S Q\n`);
    pg.ops.push(`q ${hx(RED)} rg ${nf(ex)} ${nf(ey)} m ${nf(ex-ux*ah-uy*ah*.5)} ${nf(ey-uy*ah+ux*ah*.5)} l ${nf(ex-ux*ah+uy*ah*.5)} ${nf(ey-uy*ah-ux*ah*.5)} l f Q\n`)});
   S.forEach(z=>{const{o}=z,x=z.cx,yy=z.cy,cw=z.cw||140;pRect(pg,x,yy,cw,ch,{fill:'#FFFFFF',stroke:'#D9C9A8',lw:1.2,r:8});const ps=86,ix=x+(cw-ps)/2,iy=yy+ch-10-ps;
-   if(o.ph){P.photos=P.photos||[];let k=P.photos.indexOf(o.ph);if(k<0){P.photos.push(o.ph);k=P.photos.length-1}const fl=z.q[0]>(ox+(cr.x+cr.w/2)*sc);pg.ops.push(fl?`q ${nf(-ps)} 0 0 ${nf(ps)} ${nf(ix+ps)} ${nf(iy)} cm /Ph${k} Do Q\n`:`q ${nf(ps)} 0 0 ${nf(ps)} ${nf(ix)} ${nf(iy)} cm /Ph${k} Do Q\n`)}
+   if(o.ph){P.photos=P.photos||[];let k=P.photos.indexOf(o.ph);if(k<0){P.photos.push(o.ph);k=P.photos.length-1}/* 18/12: the picture was mirrored the wrong way (a right armrest shown as a left one) */const fl=!(z.q[0]>(ox+(cr.x+cr.w/2)*sc));pg.ops.push(fl?`q ${nf(-ps)} 0 0 ${nf(ps)} ${nf(ix+ps)} ${nf(iy)} cm /Ph${k} Do Q\n`:`q ${nf(ps)} 0 0 ${nf(ps)} ${nf(ix)} ${nf(iy)} cm /Ph${k} Do Q\n`);P.gs.set('sat','GSAT');pg.ops.push(`q /GSAT gs .5 g ${nf(ix)} ${nf(iy)} ${nf(ps)} ${nf(ps)} re f Q\n`)}
    else if(o.decor){pRect(pg,ix,iy+ps*.3,ps,ps*.4,{fill:'#F2E8D5',stroke:'#B39B76',lw:1.2,r:3});pText(P,pg,'فارغ',x+cw/2,iy+ps/2-4,{size:11,bold:true,color:'#8a6f45',align:'c'})}
    else{pRect(pg,ix,iy,ps,ps,{fill:'#FBF1E4',stroke:PC.dgo,lw:1,r:6});tWrap(o.warn||'',true,10,ps-8).forEach((t,q)=>pText(P,pg,t,x+cw/2,iy+ps/2+6-q*13,{size:10,bold:true,color:PC.dgo,align:'c'}))}
    if(NUM){pg.ops.push(`q ${hx(RED)} rg ${circ(x+cw-14,yy+ch-14,10)} f Q\n`);pText(P,pg,String(z.n),x+cw-14,yy+ch-18.5,{size:12,bold:true,color:'#FFFFFF',align:'c',rtl:false})}
-   if(o.dc){const rw=cw-16,rx=x+8,row=(y0,bg,fg,lb,v)=>{pRect(pg,rx,y0,rw,19,{fill:bg,r:4});pText(P,pg,lb,rx+rw-6,y0+5.5,{size:lb.length>6?9.5:11.5,bold:true,color:fg,align:'r'});pText(P,pg,v,rx+5,y0+5,{size:lb.length>6?12:13.5,bold:true,color:fg,rtl:false})};row(yy+28,'#E1F5EE','#085041','الديكور',o.dc);row(yy+6,'#FAEEDA','#633806',o.an,o.aw)}else {const nl=o.name.startsWith('قطعة ديكور + ')&&o.name.includes(' · ')?o.name.split(' · '):[o.name];nl.forEach((t,q)=>pText(P,pg,t,x+cw/2,yy+30+(nl.length-1-q)*13,{size:12,bold:true,color:PC.g,align:'c'}))}if(!o.dc)pText(P,pg,o.w,x+cw/2,yy+12,{size:15,bold:true,color:PC.t,align:'c',rtl:false})})}finally{PMIR_OFF--}if(foot)foot.draw(P,pg,y-h+foot.h)}}}
+   if(o.dc){const rw=cw-16,rx=x+8,row=(y0,bg,fg,lb,v)=>{pRect(pg,rx,y0,rw,19,{fill:bg,r:4});pText(P,pg,lb,rx+rw-6,y0+5.5,{size:lb.length>6?9.5:11.5,bold:true,color:fg,align:'r'});pText(P,pg,v,rx+5,y0+5,{size:lb.length>6?12:13.5,bold:true,color:fg,rtl:false})};row(yy+28,'#E4E4E4','#111111','الديكور',o.dc);row(yy+6,'#111111','#FFFFFF',o.an,o.aw)}else {const nl=o.name.startsWith('قطعة ديكور + ')&&o.name.includes(' · ')?o.name.split(' · '):[o.name];nl.forEach((t,q)=>pText(P,pg,t,x+cw/2,yy+30+(nl.length-1-q)*13,{size:12,bold:true,color:PC.g,align:'c'}))}if(!o.dc)pText(P,pg,o.w,x+cw/2,yy+12,{size:15,bold:true,color:PC.t,align:'c',rtl:false})})}finally{PMIR_OFF--}if(foot)foot.draw(P,pg,y-h+foot.h)}}}
 function bWoodBox(lines){const z=20,h=24+lines.length*30;return{h,keep:false,draw:(P,pg,y)=>{pRect(pg,PMG,y-h+6,PCW,h-6,{fill:'#F3F3F1',stroke:PC.l,lw:.8,r:8});
   lines.forEach(([k,v],q)=>{const yy=y-26-q*30;pText(P,pg,k,PW/2+30,yy,{size:17,bold:true,color:PC.g,align:'l',rtl:true});pText(P,pg,v,PW/2-10,yy,{size:k==='عرض الخشب:'?24:16,bold:true,color:PC.g,align:'r',rtl:false})})}}}
 /* diagrams side by side (never split between pages) */
 function bDiag(items,cols){const n=cols||items.length,gap=12,w=(PCW-gap*(n-1))/n,hs=items.map(d=>d.blank?0:d.text?(n>3?40:52):w*(d.h/d.w)),capH=items.some(d=>d.cap)?20:0,h=capH+Math.max(...hs)+10;
  return{h,diag:true,draw:(P,pg,y,sc=1)=>{items.forEach((d,i)=>{const x1=XR-i*(w+gap),x0=x1-w;if(d.blank)return;
-  if(d.cap){const fs=n>3?PFS.cap-1.5:PFS.cap,ls=tWrap(d.cap,true,fs,w-4);pText(P,pg,ls[0],x1-2,y-13,{size:fs,bold:true,color:PC.g,align:'r'})}
+  if(d.cap){let fs=n>3?PFS.cap-1.5:PFS.cap;/* 18/12: a long caption gets smaller instead of being cut */while(fs>7.5&&tW(trText(d.cap,pdfLang()),true,fs)>w-4)fs-=.5;const ls=tWrap(d.cap,true,fs,w-4);pText(P,pg,ls[0],x1-2,y-13,{size:fs,bold:true,color:PC.g,align:'r'})}
   const top=y-capH,bh=(h-capH-10)*sc;pRect(pg,x0,top-bh-6,w,bh+6,{stroke:PC.l,lw:.8,r:6});
   if(d.text){const fz=n>3?PFS.sm:PFS.body;if(d.warn)pRect(pg,x0,top-bh-6,w,bh+6,{fill:'#FBF1E4',stroke:PC.dgo,lw:1,r:6});const tl=tWrap(d.text,true,fz,w-12);tl.forEach((l,j)=>pText(P,pg,l,(x0+x1)/2,top-bh/2-8+(tl.length-1)*fz*.65-j*fz*1.3,{size:fz,bold:true,color:d.warn?PC.dgo:PC.t,align:'c'}));return}
   if(d.ph){P.photos=P.photos||[];let k=P.photos.indexOf(d.ph);if(k<0){P.photos.push(d.ph);k=P.photos.length-1}const s=Math.min(w-16,bh-30),ix=(x0+x1)/2-s/2,xx=MIR()?PW-ix-s:ix;pg.ops.push(d.flip?`q ${nf(-s)} 0 0 ${nf(s)} ${nf(xx+s)} ${nf(top-6-s)} cm /Ph${k} Do Q\n`:`q ${nf(s)} 0 0 ${nf(s)} ${nf(xx)} ${nf(top-6-s)} cm /Ph${k} Do Q\n`);if(d.sub)pText(P,pg,d.sub,(x0+x1)/2,top-bh+4,{size:PFS.body,bold:true,color:PC.t,align:'c'});return}
@@ -3448,8 +3467,9 @@ function prodBlocks(o,i,aud,sh,secs){const it=o.items[i],on=k=>secs.includes(k),
   /* back pieces (10/12): drawn as rectangles to real scale (identical ones grouped ×N), then one line per size with its count */
   if(on('back')||on('iplan')||on('mplan')){const bk=it.back||{},h=num(bk.h),t=num(bk.t),grp=L=>{const m=new Map();L.forEach(x=>{const key=[x.len,x.h,x.t].join('|');const g=m.get(key)||{len:x.len,h:x.h,t:x.t,n:0,pl:[]};g.n+=x.n||1;if(x.place&&!g.pl.includes(x.place))g.pl.push(x.place);m.set(key,g)});return[...m.values()].sort((a,b)=>b.len-a.len)};
    const sec=(title,G)=>{if(!G.length)return;const bl=tblBlocks('',[.22,.18,.14,.12,.34],['الطول','الارتفاع','السمك','العدد','المكان'],G.map(g=>[g.len?cm(g.len):'ناقص',g.h?cm(g.h):'ناقص',g.t?cm(g.t):'—',String(g.n),g.pl.join(' · ')]));B.push({group:true,items:[bHead(title),bGap(4),bBackDraw(G),bGap(6),...bl]},bGap(10))};
-   if(backPieces(it).length){const m=new Map();backPieces(it).forEach(p=>{const c=p.place.replace(/ ÷ \d+$/,''),g=m.get(c)||{len:p.len,n:0};g.n++;m.set(c,g)});B.push(BRK,bPlanPage('مخطط قطع الظهر',()=>planSvgEl(it,'bpieces'),[...m].map(([c,g])=>[c,cm(g.len)+(g.n>1?' × '+g.n:'')])),bGap(10))}
-   sec('قطع الظهر',grp(backPieces(it).map(x=>({len:x.len,h,t:x.t||t,place:x.place}))));
+   /* decision of 18/12: one back page — the plan, and under it a card per size (length × height, thickness, count, place); no separate «قطع الظهر» page or table */
+   const BG=grp(backPieces(it).map(x=>({len:x.len,h,t:x.t||t,place:x.place.replace(/ ÷ \d+$/,'')})));
+   if(BG.length)B.push(BRK,bPlanPage('قطع الظهر',()=>planSvgEl(it,'bpieces'),BG.map(g=>[`${g.len||'؟'} × ${g.h||'؟'}`,'السمك '+(g.t?cm(g.t):'—')+' · العدد',String(g.n),g.pl.join(' · ')]),true),bGap(10));
    sec('قطع ظهر منفصلة',grp(backExtra(it).flatMap((x,j)=>{const len=Math.round(num(x.len)),n=len>SHEET?Math.ceil(len/SHEET):1,c=Math.max(1,Math.round(num(x.n))||1);return[{len:len?Math.round(len/n):0,h:Math.round(num(x.h)),t:num(x.t)||t,n:c*n,place:(x.note?String(x.note):'قطعة '+(j+1))+(n>1?' ÷ '+n:'')}]})))}
   /* decision of 10/12: no arms/box table — the arms and boxes page (plan, circles, cards) carries it */
   const icons=(title,cells,per=2)=>{if(!cells.length)return;B.push(bHead(title));for(let k=0;k<cells.length;k+=per)B.push(bDiag(cells.slice(k,k+per),per),bGap(6))};
@@ -3458,9 +3478,9 @@ function prodBlocks(o,i,aud,sh,secs){const it=o.items[i],on=k=>secs.includes(k),
   const BL={blank:true,w:1,h:1},lrRows=(R,L,half)=>{const rows=[];for(let k=0;k<Math.max(R.length,L.length);k+=half){const rr=R.slice(k,k+half),ll=L.slice(k,k+half);while(rr.length<half)rr.push(BL);while(ll.length<half)ll.unshift(BL);let row=rr.concat(ll);if(MIR())row=row.reverse();if(row.some(x=>!x.blank))rows.push(row)}return rows};
   /* decision of 11/12: a polygon salon has no corners — no corners page */
   let CRN=null;const cs=it.shape==='P'?[]:cornersOf(it)||[];if(on('corners')&&cs.length){const R=[],Lf=[];cs.forEach(([p,n],j)=>{const cn=it.corners[j],sd=sideAt(p,FR.L(p)),cap=`الزاوية ${j+1} (${p}-${n}) · ${CTYPE[cn.type].n} · ${LR[sd]}`;let cell;
-    if(cn.type==='pass'){const ov=cn.over||n,st=ov===n?p:n;cell={cap,w:300,h:270,mk:()=>planStrEl(passSVG(ov,st,300,270,sd==='r'))}}
+    if(cn.type==='pass'){const ov=cn.over||n,st=ov===n?p:n;cell={cap,w:300,h:270,mk:()=>planStrEl(passPlanSVG(it,j,300,270),'crn')}}
     else if(cn.type!=='tri'&&cn.type!=='cushion')cell={cap,text:cn.type==='poly'?String(f1(num(cn.a))):cm(num(cn.a))+' × '+cm(num(cn.b))};
-    else{const g=triGeom(num(cn.a),num(it.depth)||75);if(!g.ok)return;cell={cap,w:300,h:270,mk:()=>planStrEl(triSVG(g.S,g.d,300,270,cn.type==='cushion',sd==='r'))}}
+    else{const g=triGeom(num(cn.a),num(it.depth)||75);if(!g.ok)return;cell={cap,w:300,h:270,mk:()=>planStrEl(triSVG(g.S,g.d,300,270,cn.type==='cushion',sd==='r',true),'crn')}}
     (sd==='r'?R:Lf).push(cell)});
    /* decision of 10/12: all the corners together on one page (the section moves to the next page rather than being split) */
    /* decision of 18/12: the corners go on the page of the arms and boxes (one row under them); alone only when there is no such page */
@@ -4109,7 +4129,7 @@ function cdDraw(d,o={}){const L=o.L||85,parts=cdParts(d,L),xs=[12];let acc=0;par
   const cx=((xs[i]+xs[i+1])/2).toFixed(1);
   /* 17/12: o.cut — the letter small, the cut width of the piece large under it */
   /* 17/12 (card ب): the cut size «width × 60» of the piece, and the fabric name under it — no net size, no letter */
-  if(o.cut){const t=cdR(p.net+2*CD_SA)+' × '+CD_HC,fs=Math.min(14,(xs[i+1]-xs[i]-3)/(t.length*.56)),nf=Math.max(5,Math.min(9,fs*.7));g+=`<text x="${cx}" y="${(42+fs*.3).toFixed(1)}" font-size="${fs.toFixed(1)}" font-weight="700" text-anchor="middle" fill="#111111" direction="ltr">${t.replace(/ /g,'\u00a0')}</text><text x="${cx}" y="${(42+fs*.3+nf+4).toFixed(1)}" font-size="${nf.toFixed(1)}" font-weight="700" text-anchor="middle" fill="#3E5C55">${CD_FNAME[p.f]}</text>`}
+  if(o.cut){const t=cdR(p.net+2*CD_SA)+' × '+CD_HC,fs=Math.min(14,(xs[i+1]-xs[i]-4)/(t.length*.7)),nf=Math.max(5,Math.min(9,fs*.7));g+=`<text x="${cx}" y="${(42+fs*.3).toFixed(1)}" font-size="${fs.toFixed(1)}" font-weight="700" text-anchor="middle" fill="#111111" direction="ltr">${t.replace(/ /g,'\u00a0')}</text><text x="${cx}" y="${(42+fs*.3+nf+4).toFixed(1)}" font-size="${nf.toFixed(1)}" font-weight="700" text-anchor="middle" fill="#3E5C55">${CD_FNAME[p.f]}</text>`}
   else if(o.lbl)g+=`<text x="${cx}" y="50" font-size="15" font-weight="700" text-anchor="middle" fill="#2b2b2b" direction="ltr">${p.f}</text>`});
  g+=`<polygon points="${cdPts(CD_OUT)}" fill="none" stroke="#3E5C55" stroke-width="2.2" stroke-linejoin="round"/>`;
  g+='<path d="M14 16 Q19 19 21 24 M126 16 Q121 19 119 24 M14 72 Q19 69 21 64 M126 72 Q121 69 119 64" fill="none" stroke="#3E5C55" stroke-width=".8" stroke-opacity=".55"/>';
@@ -4218,7 +4238,9 @@ function cdPlanSVG(it,c,pdf,dims){const{d,F}=frames(it),sides=sidesOf(it),P=[],X
   let d2=deg+90;if(d2>90)d2-=180;lab.push([m,t,col,4,0,d2,Math.min(base*.8,d*.85/n,len*.9)])};
  sides.forEach(k=>{const o=c[k];if(!o)return;const len=F[k].arc?o.wood||0:(frames(it).L(k));g+=poly(quad(k,0,len,0,d),'fill="#8b6b4a" fill-opacity=".45"');
   (o.wood?o.segs:[]).forEach(s=>{if(s.b<=s.a)return;g+=poly(quad(k,s.a+3,s.b-3,3,d-3),`fill="${CD_FCOL.C}" stroke="#3E5C55" stroke-width="1.2"`);const m=at(k,(s.a+s.b)/2,d*.5);/* 17/12: no fabric letters or cushion names on this plan — the colours only *//* 17/12: only the fabric letter on this page (the foam is always in C), no side names */
-   if(s.cn&&s.cs){const sq=x=>{sq2+=poly(quad(k,x+2,x+SIDEC-2,3,d*.85),'fill="#e0643a" fill-opacity=".85"')};if(s.sdS)sq(s.a);if(s.sdE)sq(s.b-SIDEC)}});
+   /* decision of 18/12 (sheet): the side cushion 28 is drawn as a cushion like the others, lying across the foam next to the armrest, in the fabric of the piece beside it */
+   if(s.cn&&s.cs){const sq=(x,end)=>{if(!pdf){sq2+=poly(quad(k,x+2,x+SIDEC-2,3,d*.85),'fill="#e0643a" fill-opacity=".85"');return}const Q=cdList(it,c).filter(q=>q.seg===s),nb=Q[end?Q.length-1:0],id=nb&&cdIdOf(it,nb.key),md=id&&cdModel(it,id),pp=md?cdParts(md,nb.len):[],f=pp.length?pp[end?pp.length-1:0].f:'C',c0=at(k,x+SIDEC/2,d/2),n0=at(k,x+SIDEC/2,0),n1=at(k,x+SIDEC/2,1),ang=Math.atan2(n1[1]-n0[1],n1[0]-n0[0])*180/Math.PI;
+     sq2+=`<g transform="translate(${c0[0].toFixed(1)},${c0[1].toFixed(1)}) rotate(${ang.toFixed(1)})">${cdPlanCu({t:1,f:[f]},d*.84,SIDEC-6)}</g>`};if(s.sdS)sq(s.a,0);if(s.sdE)sq(s.b-SIDEC,1)}});
   (o.boxes||[]).forEach(([x,y])=>{g+=poly(quad(k,x,y,0,d),'fill="#6b4a2b"')});
   });
  /* 17/12: the corners as on the foam plan (corner foam «إسفنج زاوية» / «فرماجة» in C, triangle box, wood box) */
@@ -4365,7 +4387,7 @@ function cdSheet(it,c,T,B){const G=cdGroups(it,c);if(!G.length)return false;cons
  {const sv=cdPlanSVG(it,c,true),m=/height="(\d+)"/.exec(sv),h=Math.min(560,m?+m[1]:400);B.push(bDiag([{cap:'مكان المخدات على الصالون',w:700,h,mk:()=>planStrEl(sv,'cush')}],1),bGap(6));
   /* 17/12: the same plan again, with the cut size written on each piece laid on the foam (extensions, مضمة) */
   if(cdExt(it,c).length||cdMads(it,c).length){const sv2=cdPlanSVG(it,c,true,true);B.push(bDiag([{cap:'مقاسات القطع على الإسفنج (القياس الصافي، والسامبل بالرمادي)',w:700,h,mk:()=>planStrEl(sv2,'cush')}],1),bGap(6))}}
- T('الأقمشة',[.2,.4,.4],['القماش','النوع','رقم القماش'],used.map(f=>[{t:f,swatch:CD_FCOL[f]},CD_FNAME[f],fab[f]||'لم يُحدَّد']));
+ T('الأقمشة',[.2,.4,.4],['القماش','النوع','رقم القماش'],used.map(f=>[{t:f,swatch:CD_FCOL[f],hatch:f},CD_FNAME[f],fab[f]||'لم يُحدَّد']));
  B.push(...bPara(`الارتفاع ${CD_H} صافي / ${CD_HC} قص · هامش 1 سم لكل حافة تلتقي بقطعة أخرى · عرض الثوب ${cdR(W)}`,{size:PFS.sm,c:PC.m}),bGap(6));
  const cells=[];G.forEach(g=>g.sizes.forEach(([l,n])=>cells.push({cap:g.d.c+' · '+cdN(g.d),w:300,h:CD_SZH,mk:()=>planStrEl(cdSizeSVG(g.d,l,n),'cush')})));
  /* 17/12: the corner cushions drawn like the others, one card per corner fabric, with the count of each size */
@@ -4378,9 +4400,9 @@ function cdSheet(it,c,T,B){const G=cdGroups(it,c);if(!G.length)return false;cons
  const R=new Map();P.forEach(p=>{const k=p.f+'|'+p.name+'|'+p.cut+'|'+p.h;R.set(k,(R.get(k)||0)+1)});
  const ord={A:0,B:1,C:2},nm={'وجه كامل':0,'وجه وسط':1,'نصف وردة':2,'نصف اكسسوار':3,'امتداد على الإسفنج':4,'مضمة':4.5,'وجه مخدة زاوية':4.7,'وجه طرف':5,'نصف سامبل':6,'ظهر':7};
  /* 17/12: the cut pieces on their own page, in two tables side by side */
- {const RR=[...R].map(([k,n])=>{const[f,name,cut,h]=k.split('|');return{f,name,cut:+cut,h:+h,n}}).sort((a,b)=>ord[a.f]-ord[b.f]||(nm[a.name]??9)-(nm[b.name]??9)||b.cut-a.cut).map(r=>[{t:r.f,swatch:CD_FCOL[r.f]},r.name==='امتداد على الإسفنج'?'امتداد':r.name==='وجه مخدة زاوية'?'وجه زاوية':r.name,(cdR(r.cut)+' × '+r.h).replace(/ /g,'\u00a0'),String(r.n)]),h2=Math.ceil(RR.length/2),E=['','','',''];B.push({brk:true});T('قطع القص (طول × ارتفاع)',[.06,.17,.19,.08,.06,.17,.19,.08],['','القطعة','القص','العدد','','القطعة','القص','العدد'],RR.slice(0,h2).map((r,i)=>r.concat(RR[h2+i]||E)))}
+ {const RR=[...R].map(([k,n])=>{const[f,name,cut,h]=k.split('|');return{f,name,cut:+cut,h:+h,n}}).sort((a,b)=>ord[a.f]-ord[b.f]||(nm[a.name]??9)-(nm[b.name]??9)||b.cut-a.cut).map(r=>[{t:r.f,swatch:CD_FCOL[r.f],hatch:r.f},r.name==='امتداد على الإسفنج'?'امتداد':r.name==='وجه مخدة زاوية'?'وجه زاوية':r.name,(cdR(r.cut)+' × '+r.h).replace(/ /g,'\u00a0'),String(r.n)]),h2=Math.ceil(RR.length/2),E=['','','',''];B.push({brk:true});T('قطع القص (طول × ارتفاع)',[.06,.17,.19,.08,.06,.17,.19,.08],['','القطعة','القص','العدد','','القطعة','القص','العدد'],RR.slice(0,h2).map((r,i)=>r.concat(RR[h2+i]||E)))}
  const head=[bHead('مخطط القص على الثوب'),...bPara('الوبر على طول الثوب (الأسهم الباهتة): كل قطعة بارتفاعها على طول الثوب وطولها على عرضه، والحافة الغامقة جهتها العليا (جهة الحائط) — الوبر من فوق إلى تحت على المخدة ومن الحائط إلى الأمام على الإسفنج. الظهر (أبيض) بلا اتجاه فيُدار كما يناسب. الرمادي باقي القماش، والخط الأحمر قصة مستقيمة على كل عرض الثوب.',{size:PFS.sm,c:PC.m}),bGap(4)];
- const tot=[];used.forEach((f,q)=>{const pl=cdLanes(P.filter(p=>p.f===f).map(p=>({cut:p.cut,name:p.name,h:p.h})),W),m=(pl.len/100).toFixed(2),N=pl.parts.length;tot.push([{t:f,swatch:CD_FCOL[f]},fab[f]||CD_FNAME[f],m+' م',Math.round(pl.waste*100)+'%']);
+ const tot=[];used.forEach((f,q)=>{const pl=cdLanes(P.filter(p=>p.f===f).map(p=>({cut:p.cut,name:p.name,h:p.h})),W),m=(pl.len/100).toFixed(2),N=pl.parts.length;tot.push([{t:f,swatch:CD_FCOL[f],hatch:f},fab[f]||CD_FNAME[f],m+' م',Math.round(pl.waste*100)+'%']);
   const h=cdLaneH(pl),cap=`قماش ${f}${fab[f]?' · '+fab[f]:''} — ${m} م · ${P.filter(p=>p.f===f).length} قطعة · الهدر ${Math.round(pl.waste*100)}%`;
   /* 17/12: each part its own drawing, under the fabric's title */
   pl.parts.forEach((pt,i)=>{const dg=bDiag([{cap:N>1?(i?`قماش ${f}`:cap)+` · الجزء ${i+1} من ${N}`:cap,w:700,h,mk:()=>strSvgEl(cdLaneSVG(f,pl,i))}],1);B.push(!q&&!i?{group:true,items:[...head,dg]}:dg,bGap(6))});
@@ -4390,40 +4412,50 @@ function cdSheet(it,c,T,B){const G=cdGroups(it,c);if(!G.length)return false;cons
    the client in a box with the order number beside it, the order's item names (no numbers, they read like counts),
    big tables counts, the foam «width × height» in one box, the wood colour, the design (the cushion fabrics) and the delivery place. */
 function coverData(o,idxs){const its=idxs.map(i=>o.items[i]).filter(Boolean),sal=its.filter(it=>it.type==='salon'),uniq=a=>[...new Set(a.filter(Boolean))];
- const names=idxs.map(i=>{const it=o.items[i];if(!it)return'';const q=isSimple(it)?qtyOf(it):1;return itemTitle(it)+(q>1?' × '+q:'')}).filter(Boolean);
+ /* 18/12: a salon's name is written in its «shape» card with the plan icon, not in the names list */
+ const names=idxs.map(i=>{const it=o.items[i];if(!it||it.type==='salon')return'';const q=isSimple(it)?qtyOf(it):1;return itemTitle(it)+(q>1?' × '+q:'')}).filter(Boolean),salNames=uniq(sal.map(it=>itemTitle(it)));
  let tb=0,ts=0;sal.forEach(it=>tbList(it).forEach(t=>{const q=Math.max(1,+t.qty||1);if(t.type==='tbig')tb+=q;else if(t.type==='tsmall')ts+=q}));
  const foam=uniq(sal.map(it=>{const w=num(it.depth),h=num(it.height);return w||h?`${w?f1(w):'—'} × ${h?f1(h):'—'} cm`:''}));
  const wood=uniq(its.map(it=>it.color?String(it.color):''));
  const fab=new Set();sal.forEach(it=>{try{cdPieces(it,calc(it)).forEach(p=>fab.add(p.f))}catch(e){}});
  const c=o.client||{},full=clients.find(x=>x.id===o.clientId)||{},loc=uniq([c.emirate||full.emirate,full.city,full.address].map(x=>x&&String(x).trim()));
- return{no:oNo(o)||'',client:dn(c)||'',names,tb,ts,hasSalon:sal.length>0,foam,wood,fab:['A','B','C'].filter(f=>fab.has(f)),loc}}
-function coverSVG(D){const W=700,ink='#3E5C55',mut='#6B5F48',e=s=>esc(String(s)),rr=(x,y,w,h,r)=>`M${x+r} ${y} H${x+w-r} A${r} ${r} 0 0 1 ${x+w} ${y+r} V${y+h-r} A${r} ${r} 0 0 1 ${x+w-r} ${y+h} H${x+r} A${r} ${r} 0 0 1 ${x} ${y+h-r} V${y+r} A${r} ${r} 0 0 1 ${x+r} ${y} Z`;
+ /* 18/12: a small plan icon of each salon's shape (its sides as they lie on the plan) */
+ const shp=sal.slice(0,3).map(it=>{try{const{d,L,F}=frames(it),P=[];for(const k of sidesOf(it)){const f=F[k];if(!f||f.arc)return null;const l=L(k),at=(a,q)=>[f.o[0]+f.u[0]*a+f.n[0]*q,f.o[1]+f.u[1]*a+f.n[1]*q];P.push([at(0,0),at(l,0),at(l,d),at(0,d)])}return P.length?P:null}catch(e){return null}}).filter(Boolean);
+ return{no:oNo(o)||'',client:dn(c)||'',names,tb,ts,hasSalon:sal.length>0,foam,wood,fab:['A','B','C'].filter(f=>fab.has(f)),loc,shp,salNames}}
+/* 18/12: the cover page in black and white */
+function coverSVG(D){const W=700,ink='#111111',mut='#444444',e=s=>esc(String(s)),rr=(x,y,w,h,r)=>`M${x+r} ${y} H${x+w-r} A${r} ${r} 0 0 1 ${x+w} ${y+r} V${y+h-r} A${r} ${r} 0 0 1 ${x+w-r} ${y+h} H${x+r} A${r} ${r} 0 0 1 ${x} ${y+h-r} V${y+r} A${r} ${r} 0 0 1 ${x+r} ${y} Z`;
  const box=(x,y,w,h,fill,stroke,sw=3)=>`<path d="${rr(x,y,w,h,12)}" fill="${fill}"${stroke?` stroke="${stroke}" stroke-width="${sw}"`:''}/>`;
  const T=(x,y,t,fs,col='#111111',a='middle',ltr)=>`<text x="${x}" y="${y}" font-size="${fs}" font-weight="700" text-anchor="${a}" fill="${col}"${ltr?' direction="ltr"':''}>${e(t)}</text>`;
  const fit=(t,w,fs)=>Math.min(fs,(w-24)/(Math.max(1,String(t).length)*.56));
  let g='',y=0;
  /* the client in a box, the order number in a dark box beside it */
- g+=box(0,0,590,108,'#F6F1E7',ink)+T(295,34,'الزبون',18,mut)+T(295,84,D.client||'—',fit(D.client||'—',590,42));
+ g+=box(0,0,590,108,'#F1F1F1',ink)+T(295,34,'الزبون',18,mut)+T(295,84,D.client||'—',fit(D.client||'—',590,42));
  g+=box(606,0,94,108,ink)+T(653,40,'طلبية',17,'#FFFFFF')+T(653,84,D.no||'—',fit(D.no||'—',94,30),'#FFFFFF','middle',1);y=136;
  /* the item names, two to a row, large, without numbers */
- g+=T(W,y,'أسماء الطلبية',20,ink,'start');y+=14;
- const N=D.names.length?D.names:['—'],ih=N.length>8?52:66,ifs=N.length>8?20:26;
- N.forEach((t,j)=>{const col=j%2,row=Math.floor(j/2),bx=col?0:360,by=y+row*(ih+12);g+=box(bx,by,340,ih,'#F4F7F5',ink)+T(bx+170,by+ih/2+ifs*.36,t,fit(t,340,ifs),'#1D2B27')});
- y+=Math.ceil(N.length/2)*(ih+12)+16;
+ const N=D.names.length?D.names:(D.hasSalon?[]:['—']);if(N.length){g+=T(W,y,'أسماء الطلبية',20,ink,'start');y+=14}
+ const ih=N.length>8?52:66,ifs=N.length>8?20:26;
+ N.forEach((t,j)=>{const col=j%2,row=Math.floor(j/2),bx=col?0:360,by=y+row*(ih+12);g+=box(bx,by,340,ih,'#FFFFFF',ink)+T(bx+170,by+ih/2+ifs*.36,t,fit(t,340,ifs),'#111111')});
+ if(N.length)y+=Math.ceil(N.length/2)*(ih+12)+16;else y-=12;
  const kbox=(x,w,lbl,val,ltr)=>box(x,y,w,100,'#FFFFFF',ink,2.5)+T(x+w/2,y+32,lbl,18,mut)+T(x+w/2,y+80,val,fit(val,w,40),ink,'middle',ltr);
  if(D.hasSalon){g+=kbox(360,340,'طاولات كبيرة',String(D.tb))+kbox(0,340,'طاولات صغيرة',String(D.ts));y+=116;
-  const fv=D.foam.join('  ·  ')||'—';g+=kbox(0,W,'الإسفنج (عرض × ارتفاع)',fv,1);y+=116}
+  /* 18/12: the foam card the size of the other cards, and beside it the plan icon of the salon's shape */
+  const fv=D.foam.join('  ·  ')||'—';g+=kbox(360,340,'الإسفنج (عرض × ارتفاع)',fv,1);g+=box(0,y,340,100,'#FFFFFF',ink,2.5)+T(170,y+28,(D.salNames||[]).join(' · ')||'شكل الصالون',fit((D.salNames||[]).join(' · ')||'شكل الصالون',340,20),'#111111');
+  const SH=D.shp||[];if(SH.length){const cw=(340-24)/SH.length;SH.forEach((P,j)=>{const xs=P.flat().map(q=>q[0]),ys=P.flat().map(q=>q[1]),x0=Math.min(...xs),y0=Math.min(...ys),bw=Math.max(...xs)-x0||1,bh=Math.max(...ys)-y0||1,k=Math.min((cw-16)/bw,52/bh),ox=12+j*cw+(cw-bw*k)/2,oy=y+66-bh*k/2;
+   P.forEach(Q=>{g+=`<polygon points="${Q.map(q=>((q[0]-x0)*k+ox).toFixed(1)+','+((q[1]-y0)*k+oy).toFixed(1)).join(' ')}" fill="#FFFFFF" stroke="#111111" stroke-width="2" stroke-linejoin="round"/>`})})}else g+=T(170,y+64,'—',30);
+  y+=116}
  /* the wood colour and the design (cushion fabrics with their colours) */
- const wv=D.wood.join('، ')||'—';g+=box(360,y,340,110,'#F6F1E7',ink,2.5)+T(530,y+34,'لون الخشب',18,mut)+T(530,y+86,wv,fit(wv,340,36),'#111111');
+ const wv=D.wood.join('، ')||'—';g+=box(360,y,340,110,'#F1F1F1',ink,2.5)+T(530,y+34,'لون الخشب',18,mut)+T(530,y+86,wv,fit(wv,340,36),'#111111');
  g+=box(0,y,340,110,'#FFFFFF',ink,2.5)+T(170,y+34,'الديزاين',18,mut);
  if(D.fab.length){const sw=D.fab.map(f=>({f,w:28+CD_FNAME[f].length*11})),tot=sw.reduce((a,s)=>a+s.w,0)+(sw.length-1)*14;let x=170+tot/2;
-  sw.forEach(s=>{g+=`<path d="${rr(x-20,y+64,20,20,4)}" fill="${CD_FCOL[s.f]}" stroke="${ink}" stroke-width="1.5"/>`+T(x-26,y+81,CD_FNAME[s.f],18,'#111111','start');x-=s.w+14})}
+  /* 18/12: the fabric squares hatched like the plans — A diagonal lines, B cross, C light grey */
+  const hat=(X0,Y0,S,f)=>{let o=`<rect x="${X0}" y="${Y0}" width="${S}" height="${S}" fill="${f==='C'?'#E4E4E4':'#FFFFFF'}"/>`;if(f!=='C')for(let c=-S+4;c<S;c+=f==='B'?6:5){const a=Math.max(0,c),b=Math.min(S,c+S);if(f==='B')o+=`<line x1="${X0+a}" y1="${Y0+a-c}" x2="${X0+b}" y2="${Y0+b-c}" stroke="#111111" stroke-width="1"/>`;if(f==='B'||f==='A')o+=`<line x1="${X0+S-a}" y1="${Y0+a-c}" x2="${X0+S-b}" y2="${Y0+b-c}" stroke="#111111" stroke-width="1"/>`}return o+`<rect x="${X0}" y="${Y0}" width="${S}" height="${S}" fill="none" stroke="#111111" stroke-width="1.5"/>`};
+  sw.forEach(s=>{g+=hat(x-20,y+64,20,s.f)+T(x-26,y+81,CD_FNAME[s.f],18,'#111111','start');x-=s.w+14})}
  else g+=T(170,y+86,'—',30);
  y+=126;
  /* the delivery place, at the foot of the page */
- const lv=D.loc.join(' · ')||'—';g+=box(0,y,W,84,ink)+T(350,y+30,'موقع التوصيل',17,'#DDE7E3')+T(350,y+68,lv,fit(lv,W,28),'#FFFFFF');y+=84;
+ const lv=D.loc.join(' · ')||'—';/* 18/12: the delivery card grey, not black */g+=box(0,y,W,84,'#DCDCDC',ink,2.5)+T(350,y+30,'موقع التوصيل',17,mut)+T(350,y+68,lv,fit(lv,W,28),'#111111');y+=84;
  return{svg:`<svg viewBox="0 0 ${W} ${y+4}" width="${W}" height="${y+4}">${g}</svg>`,h:y+4}}
-function coverBlocks(o,idxs){const D=coverData(o,idxs),{svg,h}=coverSVG(D);return[bDiag([{w:700,h,mk:()=>strSvgEl(svg)}],1)]}
+function coverBlocks(o,idxs){const D=coverData(o,idxs),{svg,h}=coverSVG(D);return[bDiag([{w:700,h,mk:()=>{const m=strSvgEl(svg);m.sv.dataset.halo='#111111';return m}}],1)]}
 /* ---------- worker page (M06) ---------- */
 const WM=/^#w-[a-z0-9]+/i.test(location.hash);
 if(WM&&window.claudeAnonDB)DB=window.claudeAnonDB();
