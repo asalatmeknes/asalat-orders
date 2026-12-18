@@ -12,7 +12,7 @@ function sicDim(x1,y1,x2,y2,t,off=0){const v=x1===x2,tk=6;
 const sicCm=v=>num(v)?'\u2066'+f1(num(v))+' cm\u2069':'—';
 
 /* table seen from above, with length / width (or diameter) and height */
-function tableIconSVG(t,W=260,H=220){const d=t.dims||{},L=num(d.l),Wd=num(d.w),Hh=num(d.h),sh=t.shape||(t.rd?'round':'rect');
+function tableIconSVG(t,W=260,H=220,noq){const d=t.dims||{},L=num(d.l),Wd=num(d.w),Hh=num(d.h),sh=t.shape||(t.rd?'round':'rect');
  /* 15/12: octagons are measured between opposite sides; the regular one is drawn square */
  const cx=W/2,cy=H/2-14,maxW=W-90,maxH=H-110;let r=[maxW,maxH];
  if(sh==='round'||sh==='square'||sh==='oct')r=[Math.min(maxW,maxH),Math.min(maxW,maxH)];
@@ -28,7 +28,7 @@ function tableIconSVG(t,W=260,H=220){const d=t.dims||{},L=num(d.l),Wd=num(d.w),H
  else{g=`<rect x="${x0}" y="${y0}" width="${w}" height="${h}" rx="${sh?3:0}" ${st}${sh?'':' stroke-dasharray="6 4"'}/>`;
   dims=sicDim(x0,y0-12,x0+w,y0-12,sicCm(L),-10)+(sh==='square'?'':sicDim(x0+w+14,y0,x0+w+14,y0+h,sicCm(Wd),28))}
  const hl=Hh?sicTxt(cx,H-34,'الارتفاع: '+sicCm(Hh),{c:SIC.line,s:13}):'';
- const q=(tbN(t)>1||+t.qty>1)?sicTxt(cx,H-14,[tbN(t)>1?tbSetTxt(t):'',+t.qty>1?'العدد: '+(+t.qty):''].filter(Boolean).join(' · '),{c:SIC.mute,s:12,w:400}):'';
+ const q=!noq&&(tbN(t)>1||+t.qty>1)?sicTxt(cx,H-14,[tbN(t)>1?tbSetTxt(t):'',+t.qty>1?'العدد: '+(+t.qty):''].filter(Boolean).join(' · '),{c:SIC.mute,s:12,w:400}):'';
  return sicSvg(W,H,g+dims+hl+q)}
 
 /* armrest seen from the side, by its shape (straight / slant / curve), with its width */

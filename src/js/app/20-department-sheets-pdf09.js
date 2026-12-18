@@ -79,10 +79,24 @@ function prodBlocks(o,i,aud,sh,secs){const it=o.items[i],on=k=>secs.includes(k),
   if(CRN)CRN.alone();
   if(on('mtbl')&&!on('mplan'))T('الإسفنج والمخدات',[.3,.32,.38],['الضلع','الإسفنج','المخدات'],sidesOf(it).flatMap(k=>c[k].wood?c[k].segs.map((g,j,A)=>[g.name,cm(g.len),(g.cn?g.cn+' × '+cm(g.cs)+(g.sd?' + '+(g.sd>1?'2 × ':'')+'جانبية 28':''):'لم تُحدَّد')+ccNote(k,j,A.length)]):[[k,'—','—']]))
   /* decision of 08/12: tables belong to the salon (departments set up earlier get them with «المساند والبوكس») */
-  if((on('tables')||on('arms'))&&tbList(it).length)icons('طاولات الصالون — الرسم',tbList(it).map(t=>{const m=tbModelOf(t),ph=tbPh(m),cap=(tbModelName(t)||TBT[t.type]||'طاولة')+(+t.qty>1?' × '+(+t.qty):'');
-   /* 14/12: a table from a model is printed with its picture and its sizes */
-   return ph?{cap,w:260,h:220,ph,sub:(tbN(t)>1?tbSetTxt(t):tbDimsTxt(t))||TBT[t.type]||''}:{cap:(TBT[t.type]||'طاولة')+(TBS[t.shape]?' · '+TBS[t.shape]:'')+(tbModelName(t)?' · '+tbModelName(t):''),w:260,h:220,mk:()=>strSvgEl(tableIconSVG(t))}}));
-  if((on('tables')||on('arms'))&&tbList(it).length)T('طاولات الصالون',[.15,.17,.07,.15,.27,.19],['النوع','الموديل','العدد','الشكل','المقاسات','ملاحظة'],tbList(it).map(t=>[TBT[t.type]||'طاولة',tbModelName(t)||'—',String(+t.qty||1),[(TBS[t.shape]||(tbModelOf(t)&&tbImgSrc(tbModelOf(t))?'حسب الصورة':'')),tbSetTxt(t)].filter(Boolean).join(' · ')||'—',tbDimsPdf(t)||'—',[(m=>m?[m.mat,m.top,m.note].filter(Boolean).join(' · '):'')(tbModelOf(t)),num(t.cut)?'قص الزوايا '+f1(num(t.cut))+' cm':'',t.note,t.img?'صورة في التطبيق':''].filter(Boolean).join(' · ')||'—']));
+  /* 19/12: every table in a card of its own — black head (type, × count), its picture or drawing with the sizes, then its
+     own details as titled lines (an empty one is left out); two cards in a row. No shared table any more. */
+  if((on('tables')||on('arms'))&&tbList(it).length){const L=tbList(it),gap=12,cw=(PCW-gap)/2,PH=178,LH=16,HH=26;
+   const cards=L.map((t,j)=>{const m=tbModelOf(t),ph=tbPh(m),lines=[];const add=(k,v,ltr)=>{v=String(v||'').trim();if(!v)return;tWrap(v,true,PFS.body,cw-78).forEach((l,q)=>lines.push([q?'':k,l,ltr]))};
+    add('الموديل',tbModelName(t));if(tbN(t)>1)add('المقاسات',tbSetTxt(t));add('الخامة',m&&m.mat);add('السطح',m&&m.top);
+    add('ملاحظة',[m&&m.note,num(t.cut)?'قص الزوايا '+f1(num(t.cut))+' cm':'',t.note,t.img?'صورة في التطبيق':''].filter(Boolean).join(' · '));
+    return{t,ph,lines,name:(j+1)+'. '+(TBT[t.type]||'طاولة'),qty:+t.qty||1,h:HH+PH+8+lines.length*LH+(lines.length?8:0)}});
+   B.push(bHead('طاولات الصالون'));
+   for(let k=0;k<cards.length;k+=2){const R=cards.slice(k,k+2),h=Math.max(...R.map(c=>c.h));
+    B.push({h:h+10,diag:true,draw:(P,pg,y)=>{R.forEach((c,i)=>{const x1=XR-i*(cw+gap),x0=x1-cw,top=y-2;
+     pRect(pg,x0,top-HH,cw,HH,{fill:'#111111'});pText(P,pg,c.name,x1-8,top-18,{size:PFS.body+1.5,bold:true,color:'#ffffff',align:'r'});
+     {const q='× '+c.qty,qw=Math.max(34,tW(q,true,PFS.body+1)+14);pRect(pg,x0+6,top-HH+5,qw,HH-10,{fill:'#ffffff',r:3});pText(P,pg,q,x0+6+qw/2,top-18,{size:PFS.body+1,bold:true,color:'#111111',align:'c',rtl:false})}
+     const pt=top-HH-4;
+     if(c.ph){P.photos=P.photos||[];let n=P.photos.indexOf(c.ph);if(n<0){P.photos.push(c.ph);n=P.photos.length-1}const sub=tbN(c.t)>1?'':tbDimsPdf(c.t),z=Math.min(cw-16,PH-(sub?26:8)),ix=(x0+x1)/2-z/2,xx=MIR()?PW-ix-z:ix;pg.ops.push(`q ${nf(z)} 0 0 ${nf(z)} ${nf(xx)} ${nf(pt-z)} cm /Ph${n} Do Q\n`);if(sub)pText(P,pg,sub,(x0+x1)/2,pt-PH+8,{size:PFS.body+1,bold:true,color:'#111111',align:'c',rtl:false})}
+     else{const mm=strSvgEl(tableIconSVG(c.t,260,220,true));try{svgDraw(P,pg,mm.sv,x0+6,pt,cw-12,PH-8)}finally{mm.done()}}
+     let ly=pt-PH;if(c.lines.length)pLine(pg,x0,ly,x1,ly,'#111111',.8);
+     c.lines.forEach(([kk,v,ltr],q)=>{const yy=ly-14-q*LH;if(kk)pText(P,pg,kk,x1-8,yy,{size:PFS.body,color:'#555555',align:'r'});pText(P,pg,v,x1-70,yy,Object.assign({size:PFS.body,bold:true,color:'#111111',align:'r'},ltr?{rtl:false}:{}))});
+     pRect(pg,x0,top-c.h,cw,c.h,{stroke:'#111111',lw:1.2})})}},bGap(4))}}
  /* 16/12: «تفصيل المخدات» on its own page: the models once with the count of each size, the cut pieces, the lanes on the fabric */
   if(on('ccut'))cdSheet(it,c,T,B)}
  else if(it.type==='curtain'){ensureC(it);if(!cTotal(it)&&!num(it.height))return null;const n=Math.min(3,+it.layers||1);

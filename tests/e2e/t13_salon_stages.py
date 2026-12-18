@@ -94,7 +94,7 @@ with sync_playwright() as p:
     ok('sheet: arm shape picture embedded', pdfb[1])
     open('/tmp/armsheet.pdf','wb').write(bytes(pdfb[2]))
     
-    ok('sheet: table model and sizes', 'طاولة نحاس' in txt and '140 × 80' in txt, [x for x in txt.split(' | ') if 'طاولة' in x or '140' in x or 'نحاس' in x][:12])
+    ok('sheet: table model and sizes', 'طاولة نحاس' in txt and '140 × 80' in txt.replace('\xa0', ' '), [x for x in txt.split(' | ') if 'طاولة' in x or '140' in x or 'نحاس' in x][:12])
     print('— old orders and drafts still open')
     old = E(A, """(()=>{const it=newSalon();it.shape='U';it.wood=Object.assign(it.wood,{A:'500',B:'400',C:'400'});ensure(it);it.tables=[{type:'tsmall',qty:2,shape:'round',note:''}];delete it.color;delete it.eshape;const o={...blank(),client:{nick:'قديمة',name:'',phone:'',emirate:''},items:[it],status:'saved'};return o})()""")
     ok('old order (no colour / model) makes its sheet', E(A, "(async()=>{const o=%s;const r=await sheetPDF(o,[0],'all',{},TPLS.all);return r.pages>0})()" % json.dumps(old)))
