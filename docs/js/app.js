@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261218141942 from src/js/app (44 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261218174755 from src/js/app (44 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -3142,7 +3142,11 @@ const PW=595.28,PH=841.89,PMG=28,PCW=PW-2*PMG,PHDR=98,PFTR=26,PTOP=PH-PMG-PHDR,P
 const PC={g:'#3E5C55',go:'#D1AF82',iv:'#F7F6F2',t:'#000000',m:'#5C6B69',l:'#E3DCCB',dgo:'#8A6420'};
 const PFS={body:13.5,th:10.5,h:15,sm:10.5,cap:11.5};
 const nf=v=>{const s=(Math.round(v*100)/100).toString();return s==='-0'?'0':s};
-const hx=c=>{c=String(c).replace('#','');if(c.length===3)c=c.split('').map(x=>x+x).join('');return[0,2,4].map(i=>nf(parseInt(c.substr(i,2),16)/255)).join(' ')};
+const hx0=c=>{c=String(c).replace('#','');if(c.length===3)c=c.split('').map(x=>x+x).join('');return[0,2,4].map(i=>nf(parseInt(c.substr(i,2),16)/255)).join(' ')};
+/* decision of 18/12: every sheet page in black and white — all cards, bars, chips, tables and texts. Every colour written to the PDF goes through here:
+   a dark colour becomes black, a light one its grey. PCOLOR>0 keeps the real colours (only the fabric cutting layout, which the manager wants coloured). */
+let PCOLOR=0;
+const hx=c=>{const v=hx0(c);if(PCOLOR>0)return v;const[r,g,b]=v.split(' ').map(Number),L=.299*r+.587*g+.114*b;if(L<.5)return L<.08?'0 0 0':'.067 .067 .067';const k=nf(L>.93?(L>.985?1:.95):L);return`${k} ${k} ${k}`};
 const u16=s=>{let h='';for(const ch of s){const c=ch.codePointAt(0);if(c>0xFFFF){const v=c-0x10000;h+=(0xD800+(v>>10)).toString(16).padStart(4,'0')+(0xDC00+(v&1023)).toString(16).padStart(4,'0')}else h+=c.toString(16).padStart(4,'0')}return h.toUpperCase()};
 /* decision of 08/12: documents in French/English are laid out left-to-right (mirror of the Arabic layout).
    Diagrams are never mirrored: only their place on the page moves. */
@@ -3202,7 +3206,7 @@ function hatch(pg,S,M,col,cross,sp0){if(MIR())M=mMul([-1,0,0,1,PW,0],M);const P=
  let l='';for(let c=x0-(y1-y0);c<x1;c+=sp)l+=`${nf(c)} ${nf(y0)} m ${nf(c+(y1-y0))} ${nf(y1)} l `;if(cross)for(let c=x0;c<x1+(y1-y0);c+=sp)l+=`${nf(c)} ${nf(y0)} m ${nf(c-(y1-y0))} ${nf(y1)} l `;
  pg.ops.push(`q ${segOps(S,M)} W n ${hx(col)} RG .55 w ${l}S Q\n`)}
 function svgCrop(svg,pad=8){const R=svg.getBoundingClientRect();let a=1e9,b=1e9,c=-1e9,d=-1e9;svg.querySelectorAll('path,rect,line,polygon,polyline,circle,ellipse,text').forEach(e=>{const r=e.getBoundingClientRect();if(!r.width&&!r.height)return;a=Math.min(a,r.left-R.left);b=Math.min(b,r.top-R.top);c=Math.max(c,r.right-R.left);d=Math.max(d,r.bottom-R.top)});return c>a?{x:a-pad,y:b-pad,w:c-a+2*pad,h:d-b+2*pad}:null}
-function svgDraw(P,pg,svg,bx,by,bw,bh,cr){if(MIR())bx=PW-bx-bw;PMIR_OFF++;try{return svgDraw0(P,pg,svg,bx,by,bw,bh,cr)}finally{PMIR_OFF--}}
+function svgDraw(P,pg,svg,bx,by,bw,bh,cr){if(MIR())bx=PW-bx-bw;PMIR_OFF++;const col=svg.dataset&&svg.dataset.color==='1';if(col)PCOLOR++;try{return svgDraw0(P,pg,svg,bx,by,bw,bh,cr)}finally{PMIR_OFF--;if(col)PCOLOR--}}
 /* decision of 18/12 (model «خطوط تقنية», all the sheet plans): black lines on white, no colour fills.
    Materials: light pieces (wood, foam, back, cushions) white with a black outline; dark/earthy pieces (box, arm, corner box) hatched;
    fabrics A diagonal lines, B cross, C white; dark labels black; strong signal colours (red, orange) kept. Marked by data-tech on the plan. */
@@ -3227,7 +3231,7 @@ function techRole(el,pm){const t=el.tagName.toLowerCase(),f=(el.getAttribute('fi
  if(f==='#fbf7ee')return'decor';if(f==='#efe4cf'||f==='#faf6ee')return'corner';if(f==='#e3cfa7')return'fabA';if(f==='#a8c3b7')return'fabB';if(f==='#f4f7f6')return'fabC';
  if(f==='#e0643a')return pm==='cush'?null:'cushion';if(f==='#ffffff'&&closed&&pm!=='inner')return'cushion';if(f==='none'&&s==='#3e5c55')return'cushion';if(!closed||!f||f==='none')return'dim';return null}
 const TECH_INK='#111111',TECH_FAB={'#e3cfa7':'A','#a8c3b7':'B','#f4f7f6':'C'};
-function techKind(c){c=String(c||'').toLowerCase();if(TECH_FAB[c])return'f'+TECH_FAB[c];const v=hx(c).split(' ').map(Number),mx=Math.max(...v),mn=Math.min(...v),L=(mx+mn)/2,S=mx===mn?0:(mx-mn)/(1-Math.abs(2*L-1));
+function techKind(c){c=String(c||'').toLowerCase();if(TECH_FAB[c])return'f'+TECH_FAB[c];const v=hx0(c).split(' ').map(Number),mx=Math.max(...v),mn=Math.min(...v),L=(mx+mn)/2,S=mx===mn?0:(mx-mn)/(1-Math.abs(2*L-1));
  if(L>.8&&L<.93&&S<.17)return'g';if(L>.68)return'w';if(S>.55)return'keep';if(L<.32||(L<.42&&S<.2))return'k';return'h'}
 function svgDraw0(P,pg,svg,bx,by,bw,bh,cr){const TECH=svg.dataset&&svg.dataset.tech==='1';const W=parseFloat(svg.getAttribute('width'))||svg.clientWidth||360,H=parseFloat(svg.getAttribute('height'))||svg.clientHeight||290,C=cr||{x:0,y:0,w:W,h:H},s=Math.min(bw/C.w,bh/C.h),ox=bx+(bw-C.w*s)/2-C.x*s,oy=by-(bh-C.h*s)/2+C.y*s,OUT=[s,0,0,-s,ox,oy];
  const vb=svg.viewBox&&svg.viewBox.baseVal&&svg.viewBox.baseVal.width?svg.viewBox.baseVal:null,root=vb?mMul(OUT,[W/vb.width,0,0,H/vb.height,-vb.x*W/vb.width,-vb.y*H/vb.height]):OUT;
@@ -3357,13 +3361,16 @@ function bPlanSec(title,mk,rows,badge,big){rows=rows.slice().sort((p,q)=>String(
    const vx=t0+(tw-cw)/2;pText(P,pg,r[1],vx,yy-(sub.length?vz+4:rh/2+vz*.35),{size:vz,bold:true,color:PC.t,align:'c',rtl:false});
    sub.forEach((t,q)=>pText(P,pg,t,vx,yy-vz-8-sz*1.3*(q+1),{size:sz,color:PC.m,align:'c'}));yy-=rh+rg})}}}
 /* decision of 10/12: one diagram per page — the plan as large as the page allows, its table under it in rows of three */
-/* 18/12: cards=true — a card per size under the plan (big «length × height», thickness, count, place) in place of the code/value chips */
+/* 18/12: cards=true — «سطور معنونة» cards under the plan, up to 4 in a row: rows are [title,[[label,value,bold],…]] */
 function bPlanPage(title,mk,rows,cards){if(!cards)rows=rows.slice().sort((p,q)=>String(p[0]).localeCompare(String(q[0]),'en',{numeric:true}));const m0=mk();let cr=null;try{cr=svgCrop(m0.sv,10)}finally{m0.done()}
- const barH=30,cols=3,gx=8,gy=6,cw=(PCW-16-gx*(cols-1))/cols,kw=Math.min(64,cw*.36),vz=15,sz=9,R=rows.map(r=>{const code=tWrap(r[0],true,r[0].length>4?11:14,kw-6),sub=r[2]?tWrap(r[2],false,sz,cw-kw-10):[];return{r,code,sub,h:cards?58:Math.max(30,code.length*14+10,vz*1.25+12+sub.length*sz*1.3)}}),
+ const barH=30,cols=cards?4:3,gx=8,gy=6,cw=(PCW-16-gx*(cols-1))/cols,kw=Math.min(64,cw*.36),vz=15,sz=9,R=rows.map(r=>{const code=tWrap(r[0],true,r[0].length>4?11:14,kw-6),sub=r[2]?tWrap(r[2],false,sz,cw-kw-10):[];return{r,code,sub,h:cards?18+r[1].length*16.5:Math.max(30,code.length*14+10,vz*1.25+12+sub.length*sz*1.3)}}),
   lines=[];for(let k=0;k<R.length;k+=cols)lines.push(R.slice(k,k+cols));const tH=lines.reduce((t,l)=>t+Math.max(...l.map(x=>x.h))+gy,0),avail=PH-PMG-6-PBOT,dw=PCW-16,dh=Math.max(200,Math.min(dw*(cr?cr.h/cr.w:290/360),avail-barH-tH-36)),h=barH+dh+tH+30;
  return{h,diag:true,draw:(P,pg,y,sc=1)=>{const H=(h-barH)*sc;pRect(pg,PMG,y-barH-H,PCW,barH+H,{stroke:PC.l,lw:1,r:8});pRect(pg,PMG,y-barH,PCW,barH,{fill:PC.g,r:8});pRect(pg,PMG,y-barH,PCW,10,{fill:PC.g});
   pText(P,pg,title,PW/2,y-20,{size:16,bold:true,color:'#FFFFFF',align:'c'});const dhh=dh*sc,top=y-barH-10,m=mk();try{svgDraw(P,pg,m.sv,PMG+8,top,dw,dhh,cr)}finally{m.done()}
-  let yy=top-dhh-12;lines.forEach(l=>{const lh=Math.max(...l.map(x=>x.h));l.forEach(({r,code,sub},i)=>{const x1=XR-8-i*(cw+gx),x0=x1-cw;if(cards){const cx=x0+cw/2;pRect(pg,x0,yy-lh,cw,lh,{fill:'#FFFFFF',stroke:'#111111',lw:1.2,r:6});pText(P,pg,r[0],cx,yy-20,{size:17,bold:true,color:'#111111',align:'c',rtl:false});const nw=22,tw=tW(trText(r[1],pdfLang()),false,10.5),sx=cx+(tw+nw+6)/2;pText(P,pg,r[1],sx,yy-35,{size:10.5,color:'#111111',align:'r'});pRect(pg,sx-tw-6-nw,yy-39,nw,14,{fill:'#111111',r:4});pText(P,pg,r[2],sx-tw-6-nw/2,yy-36,{size:11,bold:true,color:'#FFFFFF',align:'c',rtl:false});pText(P,pg,r[3],cx,yy-52,{size:11,bold:true,color:'#111111',align:'c',rtl:false});return}pRect(pg,x0,yy-lh,cw,lh,{fill:'#F1E9DA',stroke:'#E2D6BF',lw:.6,r:7});pRect(pg,x1-kw,yy-lh,kw,lh,{fill:PC.g,r:7});
+  let yy=top-dhh-12;lines.forEach(l=>{const lh=Math.max(...l.map(x=>x.h));l.forEach(({r,code,sub},i)=>{const x1=XR-8-i*(cw+gx),x0=x1-cw;if(cards){/* decision of 18/12 (model 4 «سطور معنونة»): the place in a black head, then a named line each for length, height, thickness and count */
+     const HH=18,RH=16.5;pRect(pg,x0,yy-lh,cw,lh,{fill:'#FFFFFF',stroke:'#111111',lw:1.4,r:6});pRect(pg,x0,yy-HH,cw,HH,{fill:'#111111',r:6});pRect(pg,x0,yy-HH,cw,HH/2,{fill:'#111111'});pText(P,pg,r[0],x0+cw/2,yy-13.5,{size:12.5,bold:true,color:'#FFFFFF',align:'c',rtl:false});
+     r[1].forEach(([l,v,b],q)=>{const ty=yy-HH-q*RH;if(q)pg.ops.push(`q ${hx('#BBBBBB')} RG .5 w ${nf(MIR()?PW-x0-cw:x0)} ${nf(ty)} m ${nf(MIR()?PW-x0:x0+cw)} ${nf(ty)} l S Q\n`);pText(P,pg,l,x1-7,ty-RH/2-3.5,{size:10.5,color:'#111111',align:'r'});pText(P,pg,v,x0+7,ty-RH/2-(b?4.5:3.5),{size:b?(String(v).length>8?11.5:13):10.5,bold:!!b,color:'#111111',align:'l',rtl:false})});
+     return}pRect(pg,x0,yy-lh,cw,lh,{fill:'#F1E9DA',stroke:'#E2D6BF',lw:.6,r:7});pRect(pg,x1-kw,yy-lh,kw,lh,{fill:PC.g,r:7});
    const cs=r[0].length>4?11:14;code.forEach((t,q)=>pText(P,pg,t,x1-kw/2,yy-lh/2-cs*.35+(code.length-1)*7-q*14,{size:cs,bold:true,color:'#FFFFFF',align:'c',rtl:!/^[A-Z0-9-]+$/.test(r[0])}));
    const vx=x0+(cw-kw)/2;pText(P,pg,r[1],vx,yy-(sub.length?vz+4:lh/2+vz*.35),{size:vz,bold:true,color:PC.t,align:'c',rtl:false});sub.forEach((t,q)=>pText(P,pg,t,vx,yy-vz-8-sz*1.3*(q+1),{size:sz,color:PC.m,align:'c'}))});yy-=lh+gy})}}}
 /* decision of 10/12: arms and boxes page — the seating plan, a circle on each arm/box (ends and middle), an arrow to a card
@@ -3452,7 +3459,9 @@ function prodBlocks(o,i,aud,sh,secs){const it=o.items[i],on=k=>secs.includes(k),
   /* decision of 10/12: each of these diagrams on its own page, as large as the page allows */
   const PLP=[];
   if(on('iplan'))PLP.push(BRK,bPlanPage('مقاسات تفصيل الخشب',()=>planSvgEl(it,'inner'),innRows()),BRK);
-  if(on('mplan'))PLP.push(BRK,bPlanPage('قياسات الإسفنج',()=>planSvgEl(it,'mat'),matRows()),BRK);
+  /* decision of 18/12: the foam cards in the same «سطور معنونة» shape as the back cards, up to 4 in a row */
+  const matCards=()=>sidesOf(it).flatMap(k=>c[k].wood?c[k].segs.map((g,j,A)=>{const L=[['الطول',cm(g.len),1]];if(g.cn)L.push(['المخدات',g.cn+' × '+cm(g.cs),1]);if(g.sd)L.push(['جانبية',(g.sd>1?'2 × ':'')+cm(SIDEC),0]);(c[k].ccush||[]).filter(q=>(q.a<1?0:A.length-1)===j).forEach(q=>L.push(['مخدة زاوية',cm(q.len),0]));return[g.name,L]}):[[k,[['الطول','—',1]]]]);
+  if(on('mplan'))PLP.push(BRK,bPlanPage('قياسات الإسفنج',()=>planSvgEl(it,'mat'),matCards().sort((p,q)=>String(p[0]).localeCompare(String(q[0]),'en',{numeric:true})),true),BRK);
   if(on('wplan')||on('iplan')){const L=on('wplan')?[]:[['عرض الخشب:',cm(num(it.depth)||75)]];if(it.shape==='R')L.push(['المدخل · القطر:',cm(rGeo(it).c)+' · '+cm(rGeo(it).D)]);if(it.shape==='P')L.push(['القطع المائل:',f1(180/pN(it))+'° · '+cm((num(it.depth)||75)*Math.tan(Math.PI/pN(it)))]);if(L.length)B.push(Object.assign(bWoodBox(L),{float:true}),bGap(8))}
   /* decision of 10/12: no colour legend */
   /* decision of 08/12: one wood colour for every wooden piece */
@@ -3469,7 +3478,7 @@ function prodBlocks(o,i,aud,sh,secs){const it=o.items[i],on=k=>secs.includes(k),
    const sec=(title,G)=>{if(!G.length)return;const bl=tblBlocks('',[.22,.18,.14,.12,.34],['الطول','الارتفاع','السمك','العدد','المكان'],G.map(g=>[g.len?cm(g.len):'ناقص',g.h?cm(g.h):'ناقص',g.t?cm(g.t):'—',String(g.n),g.pl.join(' · ')]));B.push({group:true,items:[bHead(title),bGap(4),bBackDraw(G),bGap(6),...bl]},bGap(10))};
    /* decision of 18/12: one back page — the plan, and under it a card per size (length × height, thickness, count, place); no separate «قطع الظهر» page or table */
    const BG=grp(backPieces(it).map(x=>({len:x.len,h,t:x.t||t,place:x.place.replace(/ ÷ \d+$/,'')})));
-   if(BG.length)B.push(BRK,bPlanPage('قطع الظهر',()=>planSvgEl(it,'bpieces'),BG.map(g=>[`${g.len||'؟'} × ${g.h||'؟'}`,'السمك '+(g.t?cm(g.t):'—')+' · العدد',String(g.n),g.pl.join(' · ')]),true),bGap(10));
+   if(BG.length)B.push(BRK,bPlanPage('قطع الظهر',()=>planSvgEl(it,'bpieces'),BG.slice().sort((x,y)=>String(x.pl[0]).localeCompare(String(y.pl[0]),'en',{numeric:true})).map(g=>[g.pl.join(' · '),[['الطول',g.len?cm(g.len):'؟',1],['الارتفاع',g.h?cm(g.h):'؟',0],['السمك',g.t?cm(g.t):'—',0],['العدد',String(g.n),1]]]),true),bGap(10));
    sec('قطع ظهر منفصلة',grp(backExtra(it).flatMap((x,j)=>{const len=Math.round(num(x.len)),n=len>SHEET?Math.ceil(len/SHEET):1,c=Math.max(1,Math.round(num(x.n))||1);return[{len:len?Math.round(len/n):0,h:Math.round(num(x.h)),t:num(x.t)||t,n:c*n,place:(x.note?String(x.note):'قطعة '+(j+1))+(n>1?' ÷ '+n:'')}]})))}
   /* decision of 10/12: no arms/box table — the arms and boxes page (plan, circles, cards) carries it */
   const icons=(title,cells,per=2)=>{if(!cells.length)return;B.push(bHead(title));for(let k=0;k<cells.length;k+=per)B.push(bDiag(cells.slice(k,k+per),per),bGap(6))};
@@ -4348,19 +4357,18 @@ document.addEventListener('input',e=>{const t=e.target,d=t.dataset||{};if((d.cdn
 /* 17/12: smaller cards, three to a row, so the models fit on one page */
 const cdCardH=sizes=>112+sizes.length*34+8;
 /* 17/12 (solution 1): one card per size — the drawing at its real proportions with the cut width written on each piece, and the count in a large badge */
-const CD_SZH=234;
-function cdSizeSVG(d,len,n){const W=300,H=CD_SZH,bw=n>99?92:76,bx=12,by=4,bh=50,r=10,ink='#3E5C55',fill=cdNorm(d).f.includes('B')?CD_FCOL.B:CD_FCOL[cdNorm(d).f[0]];
- let g=`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">`;
- g+=`<path d="M${bx+r} ${by} H${bx+bw-r} A${r} ${r} 0 0 1 ${bx+bw} ${by+r} V${by+bh-r} A${r} ${r} 0 0 1 ${bx+bw-r} ${by+bh} H${bx+r} A${r} ${r} 0 0 1 ${bx} ${by+bh-r} V${by+r} A${r} ${r} 0 0 1 ${bx+r} ${by} Z" fill="${ink}"/>`;
- /* 17/12 (option ب): «العدد» on its own line on top, the number large under it, both centred in the badge */
- g+=`<text x="${bx+bw/2}" y="${by+17}" font-size="14" font-weight="700" text-anchor="middle" fill="#FFFFFF">العدد</text><text x="${bx+bw/2}" y="${by+44}" font-size="28" font-weight="700" text-anchor="middle" fill="#FFFFFF" direction="ltr">${n}</text>`;
- g+=`<g transform="translate(45,46) scale(1.5)">${cdDraw(d,{L:len,cut:1})}</g>`;
- /* 17/12 (card ب): a strip under the cushion — the back piece (سامبل C, full width) | «تم القص» with a box to tick by hand */
- const bk=cdR(len+2*CD_SA)+' × '+CD_HC;
- g+=`<rect x="8" y="186" width="${W-16}" height="44" fill="#F6F1E7" stroke="#E3DCCB" stroke-width="1"/><line x1="${W/2}" y1="190" x2="${W/2}" y2="226" stroke="#D9CDB4" stroke-width="1"/>`;
- g+=`<text x="${W*.75}" y="203" font-size="12" font-weight="700" text-anchor="middle" fill="#555555">ظهر · ${CD_FNAME.C}</text><text x="${W*.75}" y="222" font-size="15" font-weight="700" text-anchor="middle" fill="#111111" direction="ltr">${bk.replace(/ /g,'\u00a0')}</text>`;
- g+=`<text x="${W*.25+16}" y="213" font-size="14" font-weight="700" text-anchor="middle" fill="#111111">تم القص</text><rect x="20" y="196" width="24" height="24" fill="#FFFFFF" stroke="${ink}" stroke-width="2"/>`;
- return g+'</svg>'}
+const CD_SZH=94;
+/* decision of 18/12 (model 3 «العدد جانبي كبير», chosen on the interactive model): the count in a black column on the side; the cushion drawn as a
+   plain rectangle, the same width for every size, each piece with its cut size (width × 60) and its fabric name; under it the back piece.
+   No model code or name, no «تم القص» box, no net size. Three cards in a row.
+   Then (same day): no back size on the face cards — a section «الظهر · سامبل» under them with one card per back size and its count. */
+function cdSizeSVG(d,len,n){const W=300,H=CD_SZH,cw=58,x0=14,x1=W-cw-14,y0=14,bh=66,P=cdParts(d,len),tot=P.reduce((t,p)=>t+p.net,0)||1;
+ let g=`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">`,x=x0,tx='';
+ g+=`<rect x="${W-cw}" y="0" width="${cw}" height="${H}" fill="#111111"/><text x="${W-cw/2}" y="${H/2-16}" font-size="13" font-weight="700" text-anchor="middle" fill="#FFFFFF">العدد</text><text x="${W-cw/2}" y="${H/2+20}" font-size="34" font-weight="700" text-anchor="middle" fill="#FFFFFF" direction="ltr">${n}</text>`;
+ P.forEach((p,k)=>{const w=(x1-x0)*p.net/tot,t=cdR(p.net+2*CD_SA)+' × '+CD_HC,fs=Math.min(17,(w-6)/(t.length*.62)),ns=Math.max(7,Math.min(12,fs*.8));
+  g+=`<rect x="${x.toFixed(1)}" y="${y0}" width="${w.toFixed(1)}" height="${bh}" fill="${CD_FCOL[p.f]}" stroke="#3E5C55" stroke-width="1.4"/>`;
+  tx+=`<text x="${(x+w/2).toFixed(1)}" y="${y0+bh/2+fs*.1}" font-size="${fs.toFixed(1)}" font-weight="700" text-anchor="middle" fill="#111111" direction="ltr">${t.replace(/ /g,'\u00a0')}</text><text x="${(x+w/2).toFixed(1)}" y="${y0+bh/2+fs*.1+ns+4}" font-size="${ns.toFixed(1)}" font-weight="700" text-anchor="middle" fill="#111111">${CD_FNAME[p.f]}</text>`;x+=w});
+ return g+tx+'</svg>'}
 function cdCardSVG(d,sizes){const W=300,top=112,H=cdCardH(sizes);
  return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><g transform="translate(66,2) scale(1.2)">${cdDraw(d,{lbl:true})}</g>`+
   sizes.map(([l,n],j)=>{const y=top+22+j*34;return `<line x1="14" y1="${y+10}" x2="${W-14}" y2="${y+10}" stroke="#cfcfcf" stroke-width="1" stroke-dasharray="3 3"/><text x="${W-18}" y="${y}" font-size="23" font-weight="700" text-anchor="end" fill="#111111" direction="ltr">${cdR(l)} × ${CD_H}</text><text x="18" y="${y}" font-size="23" font-weight="700" text-anchor="start" fill="#3E5C55" direction="ltr">× ${n}</text>`}).join('')+'</svg>'}
@@ -4381,6 +4389,27 @@ function cdLaneSVG(f,pl,pi){const W=700,s=cdLaneS(pl),FW=pl.W*s,top=8,H=cdLaneH(
  {const st=Math.max(14,22*s/1.6);for(let ax=10+st/2;ax<10+PL*s;ax+=st)for(let ay=top+st/2;ay<top+FW;ay+=st)g+=`<path d="M${(ax-4).toFixed(1)} ${ay.toFixed(1)} L${(ax+4).toFixed(1)} ${ay.toFixed(1)} M${(ax+1.5).toFixed(1)} ${(ay-2.5).toFixed(1)} L${(ax+4).toFixed(1)} ${ay.toFixed(1)} L${(ax+1.5).toFixed(1)} ${(ay+2.5).toFixed(1)}" stroke="${ink}" stroke-width="0.9" fill="none" opacity="0.25"/>`}
  pl.cuts.filter(c=>c>P.from+1e-6&&c<P.to-1e-6).forEach(c=>{const v=X(c).toFixed(1);g+=`<line x1="${v}" y1="${(top-7).toFixed(1)}" x2="${v}" y2="${(top+FW+7).toFixed(1)}" stroke="#c0392b" stroke-width="1.4" stroke-dasharray="5 3"/>`});
  g+=`<text x="${(10+Math.max(PL*s,600)/2).toFixed(1)}" y="${H-8}" font-size="13" font-weight="700" text-anchor="middle" fill="#333333">${pl.parts.length>1?'طول الجزء':'طول الثوب'} ${cdR(PL)} cm · عرض الثوب ${cdR(pl.W)} · الوبر على طول الثوب · بالمقياس الحقيقي</text></svg>`;return g}
+/* 18/12: the sheet's layout — black and white, a ruler of the straight cuts above the roll, each piece with its two sizes on its
+   own edges (bottom = along the roll, side = across it), the left-over size in the grey, no caption under it */
+const cdLaneBH=pl=>Math.round(34+pl.W*cdLaneS(pl)+10);
+function cdLaneBW(f,pl,pi){const W=700,s=cdLaneS(pl),FW=pl.W*s,top=34,H=cdLaneBH(pl),P=pl.parts[pi||0],PL=P.len,ink='#111111',X=x=>10+(x-P.from)*s,F=v=>v.toFixed(1),Z=1.2;
+ let g=`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><rect x="10" y="${top}" width="${F(PL*s)}" height="${F(FW)}" fill="#D4D4D4" stroke="${ink}" stroke-width="1"/>`;
+ const here=pl.placed.filter(r=>r.x>=P.from-1e-6&&r.x<P.to-1e-6),fs0=Math.max(10,Math.min(13*Z,CD_HC*s*.3));
+ /* left-over under each strip between two cuts */
+ {const cs=[P.from,...pl.cuts.filter(c=>c>P.from+1e-6&&c<P.to-1e-6),P.to];for(let i=0;i<cs.length-1;i++){const a=cs[i],b=cs[i+1],u=Math.max(0,...here.filter(r=>r.x>=a-1e-6&&r.x<b-1e-6).map(r=>r.y+r.b)),rest=pl.W-u;if(rest>=8&&b-a>=20){const t='باقي '+cdR(rest)+' × '+cdR(b-a),z=Math.min(10.5*Z,(b-a)*s/(t.length*.5),rest*s*.7);if(z>=6)g+=`<text x="${F(X(a)+(b-a)*s/2)}" y="${F(top+u*s+rest*s/2+z*.35)}" font-size="${F(z)}" font-weight="700" text-anchor="middle" fill="#444444">${t.replace(/ /g,'\u00a0')}</text>`}}}
+ here.forEach(r=>{const o=r.o,x=X(r.x),y=top+r.y*s,w=r.a*s,h=r.b*s;
+  g+=`<rect x="${F(x)}" y="${F(y)}" width="${F(w)}" height="${F(h)}" fill="${r.rot?'#9A9A9A':'#FFFFFF'}" stroke="${ink}" stroke-width="1.2"/>`;
+  if(!o.back&&!r.rot)g+=`<line x1="${F(x+1.5)}" y1="${F(y)}" x2="${F(x+1.5)}" y2="${F(y+h)}" stroke="${ink}" stroke-width="3.2"/>`;
+  const st=Math.max(16,22*s/1.6);for(let ax=x+st/2;ax<x+w-5;ax+=st)for(let ay=y+st/2;ay<y+h-5;ay+=st)g+=`<path d="M${F(ax-4)} ${F(ay)} L${F(ax+4)} ${F(ay)} M${F(ax+1.5)} ${F(ay-2.5)} L${F(ax+4)} ${F(ay)} L${F(ax+1.5)} ${F(ay+2.5)}" stroke="${ink}" stroke-width="0.9" fill="none" opacity="0.2"/>`;
+  const e=Math.min(fs0,w/3.2,h/2.2),nm=o.name==='امتداد على الإسفنج'?'امتداد':o.name==='وجه مخدة زاوية'?'وجه زاوية':o.name||'',nz=Math.min(e*.85,(w-e*1.6)/(Math.max(nm.length,1)*.5));
+  if(e>=5.5){g+=`<text x="${F(x+w/2)}" y="${F(y+h-4)}" font-size="${F(e)}" font-weight="700" text-anchor="middle" fill="${ink}">${cdR(r.a)}</text>`;
+   g+=`<text x="${F(x+w-4)}" y="${F(y+h/2)}" font-size="${F(e)}" font-weight="700" text-anchor="middle" fill="${ink}" transform="rotate(-90 ${F(x+w-4)} ${F(y+h/2)})">${cdR(r.b)}</text>`}
+  if(nm&&nz>=5.5&&h>e*2.4+nz)g+=`<text x="${F(x+w/2-e*.4)}" y="${F(y+(h-e)/2+nz*.35)}" font-size="${F(nz)}" font-weight="700" text-anchor="middle" fill="${ink}">${esc(nm)}</text>`});
+ /* the ruler: a tick every 10 cm, the place of each straight cut written on it */
+ {const ry=top-6;g+=`<line x1="10" y1="${ry}" x2="${F(10+PL*s)}" y2="${ry}" stroke="${ink}" stroke-width="1"/>`;for(let t=0;t<=PL+1e-6;t+=10)g+=`<line x1="${F(10+t*s)}" y1="${ry}" x2="${F(10+t*s)}" y2="${ry-(t%50?3:6)}" stroke="${ink}" stroke-width="0.7"/>`;
+  const marks=[P.from,...pl.cuts.filter(c=>c>P.from+1e-6&&c<P.to-1e-6),P.to];let lastX=-99;marks.forEach((c,i)=>{const v=X(c),t=cdR(c-P.from);if(v-lastX<t.length*7.5+6)return;lastX=v;g+=`<text x="${F(v)}" y="${ry-9}" font-size="${F(11*Z)}" font-weight="700" text-anchor="${i===0?'start':i===marks.length-1?'end':'middle'}" fill="${ink}">${t}</text>`})}
+ pl.cuts.filter(c=>c>P.from+1e-6&&c<P.to-1e-6).forEach(c=>{const v=F(X(c));g+=`<line x1="${v}" y1="${top-6}" x2="${v}" y2="${F(top+FW+7)}" stroke="${ink}" stroke-width="1.5" stroke-dasharray="6 3"/>`});
+ return g+'</svg>'}
 function cdSheet(it,c,T,B){const G=cdGroups(it,c);if(!G.length)return false;const fab=it.cfab||{},W=cdFW(it),P=cdPieces(it,c),used=['A','B','C'].filter(f=>P.some(p=>p.f===f));
  B.push({brk:true},bHead('تفصيل المخدات'),bGap(4));
  /* 17/12: the salon with its cushions outside, each with its design and code, as in the order */
@@ -4389,25 +4418,36 @@ function cdSheet(it,c,T,B){const G=cdGroups(it,c);if(!G.length)return false;cons
   if(cdExt(it,c).length||cdMads(it,c).length){const sv2=cdPlanSVG(it,c,true,true);B.push(bDiag([{cap:'مقاسات القطع على الإسفنج (القياس الصافي، والسامبل بالرمادي)',w:700,h,mk:()=>planStrEl(sv2,'cush')}],1),bGap(6))}}
  T('الأقمشة',[.2,.4,.4],['القماش','النوع','رقم القماش'],used.map(f=>[{t:f,swatch:CD_FCOL[f],hatch:f},CD_FNAME[f],fab[f]||'لم يُحدَّد']));
  B.push(...bPara(`الارتفاع ${CD_H} صافي / ${CD_HC} قص · هامش 1 سم لكل حافة تلتقي بقطعة أخرى · عرض الثوب ${cdR(W)}`,{size:PFS.sm,c:PC.m}),bGap(6));
- const cells=[];G.forEach(g=>g.sizes.forEach(([l,n])=>cells.push({cap:g.d.c+' · '+cdN(g.d),w:300,h:CD_SZH,mk:()=>planStrEl(cdSizeSVG(g.d,l,n),'cush')})));
+ const cells=[],BKS=new Map();G.forEach(g=>g.sizes.forEach(([l,n])=>{BKS.set(l,(BKS.get(l)||0)+n);cells.push({w:300,h:CD_SZH,mk:()=>planStrEl(cdSizeSVG(g.d,l,n),'cush')})}));
  /* 17/12: the corner cushions drawn like the others, one card per corner fabric, with the count of each size */
  {const ZG=new Map();cdCorners(it).forEach(z=>z.cush.forEach(q=>{const g=ZG.get(z.f)||new Map();g.set(q.len,(g.get(q.len)||0)+1);ZG.set(z.f,g)}));
-  ZG.forEach((m,f)=>{const sizes=[...m].sort((a,b)=>b[0]-a[0]),n=sizes.reduce((t,x)=>t+x[1],0);sizes.forEach(([l,k])=>cells.push({cap:'مخدات الزوايا · '+CD_FNAME[f],w:300,h:CD_SZH,mk:()=>planStrEl(cdSizeSVG({t:1,f:[f]},l,k),'cush')}))})}
+  ZG.forEach((m,f)=>{const sizes=[...m].sort((a,b)=>b[0]-a[0]),n=sizes.reduce((t,x)=>t+x[1],0);sizes.forEach(([l,k])=>{BKS.set(l,(BKS.get(l)||0)+k);cells.push({w:300,h:CD_SZH,mk:()=>planStrEl(cdSizeSVG({t:1,f:[f]},l,k),'cush')})})})}
+ const bcells=[...BKS].sort((a,b)=>b[0]-a[0]).map(([l,n])=>({w:300,h:CD_SZH,mk:()=>planStrEl(cdSizeSVG({t:1,f:['C']},l,n),'cush')}));
  /* decision of 18/12: the model cards always on one page — more cards per row (3 → 6) until they all fit on a full page */
- {const AV=PH-PMG-6-PBOT,mk=c=>{const items=[bHead('الموديلات والمقاسات')];for(let k=0;k<cells.length;k+=c){const row=cells.slice(k,k+c);while(row.length<c)row.push({blank:true,w:1,h:1});items.push(bDiag(row,c),bGap(4))}return items},H=it=>it.reduce((t,x)=>t+(x.gap!=null?x.gap:x.h),0);
+ {const AV=PH-PMG-6-PBOT,mk=c=>{const items=[bHead('الموديلات والمقاسات')];const add=A=>{for(let k=0;k<A.length;k+=c){const row=A.slice(k,k+c);while(row.length<c)row.push({blank:true,w:1,h:1});items.push(bDiag(row,c),bGap(4))}};add(cells);if(bcells.length){items.push(bGap(6),bHead('الظهر · '+CD_FNAME.C));add(bcells)}return items},H=it=>it.reduce((t,x)=>t+(x.gap!=null?x.gap:x.h),0);
   let items=mk(3);for(let c=4;c<=6&&H(items)>AV;c++)items=mk(c);B.push({group:true,items})}
  /* 17/12: no table of the corner cushions (their cards above say it) */
  const R=new Map();P.forEach(p=>{const k=p.f+'|'+p.name+'|'+p.cut+'|'+p.h;R.set(k,(R.get(k)||0)+1)});
  const ord={A:0,B:1,C:2},nm={'وجه كامل':0,'وجه وسط':1,'نصف وردة':2,'نصف اكسسوار':3,'امتداد على الإسفنج':4,'مضمة':4.5,'وجه مخدة زاوية':4.7,'وجه طرف':5,'نصف سامبل':6,'ظهر':7};
  /* 17/12: the cut pieces on their own page, in two tables side by side */
- {const RR=[...R].map(([k,n])=>{const[f,name,cut,h]=k.split('|');return{f,name,cut:+cut,h:+h,n}}).sort((a,b)=>ord[a.f]-ord[b.f]||(nm[a.name]??9)-(nm[b.name]??9)||b.cut-a.cut).map(r=>[{t:r.f,swatch:CD_FCOL[r.f],hatch:r.f},r.name==='امتداد على الإسفنج'?'امتداد':r.name==='وجه مخدة زاوية'?'وجه زاوية':r.name,(cdR(r.cut)+' × '+r.h).replace(/ /g,'\u00a0'),String(r.n)]),h2=Math.ceil(RR.length/2),E=['','','',''];B.push({brk:true});T('قطع القص (طول × ارتفاع)',[.06,.17,.19,.08,.06,.17,.19,.08],['','القطعة','القص','العدد','','القطعة','القص','العدد'],RR.slice(0,h2).map((r,i)=>r.concat(RR[h2+i]||E)))}
- const head=[bHead('مخطط القص على الثوب'),...bPara('الوبر على طول الثوب (الأسهم الباهتة): كل قطعة بارتفاعها على طول الثوب وطولها على عرضه، والحافة الغامقة جهتها العليا (جهة الحائط) — الوبر من فوق إلى تحت على المخدة ومن الحائط إلى الأمام على الإسفنج. الظهر (أبيض) بلا اتجاه فيُدار كما يناسب. الرمادي باقي القماش، والخط الأحمر قصة مستقيمة على كل عرض الثوب.',{size:PFS.sm,c:PC.m}),bGap(4)];
+ /* 18/12: the cut pieces as a worker's checklist — one section per fabric under a black head (big fabric square, letter, name, total), then a line per piece with a «تم القص» box */
+ {const RR=[...R].map(([k,n])=>{const[f,name,cut,h]=k.split('|');return{f,name,cut:+cut,h:+h,n}}).sort((a,b)=>ord[a.f]-ord[b.f]||(nm[a.name]??9)-(nm[b.name]??9)||b.cut-a.cut);
+  var sq=(pg,x0,y0,z,hk,white)=>{const bx=MIR()?PW-x0-z:x0,ln=(a,b,c,e)=>`${nf(a)} ${nf(b)} m ${nf(c)} ${nf(e)} l S `;let o=`q ${hk==='C'?hx('#E4E4E4'):'1 1 1'} rg ${nf(bx)} ${nf(y0)} ${nf(z)} ${nf(z)} re f ${nf(bx)} ${nf(y0)} ${nf(z)} ${nf(z)} re W n ${hx('#111111')} RG .6 w `;if(hk!=='C')for(let t=-z;t<=z;t+=hk==='B'?6:4.5){o+=ln(bx+t,y0,bx+t+z,y0+z);if(hk==='B')o+=ln(bx+t,y0+z,bx+t+z,y0)}pg.ops.push(o+'Q\n');pRect(pg,x0,y0,z,z,{stroke:white?'#ffffff':'#111111',lw:1})};
+  const FS=16,RH=30,xN=XR-12,xC=XR-PCW*.52,xH=XR-PCW*.68,xQ=XR-PCW*.82,xB=PMG+PCW*.07;
+  B.push({brk:true},bHead('قطع القص'),bGap(4));
+  ['A','B','C'].forEach(f=>{const rows=RR.filter(r=>r.f===f);if(!rows.length)return;const tot=rows.reduce((t,r)=>t+r.n,0),items=[];
+   items.push({h:40,keep:true,draw:(P,pg,y)=>{pRect(pg,PMG,y-38,PCW,36,{fill:'#111111'});sq(pg,XR-34,y-34,28,f,true);pText(P,pg,f+' · '+CD_FNAME[f]+(fab[f]?' · '+fab[f]:''),XR-44,y-26,{size:FS+2,bold:true,color:'#ffffff',align:'r'});pText(P,pg,'المجموع '+tot+' قطعة',PMG+10,y-25,{size:FS-2,bold:true,color:'#ffffff',align:'l'})}});
+   items.push({h:22,keep:true,draw:(P,pg,y)=>{pRect(pg,PMG,y-22,PCW,22,{fill:'#E4E4E4'});const o={size:11.5,bold:true,color:'#111111'};pText(P,pg,'القطعة',xN,y-15,Object.assign({align:'r'},o));pText(P,pg,'القص',xC,y-15,Object.assign({align:'c'},o));pText(P,pg,'الارتفاع',xH,y-15,Object.assign({align:'c'},o));pText(P,pg,'العدد',xQ,y-15,Object.assign({align:'c'},o));pText(P,pg,'تم القص',xB,y-15,Object.assign({align:'c'},o))}});
+   rows.forEach(r=>items.push({h:RH,draw:(P,pg,y)=>{const nmx=r.name==='امتداد على الإسفنج'?'امتداد':r.name==='وجه مخدة زاوية'?'وجه زاوية':r.name;pText(P,pg,nmx,xN,y-20,{size:FS,bold:true,align:'r'});pText(P,pg,cdR(r.cut),xC,y-21,{size:FS+3,bold:true,align:'c',rtl:false});pText(P,pg,String(r.h),xH,y-20,{size:FS,align:'c',rtl:false});pRect(pg,xQ-17,y-RH+4,34,RH-8,{fill:'#111111',r:3});pText(P,pg,String(r.n),xQ,y-21,{size:FS+2,bold:true,color:'#ffffff',align:'c',rtl:false});pRect(pg,xB-9,y-RH+6,18,18,{stroke:'#111111',lw:1.4});pLine(pg,PMG,y-RH,XR,y-RH,'#999999',.6)}}));
+   B.push(rows.length<=22?{group:true,items}:items,bGap(12));if(Array.isArray(B[B.length-2]))B.splice(B.length-2,1,...B[B.length-2])})}
+ /* 18/12: every fabric on its own page under a black head (square, letter, name); the parts of one fabric stay together */
  const tot=[];used.forEach((f,q)=>{const pl=cdLanes(P.filter(p=>p.f===f).map(p=>({cut:p.cut,name:p.name,h:p.h})),W),m=(pl.len/100).toFixed(2),N=pl.parts.length;tot.push([{t:f,swatch:CD_FCOL[f],hatch:f},fab[f]||CD_FNAME[f],m+' م',Math.round(pl.waste*100)+'%']);
-  const h=cdLaneH(pl),cap=`قماش ${f}${fab[f]?' · '+fab[f]:''} — ${m} م · ${P.filter(p=>p.f===f).length} قطعة · الهدر ${Math.round(pl.waste*100)}%`;
-  /* 17/12: each part its own drawing, under the fabric's title */
-  pl.parts.forEach((pt,i)=>{const dg=bDiag([{cap:N>1?(i?`قماش ${f}`:cap)+` · الجزء ${i+1} من ${N}`:cap,w:700,h,mk:()=>strSvgEl(cdLaneSVG(f,pl,i))}],1);B.push(!q&&!i?{group:true,items:[...head,dg]}:dg,bGap(6))});
-  if(pl.warn)B.push(...bPara(`تنبيه: ${pl.warn} قطعة في قماش ${f} أطول من عرض الثوب (${cdR(W)})، وُضعت بالعرض (البرتقالي) فيكون وبرها عرضياً.`,{size:PFS.sm,c:PC.dgo}),bGap(6))});
- T('الاستهلاك',[.2,.4,.2,.2],['القماش','رقم القماش','الطول','الهدر'],tot);return true}
+  const h=cdLaneBH(pl),fh={h:42,keep:true,draw:(Pp,pg,y)=>{pRect(pg,PMG,y-38,PCW,36,{fill:'#111111'});sq(pg,XR-34,y-34,28,f,true);pText(Pp,pg,f+' · '+CD_FNAME[f]+(fab[f]?' · '+fab[f]:''),XR-44,y-26,{size:18,bold:true,color:'#ffffff',align:'r'})}};
+  B.push({brk:true});
+  pl.parts.forEach((pt,i)=>{const dg=bDiag([Object.assign({w:700,h,mk:()=>strSvgEl(cdLaneBW(f,pl,i))},N>1?{cap:`الجزء ${i+1} من ${N}`}:{})],1);B.push(!i?{group:true,items:[bHead('مخطط القص على الثوب'),bGap(4),fh,dg]}:dg,bGap(6))});
+  if(pl.warn)B.push(...bPara(`تنبيه: ${pl.warn} قطعة في قماش ${f} أطول من عرض الثوب (${cdR(W)})، وُضعت بالعرض (الرمادي الغامق) فيكون وبرها عرضياً.`,{size:PFS.sm,c:PC.dgo}),bGap(6))});
+ /* 18/12: no consumption table on the sheet (asked) */
+ return true}
 /* ---- cover page of the manufacturing sheet — decision of 17/12 (model «هـ · أرقام بارزة»):
    the client in a box with the order number beside it, the order's item names (no numbers, they read like counts),
    big tables counts, the foam «width × height» in one box, the wood colour, the design (the cushion fabrics) and the delivery place. */

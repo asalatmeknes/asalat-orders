@@ -28,7 +28,9 @@ function prodBlocks(o,i,aud,sh,secs){const it=o.items[i],on=k=>secs.includes(k),
   /* decision of 10/12: each of these diagrams on its own page, as large as the page allows */
   const PLP=[];
   if(on('iplan'))PLP.push(BRK,bPlanPage('مقاسات تفصيل الخشب',()=>planSvgEl(it,'inner'),innRows()),BRK);
-  if(on('mplan'))PLP.push(BRK,bPlanPage('قياسات الإسفنج',()=>planSvgEl(it,'mat'),matRows()),BRK);
+  /* decision of 18/12: the foam cards in the same «سطور معنونة» shape as the back cards, up to 4 in a row */
+  const matCards=()=>sidesOf(it).flatMap(k=>c[k].wood?c[k].segs.map((g,j,A)=>{const L=[['الطول',cm(g.len),1]];if(g.cn)L.push(['المخدات',g.cn+' × '+cm(g.cs),1]);if(g.sd)L.push(['جانبية',(g.sd>1?'2 × ':'')+cm(SIDEC),0]);(c[k].ccush||[]).filter(q=>(q.a<1?0:A.length-1)===j).forEach(q=>L.push(['مخدة زاوية',cm(q.len),0]));return[g.name,L]}):[[k,[['الطول','—',1]]]]);
+  if(on('mplan'))PLP.push(BRK,bPlanPage('قياسات الإسفنج',()=>planSvgEl(it,'mat'),matCards().sort((p,q)=>String(p[0]).localeCompare(String(q[0]),'en',{numeric:true})),true),BRK);
   if(on('wplan')||on('iplan')){const L=on('wplan')?[]:[['عرض الخشب:',cm(num(it.depth)||75)]];if(it.shape==='R')L.push(['المدخل · القطر:',cm(rGeo(it).c)+' · '+cm(rGeo(it).D)]);if(it.shape==='P')L.push(['القطع المائل:',f1(180/pN(it))+'° · '+cm((num(it.depth)||75)*Math.tan(Math.PI/pN(it)))]);if(L.length)B.push(Object.assign(bWoodBox(L),{float:true}),bGap(8))}
   /* decision of 10/12: no colour legend */
   /* decision of 08/12: one wood colour for every wooden piece */
@@ -45,7 +47,7 @@ function prodBlocks(o,i,aud,sh,secs){const it=o.items[i],on=k=>secs.includes(k),
    const sec=(title,G)=>{if(!G.length)return;const bl=tblBlocks('',[.22,.18,.14,.12,.34],['الطول','الارتفاع','السمك','العدد','المكان'],G.map(g=>[g.len?cm(g.len):'ناقص',g.h?cm(g.h):'ناقص',g.t?cm(g.t):'—',String(g.n),g.pl.join(' · ')]));B.push({group:true,items:[bHead(title),bGap(4),bBackDraw(G),bGap(6),...bl]},bGap(10))};
    /* decision of 18/12: one back page — the plan, and under it a card per size (length × height, thickness, count, place); no separate «قطع الظهر» page or table */
    const BG=grp(backPieces(it).map(x=>({len:x.len,h,t:x.t||t,place:x.place.replace(/ ÷ \d+$/,'')})));
-   if(BG.length)B.push(BRK,bPlanPage('قطع الظهر',()=>planSvgEl(it,'bpieces'),BG.map(g=>[`${g.len||'؟'} × ${g.h||'؟'}`,'السمك '+(g.t?cm(g.t):'—')+' · العدد',String(g.n),g.pl.join(' · ')]),true),bGap(10));
+   if(BG.length)B.push(BRK,bPlanPage('قطع الظهر',()=>planSvgEl(it,'bpieces'),BG.slice().sort((x,y)=>String(x.pl[0]).localeCompare(String(y.pl[0]),'en',{numeric:true})).map(g=>[g.pl.join(' · '),[['الطول',g.len?cm(g.len):'؟',1],['الارتفاع',g.h?cm(g.h):'؟',0],['السمك',g.t?cm(g.t):'—',0],['العدد',String(g.n),1]]]),true),bGap(10));
    sec('قطع ظهر منفصلة',grp(backExtra(it).flatMap((x,j)=>{const len=Math.round(num(x.len)),n=len>SHEET?Math.ceil(len/SHEET):1,c=Math.max(1,Math.round(num(x.n))||1);return[{len:len?Math.round(len/n):0,h:Math.round(num(x.h)),t:num(x.t)||t,n:c*n,place:(x.note?String(x.note):'قطعة '+(j+1))+(n>1?' ÷ '+n:'')}]})))}
   /* decision of 10/12: no arms/box table — the arms and boxes page (plan, circles, cards) carries it */
   const icons=(title,cells,per=2)=>{if(!cells.length)return;B.push(bHead(title));for(let k=0;k<cells.length;k+=per)B.push(bDiag(cells.slice(k,k+per),per),bGap(6))};

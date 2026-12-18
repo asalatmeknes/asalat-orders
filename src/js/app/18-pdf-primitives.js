@@ -4,7 +4,11 @@ const PW=595.28,PH=841.89,PMG=28,PCW=PW-2*PMG,PHDR=98,PFTR=26,PTOP=PH-PMG-PHDR,P
 const PC={g:'#3E5C55',go:'#D1AF82',iv:'#F7F6F2',t:'#000000',m:'#5C6B69',l:'#E3DCCB',dgo:'#8A6420'};
 const PFS={body:13.5,th:10.5,h:15,sm:10.5,cap:11.5};
 const nf=v=>{const s=(Math.round(v*100)/100).toString();return s==='-0'?'0':s};
-const hx=c=>{c=String(c).replace('#','');if(c.length===3)c=c.split('').map(x=>x+x).join('');return[0,2,4].map(i=>nf(parseInt(c.substr(i,2),16)/255)).join(' ')};
+const hx0=c=>{c=String(c).replace('#','');if(c.length===3)c=c.split('').map(x=>x+x).join('');return[0,2,4].map(i=>nf(parseInt(c.substr(i,2),16)/255)).join(' ')};
+/* decision of 18/12: every sheet page in black and white — all cards, bars, chips, tables and texts. Every colour written to the PDF goes through here:
+   a dark colour becomes black, a light one its grey. PCOLOR>0 keeps the real colours (only the fabric cutting layout, which the manager wants coloured). */
+let PCOLOR=0;
+const hx=c=>{const v=hx0(c);if(PCOLOR>0)return v;const[r,g,b]=v.split(' ').map(Number),L=.299*r+.587*g+.114*b;if(L<.5)return L<.08?'0 0 0':'.067 .067 .067';const k=nf(L>.93?(L>.985?1:.95):L);return`${k} ${k} ${k}`};
 const u16=s=>{let h='';for(const ch of s){const c=ch.codePointAt(0);if(c>0xFFFF){const v=c-0x10000;h+=(0xD800+(v>>10)).toString(16).padStart(4,'0')+(0xDC00+(v&1023)).toString(16).padStart(4,'0')}else h+=c.toString(16).padStart(4,'0')}return h.toUpperCase()};
 /* decision of 08/12: documents in French/English are laid out left-to-right (mirror of the Arabic layout).
    Diagrams are never mirrored: only their place on the page moves. */
@@ -64,7 +68,7 @@ function hatch(pg,S,M,col,cross,sp0){if(MIR())M=mMul([-1,0,0,1,PW,0],M);const P=
  let l='';for(let c=x0-(y1-y0);c<x1;c+=sp)l+=`${nf(c)} ${nf(y0)} m ${nf(c+(y1-y0))} ${nf(y1)} l `;if(cross)for(let c=x0;c<x1+(y1-y0);c+=sp)l+=`${nf(c)} ${nf(y0)} m ${nf(c-(y1-y0))} ${nf(y1)} l `;
  pg.ops.push(`q ${segOps(S,M)} W n ${hx(col)} RG .55 w ${l}S Q\n`)}
 function svgCrop(svg,pad=8){const R=svg.getBoundingClientRect();let a=1e9,b=1e9,c=-1e9,d=-1e9;svg.querySelectorAll('path,rect,line,polygon,polyline,circle,ellipse,text').forEach(e=>{const r=e.getBoundingClientRect();if(!r.width&&!r.height)return;a=Math.min(a,r.left-R.left);b=Math.min(b,r.top-R.top);c=Math.max(c,r.right-R.left);d=Math.max(d,r.bottom-R.top)});return c>a?{x:a-pad,y:b-pad,w:c-a+2*pad,h:d-b+2*pad}:null}
-function svgDraw(P,pg,svg,bx,by,bw,bh,cr){if(MIR())bx=PW-bx-bw;PMIR_OFF++;try{return svgDraw0(P,pg,svg,bx,by,bw,bh,cr)}finally{PMIR_OFF--}}
+function svgDraw(P,pg,svg,bx,by,bw,bh,cr){if(MIR())bx=PW-bx-bw;PMIR_OFF++;const col=svg.dataset&&svg.dataset.color==='1';if(col)PCOLOR++;try{return svgDraw0(P,pg,svg,bx,by,bw,bh,cr)}finally{PMIR_OFF--;if(col)PCOLOR--}}
 /* decision of 18/12 (model «خطوط تقنية», all the sheet plans): black lines on white, no colour fills.
    Materials: light pieces (wood, foam, back, cushions) white with a black outline; dark/earthy pieces (box, arm, corner box) hatched;
    fabrics A diagonal lines, B cross, C white; dark labels black; strong signal colours (red, orange) kept. Marked by data-tech on the plan. */
@@ -89,7 +93,7 @@ function techRole(el,pm){const t=el.tagName.toLowerCase(),f=(el.getAttribute('fi
  if(f==='#fbf7ee')return'decor';if(f==='#efe4cf'||f==='#faf6ee')return'corner';if(f==='#e3cfa7')return'fabA';if(f==='#a8c3b7')return'fabB';if(f==='#f4f7f6')return'fabC';
  if(f==='#e0643a')return pm==='cush'?null:'cushion';if(f==='#ffffff'&&closed&&pm!=='inner')return'cushion';if(f==='none'&&s==='#3e5c55')return'cushion';if(!closed||!f||f==='none')return'dim';return null}
 const TECH_INK='#111111',TECH_FAB={'#e3cfa7':'A','#a8c3b7':'B','#f4f7f6':'C'};
-function techKind(c){c=String(c||'').toLowerCase();if(TECH_FAB[c])return'f'+TECH_FAB[c];const v=hx(c).split(' ').map(Number),mx=Math.max(...v),mn=Math.min(...v),L=(mx+mn)/2,S=mx===mn?0:(mx-mn)/(1-Math.abs(2*L-1));
+function techKind(c){c=String(c||'').toLowerCase();if(TECH_FAB[c])return'f'+TECH_FAB[c];const v=hx0(c).split(' ').map(Number),mx=Math.max(...v),mn=Math.min(...v),L=(mx+mn)/2,S=mx===mn?0:(mx-mn)/(1-Math.abs(2*L-1));
  if(L>.8&&L<.93&&S<.17)return'g';if(L>.68)return'w';if(S>.55)return'keep';if(L<.32||(L<.42&&S<.2))return'k';return'h'}
 function svgDraw0(P,pg,svg,bx,by,bw,bh,cr){const TECH=svg.dataset&&svg.dataset.tech==='1';const W=parseFloat(svg.getAttribute('width'))||svg.clientWidth||360,H=parseFloat(svg.getAttribute('height'))||svg.clientHeight||290,C=cr||{x:0,y:0,w:W,h:H},s=Math.min(bw/C.w,bh/C.h),ox=bx+(bw-C.w*s)/2-C.x*s,oy=by-(bh-C.h*s)/2+C.y*s,OUT=[s,0,0,-s,ox,oy];
  const vb=svg.viewBox&&svg.viewBox.baseVal&&svg.viewBox.baseVal.width?svg.viewBox.baseVal:null,root=vb?mMul(OUT,[W/vb.width,0,0,H/vb.height,-vb.x*W/vb.width,-vb.y*H/vb.height]):OUT;
