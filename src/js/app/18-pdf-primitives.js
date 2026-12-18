@@ -68,6 +68,22 @@ function svgDraw(P,pg,svg,bx,by,bw,bh,cr){if(MIR())bx=PW-bx-bw;PMIR_OFF++;try{re
 /* decision of 18/12 (model «خطوط تقنية», all the sheet plans): black lines on white, no colour fills.
    Materials: light pieces (wood, foam, back, cushions) white with a black outline; dark/earthy pieces (box, arm, corner box) hatched;
    fabrics A diagonal lines, B cross, C white; dark labels black; strong signal colours (red, orange) kept. Marked by data-tech on the plan. */
+/* decision of 18/12 (double lines): foam has the wood's size, so plans draw one line — foam left out of the wood plans,
+   wood a thin grey line in the foam plan, back a grey fill with no outline */
+/* decision of 18/12: each sheet page has its own line and fill for each piece, chosen by the manager on the interactive model.
+   [line, colour, fill]; 0 = the piece is not drawn on that page. Pages without an entry keep the general technical rules below. */
+const TECH_LW={thin:.6,norm:1.1,thick:2,dash:1.1,dot:1.2},TECH_DA={dash:'5 3',dot:'1 2.4'},TECH_COL={k:'#111111',g:'#777777',l:'#B5B5B5'},TECH_FILL={w:'#FFFFFF',lg:'#E4E4E4',dg:'#9A9A9A',k:'#111111'};
+const TECH_PAGE={
+ plan:{wood:['norm','k','w'],foam:0,back:['thin','k','dg'],box:['thin','k','k'],arm:['norm','k','k'],decor:['norm','k','lg'],dim:['thin','k','k']},
+ inner:{wood:['norm','k','w'],foam:['norm','k','w'],corner:['norm','k','none'],dim:['thin','k','none']},
+ mat:{wood:['thin','l','w'],foam:['norm','k','w'],back:['thin','l','lg'],box:['thin','k','k'],arm:['norm','k','k'],decor:['thin','k','lg'],cushion:['none','k','none'],dim:['thin','k','none']},
+ bpieces:{wood:['norm','k','w'],foam:0,back:['thick','k','dg'],box:['norm','k','k'],arm:['norm','k','k'],decor:['norm','k','lg'],dim:['thin','k','none']},
+ armsmap:{wood:['norm','k','w'],foam:0,back:['thin','k','lg'],box:['norm','k','k'],arm:['norm','k','k'],cushion:['none','k','none']},
+ cush:{wood:['none','l','none'],box:['norm','k','k'],cushion:['norm','k','w'],fabA:['norm','k','diag'],fabB:['norm','k','cross'],fabC:['norm','k','lg'],dim:['thin','k','k']}};
+function techRole(el,pm){const t=el.tagName.toLowerCase(),f=(el.getAttribute('fill')||'').toLowerCase(),s=(el.getAttribute('stroke')||'').toLowerCase(),closed=!/^(line|polyline)$/.test(t);
+ if(f==='#8b6b4a')return'wood';if(f==='#5a6fd6'||(!f&&s==='#5a6fd6'))return'foam';if(f==='#c9a46a')return'back';if(closed&&(f==='#6b4a2b'||f==='#c9ae86'))return'box';if(f==='#262b3d')return'arm';
+ if(f==='#fbf7ee')return'decor';if(f==='#efe4cf'||f==='#faf6ee')return'corner';if(f==='#e3cfa7')return'fabA';if(f==='#a8c3b7')return'fabB';if(f==='#f4f7f6')return'fabC';
+ if(f==='#ffffff'&&closed&&pm!=='inner')return'cushion';if(f==='none'&&s==='#3e5c55')return'cushion';if(!closed||!f||f==='none')return'dim';return null}
 const TECH_INK='#111111',TECH_FAB={'#e3cfa7':'A','#a8c3b7':'B','#f4f7f6':'C'};
 function techKind(c){c=String(c||'').toLowerCase();if(TECH_FAB[c])return'f'+TECH_FAB[c];const v=hx(c).split(' ').map(Number),mx=Math.max(...v),mn=Math.min(...v),L=(mx+mn)/2,S=mx===mn?0:(mx-mn)/(1-Math.abs(2*L-1));
  if(L>.8&&L<.93&&S<.17)return'g';if(L>.68)return'w';if(S>.55)return'keep';if(L<.32||(L<.42&&S<.2))return'k';return'h'}
@@ -95,7 +111,17 @@ function svgDraw0(P,pg,svg,bx,by,bw,bh,cr){const TECH=svg.dataset&&svg.dataset.t
    else pText(P,pg,txt,p[0],p[1],{size,bold:bo,color:fill,align:al,rtl,mat:[u[0],u[1],up[0],up[1]],halo,hw,hop});if(fo<1)pg.ops.push('Q\n');continue}
   const S=svgSegs(c);if(!S||!S.length)continue;const fillRaw=cs.fill&&cs.fill!=='none'?rgbHex(cs.fill):null,strokeRaw=cs.stroke&&cs.stroke!=='none'?rgbHex(cs.stroke):null,fo=(+cs.fillOpacity)*op,so=(+cs.strokeOpacity)*op,sw=c.dataset&&c.dataset.ptw?+c.dataset.ptw/sc(M):(parseFloat(cs.strokeWidth)||1);
   const closed=!/^(line|polyline)$/.test(t),isWood=fillRaw==='#8b6b4a',isBox=fillRaw==='#6b4a2b',fill=fillRaw&&(isWood?'#F2E8D5':isBox?'#C9AE86':fillRaw==='#ffffff'&&closed?'#F4F7F5':(PMAP[fillRaw]||fillRaw)),stroke=strokeRaw&&(closed&&WOODLINE[strokeRaw]?'#ffffff':(PMAP[strokeRaw]||strokeRaw));
-  if(TECH){const kf=fill&&closed?techKind(fillRaw&&TECH_FAB[fillRaw]?fillRaw:fill):null,ks=stroke?techKind(stroke):null,lw=Math.max(.5,Math.min(1.4,sw*sc(M)));
+  if(TECH){const pm=svg.dataset.pm||'',PS=TECH_PAGE[pm];
+   if(PS){const r=techRole(c,pm);
+    if(!r){const fr=(c.getAttribute('fill')||'').toLowerCase();if(['#d9603b','#9fe1cb','#fac775'].includes(fr)){if(fill&&closed)pg.ops.push(`q ${hx(fill)} rg ${segOps(S,M)} f Q\n`);if(stroke)pg.ops.push(`q ${hx(stroke)} RG ${nf(sw*sc(M))} w ${segOps(S,M)} S Q\n`);continue}
+     if(fill&&closed&&fo>=.3)pg.ops.push(`q ${hx(techKind(fill)==='k'||techKind(fill)==='h'?TECH_INK:'#ffffff')} rg ${segOps(S,M)} f Q\n`);if(stroke)pg.ops.push(`q ${hx(TECH_INK)} RG ${nf(sw*sc(M))} w ${segOps(S,M)} S Q\n`);continue}
+    const st=PS[r];if(st===0)continue;const[ln,co,fi]=st||['norm','k','w'],col=TECH_COL[co];
+    if(r==='dim'){if(fill&&closed&&fi!=='none')pg.ops.push(`q ${hx(fi==='k'?col:TECH_FILL[fi]||col)} rg ${segOps(S,M)} f Q\n`);if(stroke&&ln!=='none'){const da=cs.strokeDasharray&&cs.strokeDasharray!=='none'?'['+cs.strokeDasharray.split(/[ ,]+/).map(v=>nf(parseFloat(v)*sc(M))).join(' ')+'] 0 d ':'';pg.ops.push(`q ${hx(col)} RG ${nf(sw*sc(M))} w ${da}${segOps(S,M)} S Q\n`)}
+     const ms=c.getAttribute('marker-start')||(cs.markerStart!=='none'&&cs.markerStart),me=c.getAttribute('marker-end')||(cs.markerEnd!=='none'&&cs.markerEnd);if(ms||me){const E=segEnds(S);if(E){if(ms)marker(c,ms,E.s,E.sd,M,sw,true);if(me)marker(c,me,E.e,E.ed,M,sw,false)}}continue}
+    if(closed&&fi!=='none'&&(c.getAttribute('fill')||'').toLowerCase()!=='none'){if(TECH_FILL[fi])pg.ops.push(`q ${hx(TECH_FILL[fi])} rg ${segOps(S,M)} f Q\n`);else{pg.ops.push(`q 1 1 1 rg ${segOps(S,M)} f Q\n`);hatch(pg,S,M,TECH_INK,fi==='cross',fi==='cross'?7:fi==='diag2'?2.4:4.6)}}
+    if(ln!=='none')pg.ops.push(`q ${hx(col)} RG ${TECH_LW[ln]} w ${TECH_DA[ln]?'['+TECH_DA[ln]+'] 0 d ':''}1 j ${segOps(S,M)} S Q\n`);
+    continue}
+   const kf=fill&&closed?techKind(fillRaw&&TECH_FAB[fillRaw]?fillRaw:fill):null,ks=stroke?techKind(stroke):null,lw=Math.max(.5,Math.min(1.4,sw*sc(M)));
    if(kf==='keep'){pg.ops.push(`q ${fo<1?`/${pGS(P,fo,1)} gs `:''}${hx(fill)} rg ${segOps(S,M)} f Q\n`)}
    else if(kf==='k'&&fo>=.5)pg.ops.push(`q ${hx(TECH_INK)} rg ${segOps(S,M)} f Q\n`);
    else if(kf==='g')pg.ops.push(`q ${hx('#ECECEC')} rg ${segOps(S,M)} f Q\n`);
@@ -115,7 +141,7 @@ function svgDraw0(P,pg,svg,bx,by,bw,bh,cr){const TECH=svg.dataset&&svg.dataset.t
 function svgMount(fill){const box=document.createElement('div');box.dir='rtl';box.style.cssText='position:absolute;left:0;top:0;direction:rtl;color:#16203a;--soft:#ffffff;--line:#dde1ee;--bad:#b3261e;--pri:#0A4040';$('#pdfwork').appendChild(box);const sv=fill(box);return{sv,done:()=>box.remove()}}
 /* decision of 10/12: text and measuring lines in the sheet plans have fixed sizes on paper (pt), whatever the plan's scale */
 const PLAN_PT={d:15.5,c:12.5,l:1.2};
-function planSvgEl(it,mode,items){return svgMount(box=>{box.__items=items;const W=360,H=290,sv=document.createElementNS('http://www.w3.org/2000/svg','svg');sv.dataset.fixpt=JSON.stringify(PLAN_PT);sv.dataset.tech='1';sv.setAttribute('width',W);sv.setAttribute('height',H);sv.style.cssText=`width:${W}px;height:${H}px;display:block`;if(mode==='plan'){sv.dataset.noside='1'}if(mode==='bpieces'){mode='back';sv.dataset.bpieces='1'}if(mode==='armsmap'){mode='plan';sv.dataset.bare='1';sv.__items=box.__items||[]}box.appendChild(sv);drawPlan(sv,it,null,mode);return sv})}
-function strSvgEl(s,tech){return svgMount(box=>{box.innerHTML=s;const sv=box.querySelector('svg');if(sv&&tech)sv.dataset.tech='1';return sv})}
+function planSvgEl(it,mode,items){return svgMount(box=>{box.__items=items;const W=360,H=290,sv=document.createElementNS('http://www.w3.org/2000/svg','svg');sv.dataset.fixpt=JSON.stringify(PLAN_PT);sv.dataset.tech='1';sv.setAttribute('width',W);sv.setAttribute('height',H);sv.style.cssText=`width:${W}px;height:${H}px;display:block`;sv.dataset.pm=mode;if(mode==='plan'){sv.dataset.noside='1'}if(mode==='bpieces'){mode='back';sv.dataset.bpieces='1'}if(mode==='armsmap'){mode='plan';sv.dataset.bare='1';sv.__items=box.__items||[]}box.appendChild(sv);drawPlan(sv,it,null,mode);return sv})}
+function strSvgEl(s,tech,pm){return svgMount(box=>{box.innerHTML=s;const sv=box.querySelector('svg');if(sv&&tech){sv.dataset.tech='1';if(pm)sv.dataset.pm=pm}return sv})}
 /* 18/12: a plan drawn in the technical style (see TECH_INK) */
-const planStrEl=s=>strSvgEl(s,true);
+const planStrEl=(s,pm)=>strSvgEl(s,true,pm);
