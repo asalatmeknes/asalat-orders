@@ -60,26 +60,32 @@ const segOps=(S,M)=>S.map(s=>s[0]==='Z'?'h':s[0]==='C'?[0,2,4].map(j=>mAp(M,s[j+
 function segEnds(S){const pts=[];S.forEach(s=>{if(s[0]==='M'||s[0]==='L')pts.push([s[1],s[2]]);else if(s[0]==='C')pts.push([s[1],s[2]],[s[3],s[4]],[s[5],s[6]])});if(pts.length<2)return null;
  let a=1;while(a<pts.length-1&&pts[a][0]===pts[0][0]&&pts[a][1]===pts[0][1])a++;let b=pts.length-2;while(b>0&&pts[b][0]===pts[pts.length-1][0]&&pts[b][1]===pts[pts.length-1][1])b--;
  return{s:pts[0],sd:[pts[a][0]-pts[0][0],pts[a][1]-pts[0][1]],e:pts[pts.length-1],ed:[pts[pts.length-1][0]-pts[b][0],pts[pts.length-1][1]-pts[b][1]]}}
-function hatch(pg,S,M,col,cross){if(MIR())M=mMul([-1,0,0,1,PW,0],M);const P=[];S.forEach(s=>{if(s[0]!=='Z')for(let j=1;j<s.length;j+=2)P.push(mAp(M,s[j],s[j+1]))});const xs=P.map(p=>p[0]),ys=P.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),sp=4.2;
+function hatch(pg,S,M,col,cross,sp0){if(MIR())M=mMul([-1,0,0,1,PW,0],M);const P=[];S.forEach(s=>{if(s[0]!=='Z')for(let j=1;j<s.length;j+=2)P.push(mAp(M,s[j],s[j+1]))});const xs=P.map(p=>p[0]),ys=P.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),sp=sp0||4.2;
  let l='';for(let c=x0-(y1-y0);c<x1;c+=sp)l+=`${nf(c)} ${nf(y0)} m ${nf(c+(y1-y0))} ${nf(y1)} l `;if(cross)for(let c=x0;c<x1+(y1-y0);c+=sp)l+=`${nf(c)} ${nf(y0)} m ${nf(c-(y1-y0))} ${nf(y1)} l `;
  pg.ops.push(`q ${segOps(S,M)} W n ${hx(col)} RG .55 w ${l}S Q\n`)}
 function svgCrop(svg,pad=8){const R=svg.getBoundingClientRect();let a=1e9,b=1e9,c=-1e9,d=-1e9;svg.querySelectorAll('path,rect,line,polygon,polyline,circle,ellipse,text').forEach(e=>{const r=e.getBoundingClientRect();if(!r.width&&!r.height)return;a=Math.min(a,r.left-R.left);b=Math.min(b,r.top-R.top);c=Math.max(c,r.right-R.left);d=Math.max(d,r.bottom-R.top)});return c>a?{x:a-pad,y:b-pad,w:c-a+2*pad,h:d-b+2*pad}:null}
 function svgDraw(P,pg,svg,bx,by,bw,bh,cr){if(MIR())bx=PW-bx-bw;PMIR_OFF++;try{return svgDraw0(P,pg,svg,bx,by,bw,bh,cr)}finally{PMIR_OFF--}}
-function svgDraw0(P,pg,svg,bx,by,bw,bh,cr){const W=parseFloat(svg.getAttribute('width'))||svg.clientWidth||360,H=parseFloat(svg.getAttribute('height'))||svg.clientHeight||290,C=cr||{x:0,y:0,w:W,h:H},s=Math.min(bw/C.w,bh/C.h),ox=bx+(bw-C.w*s)/2-C.x*s,oy=by-(bh-C.h*s)/2+C.y*s,OUT=[s,0,0,-s,ox,oy];
+/* decision of 18/12 (model «خطوط تقنية», all the sheet plans): black lines on white, no colour fills.
+   Materials: light pieces (wood, foam, back, cushions) white with a black outline; dark/earthy pieces (box, arm, corner box) hatched;
+   fabrics A diagonal lines, B cross, C white; dark labels black; strong signal colours (red, orange) kept. Marked by data-tech on the plan. */
+const TECH_INK='#111111',TECH_FAB={'#e3cfa7':'A','#a8c3b7':'B','#f4f7f6':'C'};
+function techKind(c){c=String(c||'').toLowerCase();if(TECH_FAB[c])return'f'+TECH_FAB[c];const v=hx(c).split(' ').map(Number),mx=Math.max(...v),mn=Math.min(...v),L=(mx+mn)/2,S=mx===mn?0:(mx-mn)/(1-Math.abs(2*L-1));
+ if(L>.8&&L<.93&&S<.17)return'g';if(L>.68)return'w';if(S>.55)return'keep';if(L<.32||(L<.42&&S<.2))return'k';return'h'}
+function svgDraw0(P,pg,svg,bx,by,bw,bh,cr){const TECH=svg.dataset&&svg.dataset.tech==='1';const W=parseFloat(svg.getAttribute('width'))||svg.clientWidth||360,H=parseFloat(svg.getAttribute('height'))||svg.clientHeight||290,C=cr||{x:0,y:0,w:W,h:H},s=Math.min(bw/C.w,bh/C.h),ox=bx+(bw-C.w*s)/2-C.x*s,oy=by-(bh-C.h*s)/2+C.y*s,OUT=[s,0,0,-s,ox,oy];
  const vb=svg.viewBox&&svg.viewBox.baseVal&&svg.viewBox.baseVal.width?svg.viewBox.baseVal:null,root=vb?mMul(OUT,[W/vb.width,0,0,H/vb.height,-vb.x*W/vb.width,-vb.y*H/vb.height]):OUT;
  const CTM=el=>{let m=[1,0,0,1,0,0],e=el;while(e&&e!==svg){const tl=e.transform&&e.transform.baseVal;if(tl&&tl.numberOfItems){const c=tl.consolidate();if(c)m=mMul(mOf(c.matrix),m)}e=e.parentNode}return mMul(root,m)};
  const sc=M=>Math.sqrt(Math.abs(M[0]*M[3]-M[1]*M[2]));
  const marker=(el,ref,pt,dir,M,sw,start)=>{const id=(ref.match(/#([^"')]+)/)||[])[1];const mk=id&&svg.querySelector('#'+CSS.escape(id));if(!mk)return;const v=mk.viewBox.baseVal,mw=parseFloat(mk.getAttribute('markerWidth'))||3,rx=parseFloat(mk.getAttribute('refX'))||0,ry=parseFloat(mk.getAttribute('refY'))||0,or=mk.getAttribute('orient')||'0';
   const d=[M[0]*dir[0]+M[2]*dir[1],M[1]*dir[0]+M[3]*dir[1]];let ang=or==='auto'||or==='auto-start-reverse'?Math.atan2(d[1],d[0]):(-parseFloat(or)||0)*Math.PI/180;if(start&&or==='auto-start-reverse')ang+=Math.PI;
   const p=mAp(M,pt[0],pt[1]),k=sw*sc(M)*mw/((v&&v.width)||mw),co=Math.cos(ang),si=Math.sin(ang),fl=(M[0]*M[3]-M[1]*M[2])<0?-1:1,MK=mMul([co,si,-si,co,p[0],p[1]],[k,0,0,k*fl,-rx*k,-ry*k*fl]);
-  mk.querySelectorAll('path,polygon,polyline,rect,circle,line').forEach(c=>{const S=svgSegs(c);if(!S)return;const f=c.getAttribute('fill')||'#000';pg.ops.push(`q ${hx(PMAP[f.toLowerCase()]||f)} rg ${segOps(S,MK)} f Q\n`)})};
+  mk.querySelectorAll('path,polygon,polyline,rect,circle,line').forEach(c=>{const S=svgSegs(c);if(!S)return;const f=c.getAttribute('fill')||'#000';let fc=PMAP[f.toLowerCase()]||f;if(svg.dataset&&svg.dataset.tech==='1'){const k=techKind(fc.startsWith('#')?fc:(rgbHex(getComputedStyle(c).fill)||'#000000'));fc=k==='keep'?fc:k==='w'||k==='g'?'#9A9A9A':TECH_INK}pg.ops.push(`q ${hx(fc)} rg ${segOps(S,MK)} f Q\n`)})};
  const walk=el=>{for(const c of el.children){const t=c.tagName.toLowerCase();if(['defs','marker','title','style','clippath','mask','pattern','lineargradient','radialgradient','metadata'].includes(t))continue;
   const cs=getComputedStyle(c);if(cs.display==='none'||cs.visibility==='hidden')continue;if(t==='g'||t==='svg'||t==='a'){walk(c);continue}
   const M=CTM(c),op=+cs.opacity||1;
   if(t==='text'){const txt=c.textContent.replace(/\s+/g,' ').trim();if(!txt)continue;const x=parseFloat(c.getAttribute('x'))||0,y=parseFloat(c.getAttribute('y'))||0,fs=parseFloat(cs.fontSize)||14,k=Math.hypot(M[0],M[1]),u=[M[0]/k,M[1]/k],up=[-u[1],u[0]],size=c.dataset&&c.dataset.pt?+c.dataset.pt:fs*k;
    let p=mAp(M,x,y);const db=cs.dominantBaseline||c.getAttribute('dominant-baseline')||'';if(/middle|central/.test(db))p=[p[0]-up[0]*.35*size,p[1]-up[1]*.35*size];
-   const rtl=cs.direction==='rtl',an=cs.textAnchor||'start',al=an==='middle'?'c':(an==='end')!==rtl?'r':'l';let fill=rgbHex(cs.fill)||'#000000';const fo=(+cs.fillOpacity||1)*op;fill=PMAP[fill]||fill;
-   const st=rgbHex(cs.stroke),halo=/stroke/.test(cs.paintOrder||'')&&st&&cs.stroke!=='none'?(PMAP[st]||st):(fill==='#ffffff'?PC.g:null),hw=halo?(fill==='#ffffff'?1.8:Math.max(1.2,(parseFloat(cs.strokeWidth)||1)*k*.5)):0,hop=fill==='#ffffff'?.85:1;
+   const rtl=cs.direction==='rtl',an=cs.textAnchor||'start',al=an==='middle'?'c':(an==='end')!==rtl?'r':'l';let fill=rgbHex(cs.fill)||'#000000';const fo=(+cs.fillOpacity||1)*op;fill=PMAP[fill]||fill;if(TECH&&fill!=='#ffffff'&&techKind(fill)!=='keep')fill=TECH_INK;let thalo=null;if(TECH)thalo=fill==='#ffffff'?TECH_INK:'#ffffff';
+   const st=rgbHex(cs.stroke),halo=thalo||(/stroke/.test(cs.paintOrder||'')&&st&&cs.stroke!=='none'?(PMAP[st]||st):(fill==='#ffffff'?PC.g:null)),hw=thalo?1.6:halo?(fill==='#ffffff'?1.8:Math.max(1.2,(parseFloat(cs.strokeWidth)||1)*k*.5)):0,hop=fill==='#ffffff'?.85:1;
    if(fo<1)pg.ops.push(`q /${pGS(P,fo,1)} gs\n`);const bo=(parseInt(cs.fontWeight)||400)>=600;
    /* decision of 10/12: in the sheet plans the unit «cm» is written at half the size of the number */
    if(c.dataset&&c.dataset.unit&&/\scm$/.test(txt)){const n=txt.replace(/\s*cm$/,'').trim(),s2=size/2,w1=tW(n,bo,size),gp=size*.14,w2=tW('cm',bo,s2),tot=w1+gp+w2,off=al==='c'?-tot/2:al==='r'?-tot:0,sx=p[0]+u[0]*off,sy=p[1]+u[1]*off;
@@ -89,6 +95,16 @@ function svgDraw0(P,pg,svg,bx,by,bw,bh,cr){const W=parseFloat(svg.getAttribute('
    else pText(P,pg,txt,p[0],p[1],{size,bold:bo,color:fill,align:al,rtl,mat:[u[0],u[1],up[0],up[1]],halo,hw,hop});if(fo<1)pg.ops.push('Q\n');continue}
   const S=svgSegs(c);if(!S||!S.length)continue;const fillRaw=cs.fill&&cs.fill!=='none'?rgbHex(cs.fill):null,strokeRaw=cs.stroke&&cs.stroke!=='none'?rgbHex(cs.stroke):null,fo=(+cs.fillOpacity)*op,so=(+cs.strokeOpacity)*op,sw=c.dataset&&c.dataset.ptw?+c.dataset.ptw/sc(M):(parseFloat(cs.strokeWidth)||1);
   const closed=!/^(line|polyline)$/.test(t),isWood=fillRaw==='#8b6b4a',isBox=fillRaw==='#6b4a2b',fill=fillRaw&&(isWood?'#F2E8D5':isBox?'#C9AE86':fillRaw==='#ffffff'&&closed?'#F4F7F5':(PMAP[fillRaw]||fillRaw)),stroke=strokeRaw&&(closed&&WOODLINE[strokeRaw]?'#ffffff':(PMAP[strokeRaw]||strokeRaw));
+  if(TECH){const kf=fill&&closed?techKind(fillRaw&&TECH_FAB[fillRaw]?fillRaw:fill):null,ks=stroke?techKind(stroke):null,lw=Math.max(.5,Math.min(1.4,sw*sc(M)));
+   if(kf==='keep'){pg.ops.push(`q ${fo<1?`/${pGS(P,fo,1)} gs `:''}${hx(fill)} rg ${segOps(S,M)} f Q\n`)}
+   else if(kf==='k'&&fo>=.5)pg.ops.push(`q ${hx(TECH_INK)} rg ${segOps(S,M)} f Q\n`);
+   else if(kf==='g')pg.ops.push(`q ${hx('#ECECEC')} rg ${segOps(S,M)} f Q\n`);
+   else if(kf){pg.ops.push(`q 1 1 1 rg ${segOps(S,M)} f Q\n`);if(kf==='h'||kf==='fA')hatch(pg,S,M,TECH_INK,false,4.6);else if(kf==='fB')hatch(pg,S,M,TECH_INK,true,7)}
+   const da=cs.strokeDasharray&&cs.strokeDasharray!=='none'?'['+cs.strokeDasharray.split(/[ ,]+/).map(v=>nf(parseFloat(v)*sc(M))).join(' ')+'] 0 d ':'';
+   if(stroke&&!(closed&&kf==='k')){const col=ks==='keep'?stroke:ks==='w'||ks==='g'?'#9A9A9A':TECH_INK,w2=closed&&WOODLINE[strokeRaw]?.6:sw*sc(M);pg.ops.push(`q ${hx(col)} RG ${nf(w2)} w ${da}${cs.strokeLinecap==='round'?'1 J ':''}${cs.strokeLinejoin==='round'?'1 j ':''}${segOps(S,M)} S Q\n`)}
+   else if(kf&&kf!=='k'&&kf!=='keep'&&fo>=.3)pg.ops.push(`q ${hx(TECH_INK)} RG .6 w ${segOps(S,M)} S Q\n`);
+   const ms=c.getAttribute('marker-start')||(cs.markerStart!=='none'&&cs.markerStart),me=c.getAttribute('marker-end')||(cs.markerEnd!=='none'&&cs.markerEnd);if(ms||me){const E=segEnds(S);if(E){if(ms)marker(c,ms,E.s,E.sd,M,sw,true);if(me)marker(c,me,E.e,E.ed,M,sw,false)}}
+   continue}
   if(fill&&closed){const fw=isWood&&fo>=.5?1:fo,g=fw<1?`/${pGS(P,fw,1)} gs `:'';pg.ops.push(`q ${g}${hx(fill)} rg ${segOps(S,M)} f Q\n`)}
   if(stroke){const da=cs.strokeDasharray&&cs.strokeDasharray!=='none'?'['+cs.strokeDasharray.split(/[ ,]+/).map(v=>nf(parseFloat(v)*sc(M))).join(' ')+'] 0 d ':'',g=so<1?`/${pGS(P,1,so)} gs `:'';
    pg.ops.push(`q ${g}${hx(stroke)} RG ${nf(sw*sc(M))} w ${da}${cs.strokeLinecap==='round'?'1 J ':''}${cs.strokeLinejoin==='round'?'1 j ':''}${segOps(S,M)} S Q\n`)}
@@ -99,5 +115,7 @@ function svgDraw0(P,pg,svg,bx,by,bw,bh,cr){const W=parseFloat(svg.getAttribute('
 function svgMount(fill){const box=document.createElement('div');box.dir='rtl';box.style.cssText='position:absolute;left:0;top:0;direction:rtl;color:#16203a;--soft:#ffffff;--line:#dde1ee;--bad:#b3261e;--pri:#0A4040';$('#pdfwork').appendChild(box);const sv=fill(box);return{sv,done:()=>box.remove()}}
 /* decision of 10/12: text and measuring lines in the sheet plans have fixed sizes on paper (pt), whatever the plan's scale */
 const PLAN_PT={d:15.5,c:12.5,l:1.2};
-function planSvgEl(it,mode,items){return svgMount(box=>{box.__items=items;const W=360,H=290,sv=document.createElementNS('http://www.w3.org/2000/svg','svg');sv.dataset.fixpt=JSON.stringify(PLAN_PT);sv.setAttribute('width',W);sv.setAttribute('height',H);sv.style.cssText=`width:${W}px;height:${H}px;display:block`;if(mode==='plan'){sv.dataset.noside='1'}if(mode==='bpieces'){mode='back';sv.dataset.bpieces='1'}if(mode==='armsmap'){mode='plan';sv.dataset.bare='1';sv.__items=box.__items||[]}box.appendChild(sv);drawPlan(sv,it,null,mode);return sv})}
-function strSvgEl(s){return svgMount(box=>{box.innerHTML=s;return box.querySelector('svg')})}
+function planSvgEl(it,mode,items){return svgMount(box=>{box.__items=items;const W=360,H=290,sv=document.createElementNS('http://www.w3.org/2000/svg','svg');sv.dataset.fixpt=JSON.stringify(PLAN_PT);sv.dataset.tech='1';sv.setAttribute('width',W);sv.setAttribute('height',H);sv.style.cssText=`width:${W}px;height:${H}px;display:block`;if(mode==='plan'){sv.dataset.noside='1'}if(mode==='bpieces'){mode='back';sv.dataset.bpieces='1'}if(mode==='armsmap'){mode='plan';sv.dataset.bare='1';sv.__items=box.__items||[]}box.appendChild(sv);drawPlan(sv,it,null,mode);return sv})}
+function strSvgEl(s,tech){return svgMount(box=>{box.innerHTML=s;const sv=box.querySelector('svg');if(sv&&tech)sv.dataset.tech='1';return sv})}
+/* 18/12: a plan drawn in the technical style (see TECH_INK) */
+const planStrEl=s=>strSvgEl(s,true);

@@ -53,9 +53,9 @@ function prodBlocks(o,i,aud,sh,secs){const it=o.items[i],on=k=>secs.includes(k),
   const BL={blank:true,w:1,h:1},lrRows=(R,L,half)=>{const rows=[];for(let k=0;k<Math.max(R.length,L.length);k+=half){const rr=R.slice(k,k+half),ll=L.slice(k,k+half);while(rr.length<half)rr.push(BL);while(ll.length<half)ll.unshift(BL);let row=rr.concat(ll);if(MIR())row=row.reverse();if(row.some(x=>!x.blank))rows.push(row)}return rows};
   /* decision of 11/12: a polygon salon has no corners — no corners page */
   const cs=it.shape==='P'?[]:cornersOf(it)||[];if(on('corners')&&cs.length){const R=[],Lf=[];cs.forEach(([p,n],j)=>{const cn=it.corners[j],sd=sideAt(p,FR.L(p)),cap=`الزاوية ${j+1} (${p}-${n}) · ${CTYPE[cn.type].n} · ${LR[sd]}`;let cell;
-    if(cn.type==='pass'){const ov=cn.over||n,st=ov===n?p:n;cell={cap,w:300,h:270,mk:()=>strSvgEl(passSVG(ov,st,300,270,sd==='r'))}}
+    if(cn.type==='pass'){const ov=cn.over||n,st=ov===n?p:n;cell={cap,w:300,h:270,mk:()=>planStrEl(passSVG(ov,st,300,270,sd==='r'))}}
     else if(cn.type!=='tri'&&cn.type!=='cushion')cell={cap,text:cn.type==='poly'?String(f1(num(cn.a))):cm(num(cn.a))+' × '+cm(num(cn.b))};
-    else{const g=triGeom(num(cn.a),num(it.depth)||75);if(!g.ok)return;cell={cap,w:300,h:270,mk:()=>strSvgEl(triSVG(g.S,g.d,300,270,cn.type==='cushion',sd==='r'))}}
+    else{const g=triGeom(num(cn.a),num(it.depth)||75);if(!g.ok)return;cell={cap,w:300,h:270,mk:()=>planStrEl(triSVG(g.S,g.d,300,270,cn.type==='cushion',sd==='r'))}}
     (sd==='r'?R:Lf).push(cell)});
    /* decision of 10/12: all the corners together on one page (the section moves to the next page rather than being split) */
    const rows=lrRows(R,Lf,1);if(rows.length){const items=[bHead('الزوايا')];rows.forEach(row=>items.push(bDiag(row,2),bGap(6)));items.push(bGap(4));B.push({group:true,items})}}
