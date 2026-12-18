@@ -706,3 +706,11 @@ body.ro.nocli .tabbar{grid-template-columns:repeat(3,minmax(0,1fr))}
 .cncfile b{word-break:break-all}
 .cncck{display:flex;align-items:center;gap:10px;padding:12px;border:1.5px solid var(--line);border-radius:12px;margin-top:8px;cursor:pointer}.cncck input{width:22px;height:22px;min-height:0;flex:none;accent-color:var(--pri)}.cncck small{color:var(--mut)}
 .cncord{margin-top:18px}
+/* 18/12: titled-lines card, large picture, 120% */
+.cncrow{display:block;font-size:calc(18px*var(--fs,1))}
+.cnctop{display:flex;gap:12px;align-items:center}
+.cncrow .cnctop>.grow>b{font-size:calc(20px*var(--fs,1))}
+.cncrow .cncpv{width:104px;height:104px}.cncrow .cncpv svg{width:44px;height:44px}
+.cnckv{display:grid;grid-template-columns:auto 1fr;gap:1px 12px;margin-top:2px;font-size:calc(16.5px*var(--fs,1))}.cnckv span{color:var(--mut)}.cnckv b{display:block;font-weight:700}
+.cncrow small{font-size:calc(16px*var(--fs,1));margin-top:4px}
+.cncacts{margin-top:10px;flex-wrap:nowrap}.cncacts .btn{min-height:52px;font-size:calc(18px*var(--fs,1))}.cncacts .btn.cncsm{min-height:52px;width:56px;padding:0}.cncacts .btn svg,.cncacts .btn.cncsm svg{width:22px;height:22px}

@@ -14,10 +14,13 @@ function cncUnseen(){try{return CANW()?0:CNC.filter(j=>cncMine(j)&&(j.sent||0)>(
 function subCnc(){if(!DB||subCnc.on||!window.AUTH||!AUTH.active())return;subCnc.on=1;
  try{DB.collection('cnc').onSnapshot(s=>{CNC=s.docs.map(d=>d.data()).filter(x=>x&&x.id).sort((a,b)=>(b.ts||0)-(a.ts||0));store('asalat-cnc',CNC);if((view==='cnc'&&!CNX.edit)||view==='order'||view==='more')render(true)},()=>{})}catch(e){}}
 if(window.AUTH&&AUTH.ready)AUTH.ready.then(()=>{const go=()=>{if(DB&&AUTH.active())subCnc();else setTimeout(go,700)};go()});
-function cncMeta(j){const m=[];if(j.dim)m.push(esc(j.dim)+' سم');if(j.mat)m.push(esc(j.mat));if(j.tool)m.push('رأس '+esc(j.tool));if((j.files||[]).length>1)m.push(j.files.length+' ملفات');return m.join(' · ')}
-function cncRow(j,o={}){const M=CANW(),nf=(j.files||[]).length;
- return `<div class="cncrow" data-cncid="${j.id}">${j.pv?`<img class="cncpv" src="${esc(j.pv)}" alt="">`:`<span class="cncpv"><i data-lucide="file-cog"></i></span>`}<div class="grow"><b>${esc(j.name)}</b>${cncMeta(j)?`<small>${cncMeta(j)}</small>`:''}${j.note?`<small class="cncnote">${esc(j.note)}</small>`:''}${M&&((j.to||[]).length||(j.oids||[]).length)?`<small class="cncto">${[(j.to||[]).map(wName).filter(Boolean).join('، '),(j.oids||[]).map(id=>{const x=orders.find(y=>y.id===id);return x?'طلبية '+(x.no||''):''}).filter(Boolean).join('، ')].filter(Boolean).join(' · ')}</small>`:''}</div>
- <div class="cncacts"><button class="btn main" data-cncdl="${j.id}" ${nf?'':'disabled'}><i data-lucide="download"></i>تحميل</button>${M&&!o.plain?`<button class="btn" data-cncsend="${j.id}"><i data-lucide="send"></i>إرسال</button><button class="btn" data-cncwa="${j.id}"><i data-lucide="share-2"></i>واتساب</button><button class="btn cncsm" data-cncedit="${j.id}" aria-label="تعديل"><i data-lucide="pencil"></i></button>`:''}</div></div>`}
+/* 18/12: the card as titled lines (المقاس / الخشب / الرأس / الملفات), a large picture, the buttons as icons beside «تحميل»;
+   no «sent to» line and no WhatsApp button on the card (sharing outside is inside «إرسال») */
+function cncKV(j){const m=[];if(j.dim)m.push(['المقاس',j.dim+' سم']);if(j.mat)m.push(['الخشب',j.mat]);if(j.tool)m.push(['الرأس',j.tool]);if((j.files||[]).length>1)m.push(['الملفات',j.files.length+' ملفات']);return m}
+function cncText(j){return [j.name,...cncKV(j).map(([k,v])=>k+': '+v),j.note?'ملاحظة: '+j.note:''].filter(Boolean).join('\n')}
+function cncRow(j,o={}){const M=CANW(),nf=(j.files||[]).length,os=(j.oids||[]).map(id=>{const x=orders.find(y=>y.id===id);return x&&x.no?'طلبية '+x.no:''}).filter(Boolean).join('، ');
+ return `<div class="cncrow" data-cncid="${j.id}"><div class="cnctop">${j.pv?`<img class="cncpv" src="${esc(j.pv)}" alt="">`:`<span class="cncpv"><i data-lucide="file-cog"></i></span>`}<div class="grow"><b>${esc(j.name)}</b><div class="cnckv">${cncKV(j).map(([k,v])=>`<span>${k}</span><b>${esc(v)}</b>`).join('')}</div></div></div>${j.note?`<small class="cncnote">${esc(j.note)}</small>`:''}${os&&!o.plain?`<small class="cncto">${esc(os)}</small>`:''}
+ <div class="cncacts"><button class="btn main" data-cncdl="${j.id}" ${nf?'':'disabled'}><i data-lucide="download"></i>تحميل</button>${M&&!o.plain?`<button class="btn cncsm" data-cncsend="${j.id}" aria-label="إرسال"><i data-lucide="send"></i></button><button class="btn cncsm" data-cncedit="${j.id}" aria-label="تعديل"><i data-lucide="pencil"></i></button>`:''}</div></div>`}
 function vCnc(){if(CNX.edit)return vCncEdit();const M=CANW(),mine=M?[]:CNC.filter(cncMine);
  if(mine.length){mine.forEach(j=>CNSEEN[j.id]=j.sent||Date.now());store('asalat-cnc-seen',CNSEEN)}
  let h=`<div class="srow"><button class="nav prev" data-view="more"><i data-lucide="chevron-right"></i>المزيد</button></div><div class="clhd" style="margin-top:10px"><h2>ملفات CNC</h2>${M?`<button class="btn main" data-cncnew><i data-lucide="plus"></i>ملف</button>`:''}</div>`;
@@ -54,7 +57,7 @@ async function cncBlob(m){let b=mediaMem[m.id]||await IDB.get(m.id);if(!b){b=awa
 async function cncGet(j,m,share){const btn=document.querySelector(`[data-cncid="${j.id}"] [data-cncdl]`);if(cncGet.busy)return;cncGet.busy=1;toast('جارٍ تجهيز الملف…');
  try{const b=await cncBlob(m),name=m.name||(j.name+'.nc');
   if(share){let f=null;try{f=new File([b],name,{type:m.type||'application/octet-stream'})}catch(e){}
-   if(f&&navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:j.name});toast('تمت المشاركة')}catch(e){if(!(e&&e.name==='AbortError'))toast('تعذّرت المشاركة')}return}
+   if(f&&navigator.canShare&&navigator.canShare({files:[f]})){const text=cncText(j);try{await navigator.clipboard.writeText(text)}catch(e){}try{await navigator.share({files:[f],title:j.name,text});toast('تمت المشاركة')}catch(e){if(!(e&&e.name==='AbortError'))toast('تعذّرت المشاركة')}return}
    toast('المشاركة المباشرة غير متاحة هنا، سيُحمَّل الملف لترسله')}
   const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=name;a.rel='noopener';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);if(!share)toast('تم تحميل «'+name+'»')}
  catch(e){toast(navigator.onLine?'تعذّر تحميل الملف':'لا يوجد اتصال، والملف غير محفوظ على هذا الهاتف')}finally{cncGet.busy=0}}
@@ -66,7 +69,8 @@ function cncSendSheet(id){const j=CNC.find(x=>x.id===id);if(!j)return;const S=CN
  cncSheet(`<h3 id="shtt">إرسال «${esc(j.name)}»</h3><div class="shb"><p class="note">العامل المختار يجد الملف أعلى صفحة «ملفات CNC» عنده.</p>
  ${(staff.workers||[]).map(w=>`<label class="cncck"><input type="checkbox" data-cncw="${esc(w.id)}" ${S.to.has(w.id)?'checked':''}><span>${esc(w.name)}${dName(w.dept)?` · <small>${esc(dName(w.dept))}</small>`:''}</span></label>`).join('')||'<p class="note">لا يوجد عمال بعد.</p>'}
  <h4 class="cnch">ربط بطلبية</h4><p class="note">يظهر الملف أسفل صفحة الطلبية لكل من يفتحها.</p>
- ${os.map(o=>`<label class="cncck"><input type="checkbox" data-cnco="${o.id}" ${S.oids.has(o.id)?'checked':''}><span>${esc((o.no?o.no+' · ':'')+dn(o.client))}</span></label>`).join('')||'<p class="note">لا توجد طلبيات جارية.</p>'}</div>
+ ${os.map(o=>`<label class="cncck"><input type="checkbox" data-cnco="${o.id}" ${S.oids.has(o.id)?'checked':''}><span>${esc((o.no?o.no+' · ':'')+dn(o.client))}</span></label>`).join('')||'<p class="note">لا توجد طلبيات جارية.</p>'}
+ <h4 class="cnch">خارج التطبيق</h4><p class="note">يُرسل الملف ومعه المعلومات والملاحظة (واتساب أو غيره). النص يُنسخ أيضاً لتلصقه إن لم يظهر مع الملف.</p><button class="btn" data-cncwa="${j.id}" style="width:100%"><i data-lucide="share-2"></i>مشاركة الملف مع المعلومات</button></div>
  <div class="row" style="margin:12px 16px 0"><button class="btn main" data-cncsendok>حفظ وإرسال</button><button class="btn" data-cncx>إلغاء</button></div>`)}
 async function cncSendOk(){const S=CNX.send,j=S&&CNC.find(x=>x.id===S.id);if(!j)return;const to=[...S.to],oids=[...S.oids],fresh=to.some(w=>!(j.to||[]).includes(w));
  try{await cncPut(Object.assign({},j,{to,oids,sent:fresh?Date.now():j.sent||0,upd:Date.now()}));CNX.send=null;$('#shsheet').hidden=true;render(true);toast(to.length||oids.length?'تم الإرسال':'تم الحفظ')}catch(e){toast('تعذّر الإرسال، تحقق من الاتصال')}}
