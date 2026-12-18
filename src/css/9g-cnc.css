@@ -22,3 +22,15 @@
 .cnckv{display:grid;grid-template-columns:auto 1fr;gap:1px 12px;margin-top:2px;font-size:calc(16.5px*var(--fs,1))}.cnckv span{color:var(--mut)}.cnckv b{display:block;font-weight:700}
 .cncrow small{font-size:calc(16px*var(--fs,1));margin-top:4px}
 .cncacts{margin-top:10px;flex-wrap:nowrap}.cncacts .btn{min-height:52px;font-size:calc(18px*var(--fs,1))}.cncacts .btn.cncsm{min-height:52px;width:56px;padding:0}.cncacts .btn svg,.cncacts .btn.cncsm svg{width:22px;height:22px}
+/* 18/12: folders inside folders — squares at the first level, rows below, a browse window to choose */
+.cnctiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.cnctile{font:inherit;color:inherit;background:var(--bg);border:1.5px solid var(--line);border-radius:16px;padding:16px 8px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;min-height:104px;justify-content:center}
+.cnctile svg{width:30px;height:30px;color:var(--pri)}.cnctile b{font-size:calc(18px*var(--fs,1));text-align:center}.cnctile small{color:var(--mut);font-size:calc(14px*var(--fs,1))}
+.cnctile.add{border-style:dashed;color:var(--mut)}.cnctile.add b{font-weight:500}
+.cncfrow{font:inherit;color:inherit;width:100%;text-align:start;background:var(--bg);border:1.5px solid var(--line);border-radius:14px;padding:0 14px;min-height:56px;display:flex;align-items:center;gap:10px;margin-top:10px;cursor:pointer}
+.cncfrow svg{width:22px;height:22px;color:var(--pri);flex:none}.cncfrow b{flex:1}.cncfrow em{font-style:normal;background:var(--soft);border-radius:999px;padding:0 10px;font-size:calc(14px*var(--fs,1))}
+.cnccrumb{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:6px}.cnccrumb button{font:inherit;background:none;border:0;padding:6px 4px;min-height:0;color:var(--pri);font-weight:700;cursor:pointer}.cnccrumb button:disabled{color:var(--ink);cursor:default}.cnccrumb i{font-style:normal;color:var(--mut)}
+.cncfbtn{font:inherit;color:inherit;width:100%;text-align:start;background:var(--bg);border:1.5px solid var(--line);border-radius:14px;padding:0 14px;min-height:56px;display:flex;align-items:center;gap:10px;cursor:pointer}
+.cncfbtn span{flex:1}.cncfbtn span.ph{color:var(--mut)}.cncfbtn svg{width:22px;height:22px;color:var(--pri);flex:none}
+.cncnewf{display:flex;gap:8px;margin-top:12px}.cncnewf input{flex:1;min-width:0}.cncnewf .btn{flex:none}
+.cncfacts{margin-top:22px;flex-wrap:wrap}.cncfacts .btn{flex:1;min-height:48px;font-size:calc(15px*var(--fs,1));padding:0 10px}.cncfacts .btn svg{width:18px;height:18px}

@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261218203846 from src/js/app (45 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261218222847 from src/js/app (45 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -4727,11 +4727,27 @@ document.addEventListener('pointerdown',e=>{if(e.target.closest('.dd,#v6dlg,#sts
    ====================================================================== */
 let CNC=load('asalat-cnc',[]),CNSEEN=load('asalat-cnc-seen',{}),CNX={edit:null,open:{},busy:null,send:null,files:null};
 const CNC_CATS=['المساند','الديكور','البوكسات','الأقواس','الطاولات'];
-const cncCats=()=>[...new Set([...CNC_CATS,...CNC.map(j=>j.cat).filter(Boolean)])];
+/* 18/12: folders inside folders, three levels. A job's «cat» is its path («المساند/مستقيم/سادة»). The list of folders
+   (so an empty one, a renamed one or a deleted default is remembered) lives in the doc cnc/_folders; until it is first
+   written, the five default folders stand. Every folder a job sits in exists, whatever the list says. */
+let CNF=load('asalat-cnc-f',null);CNX.path=[];CNX.pick=null;CNX.ren=null;
+const CNC_DEPTH=3,cncP=s=>String(s||'').split('/').map(x=>x.trim()).filter(Boolean).slice(0,CNC_DEPTH),cncJ=p=>p.join('/'),cncShow=s=>cncP(s).join(' ‹ ');
+function cncAll(){const S=new Set(CNF&&Array.isArray(CNF.list)?CNF.list.map(x=>cncJ(cncP(x))).filter(Boolean):CNC_CATS);CNC.forEach(j=>{const q=cncP(j.cat);for(let i=1;i<=q.length;i++)S.add(cncJ(q.slice(0,i)))});[...S].forEach(x=>{const q=cncP(x);for(let i=1;i<q.length;i++)S.add(cncJ(q.slice(0,i)))});return [...S]}
+const cncKids=path=>{const d=cncP(path).length;return cncAll().filter(x=>{const q=cncP(x);return q.length===d+1&&(!d||x.startsWith(path+'/'))}).map(x=>cncP(x)[d])};
+const cncIn=(j,path)=>{const c=cncJ(cncP(j.cat));return c===path||c.startsWith(path+'/')},cncCount=path=>CNC.filter(j=>cncIn(j,path)).length;
+async function cncFSave(list){const d={id:'_folders',list:[...new Set(list)],upd:Date.now()};await DB.collection('cnc').doc('_folders').set(d);CNF=d;store('asalat-cnc-f',CNF)}
+async function cncFAdd(parent,name){name=String(name||'').replace(/\//g,' ').trim();const q=[...cncP(parent),name];if(!name){toast('اكتب اسم المجلد');return null}if(cncP(parent).length>=CNC_DEPTH){toast('ثلاثة مستويات على الأكثر');return null}const path=cncJ(q);if(cncAll().includes(path))return path;
+ try{await cncFSave([...cncAll(),path]);return path}catch(e){toast('تعذّر إنشاء المجلد، تحقق من الاتصال');return null}}
+async function cncFRename(path,name){name=String(name||'').replace(/\//g,' ').trim();const q=cncP(path),np=cncJ([...q.slice(0,-1),name]);if(!name){toast('اكتب اسم المجلد');return false}if(np===path)return true;if(cncAll().includes(np)){toast('يوجد مجلد بهذا الاسم');return false}
+ const mv=x=>x===path?np:x.startsWith(path+'/')?np+x.slice(path.length):x;
+ /* the new place first, so a snapshot landing between the writes does not throw the page back to the first level */
+ try{const L=cncAll().map(mv),J=CNC.filter(j=>cncIn(j,path));await cncFSave([...L,path]);if(cncJ(CNX.path)===path||cncJ(CNX.path).startsWith(path+'/'))CNX.path=cncP(mv(cncJ(CNX.path)));for(const j of J)await cncPut(Object.assign({},j,{cat:mv(cncJ(cncP(j.cat))),upd:Date.now()}));await cncFSave(L);return true}catch(e){toast('تعذّرت إعادة التسمية، تحقق من الاتصال');return false}}
+async function cncFDel(path){if(cncCount(path)){toast('المجلد فيه ملفات. انقلها أو احذفها أولاً');return}if(!(await askDlg({title:'حذف المجلد',msg:`سيُحذف المجلد «${cncShow(path)}»${cncKids(path).length?' وما بداخله من مجلدات فارغة':''}.`,ok:'حذف',danger:true})))return;
+ try{await cncFSave(cncAll().filter(x=>x!==path&&!x.startsWith(path+'/')));CNX.path=cncP(path).slice(0,-1);render();toast('تم حذف المجلد')}catch(e){toast('تعذّر الحذف، تحقق من الاتصال')}}
 const cncMine=j=>{const me=fMe();return !!me&&(j.to||[]).includes(me)};
 function cncUnseen(){try{return CANW()?0:CNC.filter(j=>cncMine(j)&&(j.sent||0)>(CNSEEN[j.id]||0)).length}catch(e){return 0}}
 function subCnc(){if(!DB||subCnc.on||!window.AUTH||!AUTH.active())return;subCnc.on=1;
- try{DB.collection('cnc').onSnapshot(s=>{CNC=s.docs.map(d=>d.data()).filter(x=>x&&x.id).sort((a,b)=>(b.ts||0)-(a.ts||0));store('asalat-cnc',CNC);if((view==='cnc'&&!CNX.edit)||view==='order'||view==='more')render(true)},()=>{})}catch(e){}}
+ try{DB.collection('cnc').onSnapshot(s=>{const A=s.docs.map(d=>d.data()).filter(x=>x&&x.id);CNF=A.find(x=>x.id==='_folders')||null;store('asalat-cnc-f',CNF);CNC=A.filter(x=>x.id[0]!=='_').sort((a,b)=>(b.ts||0)-(a.ts||0));store('asalat-cnc',CNC);if((view==='cnc'&&!CNX.edit)||view==='order'||view==='more')render(true)},()=>{})}catch(e){}}
 if(window.AUTH&&AUTH.ready)AUTH.ready.then(()=>{const go=()=>{if(DB&&AUTH.active())subCnc();else setTimeout(go,700)};go()});
 /* 18/12: the card as titled lines (المقاس / الخشب / الرأس / الملفات), a large picture, the buttons as icons beside «تحميل»;
    no «sent to» line and no WhatsApp button on the card (sharing outside is inside «إرسال») */
@@ -4742,17 +4758,30 @@ function cncRow(j,o={}){const M=CANW(),nf=(j.files||[]).length,os=(j.oids||[]).m
  <div class="cncacts"><button class="btn main" data-cncdl="${j.id}" ${nf?'':'disabled'}><i data-lucide="download"></i>تحميل</button>${M&&!o.plain?`<button class="btn cncsm" data-cncsend="${j.id}" aria-label="إرسال"><i data-lucide="send"></i></button><button class="btn cncsm" data-cncedit="${j.id}" aria-label="تعديل"><i data-lucide="pencil"></i></button>`:''}</div></div>`}
 function vCnc(){if(CNX.edit)return vCncEdit();const M=CANW(),mine=M?[]:CNC.filter(cncMine);
  if(mine.length){mine.forEach(j=>CNSEEN[j.id]=j.sent||Date.now());store('asalat-cnc-seen',CNSEEN)}
- let h=`<div class="srow"><button class="nav prev" data-view="more"><i data-lucide="chevron-right"></i>المزيد</button></div><div class="clhd" style="margin-top:10px"><h2>ملفات CNC</h2>${M?`<button class="btn main" data-cncnew><i data-lucide="plus"></i>ملف</button>`:''}</div>`;
- if(!CNC.length)return h+`<div class="empty">${M?'لا توجد ملفات بعد. اضغط «ملف» لإضافة أول ملف تشغيل.':'لا توجد ملفات CNC بعد.'}</div>`;
- if(mine.length)h+=`<h3 class="cnch">أُرسل إليك</h3>${mine.map(j=>cncRow(j)).join('')}<h3 class="cnch">المكتبة</h3>`;
- cncCats().forEach((c,k)=>{const L=CNC.filter(j=>(j.cat||'')===c);if(!L.length)return;const op=CNX.open[c]!=null?CNX.open[c]:k<1;h+=`<details class="cncfold" data-cncfold="${esc(c)}" ${op?'open':''}><summary><i data-lucide="folder"></i><span>${esc(c)}</span><em>${L.length}</em></summary>${L.map(j=>cncRow(j)).join('')}</details>`});
- const rest=CNC.filter(j=>!j.cat);if(rest.length)h+=`<details class="cncfold" data-cncfold="" ${CNX.open['']===false?'':'open'}><summary><i data-lucide="folder"></i><span>أخرى</span><em>${rest.length}</em></summary>${rest.map(j=>cncRow(j)).join('')}</details>`;
+ if(CNX.path.length&&!cncAll().includes(cncJ(CNX.path)))CNX.path=[];
+ const P=CNX.path,path=cncJ(P),root=!P.length,kids=cncKids(path);
+ let h=`<div class="srow">${root?`<button class="nav prev" data-view="more"><i data-lucide="chevron-right"></i>المزيد</button>`:`<button class="nav prev" data-cncgo="${esc(cncJ(P.slice(0,-1)))}"><i data-lucide="chevron-right"></i>${esc(P.length>1?P[P.length-2]:'ملفات CNC')}</button>`}</div><div class="clhd" style="margin-top:10px"><h2>${esc(root?'ملفات CNC':P[P.length-1])}</h2>${M?`<button class="btn main" data-cncnew><i data-lucide="plus"></i>ملف</button>`:''}</div>`;
+ if(!root)h+=`<div class="cnccrumb"><button data-cncgo="">ملفات CNC</button>${P.map((k,i)=>`<i>‹</i><button data-cncgo="${esc(cncJ(P.slice(0,i+1)))}" ${i===P.length-1?'disabled':''}>${esc(k)}</button>`).join('')}</div>`;
+ if(root&&mine.length)h+=`<h3 class="cnch">أُرسل إليك</h3>${mine.map(j=>cncRow(j)).join('')}<h3 class="cnch">المكتبة</h3>`;
+ /* the first level as squares, the deeper ones as rows; each with the count of the files inside */
+ if(root)h+=`<div class="cnctiles">${kids.map(k=>`<button class="cnctile" data-cncgo="${esc(k)}"><i data-lucide="folder"></i><b>${esc(k)}</b><small>${cncCount(k)} ملفات</small></button>`).join('')}${M?`<button class="cnctile add" data-cncfnew=""><i data-lucide="folder-plus"></i><b>مجلد جديد</b></button>`:''}</div>`;
+ else h+=kids.map(k=>{const q=cncJ([...P,k]);return `<button class="cncfrow" data-cncgo="${esc(q)}"><i data-lucide="folder"></i><b>${esc(k)}</b><em>${cncCount(q)}</em><i data-lucide="chevron-left"></i></button>`}).join('');
+ const here=CNC.filter(j=>cncJ(cncP(j.cat))===path);h+=here.map(j=>cncRow(j)).join('');
+ if(!root&&!kids.length&&!here.length)h+=`<div class="empty">هذا المجلد فارغ.</div>`;
+ if(root&&!CNC.length&&!M)h+=`<div class="empty">لا توجد ملفات CNC بعد.</div>`;
+ if(M&&!root)h+=`<div class="row cncfacts">${P.length<CNC_DEPTH?`<button class="btn" data-cncfnew="${esc(path)}"><i data-lucide="folder-plus"></i>مجلد داخله</button>`:''}<button class="btn" data-cncfren="${esc(path)}"><i data-lucide="pencil"></i>إعادة تسمية</button><button class="btn" data-cncfdel="${esc(path)}" style="color:#d04545"><i data-lucide="trash-2"></i>حذف المجلد</button></div>`;
  return h}
+/* the folder window: one level at a time — tap a folder to go inside, «اختيار» takes the one you are in */
+function cncPickSheet(){const K=CNX.pick;if(!K)return;const P=K.cur,path=cncJ(P),kids=cncKids(path),ren=K.mode==='ren',nw=K.mode==='new';
+ if(ren||nw){cncSheet(`<h3 id="shtt">${ren?'إعادة تسمية المجلد':'مجلد جديد'+(P.length?' داخل «'+esc(P[P.length-1])+'»':'')}</h3><div class="shb"><label class="lbl" for="cncfname">اسم المجلد</label><input id="cncfname" value="${ren?esc(P[P.length-1]):''}" autocomplete="off"></div><div class="row" style="margin:12px 16px 0"><button class="btn main" data-cncfok>${ren?'حفظ':'إضافة'}</button><button class="btn" data-cncx>إلغاء</button></div>`);const el=$('#cncfname');if(el)setTimeout(()=>el.focus(),50);return}
+ cncSheet(`<h3 id="shtt">اختر المجلد</h3><div class="shb"><div class="cnccrumb"><button data-cncin="">كل المجلدات</button>${P.map((k,i)=>`<i>‹</i><button data-cncin="${esc(cncJ(P.slice(0,i+1)))}" ${i===P.length-1?'disabled':''}>${esc(k)}</button>`).join('')}</div>
+ ${P.length?`<button class="btn main" data-cncsel="${esc(path)}" style="width:100%;margin-top:8px"><i data-lucide="check"></i>اختيار «${esc(P[P.length-1])}»</button>`:''}
+ ${kids.map(k=>{const q=cncJ([...P,k]),leaf=P.length+1>=CNC_DEPTH;return `<button class="cncfrow" ${leaf?'data-cncsel':'data-cncin'}="${esc(q)}"><i data-lucide="folder"></i><b>${esc(k)}</b><em>${cncCount(q)}</em>${leaf?'':'<i data-lucide="chevron-left"></i>'}</button>`}).join('')||(P.length?'<p class="note">لا مجلدات داخل هذا المجلد.</p>':'')}
+ ${P.length<CNC_DEPTH?`<div class="cncnewf"><input id="cncfnew" placeholder="مجلد جديد${P.length?' داخل «'+esc(P[P.length-1])+'»':''}…" autocomplete="off"><button class="btn" data-cncfadd><i data-lucide="plus"></i>إضافة</button></div>`:''}</div><button class="btn cancel" data-cncx>إغلاق</button>`)}
 function vCncEdit(){const e=CNX.edit,F=(k,l,ph,x='')=>`<label class="lbl" for="cn${k}">${l}</label><input id="cn${k}" data-cncf="${k}" value="${esc(e[k]||'')}" placeholder="${ph}" autocomplete="off" ${x}>`;
  return `<div class="srow"><button class="nav prev" data-cnccancel><i data-lucide="chevron-right"></i>ملفات CNC</button></div><h2 style="margin-top:10px">${e.isNew?'ملف CNC جديد':'تعديل الملف'}</h2>
  ${F('name','اسم العمل','مثال: نقش مسند درج')}
- <label class="lbl" for="cncat">نوع العمل (المجلد)</label><input id="cncat" data-cncf="cat" value="${esc(e.cat||'')}" list="cncatl" placeholder="اختر أو اكتب نوعاً جديداً" autocomplete="off"><datalist id="cncatl">${cncCats().map(c=>`<option value="${esc(c)}">`).join('')}</datalist>
- <div class="pills cncpills">${cncCats().map(c=>`<button type="button" class="pill ${e.cat===c?'on':''}" data-cnccat="${esc(c)}">${esc(c)}</button>`).join('')}</div>
+ <label class="lbl">نوع العمل (المجلد)</label><button type="button" class="cncfbtn" data-cncfpick><i data-lucide="folder"></i><span class="${e.cat?'':'ph'}">${e.cat?esc(cncShow(e.cat)):'اختر المجلد'}</span><i data-lucide="chevron-down"></i></button>
  ${F('dim','مقاس العمل (سم)','مثال: 60 × 28','dir="ltr" lang="en"')}${F('mat','الخشب والسمك','مثال: MDF 18')}${F('tool','رأس القطع','مثال: 6 مم')}
  <label class="lbl" for="cnnote">ملاحظة للعامل</label><textarea id="cnnote" data-cncf="note" rows="2">${esc(e.note||'')}</textarea>
  <label class="lbl">صورة المعاينة</label><div class="srow">${e.pv?`<img class="cncpv big" src="${esc(e.pv)}" alt="">`:''}<button class="btn" data-cncpick="pv"><i data-lucide="image"></i>${e.pv?'تغيير الصورة':'اختيار صورة'}</button>${e.pv?`<button class="btn" data-cncnopv><i data-lucide="x"></i>حذف</button>`:''}</div>
@@ -4760,15 +4789,15 @@ function vCncEdit(){const e=CNX.edit,F=(k,l,ph,x='')=>`<label class="lbl" for="c
  <div class="srow" style="margin-top:8px"><button class="btn" data-cncpick="files"><i data-lucide="paperclip"></i>إضافة ملف تشغيل</button></div>
  <div class="row" style="margin-top:18px"><button class="btn main" data-cncsave ${CNX.busy?'disabled':''}><i data-lucide="check"></i>${CNX.busy?esc(CNX.busy):'حفظ'}</button><button class="btn" data-cnccancel ${CNX.busy?'disabled':''}>إلغاء</button></div>
  ${e.isNew?'':`<div class="row" style="margin-top:10px"><button class="btn" data-cncdel="${e.id}" style="color:#d04545" ${CNX.busy?'disabled':''}><i data-lucide="trash-2"></i>حذف هذا العمل</button></div>`}`}
-function cncNew(j){CNX.edit=j?{id:j.id,name:j.name||'',cat:j.cat||'',dim:j.dim||'',mat:j.mat||'',tool:j.tool||'',note:j.note||'',pv:j.pv||'',files:(j.files||[]).slice(),add:[],gone:[]}:{isNew:true,id:'cn'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),name:'',cat:'',dim:'',mat:'',tool:'',note:'',pv:'',files:[],add:[],gone:[]};view='cnc';render();window.scrollTo(0,0)}
+function cncNew(j){CNX.edit=j?{id:j.id,name:j.name||'',cat:j.cat||'',dim:j.dim||'',mat:j.mat||'',tool:j.tool||'',note:j.note||'',pv:j.pv||'',files:(j.files||[]).slice(),add:[],gone:[]}:{isNew:true,id:'cn'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),name:'',cat:'',dim:'',mat:'',tool:'',note:'',pv:'',files:[],add:[],gone:[]};if(!j)CNX.edit.cat=cncJ(CNX.path);view='cnc';render();window.scrollTo(0,0)}
 async function cncPut(j){await DB.collection('cnc').doc(j.id).set(j);const i=CNC.findIndex(x=>x.id===j.id);if(i>=0)CNC[i]=j;else CNC.unshift(j);store('asalat-cnc',CNC)}
 async function cncSave(){const e=CNX.edit;if(!e||CNX.busy)return;const name=String(e.name||'').trim();if(!name){toast('اكتب اسم العمل');return}if(!e.files.length&&!e.add.length){toast('أضف ملف تشغيل واحداً على الأقل');return}
  if(!DB||!ASSETS||!navigator.onLine){toast('يلزم الاتصال بالإنترنت لحفظ الملف');return}
  const big=e.add.find(f=>f.size>MAXMEDIA);if(big){toast('الملف أكبر من '+mb(MAXMEDIA));return}
  const paint=t=>{CNX.busy=t;if(view==='cnc'&&CNX.edit===e)render(true)};paint('جارٍ الرفع…');
  try{const up=[];for(let i=0;i<e.add.length;i++){const f=e.add[i],m={id:'m'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),kind:'file',type:f.type||'',name:f.name||'file',size:f.size,ts:Date.now(),parts:[]};paint(`جارٍ الرفع ${i+1}/${e.add.length}…`);await mUpload(m,f,null,null);mediaMem[m.id]=f;try{await IDB.put(m.id,f)}catch(x){}up.push(m)}
-  const old=CNC.find(x=>x.id===e.id)||{},j={id:e.id,name,cat:String(e.cat||'').trim(),dim:String(e.dim||'').trim(),mat:String(e.mat||'').trim(),tool:String(e.tool||'').trim(),note:String(e.note||'').trim(),pv:e.pv||'',files:[...e.files,...up].map(m=>({id:m.id,kind:'file',type:m.type||'',name:m.name||'',size:m.size||0,parts:(m.parts||[]).slice(),psz:m.psz||PART})),to:old.to||[],oids:old.oids||[],sent:old.sent||0,ts:old.ts||Date.now(),upd:Date.now()};
-  await cncPut(j);e.gone.forEach(m=>dropMedia(m));CNX.busy=null;CNX.edit=null;CNX.open[j.cat]=true;render();toast('تم حفظ ملف CNC')}
+  const old=CNC.find(x=>x.id===e.id)||{},j={id:e.id,name,cat:cncJ(cncP(e.cat)),dim:String(e.dim||'').trim(),mat:String(e.mat||'').trim(),tool:String(e.tool||'').trim(),note:String(e.note||'').trim(),pv:e.pv||'',files:[...e.files,...up].map(m=>({id:m.id,kind:'file',type:m.type||'',name:m.name||'',size:m.size||0,parts:(m.parts||[]).slice(),psz:m.psz||PART})),to:old.to||[],oids:old.oids||[],sent:old.sent||0,ts:old.ts||Date.now(),upd:Date.now()};
+  await cncPut(j);if(j.cat&&CNF&&!(CNF.list||[]).includes(j.cat))try{await cncFSave(cncAll())}catch(x){}e.gone.forEach(m=>dropMedia(m));CNX.busy=null;CNX.edit=null;CNX.path=cncP(j.cat);render();toast('تم حفظ ملف CNC')}
  catch(x){CNX.busy=null;render(true);toast(x&&x.code==='quota_exceeded'?'المساحة ممتلئة، احذف بيانات قديمة':'تعذّر الحفظ، حاول مرة أخرى')}}
 async function cncDel(id){const j=CNC.find(x=>x.id===id);if(!j||!CANW())return;if(!(await askDlg({title:'حذف ملف CNC',msg:`سيُحذف «${j.name}» مع ملفاته من عند الجميع.`,ok:'حذف',danger:true})))return;
  try{await DB.collection('cnc').doc(id).delete();(j.files||[]).forEach(m=>dropMedia(m));CNC=CNC.filter(x=>x.id!==id);store('asalat-cnc',CNC);CNX.edit=null;render();toast('تم الحذف')}catch(e){toast('تعذّر الحذف، حاول مرة أخرى')}}
@@ -4800,10 +4829,9 @@ function cncPick(kind){const inp=document.createElement('input');inp.type='file'
   if(kind==='pv'){try{const r=await imgResize(fs[0],360,.8);e.pv=await new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(String(fr.result));fr.onerror=()=>rej(fr.error);fr.readAsDataURL(r||fs[0])})}catch(x){toast('تعذّر قراءة الصورة')}}
   else fs.forEach(f=>{if(f.size>MAXMEDIA)toast('الملف أكبر من '+mb(MAXMEDIA));else if(f.size)e.add.push(f)});render(true)};
  document.body.appendChild(inp);inp.click()}
-document.addEventListener('input',e=>{const el=e.target.closest&&e.target.closest('[data-cncf]');if(!el||!CNX.edit)return;CNX.edit[el.dataset.cncf]=el.value;if(el.dataset.cncf==='cat')document.querySelectorAll('[data-cnccat]').forEach(b=>b.classList.toggle('on',b.dataset.cnccat===el.value))});
+document.addEventListener('input',e=>{const el=e.target.closest&&e.target.closest('[data-cncf]');if(!el||!CNX.edit)return;CNX.edit[el.dataset.cncf]=el.value});
 document.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset||!CNX.send)return;if(t.dataset.cncw!=null)CNX.send.to[t.checked?'add':'delete'](t.dataset.cncw);else if(t.dataset.cnco!=null)CNX.send.oids[t.checked?'add':'delete'](t.dataset.cnco)});
-document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.dataset&&d.dataset.cncfold!=null)CNX.open[d.dataset.cncfold]=d.open},true);
-document.addEventListener('click',e=>{const b=e.target.closest('[data-cncnew],[data-cncedit],[data-cnccancel],[data-cncsave],[data-cncdel],[data-cncdl],[data-cncwa],[data-cncsend],[data-cncsendok],[data-cncx],[data-cncfile],[data-cncpick],[data-cncnopv],[data-cncrm],[data-cnccat]');if(!b)return;const d=b.dataset;e.preventDefault();
+document.addEventListener('click',e=>{const b=e.target.closest('[data-cncnew],[data-cncedit],[data-cnccancel],[data-cncsave],[data-cncdel],[data-cncdl],[data-cncwa],[data-cncsend],[data-cncsendok],[data-cncx],[data-cncfile],[data-cncpick],[data-cncnopv],[data-cncrm],[data-cncgo],[data-cncfpick],[data-cncin],[data-cncsel],[data-cncfadd],[data-cncfnew],[data-cncfren],[data-cncfdel],[data-cncfok]');if(!b)return;const d=b.dataset;e.preventDefault();
  if(d.cncnew!=null){if(CANW())cncNew()}
  else if(d.cncedit!=null){const j=CNC.find(x=>x.id===d.cncedit);if(j&&CANW())cncNew(j)}
  else if(d.cnccancel!=null){if(CNX.busy)return;CNX.edit=null;render()}
@@ -4813,10 +4841,20 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-cncnew],[d
  else if(d.cncwa!=null)cncAct(d.cncwa,true);
  else if(d.cncsend!=null){CNX.send=null;cncSendSheet(d.cncsend)}
  else if(d.cncsendok!=null)cncSendOk();
- else if(d.cncx!=null){$('#shsheet').hidden=true;CNX.send=null;CNX.files=null}
+ else if(d.cncx!=null){$('#shsheet').hidden=true;CNX.send=null;CNX.files=null;CNX.pick=null}
  else if(d.cncfile!=null){const F=CNX.files,j=F&&CNC.find(x=>x.id===F.id);if(j&&j.files[+d.cncfile])cncGet(j,j.files[+d.cncfile],F.share)}
  else if(d.cncpick!=null)cncPick(d.cncpick);
  else if(d.cncnopv!=null){CNX.edit.pv='';render(true)}
  else if(d.cncrm!=null){const E=CNX.edit,k=d.cncrm,i=+k.slice(1);if(k[0]==='o'){E.gone.push(E.files[i]);E.files.splice(i,1)}else E.add.splice(i,1);render(true)}
- else if(d.cnccat!=null){CNX.edit.cat=d.cnccat;const el=$('#cncat');if(el)el.value=d.cnccat;document.querySelectorAll('[data-cnccat]').forEach(x=>x.classList.toggle('on',x===b))}});
+ else if(d.cncgo!=null){CNX.path=cncP(d.cncgo);render();window.scrollTo(0,0)}
+ else if(d.cncfpick!=null){CNX.pick={mode:'pick',cur:cncP(CNX.edit.cat).slice(0,-1)};cncPickSheet()}
+ else if(d.cncin!=null){CNX.pick.cur=cncP(d.cncin);cncPickSheet()}
+ else if(d.cncsel!=null){if(CNX.edit)CNX.edit.cat=d.cncsel;CNX.pick=null;$('#shsheet').hidden=true;render(true)}
+ else if(d.cncfadd!=null){const K=CNX.pick,el=$('#cncfnew');if(!K||!CANW())return;cncFAdd(cncJ(K.cur),el&&el.value).then(pth=>{if(!pth)return;if(CNX.edit)CNX.edit.cat=pth;CNX.pick=null;$('#shsheet').hidden=true;render(true)})}
+ else if(d.cncfnew!=null){if(CANW()){CNX.pick={mode:'new',cur:cncP(d.cncfnew)};cncPickSheet()}}
+ else if(d.cncfren!=null){if(CANW()){CNX.pick={mode:'ren',cur:cncP(d.cncfren)};cncPickSheet()}}
+ else if(d.cncfdel!=null){if(CANW())cncFDel(d.cncfdel)}
+ else if(d.cncfok!=null){const K=CNX.pick,el=$('#cncfname'),v=el&&el.value;if(!K||!CANW())return;(K.mode==='ren'?cncFRename(cncJ(K.cur),v):cncFAdd(cncJ(K.cur),v)).then(ok=>{if(!ok)return;CNX.pick=null;$('#shsheet').hidden=true;render();toast(K.mode==='ren'?'تمت إعادة التسمية':'تم إنشاء المجلد')})}});
+/* coming in from «المزيد» always opens the first level */
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('.mtile[data-view="cnc"]')){CNX.path=[];CNX.edit=null}},true);
 }
