@@ -689,3 +689,20 @@ body.ro.nocli .tabbar{grid-template-columns:repeat(3,minmax(0,1fr))}
 .cdall input{width:22px;height:22px;flex:none;margin:0;accent-color:var(--pri)}
 .cdplan{background:var(--soft);border-radius:16px;padding:10px 8px 8px;margin:6px 0 10px}.cdplansvg{width:100%;max-height:340px;display:block;margin:0 auto}
 .cdextrow{margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:12px;gap:10px}.cdextrow small{display:block;font-size:.75rem;color:var(--mut)}.cdextrow.off{opacity:.5}
+
+/* CNC files library (18/12) */
+.cnch{margin:16px 0 4px;font-size:calc(17px*var(--fs,1));display:flex;align-items:center;gap:6px}.cnch svg{width:20px;height:20px;color:var(--pri)}
+.cncfold{border:1.5px solid var(--line);border-radius:16px;margin-top:10px;background:var(--bg);overflow:hidden}
+.cncfold>summary{display:flex;align-items:center;gap:10px;padding:14px;font-weight:700;cursor:pointer;list-style:none}.cncfold>summary::-webkit-details-marker{display:none}
+.cncfold>summary svg{width:24px;height:24px;color:var(--pri)}.cncfold>summary em{margin-inline-start:auto;font-style:normal;background:var(--soft);border-radius:999px;padding:0 10px;font-size:calc(14px*var(--fs,1))}
+.cncfold .cncrow{margin:0 8px 8px}
+.cncrow{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px;border:1.5px solid var(--line);border-radius:14px;margin-top:10px;background:var(--bg)}
+.cncrow .grow{flex:1;min-width:0}.cncrow b{display:block}.cncrow small{display:block;color:var(--mut);font-size:calc(14px*var(--fs,1))}
+.cncrow small.cncnote{color:#8a6420}.cncrow small.cncto{color:var(--pri)}
+.cncpv{width:60px;height:60px;border-radius:10px;border:1.5px solid var(--line);background:var(--soft);object-fit:cover;flex:none;display:grid;place-items:center}.cncpv svg{width:28px;height:28px;color:var(--pri)}.cncpv.big{width:92px;height:92px}
+.cncacts{display:flex;flex-wrap:wrap;gap:6px;flex-basis:100%}.cncacts .btn{min-height:44px;padding:0 12px;font-size:calc(15px*var(--fs,1));flex:1}.cncacts .btn.cncsm,.btn.cncsm{flex:none;min-height:44px;padding:0 12px}
+.cncacts .btn svg,.btn.cncsm svg{width:18px;height:18px}
+.cncpills{margin-top:8px;display:flex;flex-wrap:wrap;gap:6px}
+.cncfile b{word-break:break-all}
+.cncck{display:flex;align-items:center;gap:10px;padding:12px;border:1.5px solid var(--line);border-radius:12px;margin-top:8px;cursor:pointer}.cncck input{width:22px;height:22px;min-height:0;flex:none;accent-color:var(--pri)}.cncck small{color:var(--mut)}
+.cncord{margin-top:18px}

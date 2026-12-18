@@ -77,7 +77,7 @@ with sync_playwright() as p:
     ok('QA16 worker gets no money data', E(W, "Object.keys(ffin).length") == 0 and len(fs.j("select 1 from docs where col='follow_fin'", fs.j("select uid from profiles where name='حميد'")[0][0]['uid'], 'authenticated')[0]) == 0)
     ok('worker bottom bar: «المزيد» shown, new order hidden', J(W, "getComputedStyle(document.querySelector('.tabbar [data-view=more]')).display!=='none'&&getComputedStyle(document.querySelector('.tabbar [data-view=new]')).display==='none'"))
     W.click('.tabbar [data-view=more]'); W.wait_for_timeout(300)
-    ok('worker «المزيد» has only المتابعات', [x.strip() for x in W.eval_on_selector_all('.mtile span', 'e=>e.map(x=>x.textContent)')] == ['المتابعات'])
+    ok('worker «المزيد» has المتابعات and ملفات CNC only (18/12)', [x.strip() for x in W.eval_on_selector_all('.mtile span', 'e=>e.map(x=>x.textContent)')] == ['المتابعات', 'ملفات CNC'])
     W.click('.mtile[data-view=follows]'); W.wait_for_timeout(300)
     E(W, "(()=>{view='notes';render();return 1})()"); W.wait_for_timeout(300)
     ok('MN01 worker notified of the assignment (bell)', 'متابعة جديدة مسندة إليك' in W.inner_text('#app'))
