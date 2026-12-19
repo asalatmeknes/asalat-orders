@@ -772,6 +772,14 @@ body.ro.nocli .tabbar{grid-template-columns:repeat(3,minmax(0,1fr))}
 .dtrow3{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px;margin-top:8px}
 .dtrow3 .btn{min-height:48px;padding:0 6px;justify-content:center;font-size:calc(15px*var(--fs,1));gap:6px}.dtrow3 .btn svg{width:19px;height:19px}.dtrow3 .btn.dtdel{color:#c0392b}
 .dtrow3 .cnt{background:var(--soft);border-radius:999px;padding:0 7px;font-size:calc(13px*var(--fs,1))}
+/* 19/12: chat + client link in a line under the client's name (icon over its name); status beside the product name */
+.dtbar2{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px;margin-top:10px}
+.dtbar2 .btn,.dtbar2 .btn.chatb{position:relative;width:auto;margin:0;min-height:60px;flex-direction:column;gap:2px;justify-content:center;padding:6px;font-size:calc(14px*var(--fs,1));color:var(--pri)}
+.dtbar2 .btn svg{width:22px;height:22px}.dtbar2 .btn[aria-expanded=true]{background:var(--soft)}
+.dtbar2 .ccnt{position:absolute;top:6px;inset-inline-start:calc(50% + 10px)}
+.dtc summary.dtsm2{flex-direction:column;align-items:flex-start;gap:6px}
+.dtnm{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}.dtnm>b{font-size:calc(19px*var(--fs,1))}
+.dtc summary.dtsm2 .dts{margin-inline-start:0}.dtc summary.dtsm2 .dtms:empty{display:none}
 
 /* the client's identity card (19/12) */
 .cidtwo{display:grid;grid-template-columns:1fr 1fr;gap:10px}

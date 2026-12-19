@@ -5,7 +5,7 @@ with sync_playwright() as p:
     b = launch(p); ca, A = device(b, fs); register(A, 'المدير', '0501111111', 'secret1'); home(A)
     oid = E(A, MK); wait(A, "window.__ev('!Object.keys(dirty).length')", 10000)
     E(A, f"(()=>{{goOrder('{oid}');return 1}})()"); A.wait_for_timeout(300)
-    ok('19/12: the link card is behind an icon in the head', A.query_selector('.clk') is None and A.query_selector('.dthic [data-dtcl]') is not None)
+    ok('19/12: the link card is behind «رابط الزبون», in the line under the client name', A.query_selector('.clk') is None and A.query_selector('.dtbar2 [data-dtcl]') is not None and A.query_selector('.dtbar2 [data-chat]') is not None)
     A.click('[data-dtcl]')
     ok('order page: «رابط المتابعة للزبون», not sent yet', wait(A, "!!document.querySelector('.clk [data-clmake]')", 8000) and 'لم يُرسل بعد' in A.inner_text('.clk'))
     A.click('[data-clmake]')
