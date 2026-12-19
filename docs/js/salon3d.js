@@ -1,4 +1,4 @@
-/* Asalat Orders — the 3D salon for the client page, built 20261219191754 by build.py from src/js/app. Do not edit. */
+/* Asalat Orders — the 3D salon for the client page, built 20261219194211 by build.py from src/js/app. Do not edit. */
 (()=>{
 const settings={},load=(k,d)=>d,store=()=>{},itemUid=()=>"",itemTitle=()=>"",askDlg=async()=>false;let S3D=null;const s3get=async()=>"",s3put=()=>{};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -136,6 +136,9 @@ const K=100,CH=58;
    and stands it.fgap (3) off the floor. GP = that gap, H = HT = top of the wood; seat = gap + front + foam (47).
    Armrest (55) and box (40) are measured from the top of the wood. */
 let D=75,F=27,GP=3,HT=20,H=20,SY=47;const AH=55,BH=40;
+/* the triangular corner box (19/12, his rules): its top is 20 above the cushions; on its long side, at the top, the same carved front as the
+   wood (as high, 2 thick); the lid comes out 3 on that side: 2 over the front and 1 beyond it. lt = thickness of the lid */
+const TB={up:20,fh:0,ft:2,lo:3,lt:3};let DY=114;const tbTop=()=>SY+CH+TB.up,tbF=()=>TB.fh||HT-GP;
 const hex=h=>[1,3,5].map(i=>Math.pow(parseInt(h.slice(i,i+2),16)/255,2.2));
 const sub=(a,b)=>a.map((v,i)=>v-b[i]),dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],crs=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],nrm=a=>{const l=Math.hypot(...a)||1;return a.map(v=>v/l)};
 const mul=(a,b)=>{const o=[];for(let c=0;c<4;c++)for(let r=0;r<4;r++){let s=0;for(let k=0;k<4;k++)s+=a[k*4+r]*b[c*4+k];o.push(s)}return o};
@@ -227,13 +230,15 @@ function build(){
   o.boxes.forEach(([p,q])=>chest(k,p,q));
   if(S.lay>0)o.segs.forEach(g=>{foam(k,g.a,g.b,ME.filter(m=>m.side===k&&m.a<g.b&&m.b>g.a));const m=at(k,(g.a+g.b)/2,D/2),f=FR[k],pk={t:'fo',key:g.key,o:[m[0],(H+SY)/2,m[1]],ax:[[f.u[0],0,f.u[1]],[0,1,0],[f.n[0],0,f.n[1]]],h:[(g.b-g.a)/2,F/2,D/2]};PK.push(pk);if(isSel(pk))loaf('sel',sq(k,g.a-.5,g.b+.5,0,D+2.5),H-1.5,H+1,.5,.5)});
  });
+ DY=SY+CH+(CR.some((_,i)=>it.corners[i].type==='tri')?TB.up+6:9);
  const T=19,le=.17,off=T/2+9.5,v3=q=>[q[0],0,q[1]],neg=q=>[-q[0],-q[1]];
  const CC=cdCorners(it);
  CR.forEach(([p,n],i)=>{const cn=it.corners[i],a=num(cn.a),b=num(cn.b),X=at(p,c[p].wood,0),U=neg(FR[p].u),V=FR[n].u,w=(x,y)=>[X[0]+U[0]*x+V[0]*y,X[1]+U[1]*x+V[1]*y],z=CC.find(q=>q.i===i);
   if(cn.type==='table'){base([w(0,0),w(a,0),w(a,b),w(0,b)]);loaf('wood',[w(0,0),w(a,0),w(a,b),w(0,b)],H-.3,H+BH,.8,.8);return}
   if(cn.type==='pass'||!z){return}
   const t=z.g.c,tri=cn.type==='tri',pen=[w(0,0),w(a,0),w(a,D),w(D,a),w(0,a)];base(pen);{const d=Math.SQRT1_2;board(w(a,D),w(D,a),[(U[0]+V[0])*d,(U[1]+V[1])*d])}
-  if(tri)loaf('wood',[w(0,0),w(t,0),w(0,t)],H,SY+CH-6,.6,.6);
+  if(tri){const d=Math.SQRT1_2,n=[(U[0]+V[0])*d,(U[1]+V[1])*d],y1=tbTop(),yl=y1-TB.lt,y0=yl-tbF(),o=(p,k)=>[p[0]+n[0]*k,p[1]+n[1]*k],A=w(t,0),B=w(0,t),e=t+TB.lo*Math.SQRT2,b=Math.max(0,TB.ft-1.6);
+   loaf('wood',[w(0,0),A,B],H,yl,.3,.1);if(b>0)loaf('wood',[A,B,o(B,b),o(A,b)],y0,yl,.05,.05);front(o(A,b),o(B,b),n,y0,yl,1);loaf('wood',[w(0,0),w(e,0),w(0,e)],yl,y1,.4,.5)}
   if(S.lay>0){const P=tri?[w(t,0),w(a,0),w(a,D),w(D,a),w(0,a),w(0,t)]:pen;loaf('f'+z.f,P,H,SY,4.5,4.5);const m=w(a*.5,a*.5),pk={t:'co',key:i,o:[m[0],(H+SY)/2,m[1]],ax:[[1,0,0],[0,1,0],[0,0,1]],h:[a*.5,F/2,a*.5]};PK.push(pk);if(isSel(pk))loaf('sel',P.map(q=>[m[0]+(q[0]-m[0])*1.05,m[1]+(q[1]-m[1])*1.05]),H-1.5,H+1,.5,.5)}
   if(full&&tri){const L=z.cush[0].len,d=Math.SQRT1_2,nx=[(U[0]+V[0])*d,0,(U[1]+V[1])*d],m=w(t/2,t/2),ux=crs([0,1,0],nx);pillow([{f:z.f,net:L}],[m[0]+nx[0]*off,SY-1,m[1]+nx[2]*off],ux,nx,L-.6,CH,T,le,{t:'co',key:i})}
  });
@@ -249,7 +254,7 @@ function build(){
   const side=(q,y0,y1)=>{const p=poly(q);p.forEach((a,i)=>{const b=p[(i+1)%p.length],L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<14)return;const u=[(b[0]-a[0])/L,(b[1]-a[1])/L];let n=[u[1],-u[0]];if(n[0]*(a[0]-cx)+n[1]*(a[1]-mz)<0)n=[-n[0],-n[1]];const V=(f,y)=>[a[0]+(b[0]-a[0])*f+n[0]*.3,y,a[1]+(b[1]-a[1])*f+n[1]*.3,n[0],0,n[1],(f-.5)*L,y-(y0+y1)/2,1];quad('carve',V(.08,y0),V(.92,y0),V(.92,y1),V(.08,y1))})};if(h>24){side(.44,8,h-12);side(.93,h-8.5,h-4.5)}}}
  {const w=900,f=(x,z)=>[x,0,z,0,1,0,x,z,1];quad('floor',f(cx-w,0),f(cx-w,1500),f(cx+w,1500),f(cx+w,0));WL=[];
   if(S.wal){/* 19/12 (asked): no wall behind a side that has a back; otherwise a low one, 10 cm under the top of the cushions */const h=SY+CH-10,v=(p,n,y,u)=>[p[0],y,p[1],...n,u,y,y<1?.8:1],t=(p,q,n,vis)=>{const u=(a,y)=>v(a,n,y,a[0]+a[1]);quad('wall',u(p,0),u(q,0),u(q,h),u(p,h));WL.push(vis)};if(!tA)t([0,0],[W,0],[0,0,1],()=>eye[2]>0);if(c.C&&!tC)t([0,0],[0,zC],[1,0,0],()=>eye[0]>0);if(c.B&&!tB)t([W,0],[W,zB],[-1,0,0],()=>eye[0]<W0)}}
- if(S.dim){const y=SY+CH+9,ln=(x0,z0,x1,z1)=>loaf('ink',rect(x0,z0,x1,z1),y,y+1.2,.3,.3);ln(2,3,W-2,4.5);ln(1,0,2.5,8);ln(W-2.5,0,W-1,8);if(c.B){ln(W-4.5,2,W-3,zB);ln(W-8,zB-1.5,W,zB)}if(c.C){ln(3,2,4.5,zC);ln(0,zC-1.5,8,zC)}}
+ if(S.dim){const y=DY,ln=(x0,z0,x1,z1)=>loaf('ink',rect(x0,z0,x1,z1),y,y+1.2,.3,.3);ln(2,3,W-2,4.5);ln(1,0,2.5,8);ln(W-2.5,0,W-1,8);if(c.B){ln(W-4.5,2,W-3,zB);ln(W-8,zB-1.5,W,zB)}if(c.C){ln(3,2,4.5,zC);ln(0,zC-1.5,8,zC)}}
  upload();labels();dirty=1;
 }
 let WL=[];
@@ -300,11 +305,11 @@ function upload(){for(const m in G){gl.deleteBuffer(G[m].b);gl.deleteVertexArray
 const cam={y:.62,p:.5,d:900,t:[247,40,220]},LD=nrm([-.42,1,.62]);let VP,eye;
 function mats(){const a=cv.clientWidth/Math.max(1,cv.clientHeight),c=Math.cos(cam.p);eye=[cam.t[0]+cam.d*c*Math.sin(cam.y),cam.t[1]+cam.d*Math.sin(cam.p),cam.t[2]+cam.d*c*Math.cos(cam.y)];VP=mul(persp(.62,a,20,6000),look(eye,cam.t,[0,1,0]))}
 const proj=p=>{const w=VP[3]*p[0]+VP[7]*p[1]+VP[11]*p[2]+VP[15];return[(VP[0]*p[0]+VP[4]*p[1]+VP[8]*p[2]+VP[12])/w,(VP[1]*p[0]+VP[5]*p[1]+VP[9]*p[2]+VP[13])/w]};
-function fit(){const z=Math.max(ZM,170),e=x=>x?(Cc.B?num(it.wood.B):D):(Cc.C?num(it.wood.C):D);cam.t=[W0/2,38,ZM>D?z*.46:60];const P=[];for(const x of[0,W0])for(const y of[0,118])for(const q of[0,e(x)])P.push([x,y,q]);let lo=300,hi=4000;for(let i=0;i<22;i++){cam.d=(lo+hi)/2;mats();P.every(p=>{const q=proj(p);return Math.abs(q[0])<.93&&q[1]<.9&&q[1]>-.72})?hi=cam.d:lo=cam.d}cam.d=hi;dirty=1}
+function fit(){const z=Math.max(ZM,170),e=x=>x?(Cc.B?num(it.wood.B):D):(Cc.C?num(it.wood.C):D);cam.t=[W0/2,38,ZM>D?z*.46:60];const P=[];for(const x of[0,W0])for(const y of[0,DY+4])for(const q of[0,e(x)])P.push([x,y,q]);let lo=300,hi=4000;for(let i=0;i<22;i++){cam.d=(lo+hi)/2;mats();P.every(p=>{const q=proj(p);return Math.abs(q[0])<.93&&q[1]<.9&&q[1]>-.72})?hi=cam.d:lo=cam.d}cam.d=hi;dirty=1}
 const VW={f:[-.5,.5],s:[0,.36],t:[0,1.5]};
 function go(k){[cam.y,cam.p]=VW[k];cam.own=0;fit()}
 const LB=['A','B','C'].map(k=>{const e=document.createElement('span');e.className='s3lb';$('stage').append(e);return e});
-let LP=[];function labels(){const y=SY+CH+16,w=it.wood;LP=[[W0/2,y,4],Cc.B?[W0-4,y,num(w.B)*.6]:null,Cc.C?[4,y,num(w.C)*.6]:null];['A','B','C'].forEach((k,i)=>{LB[i].textContent=`${k}  ${w[k]} cm`;LB[i].hidden=!S.dim||!LP[i]})}
+let LP=[];function labels(){const y=DY+7,w=it.wood;LP=[[W0/2,y,4],Cc.B?[W0-4,y,num(w.B)*.6]:null,Cc.C?[4,y,num(w.C)*.6]:null];['A','B','C'].forEach((k,i)=>{LB[i].textContent=`${k}  ${w[k]} cm`;LB[i].hidden=!S.dim||!LP[i]})}
 function draw(){if(!alive)return;requestAnimationFrame(draw);const r=Math.min(2,devicePixelRatio||1),w=Math.round(cv.clientWidth*r),h=Math.round(cv.clientHeight*r);if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;if(cam.own)dirty=1;else fit()}
  if(!dirty||!w||!h)return;dirty=0;mats();
  const c=[W0/2,40,ZM/2],R=Math.hypot(W0,ZM)/2+80,L=mul(ortho(R,R,10,2400),look(c.map((v,i)=>v+LD[i]*1200),c,[0,0,-1]));
@@ -435,6 +440,6 @@ el.addEventListener('click',e=>{const b=e.target.closest('[data-s3]');if(!b)retu
   else if(c==='mad')v?x.mad[sel.key]=v:delete x.mad[sel.key];else if(c==='cf')x.cf[sel.key]=v}
  if(ch)dirtyO=isDirty();build();ui()});
 try{if(!gl)throw 0;setup();/* the client's page hands the photos over already decoded */if(opt.im)for(const k in opt.im){const r=it.s3f[k];ED[k]={im:opt.im[k],id:r.id,c:r.c,w:r.w,mode:r.mode,rot:r.rot,cen:!!r.cen};bake(k)}build();ui();go('f');draw();if(it.s3f&&!opt.im)loadPh();if(!opt.shot){const h=$('hint');h.hidden=false;const off=()=>{h.hidden=true};setTimeout(off,5000);cv.addEventListener('pointerdown',()=>setTimeout(off,900),{once:true})}if(opt.shot){const u=cv.toDataURL('image/jpeg',.86);close();return u}}catch(x){if(opt.shot){close();return''}console.warn('3d',x);$('tag').hidden=false;$('tag').textContent='هذا الهاتف لا يدعم عرض 3D'}
-return{close:tryClose,get dirty(){return dirtyO},get it(){return it},PK:()=>PK,sel:()=>sel,arms:()=>Object.fromEntries((endsOf(it)||[]).filter(([k,p])=>eKind(it,k+p)==='arm').map(([k,p])=>[k+p,armKind((it.eshape||{})[k+p])])),at:(p,a,b)=>{mats();const q=proj([0,1,2].map(i=>p.o[i]+p.ax[0][i]*p.h[0]*a+p.ax[1][i]*p.h[1]*b+p.ax[2][i]*p.h[2])),r=cv.getBoundingClientRect();return[r.left+(q[0]*.5+.5)*r.width,r.top+(.5-q[1]*.5)*r.height]},H:()=>({gap:GP,wood:H,seat:SY,arm:H+AH,box:H+BH}),walls:()=>({n:WL.length,h:SY+CH-10}),cam,set:o=>{Object.assign(it,o);build();ui()},EP:()=>EP}}
+return{close:tryClose,get dirty(){return dirtyO},get it(){return it},PK:()=>PK,sel:()=>sel,arms:()=>Object.fromEntries((endsOf(it)||[]).filter(([k,p])=>eKind(it,k+p)==='arm').map(([k,p])=>[k+p,armKind((it.eshape||{})[k+p])])),at:(p,a,b)=>{mats();const q=proj([0,1,2].map(i=>p.o[i]+p.ax[0][i]*p.h[0]*a+p.ax[1][i]*p.h[1]*b+p.ax[2][i]*p.h[2])),r=cv.getBoundingClientRect();return[r.left+(q[0]*.5+.5)*r.width,r.top+(.5-q[1]*.5)*r.height]},H:()=>({gap:GP,wood:H,seat:SY,arm:H+AH,box:H+BH}),walls:()=>({n:WL.length,h:SY+CH-10}),cam,TB,top:()=>({cush:SY+CH,box:tbTop(),front:tbF()}),set:o=>{Object.assign(it,o);build();ui()},EP:()=>EP}}
 window.SALON3D={open:(g,im)=>S3D||(S3D=s3dRun({id:"",items:[g]},0,true,{client:1,im:im||{}})),shot:(g,w,h,im)=>s3dRun({id:"",items:[g]},0,true,{client:1,shot:[w,h],im:im||{}}),photos:async g=>{const o={};for(const k in g.s3f||{})try{const i=new Image();i.src=g.s3f[k].u;await i.decode();o[k]=i}catch(e){}return o},_calc:calc,_pieces:it=>[cdList(it,calc(it)),cdExt(it,calc(it)),cdMads(it,calc(it)),cdCorners(it)]}
 })();

@@ -128,6 +128,9 @@ with sync_playwright() as p:
     A.click('[data-s3="close"]'); A.wait_for_timeout(150)
     for _ in range(18): page(A, I); A.click('[data-s3d]'); A.wait_for_timeout(120); A.click('[data-s3="close"]')
     page(A, I); A.click('[data-s3d]'); A.wait_for_timeout(500); ok('opens again and again (contexts are released)', 'لا يدعم' not in A.inner_text('#s3d')); A.click('[data-s3="close"]')
+    print('— the triangular corner box (19/12)')
+    page(A, L); A.click('[data-s3d]'); A.wait_for_timeout(500); ok('20 above the cushions; front as the wood, 2 thick; lid out by 3, 3 thick', json.loads(E(A, 'JSON.stringify([S3D.top(),S3D.TB])')) == [{'cush': 105, 'box': 125, 'front': 17}, {'up': 20, 'fh': 0, 'ft': 2, 'lo': 3, 'lt': 3}], E(A, 'JSON.stringify([S3D.top(),S3D.TB])')); shot(A, 'b1')
+    E(A, "(()=>{const c=S3D.cam;c.y=-.62;c.p=.2;c.d=330;c.t=[340,98,60];c.own=1;S3D.set({front:'14'});return 1})()"); ok('the front of the box follows the wooden front of the order', E(A, 'S3D.top().front') == 14 and E(A, 'S3D.top().box-S3D.top().cush') == 20); E(A, "(()=>{S3D.set({front:'17'});return 1})()"); A.wait_for_timeout(300); shot(A, 'b2'); A.click('[data-s3="close"]'); A.wait_for_timeout(200)
     print('— photos of the fabrics and the front, low walls (19/12)')
     import cv2, numpy as np
     im = np.full((700, 900, 3), (60, 30, 110), np.uint8)
