@@ -43,6 +43,7 @@ const ICON={
  P:'<svg viewBox="0 0 72 56"><path d="M22 48L8 28L22 8H50L64 28L50 48" fill="none" stroke="currentColor" stroke-width="8" stroke-linejoin="round" opacity=".8"/></svg>',
  salon:'<svg viewBox="0 0 72 56" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><path d="M6 22h60v22H6z"/><path d="M10 22v-8h52v8"/><path d="M12 44v6M60 44v6"/></svg>',
  curtain:'<svg viewBox="0 0 72 56" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6h60"/><path d="M12 6c0 16 6 30 14 44M20 6c0 14 4 28 10 44"/><path d="M60 6c0 16-6 30-14 44M52 6c0 14-4 28-10 44"/></svg>',
+ other:'<svg viewBox="0 0 72 56" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"><path d="M36 4l21 11v25L36 52 15 40V15z"/><path d="M15 15l21 11 21-11M36 26v26M46.500 28v11M41.500 36l10-5"/></svg>',
  I:'<svg viewBox="0 0 72 56"><rect x="6" y="20" width="60" height="14" rx="2" fill="currentColor" opacity=".8"/></svg>',
  L:'<svg viewBox="0 0 72 56"><path d="M6 6h60v44H52V20H6z" fill="currentColor" opacity=".8"/></svg>',
  U:'<svg viewBox="0 0 72 56"><path d="M6 6h60v44H52V20H20v30H6z" fill="currentColor" opacity=".8"/></svg>',

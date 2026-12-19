@@ -93,7 +93,7 @@ window.addEventListener('click',async e=>{const b=e.target.closest('button');if(
   if(go&&CANW())fixGo(id,+i);return}
  if(d.dtmenu!=null){e.stopPropagation();DT.menu=!DT.menu;render(true);return}
  if(d.dttab){e.stopPropagation();DT.tab=d.dttab;DT.menu=false;render(true);return}
- if(d.dtadd){e.stopPropagation();editOrder(d.dtadd);step=1;edit=null;render();return}
+ if(d.dtadd){e.stopPropagation();editOrder(d.dtadd);step=1;edit=null;pickT=null;adding=true;render();return}
  if(d.dtidel){e.stopPropagation();const[id,i]=d.dtidel.split(':'),o=orders.find(x=>x.id===id),it=o&&o.items[+i];if(!it)return;const st=itStage(o,it);if(o.status==='saved'&&['work','ready','done'].includes(st)&&await askDlg({title:'المنتج بدأ تنفيذه',msg:`${+i+1}. ${itemTitle(it)} حالته «${itName(st)}». الأفضل إلغاؤه بدل حذفه: يبقى ظاهراً بقياساته، ويمكن التراجع عنه.`,ok:'إلغاء المنتج بدل حذفه',cancel:'لا، أريد الحذف'})){setItemStatus(id,+i,'canceled');return}
   const fs=follows.filter(f=>f.order===o.id&&f.item===itemUid(it)&&!f.deleted);
   if(!(await askDlg({title:'حذف المنتج؟',msg:`${+i+1}. ${itemTitle(it)} ينتقل إلى سلة المحذوفات مع قياساته وتسجيلاته${fs.length?`، ومعه ${fs.length} ${fs.length===1?'متابعة مرتبطة به':'متابعات مرتبطة به'}`:''}. يمكن استرجاعه من «المزيد ← سلة المحذوفات».`,ok:'حذف',danger:1})))return;

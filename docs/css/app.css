@@ -71,7 +71,7 @@ html[dir=ltr] .nav.prev svg,html[dir=ltr] .sechead .btn svg,html[dir=ltr] .dcard
 .prog{height:10px;border-radius:5px;background:var(--soft);overflow:hidden;margin-top:6px}.prog i{display:block;height:100%;background:var(--gold)}
 .istrow{margin-top:10px}.istrow .segc button{min-height:38px;font-size:calc(13px*var(--fs,1));padding:4px 6px}.istrow .segc button:disabled{opacity:1}
 
-.tiles.t3{grid-template-columns:repeat(3,minmax(0,1fr))}.tiles.t3 .tile{min-height:92px;font-size:calc(14px*var(--fs,1))}.tile .tic{width:30px;height:30px}
+.tiles.t3{grid-template-columns:repeat(3,minmax(0,1fr))}.tiles.t3 .tile{min-height:92px;font-size:calc(14px*var(--fs,1))}.tiles.t3 .tile svg.tic{width:58px;height:58px;padding:7px;stroke-width:1.65}
 .icard{flex-wrap:wrap}.iact{display:flex;gap:4px;align-items:center;margin-inline-start:auto}.qty{color:var(--pri);font-weight:800}
 .psum{display:flex;flex-wrap:wrap;gap:6px 10px}.rcard small{display:block;margin-top:3px}.rch{display:flex;justify-content:space-between;align-items:center;gap:8px}.rch span{display:flex;gap:6px}
 .miss{margin:6px 0 0;padding-inline-start:18px;color:var(--bad)}.cno{color:var(--pri);font-weight:800}.mimg{max-width:100%;max-height:220px;border-radius:12px;display:block;margin-top:6px}
@@ -435,7 +435,7 @@ input.fixcur,.fixcur input{border-color:#e0643a}
 .cnrow.unread b::after{display:none}
 
 /* read-only accounts (workers): editing controls are hidden */
-body.ro .tabbar [data-view="new"], body.ro :is([data-add],[data-addclient],[data-addmid],[data-approve],[data-askdel],[data-askdelc],[data-bknow],[data-bkrestore],[data-cdraft],[data-cfadd],[data-cfdel],[data-clarch],[data-clarchive],[data-clmerge],[data-delclient],[data-delitem],[data-delmid],[data-delorder],[data-dtadd],[data-dtdel],[data-dtedit],[data-dtfix],[data-dtidel],[data-dtmenu],[data-edit],[data-editclient],[data-editorder],[data-idel],[data-mdel],[data-mto],[data-neworder],[data-omenu],[data-pedit],[data-pimg],[data-pimgdel],[data-pnew],[data-psadd],[data-psdel],[data-purge],[data-rec],[data-restore],[data-resume],[data-saveclient],[data-savedraft],[data-shnew],[data-shrev],[data-stadd],[data-stdel],[data-untrash]) { display: none !important; }
+body.ro .tabbar [data-view="new"], body.ro :is([data-add],[data-additem],[data-addclient],[data-addmid],[data-approve],[data-askdel],[data-askdelc],[data-bknow],[data-bkrestore],[data-cdraft],[data-cfadd],[data-cfdel],[data-clarch],[data-clarchive],[data-clmerge],[data-delclient],[data-delitem],[data-delmid],[data-delorder],[data-dtadd],[data-dtdel],[data-dtedit],[data-dtfix],[data-dtidel],[data-dtmenu],[data-edit],[data-editclient],[data-editorder],[data-idel],[data-mdel],[data-mto],[data-neworder],[data-omenu],[data-pedit],[data-pimg],[data-pimgdel],[data-pnew],[data-psadd],[data-psdel],[data-purge],[data-rec],[data-restore],[data-resume],[data-saveclient],[data-savedraft],[data-shnew],[data-shrev],[data-stadd],[data-stdel],[data-untrash]) { display: none !important; }
 body.ro [data-ost] { pointer-events: none; }
 
 /* installed app (iPhone/Android): keep the page below the status bar (clock, battery) */
@@ -795,3 +795,12 @@ body.ro.nocli .tabbar{grid-template-columns:repeat(3,minmax(0,1fr))}
 .cidzoom{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.92);display:grid;place-items:center;padding:12px}.cidzoom[hidden]{display:none}
 .cidzoom img{max-width:100%;max-height:100%;object-fit:contain;border-radius:8px}
 .cidzx{position:fixed;top:calc(10px + env(safe-area-inset-top));inset-inline-end:10px;width:48px;height:48px;border-radius:50%;border:0;background:rgba(255,255,255,.18);color:#fff;display:grid;place-items:center;cursor:pointer;padding:0;min-height:0}.cidzx svg{width:22px;height:22px}
+
+/* product pictures (19/12): grey drawings on white; they blend with the selected tile, and sit on white in dark mode */
+.ppic{display:block;object-fit:contain;mix-blend-mode:multiply}
+.tiles.t3 .tile{padding:10px 6px;justify-content:flex-end}
+.tiles.t3 .tile .ppic{width:100%;height:68px}
+.icard .ic.pic{width:58px;height:58px;flex:none;background:#fff;border:1px solid var(--line);padding:4px;box-sizing:border-box}
+.icard .ic.pic .ppic{width:100%;height:100%}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .ppic{mix-blend-mode:normal;background:#fff;border-radius:8px}}
+:root[data-theme=dark] .ppic{mix-blend-mode:normal;background:#fff;border-radius:8px}

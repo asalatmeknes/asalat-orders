@@ -71,7 +71,7 @@ html[dir=ltr] .nav.prev svg,html[dir=ltr] .sechead .btn svg,html[dir=ltr] .dcard
 .prog{height:10px;border-radius:5px;background:var(--soft);overflow:hidden;margin-top:6px}.prog i{display:block;height:100%;background:var(--gold)}
 .istrow{margin-top:10px}.istrow .segc button{min-height:38px;font-size:calc(13px*var(--fs,1));padding:4px 6px}.istrow .segc button:disabled{opacity:1}
 
-.tiles.t3{grid-template-columns:repeat(3,minmax(0,1fr))}.tiles.t3 .tile{min-height:92px;font-size:calc(14px*var(--fs,1))}.tile .tic{width:30px;height:30px}
+.tiles.t3{grid-template-columns:repeat(3,minmax(0,1fr))}.tiles.t3 .tile{min-height:92px;font-size:calc(14px*var(--fs,1))}.tiles.t3 .tile svg.tic{width:58px;height:58px;padding:7px;stroke-width:1.65}
 .icard{flex-wrap:wrap}.iact{display:flex;gap:4px;align-items:center;margin-inline-start:auto}.qty{color:var(--pri);font-weight:800}
 .psum{display:flex;flex-wrap:wrap;gap:6px 10px}.rcard small{display:block;margin-top:3px}.rch{display:flex;justify-content:space-between;align-items:center;gap:8px}.rch span{display:flex;gap:6px}
 .miss{margin:6px 0 0;padding-inline-start:18px;color:var(--bad)}.cno{color:var(--pri);font-weight:800}.mimg{max-width:100%;max-height:220px;border-radius:12px;display:block;margin-top:6px}

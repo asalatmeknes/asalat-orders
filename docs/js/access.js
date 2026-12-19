@@ -9,7 +9,7 @@
   /* buttons that change data */
   const BLOCK = ('add addclient addmid approve askdel askdelc asok bknow bkrestore bkverify bkpin canceledit cancelo cdraft ' +
     'cfadd cfdel clarch clarchive clmerge colorx corner cpn cs cset cshape cstat ctype cunit cush delclient delitem delmid delorder ' +
-    'dtadd dtdel dtedit dtfix dtidel dtmenu edit editclient editorder end fab gvar idel istset layers logo logox mdel mount mto mtitle mv ' +
+    'additem dtadd dtdel dtedit dtfix dtidel dtmenu edit editclient editorder end fab gvar idel istset layers logo logox mdel mount mto mtitle mv ' +
     'nc ncnew ncsave neworder om omenu ost pedit pick pimg pimgdel pnew psadd psave psdel purge rec restore resume saveclient savedraft ' +
     'set shape shnew shrev stadd stdel stf stsave stto stx tpok tpreset tpdemo trall trq unlink unlock untrash ' +
     'ximp xapply xupd ccli notif opt over wood acwork tbadd tbdel tbq tbshape tbimg tbimgx eshape tbdims tmadd tmdel tmtype').split(/\s+/);
