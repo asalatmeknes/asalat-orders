@@ -28,7 +28,7 @@ with sync_playwright() as p:
     A.click('[data-s3d]'); A.wait_for_timeout(700); A.click('[data-s3="pal"]'); A.click('[data-s3="pA:2"]'); A.click('[data-s3="pC:3"]'); A.wait_for_timeout(200)
     ok('a colour can be undone or saved', A.is_visible('.s3save')); A.click('[data-s3="undo"]'); ok('undo brings the first colours back', E(A, 'S3D.dirty') is False)
     A.click('[data-s3="pal"]'); A.click('[data-s3="pA:2"]'); A.click('[data-s3="pC:3"]'); A.click('[data-s3="x"]'); sg = E(A, "ntItemSig(orders.find(o=>o.id==='%s').items[0])" % U); A.click('[data-s3="save"]'); A.wait_for_timeout(300); A.click('[data-s3="close"]'); A.wait_for_timeout(200)
-    ok('colours kept with the product', json.loads(E(A, "JSON.stringify(orders.find(o=>o.id==='%s').items[0].s3c)" % U)) == {'pA': 2, 'pB': 0, 'pC': 3, 'wood': 0, 'fr': 0, 'rug': {'on': 1, 'd': 3, 'c': 5, 's': 0, 'w': 0, 'l': 0}} and A.locator('#s3d').count() == 0)
+    ok('colours kept with the product', json.loads(E(A, "JSON.stringify(orders.find(o=>o.id==='%s').items[0].s3c)" % U)) == {'pA': 2, 'pB': 0, 'pC': 3, 'fr': 0, 'rug': {'on': 1, 'd': 3, 'c': 5, 's': 0, 'w': 0, 'l': 0}} and A.locator('#s3d').count() == 0)
     ok('display colours alone do not notify the workers', E(A, "ntItemSig(orders.find(o=>o.id==='%s').items[0])" % U) == sg)
     A.click('[data-s3d]'); A.wait_for_timeout(400); A.click('[data-s3="pal"]'); ok('opened again: the saved colours', A.get_attribute('[data-s3="pA:2"]', 'aria-pressed') == 'true'); A.click('[data-s3="x"]'); A.click('[data-s3="close"]'); A.wait_for_timeout(200)
     page(U); A.click('[data-cl3d]'); A.wait_for_timeout(300); ok('switched on', A.get_attribute('[data-cl3d]', 'aria-checked') == 'true' and 'يراه الزبون' in A.inner_text('.cl3d')); synced()
@@ -36,6 +36,7 @@ with sync_playwright() as p:
     synced()
     PX = E(A, "(()=>{const c=document.createElement('canvas');c.width=c.height=60;const g=c.getContext('2d');g.fillStyle='#ff0000';g.fillRect(0,0,60,60);return c.toDataURL('image/jpeg')})()")
     E(A, "(()=>{const o=JSON.parse(JSON.stringify(orders.find(x=>x.id==='%s')));o.items[0].s3f={A:{id:'ptest1',c:[0,0,60,60],w:20,mode:'s',rot:0,cen:1},W:{id:'missing',c:[0,0,9,9],w:9,mode:'s',rot:0,cen:1},Z:{id:'ptest1'}};s3put('ptest1',o.id,%s);upsertLocal(o);writeDoc('orders',o,true);return 1})()" % (U, json.dumps(PX))); wait(A, "window.__ev('!s3q.length')", 10000); A.wait_for_timeout(300); synced()
+    ok('the wood colour of the order reaches his page', json.loads(cv(U))['items'][0]['g']['color'] == 'بني جوزي')
     print('— what the server gives')
     f = json.loads(cv(U))['items'][0]['g']['s3f']; ok('the fabric photo comes with its settings, nothing else', list(f) == ['A'] and f['A']['u'] == PX and set(f['A']) == {'id','c','w','mode','rot','cen','u'}, str(f)[:200])
     v = cv(U); ok('the fields to draw the salon', '"g"' in v and '"s3c"' in v and '"front"' in v and '"fgap"' in v and '"eshape": {"Be": "slant", "Cs": "curve"}' in v); ok('no notes, media, fabric numbers, table or back notes, names', not any(x in v for x in ('SECRET', 'منصور', '0522', 'tsmall', '"uid"', '"note"', '"media"')), v[:600])
@@ -51,10 +52,15 @@ with sync_playwright() as p:
     for fx, fy in ((.3, .4), (.5, .45), (.6, .5), (.7, .55), (.2, .5)): C.mouse.click(bx['x'] + bx['width'] * fx, bx['y'] + bx['height'] * fy)
     ok('touching changes nothing', not C.is_visible('.s3sheet')); C.keyboard.press('Escape'); C.wait_for_timeout(200); ok('closes', C.locator('#s3d').count() == 0)
     same = "(()=>{const it=%s;const n=it=>JSON.stringify([cdList(it,calc(it)),cdExt(it,calc(it)),cdMads(it,calc(it)),cdCorners(it)]);return n(it)})()"
-    for o, nm in ((U, 'U'), (L, 'L'), (I, 'straight')):
+    P6 = mk('P', {k: '250' for k in 'ABCDE'}, n='مضلع', pn=6); GL = mk('O', {'A': '520', 'B': '480', 'C': '360', 'D': '480'}, n='صالة', cj='D', ct='tri')
+    synced()
+    for o in (P6, GL): toks[o] = E(A, "(async()=>(await AUTH.sb.rpc('admin_client_link',{p_order:'%s'})).data.token)()" % o); page(o); A.click('[data-cl3d]'); A.wait_for_timeout(200)
+    E(A, "(()=>{abSeed();const m=settings.tmodels.find(m=>m.id==='slant');m.h='61';saveCompany();return 1})()"); A.wait_for_timeout(800); synced()
+    ok('the heights of the models come too', json.loads(cv(U))['items'][0]['g']['mh'].get('slant') == '61', cv(U)[:100])
+    for o, nm in ((U, 'U'), (L, 'L'), (I, 'straight'), (P6, 'polygon'), (GL, 'G')):
         g = json.loads(cv(o))['items'][0]['g']; D = client(toks[o]) if o != U else C
         ok(f'{nm}: same cushions and fabric pieces as in the app', D.evaluate("g=>JSON.stringify(SALON3D._pieces(g))", g) == E(A, same % f"JSON.parse(JSON.stringify(orders.find(o=>o.id==='{o}').items[0]))"))
-        if SHOT and o == L: D.screenshot(path=f'{SHOT}/c3.png')
+        if SHOT and o != U: D.click('.v3'); D.wait_for_timeout(700); D.screenshot(path=f'{SHOT}/cl-{nm}.png'); D.keyboard.press('Escape')
         ok(f'{nm}: drawn, no page errors', D.locator('.v3 img').count() == 1 and not D.errs, D.errs[:2])
     page(U); A.click('[data-cl3d]'); synced(); ok('switched off: gone from the link', '"g"' not in cv(U))
     ok('no page errors (manager)', not A.errs, A.errs[:2]); b.close()

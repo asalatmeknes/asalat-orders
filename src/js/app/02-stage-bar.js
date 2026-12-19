@@ -88,9 +88,6 @@ const armMissing=it=>{const c=calc(it),out=[];(endsOf(it)||[]).forEach(([k,p])=>
  sidesOf(it).forEach(k=>((it.mids||{})[k]||[]).forEach((m,j)=>{if(!m.style)out.push({e:null,mid:k+':'+j,txt:'نوع بوكس وسط '+k}) }));return out};
 const cushMissingKeys=it=>{const c=calc(it);return c?sidesOf(it).flatMap(k=>c[k]&&c[k].wood?c[k].segs.filter(g=>!g.cn).map(g=>g.key):[]):[]};
 const cushMissing=it=>{const c=calc(it);return c?sidesOf(it).flatMap(k=>c[k]&&c[k].wood?c[k].segs.filter(g=>!g.cn).map(g=>g.name):[]):[]};
-function sColor(it){const cur=String(it.color||'').trim(),used=woodColors();return `<h2>لون الخشب</h2><p class="note">لون واحد لكل القطع الخشبية: خشب الصالون والزوايا والمساند والبوكسات والطاولات. يظهر في أوراق التصنيع.</p>
- <div class="side">${used.length?`<h3>ألوان مستعملة سابقاً</h3><div class="wclrs">${used.map(x=>`<button class="pill ${x===cur?'on':''}" data-wclr="${esc(x)}">${esc(x)}</button>`).join('')}</div>`:''}
- <label class="lbl" for="wclr">${used.length?'أو اكتب لوناً آخر':'اكتب اللون'}</label><input id="wclr" data-f="color" value="${esc(it.color||'')}" placeholder="مثال: بني جوزي" aria-label="لون الخشب"></div>`}
 function woodColors(){const s=new Set();[...orders,order].forEach(o=>(o.items||[]).forEach(it=>{if(it.color&&String(it.color).trim())s.add(String(it.color).trim())}));return[...s].slice(0,30)}
 const armName=(it,e)=>{const t=eKind(it,e),dc=(it.etype||{})[e]==='decor',a=t==='box'?'بوكس':t==='arm'?'مسند'+((it.eshape||{})[e]&&abName(it.eshape[e])?' · '+abName(it.eshape[e]):''):'';return dc?'قطعة ديكور'+(a?' + '+a:''):(a||'بدون')};
 function sTables(it){return `<h2>الطاولات</h2><p class="note">اختر الطاولات بصورها. المقاسات تأتي من الإعدادات، ويمكن تعديلها لهذه الطلبية فقط.</p>${tablesBlock(it)}${tbPickHtml()}`}

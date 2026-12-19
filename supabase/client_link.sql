@@ -82,15 +82,18 @@ begin
     -- 19/12: the salon in 3D, only when the manager switched it on for this order (o.c3d): the fields needed to draw it,
     -- one by one — never notes, media, supplier fabric numbers or anything else of the product
     g := null;
-    if coalesce(o->>'c3d','') = '1' and ost <> 'canceled' and it->>'type' = 'salon' and it->>'shape' in ('I','L','U') then
-      g := jsonb_strip_nulls(jsonb_build_object('type', 'salon', 'shape', it->'shape', 'depth', it->'depth', 'height', it->'height', 'front', it->'front', 'fgap', it->'fgap',
+    if coalesce(o->>'c3d','') = '1' and ost <> 'canceled' and it->>'type' = 'salon' and it->>'shape' in ('I','L','U','O','P') then
+      g := jsonb_strip_nulls(jsonb_build_object('type', 'salon', 'shape', it->'shape', 'pn', it->'pn', 'cjoin', it->'cjoin', 'bstyle', it->'bstyle', 'depth', it->'depth', 'height', it->'height', 'front', it->'front', 'fgap', it->'fgap',
         'wood', it->'wood', 'corners', it->'corners', 'ends', it->'ends', 'etype', it->'etype', 'eshape', it->'eshape', 'dafter', it->'dafter', 'dlen', it->'dlen',
-        'mids', it->'mids', 'cush', it->'cush', 'color', it->'color', 's3c', it->'s3c',
+        'mids', it->'mids', 'cush', it->'cush', 'color', it->'color', 'wcol', it->'wcol', 's3c', it->'s3c',
         -- 19/12: the photos of the fabrics (A, B, C) and of the wooden front (W) and the rug (R), from s3ph/<id>
         's3f', (select jsonb_object_agg(f.key, jsonb_build_object('id', f.value->'id', 'c', f.value->'c', 'w', f.value->'w', 'mode', f.value->'mode', 'rot', f.value->'rot', 'cen', f.value->'cen', 'p', f.value->'p', 'u', p.data->'u'))
                 from jsonb_each(case when jsonb_typeof(it->'s3f') = 'object' then it->'s3f' else '{}'::jsonb end) f
                 join public.docs p on p.path = 's3ph/' || (f.value->>'id')
                 where f.key in ('A','B','C','W','R') and (p.data->>'u') like 'data:image/jpeg;base64,%'),
+        -- the heights of the armrest and box models, as written in the settings
+        'mh', (select jsonb_object_agg(m->>'id', m->'h') from public.docs d, jsonb_array_elements(case when jsonb_typeof(d.data->'tmodels') = 'array' then d.data->'tmodels' else '[]'::jsonb end) m
+               where d.path = 'meta/settings' and m->>'type' in ('arm','box') and coalesce(m->>'id','') <> '' and coalesce(m->>'h','') <> ''),
         'cdes', case when jsonb_typeof(it->'cdes') = 'object' then (it->'cdes') end,
         'back', case when jsonb_typeof(it->'back') = 'object' then (it->'back') - 'extra' end,
         'tables', (select jsonb_agg(jsonb_build_object('type', 'tbig', 'shape', t->'shape', 'rd', t->'rd', 'dims', t->'dims'))

@@ -2,7 +2,7 @@ from base import *
 build(); srv = serve(); fs = FakeSupa()
 SHOT = os.environ.get('SHOTS')
 def launch3(p): return p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
-MK = """((shape,wood,x)=>{const it=newSalon();it.shape=shape;ensure(it);Object.assign(it.wood,wood);it.color='بني جوزي';(it.corners||[]).forEach(c=>{c.type=x.ct||'cushion';c.a='100';c.b='100'});if(x.back)it.back={sides:x.back,t:'4',h:'78'};ensure(it);
+MK = """((shape,wood,x)=>{const it=newSalon();it.shape=shape;if(x.pn)it.pn=x.pn;if(x.cj)it.cjoin=x.cj;ensure(it);Object.assign(it.wood,wood);it.color='بني جوزي';(it.corners||[]).forEach(c=>{c.type=x.ct||'cushion';c.a='100';c.b='100'});if(x.back)it.back={sides:x.back,t:'4',h:'78'};ensure(it);
  const c=calc(it);sidesOf(it).forEach(k=>(c[k].segs||[]).forEach(g=>{const s=cushSug(g)[0];if(s&&!x.nocush)it.cush[g.key]={n:s.n,sd:s.s,at:g.len}}));const s=cdState(it);cdList(it,calc(it)).forEach(q=>{s.ov[q.key]='m4'});cdKeep(it,'m4');
  it.tables=x.tb||[];const o={...blank(),client:{nick:x.n,name:'',phone:'0522565633',emirate:'عجمان'},items:[it]};o.status='saved';persist(o,true);return o.id})"""
 with sync_playwright() as p:
@@ -36,7 +36,7 @@ with sync_playwright() as p:
     ok('full screen over everything', A.evaluate("(()=>{const r=document.getElementById('s3d').getBoundingClientRect();return r.width===innerWidth&&r.height===innerHeight&&!!document.elementFromPoint(innerWidth/2,innerHeight-10).closest('#s3d')})()"))
     ok('as many cushions as the order', E(A, "S3D.PK().filter(x=>x.t==='cu').length===cdList(S3D.it,calc(S3D.it)).length"))
     ok('…at their real length', E(A, "S3D.PK().filter(x=>x.t==='cu').every(x=>Math.abs(x.h[0]*2-x.len)<1)"))
-    ok('wood colour from the order', 'true' == A.evaluate("(()=>{document.querySelector('[data-s3=pal]').click();document.querySelector('[data-s3=\"tab:wood\"]').click();return document.querySelector('[data-s3=\"wood:0\"]').getAttribute('aria-pressed')})()"))
+    ok('wood colour from the order', 'true' == A.evaluate("(()=>{document.querySelector('[data-s3=pal]').click();document.querySelector('[data-s3=\"tab:wood\"]').click();return document.querySelector('[data-s3=\"wood:w1\"]').getAttribute('aria-pressed')})()"))
     shot(A, 'd1p'); A.click('[data-s3="x"]'); shot(A, 'd1')
     E(A, "(()=>{window.__h0=JSON.stringify(orders.find(o=>o.id==='%s').items[0]);return 1})()" % U); A.click('[data-s3="cam:s"]'); A.wait_for_timeout(300)
     ok('a tap on a cushion opens its designs', pick(A, 'مخدة', 'A'))
@@ -135,6 +135,28 @@ with sync_playwright() as p:
     for o in (U, L, I):
         page(A, o); A.click('[data-s3d]'); A.wait_for_timeout(400)
         ok('carved front on the end panels too, flush with them', E(A, "(()=>{const n=S3D.ends();return n.length>0&&n.every(x=>x.len>70&&Math.abs(x.out-2)<.01&&x.m===1)&&n.length===endsOf(S3D.it).filter(([k,p])=>(S3D.it.etype[k+p]||'arm')!=='none').length})()"), E(A, 'JSON.stringify(S3D.ends())')); A.click('[data-s3="close"]'); A.wait_for_timeout(150)
+    print('— G-lounges, polygons, model heights (19/12)')
+    W8 = {'A': '520', 'B': '480', 'C': '360', 'D': '480', 'A1': '220', 'A2': '220', 'C1': '220', 'C2': '220'}
+    for cj in ('B', 'D', 'M', 'AA', 'US', 'LS', 'LL'):
+        o = mk('O', W8, n='صالة ' + cj, cj=cj, ct='tri', back=['B']); page(A, o); A.click('[data-s3d]'); A.wait_for_timeout(500)
+        ok(f'G {cj}: drawn, every side, cushion and end of the order', E(A, "(()=>{const it=S3D.it,c=calc(it),P=S3D.PK();return P.filter(x=>x.t==='cu').length===cdList(it,c).length&&new Set(P.filter(x=>x.t==='fo').map(x=>x.key)).size===sidesOf(it).reduce((t,k)=>t+c[k].segs.length,0)&&P.filter(x=>x.t==='ar').length===endsOf(it).length&&S3D.ends().length===endsOf(it).length&&P.every(x=>x.o.every(Number.isFinite))})()") and not A.errs, A.errs[:2])
+        shot(A, 'G' + cj); A.click('[data-s3="close"]'); A.wait_for_timeout(150)
+    for pn in (3, 5, 6, 8, 12):
+        o = mk('P', {k: '250' for k in 'ABCDEFGHIJK'[:pn - 1]}, n=f'مضلع {pn}', pn=pn, back=['A'] if pn == 6 else None); page(A, o); A.click('[data-s3d]'); A.wait_for_timeout(500)
+        ok(f'polygon {pn}: every cushion, the rug has {pn} sides', E(A, "(()=>{const it=S3D.it,P=S3D.PK();return P.filter(x=>x.t==='cu').length===cdList(it,calc(it)).length&&S3D.RG.s===2&&S3D.ends().length===2&&P.every(x=>x.o.every(Number.isFinite))})()") and not A.errs, A.errs[:2])
+        shot(A, f'P{pn}')
+        if pn == 6:
+            A.click('[data-s3="pal"]'); A.click('[data-s3="tab:rug"]'); A.click('[data-s3="rg:s=0"]'); A.click('[data-s3="rg:s=2"]'); ok('back to the first rug: nothing to save', not E(A, 'S3D.dirty')); A.click('[data-s3="x"]')
+        A.click('[data-s3="close"]'); A.wait_for_timeout(150)
+    E(A, "(()=>{abSeed();settings.tmodels.find(m=>m.id==='curve').h='62';return 1})()"); page(A, U); A.click('[data-s3d]'); A.wait_for_timeout(400); hs = json.loads(E(A, "JSON.stringify(Object.fromEntries(S3D.PK().filter(x=>x.t==='ar').map(x=>[S3D.arms()[x.key],Math.round(x.h[1]*2)])))"))
+    ok('the armrest is as high as its model in the settings', hs.get('curve') == 62 and all(v == 55 for k, v in hs.items() if k != 'curve'), hs); A.click('[data-s3="close"]'); E(A, "(()=>{settings.tmodels.find(m=>m.id==='curve').h='55';return 1})()"); A.wait_for_timeout(150)
+    print('— one wood colour (19/12)')
+    page(A, U); a0 = E(A, "JSON.stringify(orders.find(o=>o.id==='%s').items[0])" % U); A.click('[data-s3d]'); A.wait_for_timeout(400); A.click('[data-s3="pal"]'); A.click('[data-s3="tab:wood"]'); A.click('[data-s3="wood:w4"]'); ok('another wood: something to save', E(A, 'S3D.dirty') and 'ماهوجني' in A.inner_text('.s3sheet')); shot(A, 'wd1')
+    A.click('[data-s3="undo"]'); ok('undo', E(A, 'S3D.it.color') == 'بني جوزي' and not E(A, 'S3D.dirty')); A.click('[data-s3="pal"]'); A.click('[data-s3="tab:wood"]'); A.click('[data-s3="wood:w4"]'); A.click('[data-s3="x"]'); A.click('[data-s3="save"]'); A.wait_for_timeout(300); A.click('[data-s3="close"]'); A.wait_for_timeout(300)
+    ok('saved in the order, nothing else changed', E(A, "(()=>{const a=JSON.parse(%s),b=JSON.parse(JSON.stringify(orders.find(o=>o.id==='%s').items[0]));const r=b.color+b.wcol.h+b.wcol.n;for(const x of[a,b])for(const k of['color','wcol','s3c'])delete x[k];return r+JSON.stringify(a).length.toString()===JSON.parse('\"ماهوجني#5a2318ماهوجني\"')+JSON.stringify(b).length})()" % (json.dumps(a0), U)), E(A, "JSON.stringify([orders.find(o=>o.id==='%s').items[0].color,orders.find(o=>o.id==='%s').items[0].wcol])" % (U, U)))
+    ok("the carpenter's sheet says the new colour", 'ماهوجني' in E(A, TX % U))
+    ok('words of the old orders find their colour', E(A, "JSON.stringify(['بني جوزي','بني','أسود مطفي','بني فاتح','شامبانيا','Walnut',''].map(c=>woodHex({color:c})))") == '["#6a4328","#6a4328","#2b2523","#a9744a","#6a4328","#6a4328","#6a4328"]')
+    E(A, "(()=>{settings.woods=WD_SEED();settings.woods[3].h='#112233';return 1})()"); ok('editing the library leaves recorded orders as they were', E(A, "woodHex(orders.find(o=>o.id==='%s').items[0])" % U) == '#5a2318'); E(A, "(()=>{settings.woods=[];return 1})()")
     print('— the rug (19/12)')
     rg = lambda: json.loads(E(A, "JSON.stringify([S3D.RG.on,S3D.RG.d,S3D.RG.c,S3D.RG.s,S3D.RG.w,S3D.RG.l,!!S3D.RG.im])"))
     page(A, U); A.click('[data-s3d]'); A.wait_for_timeout(500); ok('starts plain with a border, beige and olive, rectangular, automatic', rg() == [1, 3, 5, 0, 0, 0, False] and not E(A, 'S3D.dirty'), rg()); shot(A, 'g1')
