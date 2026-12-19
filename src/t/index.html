@@ -82,14 +82,15 @@ main{max-width:520px;margin:0 auto;padding:14px 14px calc(24px + env(safe-area-i
   const gs = (j.items || []).filter(it => it.g);
   if (gs.length) {
     const js = document.createElement('script'); js.src = '../js/salon3d.js?v=__BUILD__';
-    js.onload = () => setTimeout(() => gs.forEach((it, n) => {
-      let url = ''; try { url = SALON3D.shot(it.g, 480, 360); } catch (e) { console.warn(e); }
-      if (!url) return;
+    js.onload = () => setTimeout(async () => { for (let n = 0; n < gs.length; n++) {
+      const it = gs[n], im = await SALON3D.photos(it.g);
+      let url = ''; try { url = SALON3D.shot(it.g, 480, 360, im); } catch (e) { console.warn(e); }
+      if (!url) continue;
       const c = document.createElement('section'); c.className = 'cd';
       c.innerHTML = `<h2>${gs.length > 1 ? 'صالونك ' + (n + 1) : 'صالونك'}${it.room ? ` <small>${esc(it.room)}</small>` : ''}</h2><button class="v3" type="button"><img alt="صالونك بثلاثة أبعاد" src="${url}"><span>شاهد صالونك 3D</span></button><p class="dis">رسم للتوضيح، وقد تختلف الألوان والنقوش قليلاً عن الحقيقة.</p>`;
-      c.querySelector('button').onclick = () => { try { SALON3D.open(it.g); } catch (e) { console.warn(e); } };
+      c.querySelector('button').onclick = () => { try { SALON3D.open(it.g, im); } catch (e) { console.warn(e); } };
       document.getElementById('v3').append(c);
-    }), 30);
+    } }, 30);
     document.body.append(js);
   }
 })();

@@ -5,9 +5,9 @@
    Shapes: straight, L, U (the others have no button yet). Colours, carving and the armrest profile are for display only.
    ====================================================================== */
 /* opt (the client's page, docs/t): {client:1} — no colours button, no sizes; {shot:[w,h]} — one still picture, returned as a data address */
-function s3dRun(o0,idx,ro,opt={}){const oid=o0.id,src=o0.items[idx],uid=itemUid(src);let sig=JSON.stringify(src);const it=JSON.parse(sig);it.ends=it.ends||{};it.etype=it.etype||{};it.mids=it.mids||{};it.cush=it.cush||{};it.corners=it.corners||[];cdState(it);const base=JSON.parse(JSON.stringify(it.cdes)),TAG='المس المخدة أو الإسفنج أو المسند أو الواجهة للتغيير';
+function s3dRun(o0,idx,ro,opt={}){const oid=o0.id,src=o0.items[idx],uid=itemUid(src);let sig=JSON.stringify(src);const it=JSON.parse(sig);it.ends=it.ends||{};it.etype=it.etype||{};it.mids=it.mids||{};it.cush=it.cush||{};it.corners=it.corners||[];cdState(it);const base=JSON.parse(JSON.stringify(it.cdes)),TAG='المس القطعة التي تريد تغييرها، أو اضغط «تعديل»';
 const el=document.createElement('div');el.id='s3d';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','عرض 3D');
-el.innerHTML=`<div class="s3top"><button data-s3="close">إغلاق</button><b>${esc(opt.client?'صالونك':itemTitle(src))}</b>${opt.client?'<span class="s3sp"></span>':'<button data-s3="pal">الألوان</button>'}</div><div class="s3stage" data-i="stage"><canvas data-i="c" aria-label="الصالون ثلاثي الأبعاد، اسحب للتدوير"></canvas><div class="s3tag" data-i="tag">${TAG}</div><div class="s3hint" data-i="hint" hidden>إصبع للتدوير · إصبعان للتحريك والتكبير</div><div class="s3cams" data-i="cams"><button data-s3="cam:f">زاوية</button><button data-s3="cam:s">أمام</button><button data-s3="cam:t">من فوق</button></div></div>
+el.innerHTML=`<div class="s3top"><button data-s3="close">إغلاق</button><b>${esc(opt.client?'صالونك':itemTitle(src))}</b>${opt.client?'<span class="s3sp"></span>':`<button data-s3="pal">${ro?'الألوان':'تعديل'}</button>`}</div><div class="s3stage" data-i="stage"><canvas data-i="c" aria-label="الصالون ثلاثي الأبعاد، اسحب للتدوير"></canvas><div class="s3tag" data-i="tag">${TAG}</div><div class="s3hint" data-i="hint" hidden>إصبع للتدوير · إصبعان للتحريك والتكبير</div><div class="s3cams" data-i="cams"><button data-s3="cam:f">زاوية</button><button data-s3="cam:s">أمام</button><button data-s3="cam:t">من فوق</button></div></div>
  <div class="s3sheet" data-i="sel" hidden></div><div class="s3save" data-i="save" hidden><button class="btn" data-s3="undo">تراجع</button><button class="btn main" data-s3="save">حفظ في الطلبية</button></div>`;
 document.body.append(el);if(opt.shot)Object.assign(el.style,{inset:'auto',left:'-9999px',top:'0',width:opt.shot[0]+'px',height:opt.shot[1]+'px'});else document.body.classList.add('s3open');if(opt.shot)el.querySelector('.s3top').hidden=true;
 const $=i=>el.querySelector(`[data-i="${i}"]`),cv=$('c'),gl=cv.getContext('webgl2',{antialias:true,alpha:false});
@@ -16,9 +16,11 @@ const PAL={A:[['زمردي وذهبي','#0f5a4c','#d8b878'],['كحلي وذهب�
  B:[['ذهبي','#b08a4a','#f0deb4'],['زمردي فاتح','#3f8a78','#d9ecdf'],['وردي ترابي','#a8645c','#f0d5c8'],['أزرق رمادي','#5b7390','#dfe6ee'],['بني','#5f4330','#d3b48c']],
  C:[['بيج فاتح','#e2d6c0'],['زمردي','#0f5a4c'],['كحلي','#1d2f5c'],['عنابي','#6d1a2d'],['رمادي','#8b9094']]};
 const WOOD=[['جوزي','#6a4328'],['بني فاتح','#a9744a'],['أسود','#2b2523'],['أبيض','#e8e2d6']];
-const S={lay:2,pA:0,pB:0,pC:1,wood:/أسود|اسود/.test(it.color||'')?2:/أبيض|ابيض|كريم/.test(it.color||'')?3:/فاتح|طبيعي|زان|ذهبي/.test(it.color||'')?1:0,dim:1,tab:1,wal:1,...(opt.client?{dim:0}:(v=>({dim:v.dim==null?1:v.dim,wal:v.wal==null?1:v.wal}))(load('asalat-s3dv',{})))};
+/* the pattern carved on the wooden front (19/12): four to choose from, or a photo of the real one */
+const FRN=['نجوم','معينات','ورود','سادة'];
+const S={fr:0,lay:2,pA:0,pB:0,pC:1,wood:/أسود|اسود/.test(it.color||'')?2:/أبيض|ابيض|كريم/.test(it.color||'')?3:/فاتح|طبيعي|زان|ذهبي/.test(it.color||'')?1:0,dim:1,tab:1,wal:1,...(opt.client?{dim:0}:(v=>({dim:v.dim==null?1:v.dim,wal:v.wal==null?1:v.wal}))(load('asalat-s3dv',{})))};
 /* 19/12 (client page): the colours chosen by the manager are kept with the product: it.s3c = {pA,pB,pC,wood} */
-const CK=['pA','pB','pC','wood'];if(it.s3c)CK.forEach(k=>{const L=k==='wood'?WOOD:PAL[k[1]];if(Number.isInteger(it.s3c[k])&&L[it.s3c[k]])S[k]=it.s3c[k]});const cols=()=>Object.fromEntries(CK.map(k=>[k,S[k]])),base3=cols();let Cc=null,sel=null,W0=0,ZM=0,alive=true;
+const CK=['pA','pB','pC','wood','fr'];if(it.s3c)CK.forEach(k=>{const L=k==='wood'?WOOD:k==='fr'?FRN:PAL[k[1]];if(Number.isInteger(it.s3c[k])&&L[it.s3c[k]])S[k]=it.s3c[k]});const cols=()=>Object.fromEntries(CK.map(k=>[k,S[k]])),base3=cols();let Cc=null,sel=null,W0=0,ZM=0,alive=true;
 const K=100,CH=58;
 /* construction (19/12, his rules): one main wood runs under everything, from the corner to the very end; the foam, the armrests and the boxes
    stand on it, and a decoration piece is simply the uncovered end of it. F foam height (it.height, 27); the wooden front is it.front high (17)
@@ -61,11 +63,12 @@ function pillow(P,o,ux,nx,w,h,t,lean,pick){
  if(pick){const x={...pick,o:[0,1,2].map(k=>o[k]+up[k]*h/2),ax:[ux,up,fr],h:[w/2,h/2,t/2]};PK.push(x);if(isSel(pick)){for(const g of[-1,1])for(const[a,b,ha,hb]of[[0,g*(h/2+1),w/2+2,1],[g*(w/2+1),0,1,h/2+2]]){const V=(i,j)=>[...[0,1,2].map(k=>x.o[k]+ux[k]*(a+i*ha)+up[k]*(b+j*hb)+fr[k]*3),...fr,0,0,1];quad('sel',V(-1,-1),V(1,-1),V(1,1),V(-1,1))}}}
 }
 /* carved front between two plan points: frame rails and a pattern panel; n = outward direction */
-function front(p,q,n,y0,y1){
+function front(p,q,n,y0,y1,seat){
  const l=Math.hypot(q[0]-p[0],q[1]-p[1]),u=[(q[0]-p[0])/l,(q[1]-p[1])/l],at=(a,o)=>[p[0]+u[0]*a+n[0]*o,p[1]+u[1]*a+n[1]*o],k=Math.max(1,Math.round(l/95)),w=l/k,b=4;
  const bar=(a0,a1,h0,h1)=>loaf('wood',[at(a0,-.5),at(a1,-.5),at(a1,1.6),at(a0,1.6)],h0,h1,.5,.5);
+ if(seat&&ph.W){bar(0,l,y0,y1);const Q=(a,y)=>{const s=at(a,1.75);return[s[0],y,s[1],n[0],0,n[1],a-l/2,y-(y0+y1)/2,1]};quad('cfp',Q(0,y0),Q(l,y0),Q(l,y1),Q(0,y1));return}
  bar(0,l,y0,y0+b);bar(0,l,y1-b,y1);for(let i=0;i<=k;i++){const a=Math.min(l-b/2,Math.max(b/2,i*w));bar(a-b/2,a+b/2,y0+b,y1-b)}
- const P=(a,y)=>{const s=at(a,.3);return[s[0],y,s[1],n[0],0,n[1],a-l/2,y-(y0+y1)/2,1]};quad('carve',P(0,y0+b),P(l,y0+b),P(l,y1-b),P(0,y1-b));
+ const P=(a,y)=>{const s=at(a,.3);return[s[0],y,s[1],n[0],0,n[1],a-l/2,y-(y0+y1)/2,1]};quad(seat?S.fr===3?'wood':'cfr':'carve',P(0,y0+b),P(l,y0+b),P(l,y1-b),P(0,y1-b));
 }
 /* side frames: o = wall corner where the side starts, u = along the wall, n = into the room */
 let FR={};
@@ -103,7 +106,7 @@ function build(){
  const L3=k=>[FR[k].n[0],FR[k].n[1]],ME=[...cdExt(it,c),...cdMads(it,c)],pass={};
  CR.forEach(([p,n],i)=>{const cn=it.corners[i];if(cn.type==='pass')pass[(cn.over||n)===n?n+'s':p+'e']=1});
  const base=(P,r)=>{loaf('wood',P,GP,H-.2,r||.6,.6);if(GP>0){const m=[0,1].map(i=>P.reduce((t,q)=>t+q[i],0)/P.length);loaf('dark',P.map(q=>q.map((v,i)=>{const d=v-m[i];return m[i]+Math.sign(d)*Math.max(0,Math.abs(d)-5)})),0,GP+.5,.5,.2)}},
-  board=(p,q,n)=>{if(Math.hypot(q[0]-p[0],q[1]-p[1])>6)front(p,q,n,GP+.2,HT)};
+  board=(p,q,n)=>{if(Math.hypot(q[0]-p[0],q[1]-p[1])>6)front(p,q,n,GP+.2,HT,1)};
  SD.forEach(k=>{const o=c[k],w=o.wood;let a=0,b=w;
   for(const p of['s','e'])if(open(k,p)){const e=k+p,t=eKind(it,e),dl=eDecor(it,e),al=t==='none'?0:num(it.ends[e]),G=(x,y)=>p==='s'?[x,y]:[w-y,w-x];
    /* 19/12 (corrected): as in the plan — the foam, then the armrest / box, then the decoration piece at the very end */
@@ -136,7 +139,7 @@ function build(){
   loaf('wood',poly(.52),0,5,1,1);loaf('wood',poly(.44),5,h-8,.6,.6);loaf('wood',poly(.93),h-10,h-3,1,.8);loaf('wood',poly(1),h-3.5,h,1.5,1.5);
   const side=(q,y0,y1)=>{const p=poly(q);p.forEach((a,i)=>{const b=p[(i+1)%p.length],L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<14)return;const u=[(b[0]-a[0])/L,(b[1]-a[1])/L];let n=[u[1],-u[0]];if(n[0]*(a[0]-cx)+n[1]*(a[1]-mz)<0)n=[-n[0],-n[1]];const V=(f,y)=>[a[0]+(b[0]-a[0])*f+n[0]*.3,y,a[1]+(b[1]-a[1])*f+n[1]*.3,n[0],0,n[1],(f-.5)*L,y-(y0+y1)/2,1];quad('carve',V(.08,y0),V(.92,y0),V(.92,y1),V(.08,y1))})};if(h>24){side(.44,8,h-12);side(.93,h-8.5,h-4.5)}}}
  {const w=900,f=(x,z)=>[x,0,z,0,1,0,x,z,1];quad('floor',f(cx-w,0),f(cx-w,1500),f(cx+w,1500),f(cx+w,0));WL=[];
-  if(S.wal){const h=240,zz=zm+70,X0=c.C?0:-60,X1=c.B?W:W+60,v=(p,n,y,u)=>[p[0],y,p[1],...n,u,y,y<1?.8:1],t=(p,q,n,vis)=>{const u=(a,y)=>v(a,n,y,a[0]+a[1]);quad('wall',u(p,0),u(q,0),u(q,h),u(p,h));WL.push(vis)};t([X0,0],[X1,0],[0,0,1],()=>eye[2]>0);if(c.C)t([0,0],[0,zz],[1,0,0],()=>eye[0]>0);if(c.B)t([W,0],[W,zz],[-1,0,0],()=>eye[0]<W0)}}
+  if(S.wal){/* 19/12 (asked): no wall behind a side that has a back; otherwise a low one, 10 cm under the top of the cushions */const h=SY+CH-10,v=(p,n,y,u)=>[p[0],y,p[1],...n,u,y,y<1?.8:1],t=(p,q,n,vis)=>{const u=(a,y)=>v(a,n,y,a[0]+a[1]);quad('wall',u(p,0),u(q,0),u(q,h),u(p,h));WL.push(vis)};if(!tA)t([0,0],[W,0],[0,0,1],()=>eye[2]>0);if(c.C&&!tC)t([0,0],[0,zC],[1,0,0],()=>eye[0]>0);if(c.B&&!tB)t([W,0],[W,zB],[-1,0,0],()=>eye[0]<W0)}}
  if(S.dim){const y=SY+CH+9,ln=(x0,z0,x1,z1)=>loaf('ink',rect(x0,z0,x1,z1),y,y+1.2,.3,.3);ln(2,3,W-2,4.5);ln(1,0,2.5,8);ln(W-2.5,0,W-1,8);if(c.B){ln(W-4.5,2,W-3,zB);ln(W-8,zB-1.5,W,zB)}if(c.C){ln(3,2,4.5,zC);ln(0,zC-1.5,8,zC)}}
  upload();labels();dirty=1;
 }
@@ -158,12 +161,13 @@ const VS=`#version 300 es
 layout(location=0)in vec3 p;layout(location=1)in vec3 n;layout(location=2)in vec2 u;layout(location=3)in float o;uniform mat4 M,L;out vec3 P,N;out vec2 U;out float O;out vec4 Z;
 void main(){P=p;N=n;U=u;O=o;Z=L*vec4(p+n*1.2,1);gl_Position=M*vec4(p,1);}`;
 const FS=`#version 300 es
-precision highp float;precision highp sampler2DShadow;in vec3 P,N;in vec2 U;in float O;in vec4 Z;uniform vec3 E,D,c1,c2;uniform vec4 k;uniform float mid,sheen,gloss;uniform int ty;uniform sampler2D T;uniform sampler2DShadow S;out vec4 f;
+precision highp float;precision highp sampler2DShadow;in vec3 P,N;in vec2 U;in float O;in vec4 Z;uniform vec3 E,D,c1,c2;uniform vec4 k;uniform vec2 of;uniform float mid,sheen,gloss;uniform int ty;uniform sampler2D T;uniform sampler2DShadow S;out vec4 f;
 float h(vec2 v){return fract(sin(dot(v,vec2(127.1,311.7)))*43758.5453);}
 float ns(vec2 v){vec2 i=floor(v),g=fract(v);g=g*g*(3.-2.*g);return mix(mix(h(i),h(i+vec2(1,0)),g.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),g.x),g.y);}
 void main(){vec3 n=normalize(N),V=normalize(E-P),a=c1;float spec=gloss,ao=O;
- vec2 q=U/k.x;
+ vec2 q=U/vec2(k.x,k.y>0.?k.y:k.x)+of;
  if(ty==1||ty==4){float m=texture(T,q).r;if(mid>0.&&abs(U.x)>mid)m=0.;a=mix(c1,c2,m*k.z);if(mid>0.)a*=1.-.45*smoothstep(.5,.0,abs(abs(U.x)-mid));if(ty==1||ty==8)a*=.93+.07*sin(U.x*9.)*sin(U.y*9.);spec+=m*.12;}
+ if(ty==6){a=pow(texture(T,q).rgb,vec3(2.2));}
  if(ty==7){a=c1*2.;}
  if(ty==2){vec3 dx=dFdx(P),dy=dFdy(P);vec2 ux=dFdx(U),uy=dFdy(U);float dt=ux.x*uy.y-ux.y*uy.x;float e=.35;float h0=texture(T,q).r,hx=texture(T,(U+vec2(e,0))/k.x).r-h0,hy=texture(T,(U+vec2(0,e))/k.x).r-h0;if(abs(dt)>1e-9){vec3 t=normalize((dx*uy.y-dy*ux.y)/dt),b=normalize((dy*ux.x-dx*uy.x)/dt);n=normalize(n-(t*hx+b*hy)*1.5);}a=c1*mix(.5,1.12,h0);}
  if(ty==3){float g=ns(vec2(U.x*.05,U.y*.9))*.6+ns(vec2(U.x*.16,U.y*3.))*.4;a=c1*(.84+.3*g);}
@@ -199,9 +203,9 @@ function draw(){if(!alive)return;requestAnimationFrame(draw);const r=Math.min(2,
  if(sdirty){sdirty=0;gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.viewport(0,0,SM,SM);gl.clear(gl.DEPTH_BUFFER_BIT);gl.useProgram(ps);gl.uniformMatrix4fv(gl.getUniformLocation(ps,'L'),false,L);for(const m in G)if(!/floor|wall|rug|ink|sel/.test(m)){gl.bindVertexArray(G[m].v);gl.drawArrays(gl.TRIANGLES,0,G[m].n)}}
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h);gl.clearColor(.86,.83,.78,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(pr);
  gl.uniformMatrix4fv(U('M'),false,VP);gl.uniformMatrix4fv(U('L'),false,L);gl.uniform3fv(U('E'),eye);gl.uniform3fv(U('D'),LD);gl.uniform1i(U('T'),0);gl.uniform1i(U('S'),1);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,dt);gl.activeTexture(gl.TEXTURE0);
- const W0c=hex(WOOD[S.wood][1]),fm=k=>{const p=PAL[k][S['p'+k]];return [k==='C'?8:1,hex(p[1]),hex(p[2]||p[1]),k==='B'?34:46,k==='C'?0:.9,0,.5,.04,k==='B'?TT:TD]},f=hex(PAL.A[S.pA][1]),g=hex(PAL.A[S.pA][2]),dk=f.map(v=>v*.55);
- const M={wood:[3,W0c,W0c,30,0,0,0,.14],dark:[0,W0c.map(v=>v*.18),W0c,30,0,0,0,0],carve:[2,W0c,W0c,17,0,0,0,.18,TS],fA:fm('A'),fB:fm('B'),fC:fm('C'),sel:[7,hex('#e8602c'),f,60,0,0,0,0],floor:[5,hex('#d9d0c1'),f,60,0,0,0,.1],wall:[0,hex('#ece5d8'),f,60,0,0,0,0],rugb:[0,dk.map((v,i)=>v*.4+g[i]*.6),g,60,0,0,.2,0],rug:[4,dk,f.map((v,i)=>v*.55+g[i]*.45),150,.55,0,.1,0],ink:[0,[.01,.04,.04],f,60,0,0,0,0]};
- for(const m in G){const[ty,a,b,k,z,mid,sh,gs,tx]=M[m];gl.uniform1i(U('ty'),ty);gl.uniform3fv(U('c1'),a);gl.uniform3fv(U('c2'),b);gl.uniform4f(U('k'),k,0,z,0);gl.uniform1f(U('mid'),mid);gl.uniform1f(U('sheen'),sh);gl.uniform1f(U('gloss'),gs);gl.bindTexture(gl.TEXTURE_2D,tx||TD);
+ const W0c=hex(WOOD[S.wood][1]),fm=k=>{const p=(PAL[k]||PAL.A)[S['p'+k]||0];return ph[k]?[6,[1,1,1],[1,1,1],0,0,0,k==='W'?0:.35,k==='W'?.12:.03,phk(k)]:[k==='C'?8:1,hex(p[1]),hex(p[2]||p[1]),k==='B'?34:46,k==='C'?0:.9,0,.5,.04,k==='B'?TT:TD]},f=hex(PAL.A[S.pA][1]),g=hex(PAL.A[S.pA][2]),dk=f.map(v=>v*.55);
+ const M={wood:[3,W0c,W0c,30,0,0,0,.14],dark:[0,W0c.map(v=>v*.18),W0c,30,0,0,0,0],carve:[2,W0c,W0c,17,0,0,0,.18,TS],cfr:[2,W0c,W0c,[17,26,24][S.fr]||17,0,0,0,.18,[TS,TT,TD][S.fr]||TS],cfp:ph.W?fm('W'):0,fA:fm('A'),fB:fm('B'),fC:fm('C'),sel:[7,hex('#e8602c'),f,60,0,0,0,0],floor:[5,hex('#d9d0c1'),f,60,0,0,0,.1],wall:[0,hex('#ece5d8'),f,60,0,0,0,0],rugb:[0,dk.map((v,i)=>v*.4+g[i]*.6),g,60,0,0,.2,0],rug:[4,dk,f.map((v,i)=>v*.55+g[i]*.45),150,.55,0,.1,0],ink:[0,[.01,.04,.04],f,60,0,0,0,0]};
+ for(const m in G){const[ty,a,b,k,z,mid,sh,gs,tx]=M[m];gl.uniform1i(U('ty'),ty);gl.uniform3fv(U('c1'),a);gl.uniform3fv(U('c2'),b);gl.uniform4f(U('k'),ty===6?tx.w:k,ty===6?tx.h:0,z,0);gl.uniform2f(U('of'),ty===6?tx.ox:0,ty===6?tx.oy:0);gl.uniform1f(U('mid'),mid);gl.uniform1f(U('sheen'),sh);gl.uniform1f(U('gloss'),gs);gl.bindTexture(gl.TEXTURE_2D,ty===6?tx.t:tx||TD);
   if(m==='wall'){gl.bindVertexArray(G[m].v);WL.forEach((v,i)=>{if(v())gl.drawArrays(gl.TRIANGLES,i*6,6)});continue}
   gl.bindVertexArray(G[m].v);gl.drawArrays(gl.TRIANGLES,0,G[m].n)}
  if(S.dim)LP.forEach((p,i)=>{if(!p)return;const q=proj(p),e=LB[i],x=Math.min(cv.clientWidth-e.offsetWidth/2-4,Math.max(e.offsetWidth/2+4,(q[0]*.5+.5)*cv.clientWidth));e.style.transform=`translate(${x}px,${(.5-q[1]*.5)*cv.clientHeight}px) translate(-50%,-50%)`})}
@@ -221,50 +225,116 @@ function tap(x,y){const r=cv.getBoundingClientRect(),a=r.width/r.height,fw=nrm(s
  PK.forEach(p=>{let t0=0,t1=1e9;const v=sub(p.o,eye);for(let i=0;i<3;i++){const e=dot(p.ax[i],v),f=dot(p.ax[i],d);if(Math.abs(f)<1e-6){if(Math.abs(e)>p.h[i])return;continue}let q=(e-p.h[i])/f,s=(e+p.h[i])/f;if(q>s)[q,s]=[s,q];t0=Math.max(t0,q);t1=Math.min(t1,s);if(t0>t1)return}if(!best||t0<best.t)best={t:t0,p}});
  if(ro||S.lay<2&&!best)return;sel=best?{t:best.p.t,key:best.p.key,side:best.p.side,i:best.p.i,len:best.p.len}:null;build();ui()}
 const n1=x=>Math.round(x*10)/10,colr=k=>PAL[k][S['p'+k]],FN=k=>`${CD_FNAME[k]}${(it.cfab||{})[k]?' · '+esc(it.cfab[k]):''}`;
-const bg=k=>{const p=colr(k);return p[2]?`repeating-linear-gradient(45deg,${p[1]} 0 5px,${p[2]} 5px 7px)`:p[1]};
+const bg=k=>{if(ph[k]&&ED[k])return`url(${ED[k].url}) center/30px`;const p=colr(k);return p[2]?`repeating-linear-gradient(45deg,${p[1]} 0 5px,${p[2]} 5px 7px)`:p[1]};
 const bt=(c,t,on,x='')=>`<button data-s3="${c}"${on==null?'':` aria-pressed="${!!on}"`} ${x}>${t}</button>`;
-let pal=false,dirtyO=false;
-function sheet(){const E=$('sel');if(pal){E.hidden=false;E.innerHTML=`<h3><span>الألوان والعرض</span>${bt('x','إغلاق')}</h3>${['A','B','C'].map(k=>`<div class="s3r"><b>${FN(k)}</b><div class="s3sw">${PAL[k].map((p,i)=>bt(`p${k}:${i}`,'',S['p'+k]===i,`aria-label="${p[0]}" style="background:${p[2]?`linear-gradient(90deg,${p[1]} 68%,${p[2]} 68%)`:p[1]}"`)).join('')}</div></div>`).join('')}
-  <div class="s3r"><b>لون الخشب${it.color?' · '+esc(it.color):''}</b><div class="s3sw">${WOOD.map((p,i)=>bt('wood:'+i,'',S.wood===i,`aria-label="${p[0]}" style="background:${p[1]}"`)).join('')}</div></div>
-  <div class="s3seg">${[[2,'كامل'],[1,'خشب وإسفنج'],[0,'الخشب فقط']].map(([v,n])=>bt('lay:'+v,n,S.lay===v)).join('')}</div><div class="s3tg">${bt('dim','المقاسات',S.dim)}${bt('wal','الجدران',S.wal)}</div>
-  <p class="note">${ro?'الألوان هنا للتجربة ولا تُحفظ.':'تُحفظ الألوان مع الطلبية، ويراها الزبون إذا أظهرت له الصالون في رابط المتابعة.'} النقوش وشكل المساند تقديرية.</p>`;return}
+/* ---- photos (19/12): a fabric photo for A, B, C and a photo of the wooden front (W). it.s3f = {A:{id,c,w,mode,rot,cen}}: id the photo
+   (a document s3ph/<id>, read only when a view needs it, so the order itself stays small),
+   c the frame of ONE repeat in it, w its real width in cm. The front needs no size: one repeat is as high as the front itself */
+const NEWPH={},ED={},ph={A:null,B:null,C:null,W:null};let edk='';
+const mkc=(a,b)=>{const c=document.createElement('canvas');c.width=Math.max(2,Math.round(a));c.height=Math.max(2,Math.round(b));return c},turn=q=>q.rot%2===1;
+const repSize=(k,q)=>{const r=turn(q)?q.c[2]/q.c[3]:q.c[3]/q.c[2];if(k==='W'){const h=HT-GP;return[h/r,h]}return[q.w,q.w*r]};
+/* looks for the distance after which the picture looks the same, across and down, and frames the strongest motif */
+function findRepeat(c){const z=Math.min(1,220/Math.max(c.width,c.height)),w=Math.round(c.width*z),h=Math.round(c.height*z),x=mkc(w,h).getContext('2d',{willReadFrequently:true});x.drawImage(c,0,0,w,h);const d=x.getImageData(0,0,w,h).data,g=new Float32Array(w*h);for(let i=0;i<w*h;i++)g[i]=d[i*4]*.3+d[i*4+1]*.59+d[i*4+2]*.11;
+ const R=Math.max(6,Math.round(Math.min(w,h)/5)),I=new Float64Array((w+1)*(h+1));for(let j=0;j<h;j++){let q=0;for(let i=0;i<w;i++){q+=g[j*w+i];I[(j+1)*(w+1)+i+1]=I[j*(w+1)+i+1]+q}}
+ const o=new Float32Array(w*h);for(let j=0;j<h;j++)for(let i=0;i<w;i++){const a=Math.max(0,i-R),b=Math.min(w,i+R+1),p=Math.max(0,j-R),q=Math.min(h,j+R+1);o[j*w+i]=g[j*w+i]-(I[q*(w+1)+b]-I[p*(w+1)+b]-I[q*(w+1)+a]+I[p*(w+1)+a])/((b-a)*(q-p))}
+ const per=(n,m,at)=>{const r=[0,0,0];for(let s=3;s<=n*.55;s++){let ab=0,aa=0,bb=0;for(let i=0;i+s<n;i++)for(let j=0;j<m;j+=2){const a=at(i,j),b=at(i+s,j);ab+=a*b;aa+=a*a;bb+=b*b}r[s]=ab/(Math.sqrt(aa*bb)||1)}
+  const P=[];for(let s=5;s<r.length-1;s++)if(r[s]>=r[s-1]&&r[s]>r[s+1]&&r[s]>.4)P.push(s);if(!P.length)return 0;const mx=Math.max(...P.map(s=>r[s])),s=P.find(s=>r[s]>=mx*.88),a=r[s-1],b=r[s],e=r[s+1];return s+(a-e)/(2*(a-2*b+e)||1)};
+ const pw=per(w,h,(i,j)=>o[j*w+i]),q=per(h,w,(i,j)=>o[i*w+j]);if(!pw||!q)return null;const W=pw/z,H=q/z,m=new Float32Array(w*h);let mean=0;for(let i=0;i<w*h;i++)mean+=Math.abs(o[i]);mean/=w*h;for(let i=0;i<w*h;i++)m[i]=Math.abs(o[i])-mean;let B=null;const x0=(w-pw)/2,y0=(h-q)/2,N=14;
+ for(let a=0;a<N;a++)for(let b=0;b<N;b++){const X=x0+(a/N-.5)*pw,Y=y0+(b/N-.5)*q;if(X<0||Y<0||X+pw>w||Y+q>h)continue;let sc=0;for(let j=0;j<q;j++)for(let i=0;i<pw;i++){const u=(i/pw-.5)*3.2,v=(j/q-.5)*3.2;sc+=(m[Math.min(h-1,Y+j|0)*w+Math.min(w-1,X+i|0)])*Math.exp(-u*u-v*v)}if(!B||sc>B[0])B=[sc,X,Y]}
+ return[Math.max(0,B?B[1]/z:(c.width-W)/2),Math.max(0,B?B[2]/z:(c.height-H)/2),W,H].map(v=>Math.round(v*10)/10)}
+function unit(q){const[x,y,w,h]=q.c,M=Math.max(w,h),z=Math.min(2,512/M),W=Math.max(4,Math.round(w*z)),H=Math.max(4,Math.round(h*z)),u=mkc(W,H),g=u.getContext('2d');g.drawImage(q.im,x,y,w,h,0,0,W,H);
+ /* soft joint: the end of the repeat fades into what comes just before its start in the photo */
+ for(const v of[0,1]){const L=v?h:w,bf=v?y:x,m=Math.min(L*.12,bf);if(m*z<2)continue;const n=Math.round(m*z),t=mkc(v?W:n,v?n:H),k=t.getContext('2d');v?k.drawImage(q.im,x,y-m,w,m,0,0,W,n):k.drawImage(q.im,x-m,y,m,h,0,0,n,H);k.globalCompositeOperation='destination-in';const l=v?k.createLinearGradient(0,0,0,n):k.createLinearGradient(0,0,n,0);l.addColorStop(0,'#0000');l.addColorStop(1,'#000');k.fillStyle=l;k.fillRect(0,0,t.width,t.height);g.drawImage(t,v?0:W-n,v?H-n:0)}
+ if(!q.rot)return u;const o=turn(q)?mkc(H,W):mkc(W,H),p=o.getContext('2d');p.translate(o.width/2,o.height/2);p.rotate(q.rot*Math.PI/2);p.drawImage(u,-W/2,-H/2);return o}
+/* s: straight · h: half drop · b: brick · m: mirrored */
+function tile(q){const u=unit(q),w=u.width,h=u.height,nx=q.mode==='h'||q.mode==='m'?2:1,ny=q.mode==='b'||q.mode==='m'?2:1,c=mkc(w*nx,h*ny),g=c.getContext('2d'),B=(ny-1)*h,d=(x,y,fx,fy)=>{g.save();g.translate(x+(fx?w:0),y+(fy?h:0));g.scale(fx?-1:1,fy?-1:1);g.drawImage(u,0,0);g.restore()};
+ d(0,B);if(q.mode==='h'){d(w,-h/2);d(w,h/2)}if(q.mode==='b'){d(-w/2,0);d(w/2,0)}if(q.mode==='m'){d(w,B,1);d(0,0,0,1);d(w,0,1,1)}return{c,nx,ny}}
+function bake(k){const q=ED[k],t=tile(q);if(ph[k])gl.deleteTexture(ph[k].t);q.tile=t;const m=mkc(56,56);m.getContext('2d').drawImage(t.c,0,0,56,56);q.url=m.toDataURL('image/jpeg',.8);ph[k]={t:tex(0,0,t.c),nx:t.nx,ny:t.ny};dirty=1}
+const phk=k=>{const q=ED[k],p=ph[k],[w,h]=repSize(k,q),c=k==='W'||q.cen;return{t:p.t,w:w*p.nx,h:h*p.ny,ox:c?.5/p.nx:0,oy:c?.5/p.ny:0}};
+/* written to the copy of the product, so that save, undo and «unsaved changes» see the photos like everything else */
+const keepPh=k=>{const q=ED[k];it.s3f=it.s3f||{};it.s3f[k]={id:q.id,c:q.c.map(v=>Math.round(v*10)/10),w:n1(q.w),mode:q.mode,rot:q.rot,cen:q.cen?1:0};dirtyO=isDirty()};
+const dropPh=k=>{if(ph[k]){gl.deleteTexture(ph[k].t);ph[k]=null}delete ED[k]};
+async function loadPh(){for(const k of'ABCW'){const r=(it.s3f||{})[k];if(!r){dropPh(k);continue}if(ED[k]&&ED[k].id===r.id){Object.assign(ED[k],{c:r.c.slice(),w:r.w,mode:r.mode,rot:r.rot,cen:!!r.cen});bake(k);continue}
+ try{const u=r.u||await s3get(r.id);if(!alive)return;if(!u)continue;const im=new Image();im.src=u;await im.decode();if(!alive)return;const c=mkc(im.naturalWidth,im.naturalHeight);c.getContext('2d').drawImage(im,0,0);ED[k]={im:c,id:r.id,c:r.c.slice(),w:r.w,mode:r.mode,rot:r.rot,cen:!!r.cen};bake(k)}catch(e){}}if(alive){build();ui()}}
+el.addEventListener('change',async e=>{const k=e.target.dataset&&e.target.dataset.s3f,f=e.target.files&&e.target.files[0];if(!k||!f)return;try{const u=URL.createObjectURL(f),im=new Image();im.src=u;await im.decode();const z=Math.min(1,900/Math.max(im.naturalWidth,im.naturalHeight)),c=mkc(im.naturalWidth*z,im.naturalHeight*z);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);if(!alive)return;
+  const a=k==='W'?null:findRepeat(c);let ju=c.toDataURL('image/jpeg',.8);if(ju.length>260000)ju=c.toDataURL('image/jpeg',.55);const id='p'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);NEWPH[id]=ju;ED[k]={im:c,id,auto:a,c:a||[0,0,c.width,c.height],w:30,mode:'s',rot:0,cen:true};ED[k].zoom=!!a&&a[2]<c.width*.4;edk=k;bake(k);keepPh(k);build();ui();$('sel').scrollTop=0}catch(x){const t=$('tag');t.hidden=false;t.textContent='تعذّر قراءة الصورة، جرّب صورة JPG أو PNG'}});
+const MD=[['s','مستقيم','وردة بجانب وردة',[[0,0],[1,0],[2,0],[0,1],[1,1],[2,1]]],['h','نصف نزلة','العمود الثاني ينزل نصف وردة',[[0,0],[1,.5],[2,0],[0,1],[1,-.5],[1,1.5],[2,1]]],['b','نصف إزاحة','الصف الثاني يتحرك نصف وردة',[[0,0],[1,0],[2,0],[-.5,1],[.5,1],[1.5,1],[2.5,1]]],['m','معكوس','كل وردة تقابل صورتها',[[0,0],[1,0,1],[2,0],[0,1],[1,1,1],[2,1]]]];
+const mdSvg=P=>`<svg viewBox="0 0 72 40" aria-hidden="true">${P.map(([x,y,f])=>`<g transform="translate(${x*24+12} ${y*20+10})${f?' scale(-1 1)':''}" fill="#0A4040"><circle r="3.6"/><path d="M0 0L9-6L7 2Z"/></g>`).join('')}</svg>`;
+const upBtn=(k,t)=>`<label class="s3up">${t}<input type="file" accept="image/*" data-s3f="${k}"></label>`;
+function edHtml(){const k=edk,q=ED[k],W=k==='W',[w,h]=repSize(k,q);return`<h3><span>${W?'صورة الواجهة':'تكرار القماش · '+CD_FNAME[k]}</span>${bt('eddone','تم')}</h3>
+ <p class="s3st"><b>1. ${W?'حدّد قطعة تتكرر من الواجهة':'حدّد وردة واحدة كاملة'}</b> ${W?'من أعلى الخشب إلى أسفله، واسحب الزوايا.':q.auto?'وجدت التكرار تلقائياً، صحّحه بسحب الزوايا إن لزم.':'اسحب الزوايا حتى بداية الوردة المجاورة.'}</p><canvas class="s3cr" data-i="edc" aria-label="الصورة وإطار التكرار"></canvas>
+ <div class="s3tg">${q.auto?bt('edf:1','الإطار التلقائي'):''}${bt('edf:0','الصورة كاملة')}${W?'':bt('edz','تكبير',q.zoom)}${bt('edr','تدوير 90°')}</div>
+ ${W?`<p class="note">ارتفاع القطعة هو ارتفاع الواجهة نفسه (${n1(HT-GP)} cm)، فلا حاجة لكتابة مقاس.</p>`:`<div class="s3num"><b>2. عرض الوردة الحقيقي</b>${bt('edw:-1','−',null,'aria-label="أقل"')}<input data-s3w inputmode="decimal" aria-label="عرض التكرار بالسنتيمتر" value="${n1(q.w)}">${bt('edw:1','+',null,'aria-label="أكثر"')}</div><p class="note">قِس بالمتر من وسط وردة إلى وسط الوردة التي بجانبها. التكرار: <b><bdi dir="ltr" data-i="edi">${n1(w)} × ${n1(h)} cm</bdi></b></p>
+ <b>3. طريقة التكرار</b><div class="s3md">${MD.map(([v,n,t,P])=>bt('edm:'+v,`${mdSvg(P)}<b>${n}</b><small>${t}</small>`,q.mode===v)).join('')}</div><div class="s3tg">${bt('edc','الوردة في وسط المخدة',q.cen)}</div>`}`}
+const edView=q=>{const[x,y,w,h]=q.c,W=q.im.width,H=q.im.height;if(!q.zoom)return[0,0,W,H];if(q.vz)return q.vz;const s=Math.min(1,Math.max(w/W,h/H)*2.4),a=W*s,b=H*s;return q.vz=[Math.min(W-a,Math.max(0,x+w/2-a/2)),Math.min(H-b,Math.max(0,y+h/2-b/2)),a,b]};
+function edDraw(){const q=ED[edk],c=$('edc');if(!q||!c)return;const V=edView(q),mw=c.parentElement.clientWidth-28,W=Math.min(mw,260*V[2]/V[3]),z=W/V[2],H=V[3]*z,r=Math.min(2,devicePixelRatio||1);c.style.width=W+'px';c.style.height=H+'px';c.width=W*r;c.height=H*r;const g=c.getContext('2d');g.scale(r,r);g.drawImage(q.im,...V,0,0,W,H);const x=(q.c[0]-V[0])*z,y=(q.c[1]-V[1])*z,w=q.c[2]*z,h=q.c[3]*z;g.fillStyle='#0009';g.beginPath();g.rect(0,0,W,H);g.rect(x,y,w,h);g.fill('evenodd');g.strokeStyle='#fff';g.lineWidth=2;g.strokeRect(x,y,w,h);g.fillStyle='#e8602c';for(const[a,b]of[[x,y],[x+w,y],[x,y+h],[x+w,y+h]]){g.beginPath();g.arc(Math.min(W-9,Math.max(9,a)),Math.min(H-9,Math.max(9,b)),8,0,7);g.fill();g.stroke()}}
+const edLive=()=>{bake(edk);const e=$('edi');if(e){const[w,h]=repSize(edk,ED[edk]);e.textContent=`${n1(w)} × ${n1(h)} cm`}};
+function edBind(){const c=$('edc'),q=ED[edk];if(!c)return;let g=null,raf=0;const P=e=>{const r=c.getBoundingClientRect(),V=edView(q),z=V[2]/r.width;return[V[0]+(e.clientX-r.left)*z,V[1]+(e.clientY-r.top)*z,z]};
+ c.onpointerdown=e=>{const[x,y,z]=P(e),[a,b,w,h]=q.c;let s=null;[[0,0],[1,0],[0,1],[1,1]].forEach(([i,j])=>{const d=Math.hypot(x-a-i*w,y-b-j*h);if(d<28*z&&(!s||d<s.d))s={d,i,j}});const ins=x>a&&x<a+w&&y>b&&y<b+h,mid=Math.hypot(x-a-w/2,y-b-h/2)<Math.min(w,h)*.25;if(s&&!mid)g={...s,c:q.c.slice(),x,y};else if(ins)g={mv:1,c:q.c.slice(),x,y};else return;c.setPointerCapture(e.pointerId);e.preventDefault()};
+ c.onpointermove=e=>{if(!g)return;const[x,y]=P(e),dx=x-g.x,dy=y-g.y,[a,b,w,h]=g.c,W=q.im.width,H=q.im.height,m=Math.max(10,W*.02);if(g.mv)q.c=[Math.min(W-w,Math.max(0,a+dx)),Math.min(H-h,Math.max(0,b+dy)),w,h];else{let x0=a,x1=a+w,y0=b,y1=b+h;if(g.i)x1=Math.min(W,Math.max(x0+m,x1+dx));else x0=Math.max(0,Math.min(x1-m,x0+dx));if(g.j)y1=Math.min(H,Math.max(y0+m,y1+dy));else y0=Math.max(0,Math.min(y1-m,y0+dy));q.c=[x0,y0,x1-x0,y1-y0]}edDraw();if(!raf)raf=requestAnimationFrame(()=>{raf=0;if(g&&edk)edLive()})};
+ c.onpointerup=c.onpointercancel=()=>{if(!g)return;g=null;edLive();keepPh(edk)}}
+el.addEventListener('input',e=>{if(!edk||!e.target.matches('[data-s3w]'))return;const v=num(e.target.value);if(v>=2&&v<=300){ED[edk].w=v;edLive();keepPh(edk)}});
+let pal=false,dirtyO=false,tab='fab',armK='';
+const armEnds=()=>(endsOf(it)||[]).map(([k,p])=>k+p).filter(e=>eKind(it,e)==='arm'&&num(it.ends[e]));
+const aKey=()=>sel&&sel.t==='ar'?sel.key:armEnds().includes(armK)?armK:armEnds()[0];
+const armHtml=()=>{const key=aKey(),cur=(it.eshape||{})[key]||'';return`<div class="s3mod s3arm">${abPicks('arm',cur).map(m=>{const u=tbImgSrc(m);return bt('arm:'+esc(m.id),(u?`<img src="${u}" alt="">`:'')+esc(m.name),cur===m.id)}).join('')}</div>${armEnds().length>1&&cur?`<div class="s3tg">${bt('armall','طبّق على كل المساند')}</div>`:''}<p class="note">يتغير الشكل فقط، وتبقى مقاسات المسند كما هي في الطلبية.</p>`};
+const frontHtml=()=>`<b>نقش الواجهة</b>${ph.W?`<div class="s3ph"><i style="background:${bg('W')}"></i><div class="s3tg">${bt('ed:W','ضبط الصورة')}${upBtn('W','تغيير')}${bt('phx:W','حذف الصورة')}</div></div>`:`<div class="s3seg">${FRN.map((n,i)=>bt('fr:'+i,n,S.fr===i)).join('')}</div><div class="s3tg">${upBtn('W','أضف صورة الواجهة')}</div>`}
+ ${[['front','ارتفاع الواجهة',fr()[0]],['fgap','ارتفاعها عن الأرض',fr()[1]]].map(([k,n,v])=>`<div class="s3num"><b>${n}</b>${bt(k+':-1','−',null,'aria-label="أقل"')}<output><bdi dir="ltr">${n1(v)} cm</bdi></output>${bt(k+':1','+',null,'aria-label="أكثر"')}</div>`).join('')}<p class="note">ارتفاع الجلوس: <b><bdi dir="ltr">${n1(SY)} cm</bdi></b>. يُكتب الرقمان في ورقة التصنيع.</p>`;
+const woodHtml=()=>`<div class="s3r"><b>لون الخشب${it.color?' · '+esc(it.color):''}</b><div class="s3sw">${WOOD.map((p,i)=>bt('wood:'+i,'',S.wood===i,`aria-label="${p[0]}" style="background:${p[1]}"`)).join('')}</div></div>`;
+const fabHtml=()=>['A','B','C'].map(k=>`<div class="s3r"><b>${FN(k)}</b>${ph[k]?`<div class="s3ph"><i style="background:${bg(k)}"></i>${ro?'<span>قماش الطلبية</span>':`<div class="s3tg">${bt('ed:'+k,'ضبط التكرار')}${upBtn(k,'تغيير')}${bt('phx:'+k,'حذف الصورة')}</div>`}</div>`:`<div class="s3sw">${PAL[k].map((p,i)=>bt(`p${k}:${i}`,'',S['p'+k]===i,`aria-label="${p[0]}" style="background:${p[2]?`linear-gradient(90deg,${p[1]} 68%,${p[2]} 68%)`:p[1]}"`)).join('')}</div>${ro?'':`<div class="s3tg">${upBtn(k,'أضف صورة القماش')}</div>`}`}</div>`).join('');
+const viewHtml=()=>`<div class="s3seg">${[[2,'كامل'],[1,'خشب وإسفنج'],[0,'الخشب فقط']].map(([v,n])=>bt('lay:'+v,n,S.lay===v)).join('')}</div><div class="s3tg">${bt('dim','المقاسات',S.dim)}${sidesOf(it).some(k=>!hasBack(it,k)||!backTk(it,k))?bt('wal','الجدران',S.wal):''}</div>`;
+function sheet(){const E=$('sel');E.classList.toggle('s3big',!!edk);if(edk){E.hidden=false;const y=E.scrollTop;E.innerHTML=edHtml();edDraw();edBind();E.scrollTop=y;return}
+ if(pal){E.hidden=false;const T=ro?[['fab','الأقمشة'],['wood','الخشب'],['view','العرض']]:[['fab','الأقمشة'],['wood','الخشب والواجهة'],['arm','المسند'],['view','العرض']];
+  E.innerHTML=`<h3><span>${ro?'الألوان والعرض':'تعديل الصالون'}</span>${bt('x','إغلاق')}</h3><div class="s3seg">${T.map(([v,n])=>bt('tab:'+v,n,tab===v)).join('')}</div>${tab==='fab'?fabHtml():tab==='wood'?woodHtml()+(ro?'':frontHtml()):tab==='arm'?(armEnds().length?(armEnds().length>1?`<div class="s3seg">${armEnds().map(e=>bt('ak:'+e,'الجهة '+esc(e.slice(0,-1))+(armEnds().filter(q=>q.slice(0,-1)===e.slice(0,-1)).length>1?e.endsWith('s')?' · البداية':' · النهاية':''),e===aKey())).join('')}</div>`:'')+armHtml():'<p class="note">لا يوجد مسند في هذا الصالون.</p>'):viewHtml()}
+  ${ro?'<p class="note">الألوان هنا للتجربة ولا تُحفظ.</p>':''}`;return}
  E.hidden=!sel;if(!sel)return;const x=cdState(it);
  if(sel.t==='cu'){const id=cdIdOf(it,sel.key),m=id&&cdModel(it,id);E.innerHTML=`<h3><span>مخدة ${sel.i+1} · الجهة ${esc(sel.key.split(':')[0])} · <bdi dir="ltr">${n1(sel.len)} × ${CD_H}</bdi></span>${bt('x','إغلاق')}</h3>
   <div class="s3mod">${cdPicks(it).map(q=>bt('mo:'+esc(q.id),`<span class="s3cu">${cdParts(q,sel.len).map(p=>`<i style="flex:${p.net};background:${bg(p.f)}"></i>`).join('')}</span>${esc(cdN(q))}`,id===q.id)).join('')}</div>
-  <div class="s3tg">${cdHasD(m)?bt('ext','امتداد على الإسفنج',x.ext[sel.key]):''}${m?bt('all','طبّق على كل المخدات'):''}</div>`}
+  <div class="s3tg">${cdHasD(m)?bt('ext','امتداد على الإسفنج',x.ext[sel.key]):''}${m?bt('all','طبّق على كل المخدات'):''}${bt('gofab','الأقمشة وصورها')}</div>`}
  else if(sel.t==='fo')E.innerHTML=`<h3><span>إسفنج ${esc(sel.key)} · مضمة ${CD_MAD} × ${CD_MAD}</span>${bt('x','إغلاق')}</h3><div class="s3seg">${[['','بدون'],['A',CD_FNAME.A],['B',CD_FNAME.B]].map(([v,n])=>bt('mad:'+v,n,(x.mad[sel.key]||'')===v)).join('')}</div>`;
- else if(sel.t==='ar'){const cur=(it.eshape||{})[sel.key]||'';E.innerHTML=`<h3><span>شكل المسند · الجهة ${esc(sel.key.slice(0,-1))}</span>${bt('x','إغلاق')}</h3><div class="s3mod s3arm">${abPicks('arm',cur).map(m=>{const u=tbImgSrc(m);return bt('arm:'+esc(m.id),(u?`<img src="${u}" alt="">`:'')+esc(m.name),cur===m.id)}).join('')}</div>${(endsOf(it)||[]).filter(([k,p])=>eKind(it,k+p)==='arm').length>1&&cur?`<div class="s3tg">${bt('armall','طبّق على كل المساند')}</div>`:''}<p class="note">يتغير الشكل فقط، وتبقى مقاسات المسند كما هي في الطلبية.</p>`}
- else if(sel.t==='fr')E.innerHTML=`<h3><span>واجهة الخشب</span>${bt('x','إغلاق')}</h3>${[['front','ارتفاع الواجهة',fr()[0]],['fgap','ارتفاعها عن الأرض',fr()[1]]].map(([k,n,v])=>`<div class="s3num"><b>${n}</b>${bt(k+':-1','−',null,'aria-label="أقل"')}<output><bdi dir="ltr">${n1(v)} cm</bdi></output>${bt(k+':1','+',null,'aria-label="أكثر"')}</div>`).join('')}<p class="note">ارتفاع الجلوس: <b><bdi dir="ltr">${n1(SY)} cm</bdi></b>. يُكتب الرقمان في ورقة التصنيع.</p>`;
+ else if(sel.t==='ar')E.innerHTML=`<h3><span>شكل المسند · الجهة ${esc(sel.key.slice(0,-1))}</span>${bt('x','إغلاق')}</h3>${armHtml()}`;
+ else if(sel.t==='fr')E.innerHTML=`<h3><span>واجهة الخشب</span>${bt('x','إغلاق')}</h3>${frontHtml()}`;
  else E.innerHTML=`<h3><span>قماش الزاوية ${sel.key+1}</span>${bt('x','إغلاق')}</h3><div class="s3seg">${['A','B','C'].map(v=>bt('cf:'+v,CD_FNAME[v],cdCF(it,sel.key)===v)).join('')}</div>`}
-function ui(){sheet();$('save').hidden=!dirtyO;$('cams').hidden=!!sel||pal;if(sel||pal)$('hint').hidden=true;{const t=$('tag');t.hidden=ro||dirtyO||!!sel||pal}}
+function ui(){sheet();$('save').hidden=!dirtyO||!!edk;$('cams').hidden=!!sel||pal;if(sel||pal)$('hint').hidden=true;{const t=$('tag');t.hidden=ro||dirtyO||!!sel||pal;if(!t.hidden)t.textContent=TAG}}
 const val=(x,d)=>x==null||x===''?d:num(x),fr=()=>[val(it.front,FRONT_H),val(it.fgap,FRONT_GAP)];
 /* what this view may change in the product besides the fabric: the armrest shape and the two heights of the front */
-const extra=()=>JSON.stringify([Object.entries(it.eshape||{}).filter(x=>x[1]).sort(),fr()]);let base4=extra();const orig={eshape:JSON.stringify(it.eshape||null),front:it.front,fgap:it.fgap};
+const extra=()=>JSON.stringify([Object.entries(it.eshape||{}).filter(x=>x[1]).sort(),fr()]);let base4=extra(),base5=JSON.stringify(it.s3f||null);const orig={eshape:JSON.stringify(it.eshape||null),front:it.front,fgap:it.fgap};
 const keepView=()=>store('asalat-s3dv',{dim:S.dim,wal:S.wal});
-const isDirty=()=>JSON.stringify(it.cdes)!==JSON.stringify(base)||JSON.stringify(cols())!==JSON.stringify(base3)||extra()!==base4;
+const isDirty=()=>JSON.stringify(it.cdes)!==JSON.stringify(base)||JSON.stringify(cols())!==JSON.stringify(base3)||extra()!==base4||JSON.stringify(it.s3f||null)!==base5;
 function close(){alive=false;removeEventListener('keydown',esck);const x=gl&&gl.getExtension('WEBGL_lose_context');if(x)x.loseContext();el.remove();document.body.classList.remove('s3open');S3D=null}
 async function tryClose(){if(dirtyO){const y=await askDlg({title:'حفظ التغييرات؟',msg:'غيّرت الصالون في عرض 3D ولم تحفظ التغييرات في الطلبية.',ok:'حفظ',cancel:'خروج بدون حفظ'});if(!alive)return;if(y&&!save3())return}close()}
 /* only the fabric choices of this product are written, and only if nobody changed the product meanwhile */
 function save3(){const o=orders.find(q=>q.id===oid),i=o?o.items.findIndex(q=>itemUid(q)===uid):-1;if(i<0||JSON.stringify(o.items[i])!==sig){askDlg({title:'تغيّرت الطلبية',msg:'عُدّل هذا المنتج من مكان آخر أثناء العرض. أغلق العرض وافتحه من جديد ثم أعد الاختيار.',ok:'حسناً',cancel:''});return false}
- ntSnap(o);const c=JSON.parse(JSON.stringify(o));c.items[i].cdes=JSON.parse(JSON.stringify(it.cdes));c.items[i].s3c=cols();if(extra()!==base4){if(it.eshape)c.items[i].eshape=JSON.parse(JSON.stringify(it.eshape));c.items[i].front=String(fr()[0]);c.items[i].fgap=String(fr()[1])}refreshMissing(c);saveOrderObj(c);ntEdited(c);const n=orders.find(q=>q.id===oid);sig=JSON.stringify(n.items[i]);Object.assign(base,JSON.parse(JSON.stringify(it.cdes)));Object.keys(base).forEach(k=>{if(!(k in it.cdes))delete base[k]});Object.assign(base3,cols());base4=extra();orig.eshape=JSON.stringify(it.eshape||null);orig.front=it.front;orig.fgap=it.fgap;dirtyO=false;render(true);ui();return true}
-const esck=e=>{if(e.key==='Escape'){{const q=document.getElementById('v6dlg');if(q&&!q.hidden)return}if(sel||pal){sel=null;pal=false;build();ui()}else tryClose()}};addEventListener('keydown',esck);
+ ntSnap(o);const c=JSON.parse(JSON.stringify(o));c.items[i].cdes=JSON.parse(JSON.stringify(it.cdes));c.items[i].s3c=cols();if(it.s3f){c.items[i].s3f=JSON.parse(JSON.stringify(it.s3f));Object.values(it.s3f).forEach(r=>{if(NEWPH[r.id]){s3put(r.id,oid,NEWPH[r.id]);delete NEWPH[r.id]}})}else delete c.items[i].s3f;if(extra()!==base4){if(it.eshape)c.items[i].eshape=JSON.parse(JSON.stringify(it.eshape));c.items[i].front=String(fr()[0]);c.items[i].fgap=String(fr()[1])}refreshMissing(c);saveOrderObj(c);ntEdited(c);const n=orders.find(q=>q.id===oid);sig=JSON.stringify(n.items[i]);Object.assign(base,JSON.parse(JSON.stringify(it.cdes)));Object.keys(base).forEach(k=>{if(!(k in it.cdes))delete base[k]});Object.assign(base3,cols());base4=extra();base5=JSON.stringify(it.s3f||null);orig.eshape=JSON.stringify(it.eshape||null);orig.front=it.front;orig.fgap=it.fgap;dirtyO=false;render(true);ui();return true}
+const esck=e=>{if(e.key==='Escape'){{const q=document.getElementById('v6dlg');if(q&&!q.hidden)return}if(edk){edk='';ui()}else if(sel||pal){sel=null;pal=false;build();ui()}else tryClose()}};addEventListener('keydown',esck);
 el.addEventListener('click',e=>{const b=e.target.closest('[data-s3]');if(!b)return;const[c,v]=b.dataset.s3.split(':');let re=1,ch=0;
  if(c==='close'){tryClose();return}if(c==='cam'){go(v);return}if(c==='save'){if(save3()){const t=$('tag');t.textContent='تم الحفظ في الطلبية';t.hidden=false;setTimeout(()=>{if(alive)t.textContent=TAG},2200)}return}
- if(c==='undo'){it.cdes=JSON.parse(JSON.stringify(base));cdState(it);Object.assign(S,base3);const q=JSON.parse(orig.eshape);if(q)it.eshape=q;else delete it.eshape;for(const k of['front','fgap'])if(orig[k]===undefined)delete it[k];else it[k]=orig[k];dirtyO=false;sel=null;pal=false}
- else if(c==='x'){sel=null;pal=false}else if(c==='pal'){pal=!pal;sel=null}
- else if(/^p[ABC]$/.test(c)||c==='wood'||c==='lay'){S[c]=+v;ch=ro||c==='lay'?0:1}else if(c==='dim'||c==='wal'){S[c]=S[c]?0:1;keepView()}
- else if(!ro&&sel){const x=cdState(it);ch=1;
+ if(c==='undo'){it.cdes=JSON.parse(JSON.stringify(base));cdState(it);Object.assign(S,base3);const q=JSON.parse(orig.eshape);if(q)it.eshape=q;else delete it.eshape;for(const k of['front','fgap'])if(orig[k]===undefined)delete it[k];else it[k]=orig[k];const f=JSON.parse(base5);if(f)it.s3f=f;else delete it.s3f;dirtyO=false;sel=null;pal=false;loadPh()}
+ else if(c==='x'){sel=null;pal=false}else if(c==='pal'){pal=!!edk||!pal;sel=null;edk=''}
+ else if(c==='tab'){tab=v;$('sel').scrollTop=0}else if(c==='ak')armK=v;else if(c==='gofab'){sel=null;pal=true;tab='fab'}
+ else if(ro&&/^(ed|phx|ak)/.test(c))return;else if(c==='ed'){edk=v;ui();$('sel').scrollTop=0;return}else if(c==='eddone'){edk='';if(!sel)pal=true}
+ else if(c==='phx'){dropPh(v);if(it.s3f){delete it.s3f[v];if(!Object.keys(it.s3f).length)delete it.s3f}ch=1}
+ else if(/^ed./.test(c)){const q=ED[edk];if(c==='edf'){q.c=v==='1'?q.auto.slice():[0,0,q.im.width,q.im.height];q.vz=null}if(c==='edz'){q.zoom=!q.zoom;q.vz=null}if(c==='edr')q.rot=(q.rot+1)%4;if(c==='edm')q.mode=v;if(c==='edc')q.cen=!q.cen;if(c==='edw')q.w=Math.min(300,Math.max(2,Math.round(q.w)+ +v));if(c!=='edz'){bake(edk);keepPh(edk)}ui();return}
+ else if(/^p[ABC]$/.test(c)||c==='wood'||c==='fr'||c==='lay'){S[c]=+v;ch=ro||c==='lay'?0:1}else if(c==='dim'||c==='wal'){S[c]=S[c]?0:1;keepView()}
+ else if(!ro&&(sel||pal)){const x=cdState(it);ch=1;
   if(c==='mo'){x.ov[sel.key]=v;cdKeep(it,v);if(!cdHasD(cdModel(it,v)))delete x.ext[sel.key]}
   else if(c==='ext')x.ext[sel.key]?delete x.ext[sel.key]:x.ext[sel.key]=1;
   else if(c==='all'){const id=cdIdOf(it,sel.key),ex=x.ext[sel.key];cdList(it,Cc).forEach(q=>{x.ov[q.key]=id;ex?x.ext[q.key]=1:delete x.ext[q.key]});cdKeep(it,id)}
-  else if(c==='arm')(it.eshape=it.eshape||{})[sel.key]=v;
-  else if(c==='armall'){const id=it.eshape[sel.key];endsOf(it).forEach(([k,p])=>{if(eKind(it,k+p)==='arm')it.eshape[k+p]=id})}
+  else if(c==='arm')(it.eshape=it.eshape||{})[aKey()]=v;
+  else if(c==='armall'){const id=it.eshape[aKey()];endsOf(it).forEach(([k,p])=>{if(eKind(it,k+p)==='arm')it.eshape[k+p]=id})}
   else if(c==='front')it.front=String(Math.min(60,Math.max(5,fr()[0]+ +v)));else if(c==='fgap')it.fgap=String(Math.min(30,Math.max(0,fr()[1]+ +v)));
   else if(c==='mad')v?x.mad[sel.key]=v:delete x.mad[sel.key];else if(c==='cf')x.cf[sel.key]=v}
  if(ch)dirtyO=isDirty();build();ui()});
-try{if(!gl)throw 0;setup();build();ui();go('f');draw();if(!opt.shot){const h=$('hint');h.hidden=false;const off=()=>{h.hidden=true};setTimeout(off,5000);cv.addEventListener('pointerdown',()=>setTimeout(off,900),{once:true})}if(opt.shot){const u=cv.toDataURL('image/jpeg',.86);close();return u}}catch(x){if(opt.shot){close();return''}console.warn('3d',x);$('tag').hidden=false;$('tag').textContent='هذا الهاتف لا يدعم عرض 3D'}
-return{close:tryClose,get dirty(){return dirtyO},get it(){return it},PK:()=>PK,sel:()=>sel,arms:()=>Object.fromEntries((endsOf(it)||[]).filter(([k,p])=>eKind(it,k+p)==='arm').map(([k,p])=>[k+p,armKind((it.eshape||{})[k+p])])),at:(p,a,b)=>{mats();const q=proj([0,1,2].map(i=>p.o[i]+p.ax[0][i]*p.h[0]*a+p.ax[1][i]*p.h[1]*b+p.ax[2][i]*p.h[2])),r=cv.getBoundingClientRect();return[r.left+(q[0]*.5+.5)*r.width,r.top+(.5-q[1]*.5)*r.height]},H:()=>({gap:GP,wood:H,seat:SY,arm:H+AH,box:H+BH}),cam,set:o=>{Object.assign(it,o);build();ui()},EP:()=>EP}}
+try{if(!gl)throw 0;setup();/* the client's page hands the photos over already decoded */if(opt.im)for(const k in opt.im){const r=it.s3f[k];ED[k]={im:opt.im[k],id:r.id,c:r.c,w:r.w,mode:r.mode,rot:r.rot,cen:!!r.cen};bake(k)}build();ui();go('f');draw();if(it.s3f&&!opt.im)loadPh();if(!opt.shot){const h=$('hint');h.hidden=false;const off=()=>{h.hidden=true};setTimeout(off,5000);cv.addEventListener('pointerdown',()=>setTimeout(off,900),{once:true})}if(opt.shot){const u=cv.toDataURL('image/jpeg',.86);close();return u}}catch(x){if(opt.shot){close();return''}console.warn('3d',x);$('tag').hidden=false;$('tag').textContent='هذا الهاتف لا يدعم عرض 3D'}
+return{close:tryClose,get dirty(){return dirtyO},get it(){return it},PK:()=>PK,sel:()=>sel,arms:()=>Object.fromEntries((endsOf(it)||[]).filter(([k,p])=>eKind(it,k+p)==='arm').map(([k,p])=>[k+p,armKind((it.eshape||{})[k+p])])),at:(p,a,b)=>{mats();const q=proj([0,1,2].map(i=>p.o[i]+p.ax[0][i]*p.h[0]*a+p.ax[1][i]*p.h[1]*b+p.ax[2][i]*p.h[2])),r=cv.getBoundingClientRect();return[r.left+(q[0]*.5+.5)*r.width,r.top+(.5-q[1]*.5)*r.height]},H:()=>({gap:GP,wood:H,seat:SY,arm:H+AH,box:H+BH}),walls:()=>({n:WL.length,h:SY+CH-10}),cam,set:o=>{Object.assign(it,o);build();ui()},EP:()=>EP}}
 let S3D=null;
+/* the photos: kept on the phone at once, sent to s3ph/<id> when there is a connection, read by the other devices when a view opens.
+   Never deleted with a product: a copied order or a restored backup may still use the same photo */
+const S3IMG={};let s3q=load('asalat-s3up',[]);
+function s3put(id,oid,u){S3IMG[id]=u;s3q.push({id,oid});store('asalat-s3up',s3q);IDB.put('s3'+id,u).catch(()=>{}).then(s3flush)}
+async function s3flush(){if(s3flush.on||!s3q.length||!DB||!navigator.onLine||!CANW())return;s3flush.on=1;try{for(const q of s3q.slice()){const u=S3IMG[q.id]||await IDB.get('s3'+q.id);if(u)await DB.doc('s3ph/'+q.id).set({id:q.id,oid:q.oid,u,at:Date.now()});s3q=s3q.filter(x=>x.id!==q.id);store('asalat-s3up',s3q)}}catch(e){}finally{s3flush.on=0}}
+async function s3get(id){if(S3IMG[id])return S3IMG[id];let u=await IDB.get('s3'+id);if(!u&&DB&&navigator.onLine)try{const s=await DB.doc('s3ph/'+id).get();u=s.exists&&s.data().u;if(u)IDB.put('s3'+id,u).catch(()=>{})}catch(e){}if(u)S3IMG[id]=u;return u||''}
+addEventListener('online',()=>s3flush());setInterval(()=>{try{s3flush()}catch(e){}},20000);
 const s3dOk=it=>it.type==='salon'&&['I','L','U'].includes(it.shape);
 /* what is missing to draw it: the walls without a size, or no foam left */
 function s3dMiss(it){const m=sidesOf(it).filter(k=>!(num((it.wood||{})[k])>60));if(m.length)return'أكمل قياس الجدار '+m.join(' و')+' أولاً';const c=calc(it);return sidesOf(it).some(k=>c[k].mat<=0)?'راجع قياسات الصالون: لا يبقى طول للإسفنج':''}
