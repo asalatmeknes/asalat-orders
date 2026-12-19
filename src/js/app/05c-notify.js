@@ -49,7 +49,7 @@ function ntOrder(kind,oid,aud,items){if(!CANW()||!oid)return;fCall('order_notify
 /* an approved edit = ONE notification with the products that changed */
 const NTSNAP={};
 function ntSnap(o){NTSNAP[o.id]=Object.fromEntries((o.items||[]).map(it=>[itemUid(it),ntItemSig(it)]))}
-const ntItemSig=it=>{const c=JSON.parse(JSON.stringify(it));delete c.media;delete c.stage;delete c.dates;return JSON.stringify(c)};
+const ntItemSig=it=>{const c=JSON.parse(JSON.stringify(it));delete c.media;delete c.stage;delete c.dates;delete c.s3c;return JSON.stringify(c)};
 function ntEdited(o){const s=NTSNAP[o.id];delete NTSNAP[o.id];if(!s||o.status!=='saved')return;const ch=(o.items||[]).filter(it=>s[itemUid(it)]!==ntItemSig(it)).map(it=>itemUid(it));
  Object.keys(s).forEach(u=>{if(!(o.items||[]).some(it=>itemUid(it)===u))ch.push(u)});if(ch.length)ntOrder('edit',o.id,null,ch)}
 

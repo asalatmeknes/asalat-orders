@@ -63,7 +63,7 @@ end $$;
 -- the client's page: only what the client may see
 create or replace function public.client_view(p_token text) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare l public.client_links; o jsonb; s jsonb; it jsonb; items jsonb := '[]'::jsonb; st text; ost text; del bigint; nm text;
+declare l public.client_links; o jsonb; s jsonb; it jsonb; g jsonb; items jsonb := '[]'::jsonb; st text; ost text; del bigint; nm text;
 begin
   if p_token is null or length(p_token) < 40 then return jsonb_build_object('ok', false); end if;
   select * into l from public.client_links where token = p_token;
@@ -79,7 +79,19 @@ begin
   for it in select * from jsonb_array_elements(coalesce(o->'items','[]'::jsonb)) loop
     st := coalesce(nullif(it->>'stage',''), ost);
     if st = 'canceled' then continue; end if;
-    items := items || jsonb_build_array(jsonb_build_object(
+    -- 19/12: the salon in 3D, only when the manager switched it on for this order (o.c3d): the fields needed to draw it,
+    -- one by one — never notes, media, supplier fabric numbers or anything else of the product
+    g := null;
+    if coalesce(o->>'c3d','') = '1' and ost <> 'canceled' and it->>'type' = 'salon' and it->>'shape' in ('I','L','U') then
+      g := jsonb_strip_nulls(jsonb_build_object('type', 'salon', 'shape', it->'shape', 'depth', it->'depth', 'height', it->'height',
+        'wood', it->'wood', 'corners', it->'corners', 'ends', it->'ends', 'etype', it->'etype', 'dafter', it->'dafter', 'dlen', it->'dlen',
+        'mids', it->'mids', 'cush', it->'cush', 'color', it->'color', 's3c', it->'s3c',
+        'cdes', case when jsonb_typeof(it->'cdes') = 'object' then (it->'cdes') end,
+        'back', case when jsonb_typeof(it->'back') = 'object' then (it->'back') - 'extra' end,
+        'tables', (select jsonb_agg(jsonb_build_object('type', 'tbig', 'shape', t->'shape', 'rd', t->'rd', 'dims', t->'dims'))
+                   from jsonb_array_elements(case when jsonb_typeof(it->'tables') = 'array' then it->'tables' else '[]'::jsonb end) t where t->>'type' = 'tbig')));
+    end if;
+    items := items || jsonb_build_array(jsonb_strip_nulls(jsonb_build_object('g', g)) || jsonb_build_object(
       'type', coalesce(it->>'type',''), 'name', coalesce(it->>'name',''), 'room', coalesce(it->>'room',''),
       'stage', case when st in ('work','ready','done','paused') then st else 'new' end));
   end loop;

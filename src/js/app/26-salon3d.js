@@ -4,18 +4,21 @@
    view always agrees with the technical sheet. Works on a copy: «حفظ في الطلبية» writes only it.cdes; workers only look.
    Shapes: straight, L, U (the others have no button yet). Colours, carving, foam height (22) and armrest profile are for display only.
    ====================================================================== */
-function s3dRun(o0,idx,ro){const oid=o0.id,src=o0.items[idx],uid=itemUid(src);let sig=JSON.stringify(src);const it=JSON.parse(sig);it.ends=it.ends||{};it.etype=it.etype||{};it.mids=it.mids||{};it.cush=it.cush||{};it.corners=it.corners||[];cdState(it);const base=JSON.parse(JSON.stringify(it.cdes)),TAG='المس مخدة أو إسفنجاً أو زاوية لتغيير القماش';
+/* opt (the client's page, docs/t): {client:1} — no colours button, no sizes; {shot:[w,h]} — one still picture, returned as a data address */
+function s3dRun(o0,idx,ro,opt={}){const oid=o0.id,src=o0.items[idx],uid=itemUid(src);let sig=JSON.stringify(src);const it=JSON.parse(sig);it.ends=it.ends||{};it.etype=it.etype||{};it.mids=it.mids||{};it.cush=it.cush||{};it.corners=it.corners||[];cdState(it);const base=JSON.parse(JSON.stringify(it.cdes)),TAG='المس مخدة أو إسفنجاً أو زاوية لتغيير القماش';
 const el=document.createElement('div');el.id='s3d';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','عرض 3D');
-el.innerHTML=`<div class="s3top"><button data-s3="close">إغلاق</button><b>${esc(itemTitle(src))}</b><button data-s3="pal">الألوان</button></div><div class="s3stage" data-i="stage"><canvas data-i="c" aria-label="الصالون ثلاثي الأبعاد، اسحب للتدوير"></canvas><div class="s3tag" data-i="tag">${TAG}</div><div class="s3cams" data-i="cams"><button data-s3="cam:f">زاوية</button><button data-s3="cam:s">أمام</button><button data-s3="cam:t">من فوق</button></div></div>
+el.innerHTML=`<div class="s3top"><button data-s3="close">إغلاق</button><b>${esc(opt.client?'صالونك':itemTitle(src))}</b>${opt.client?'<span class="s3sp"></span>':'<button data-s3="pal">الألوان</button>'}</div><div class="s3stage" data-i="stage"><canvas data-i="c" aria-label="الصالون ثلاثي الأبعاد، اسحب للتدوير"></canvas><div class="s3tag" data-i="tag">${TAG}</div><div class="s3cams" data-i="cams"><button data-s3="cam:f">زاوية</button><button data-s3="cam:s">أمام</button><button data-s3="cam:t">من فوق</button></div></div>
  <div class="s3sheet" data-i="sel" hidden></div><div class="s3save" data-i="save" hidden><button class="btn" data-s3="undo">تراجع</button><button class="btn main" data-s3="save">حفظ في الطلبية</button></div>`;
-document.body.append(el);document.body.classList.add('s3open');
+document.body.append(el);if(opt.shot)Object.assign(el.style,{inset:'auto',left:'-9999px',top:'0',width:opt.shot[0]+'px',height:opt.shot[1]+'px'});else document.body.classList.add('s3open');if(opt.shot)el.querySelector('.s3top').hidden=true;
 const $=i=>el.querySelector(`[data-i="${i}"]`),cv=$('c'),gl=cv.getContext('webgl2',{antialias:true,alpha:false});
 
 const PAL={A:[['زمردي وذهبي','#0f5a4c','#d8b878'],['كحلي وذهبي','#1d2f5c','#cfb27a'],['عنابي وبيج','#6d1a2d','#dcb98a'],['بيج وبني','#d8c8a8','#8a6a43'],['رمادي وفضي','#59626a','#e4e2dc']],
  B:[['ذهبي','#b08a4a','#f0deb4'],['زمردي فاتح','#3f8a78','#d9ecdf'],['وردي ترابي','#a8645c','#f0d5c8'],['أزرق رمادي','#5b7390','#dfe6ee'],['بني','#5f4330','#d3b48c']],
  C:[['بيج فاتح','#e2d6c0'],['زمردي','#0f5a4c'],['كحلي','#1d2f5c'],['عنابي','#6d1a2d'],['رمادي','#8b9094']]};
 const WOOD=[['جوزي','#6a4328'],['بني فاتح','#a9744a'],['أسود','#2b2523'],['أبيض','#e8e2d6']];
-const S={lay:2,pA:0,pB:0,pC:1,wood:/أسود|اسود/.test(it.color||'')?2:/أبيض|ابيض|كريم/.test(it.color||'')?3:/فاتح|طبيعي|زان|ذهبي/.test(it.color||'')?1:0,dim:1,tab:1,wal:1,...(load('asalat-s3d',{})[itemUid(it)]||{})};let Cc=null,sel=null,W0=0,ZM=0,alive=true;
+const S={lay:2,pA:0,pB:0,pC:1,wood:/أسود|اسود/.test(it.color||'')?2:/أبيض|ابيض|كريم/.test(it.color||'')?3:/فاتح|طبيعي|زان|ذهبي/.test(it.color||'')?1:0,dim:1,tab:1,wal:1,...(opt.client?{dim:0}:(v=>({dim:v.dim==null?1:v.dim,wal:v.wal==null?1:v.wal}))(load('asalat-s3dv',{})))};
+/* 19/12 (client page): the colours chosen by the manager are kept with the product: it.s3c = {pA,pB,pC,wood} */
+const CK=['pA','pB','pC','wood'];if(it.s3c)CK.forEach(k=>{const L=k==='wood'?WOOD:PAL[k[1]];if(Number.isInteger(it.s3c[k])&&L[it.s3c[k]])S[k]=it.s3c[k]});const cols=()=>Object.fromEntries(CK.map(k=>[k,S[k]])),base3=cols();let Cc=null,sel=null,W0=0,ZM=0,alive=true;
 const K=100,F=22,CH=58;let D=75,H=27,SY=49;
 const hex=h=>[1,3,5].map(i=>Math.pow(parseInt(h.slice(i,i+2),16)/255,2.2));
 const sub=(a,b)=>a.map((v,i)=>v-b[i]),dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],crs=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],nrm=a=>{const l=Math.hypot(...a)||1;return a.map(v=>v/l)};
@@ -205,7 +208,7 @@ let pal=false,dirtyO=false;
 function sheet(){const E=$('sel');if(pal){E.hidden=false;E.innerHTML=`<h3><span>الألوان والعرض</span>${bt('x','إغلاق')}</h3>${['A','B','C'].map(k=>`<div class="s3r"><b>${FN(k)}</b><div class="s3sw">${PAL[k].map((p,i)=>bt(`p${k}:${i}`,'',S['p'+k]===i,`aria-label="${p[0]}" style="background:${p[2]?`linear-gradient(90deg,${p[1]} 68%,${p[2]} 68%)`:p[1]}"`)).join('')}</div></div>`).join('')}
   <div class="s3r"><b>لون الخشب${it.color?' · '+esc(it.color):''}</b><div class="s3sw">${WOOD.map((p,i)=>bt('wood:'+i,'',S.wood===i,`aria-label="${p[0]}" style="background:${p[1]}"`)).join('')}</div></div>
   <div class="s3seg">${[[2,'كامل'],[1,'خشب وإسفنج'],[0,'الخشب فقط']].map(([v,n])=>bt('lay:'+v,n,S.lay===v)).join('')}</div><div class="s3tg">${bt('dim','المقاسات',S.dim)}${bt('wal','الجدران',S.wal)}</div>
-  <p class="note">الألوان للعرض على هذا الهاتف فقط، ولا تغيّر الطلبية. النقوش وارتفاع الإسفنج تقديرية.</p>`;return}
+  <p class="note">${ro?'الألوان هنا للتجربة ولا تُحفظ.':'تُحفظ الألوان مع الطلبية، ويراها الزبون إذا أظهرت له الصالون في رابط المتابعة.'} النقوش وارتفاع الإسفنج تقديرية.</p>`;return}
  E.hidden=!sel;if(!sel)return;const x=cdState(it);
  if(sel.t==='cu'){const id=cdIdOf(it,sel.key),m=id&&cdModel(it,id);E.innerHTML=`<h3><span>مخدة ${sel.i+1} · الجهة ${esc(sel.key.split(':')[0])} · <bdi dir="ltr">${n1(sel.len)} × ${CD_H}</bdi></span>${bt('x','إغلاق')}</h3>
   <div class="s3mod">${cdPicks(it).map(q=>bt('mo:'+esc(q.id),`<span class="s3cu">${cdParts(q,sel.len).map(p=>`<i style="flex:${p.net};background:${bg(p.f)}"></i>`).join('')}</span>${esc(cdN(q))}`,id===q.id)).join('')}</div>
@@ -213,29 +216,31 @@ function sheet(){const E=$('sel');if(pal){E.hidden=false;E.innerHTML=`<h3><span>
  else if(sel.t==='fo')E.innerHTML=`<h3><span>إسفنج ${esc(sel.key)} · مضمة ${CD_MAD} × ${CD_MAD}</span>${bt('x','إغلاق')}</h3><div class="s3seg">${[['','بدون'],['A',CD_FNAME.A],['B',CD_FNAME.B]].map(([v,n])=>bt('mad:'+v,n,(x.mad[sel.key]||'')===v)).join('')}</div>`;
  else E.innerHTML=`<h3><span>قماش الزاوية ${sel.key+1}</span>${bt('x','إغلاق')}</h3><div class="s3seg">${['A','B','C'].map(v=>bt('cf:'+v,CD_FNAME[v],cdCF(it,sel.key)===v)).join('')}</div>`}
 function ui(){sheet();$('save').hidden=!dirtyO;$('cams').hidden=!!sel||pal;{const t=$('tag');t.hidden=ro||dirtyO||!!sel||pal}}
-const keepView=()=>{const L=load('asalat-s3d',{}),k=itemUid(it);delete L[k];L[k]={pA:S.pA,pB:S.pB,pC:S.pC,wood:S.wood,dim:S.dim,wal:S.wal};const K=Object.keys(L);while(K.length>80)delete L[K.shift()];store('asalat-s3d',L)};
+const keepView=()=>store('asalat-s3dv',{dim:S.dim,wal:S.wal});
+const isDirty=()=>JSON.stringify(it.cdes)!==JSON.stringify(base)||JSON.stringify(cols())!==JSON.stringify(base3);
 function close(){alive=false;removeEventListener('keydown',esck);const x=gl&&gl.getExtension('WEBGL_lose_context');if(x)x.loseContext();el.remove();document.body.classList.remove('s3open');S3D=null}
-async function tryClose(){if(dirtyO){const y=await askDlg({title:'حفظ تغييرات القماش؟',msg:'غيّرت القماش في عرض 3D ولم تحفظه في الطلبية.',ok:'حفظ',cancel:'خروج بدون حفظ'});if(!alive)return;if(y&&!save3())return}close()}
+async function tryClose(){if(dirtyO){const y=await askDlg({title:'حفظ التغييرات؟',msg:'غيّرت القماش أو الألوان في عرض 3D ولم تحفظها في الطلبية.',ok:'حفظ',cancel:'خروج بدون حفظ'});if(!alive)return;if(y&&!save3())return}close()}
 /* only the fabric choices of this product are written, and only if nobody changed the product meanwhile */
 function save3(){const o=orders.find(q=>q.id===oid),i=o?o.items.findIndex(q=>itemUid(q)===uid):-1;if(i<0||JSON.stringify(o.items[i])!==sig){askDlg({title:'تغيّرت الطلبية',msg:'عُدّل هذا المنتج من مكان آخر أثناء العرض. أغلق العرض وافتحه من جديد ثم أعد الاختيار.',ok:'حسناً',cancel:''});return false}
- ntSnap(o);const c=JSON.parse(JSON.stringify(o));c.items[i].cdes=JSON.parse(JSON.stringify(it.cdes));refreshMissing(c);saveOrderObj(c);ntEdited(c);const n=orders.find(q=>q.id===oid);sig=JSON.stringify(n.items[i]);dirtyO=false;render(true);ui();return true}
-const esck=e=>{if(e.key==='Escape'){if(!document.getElementById('v6dlg').hidden)return;if(sel||pal){sel=null;pal=false;build();ui()}else tryClose()}};addEventListener('keydown',esck);
+ ntSnap(o);const c=JSON.parse(JSON.stringify(o));c.items[i].cdes=JSON.parse(JSON.stringify(it.cdes));c.items[i].s3c=cols();refreshMissing(c);saveOrderObj(c);ntEdited(c);const n=orders.find(q=>q.id===oid);sig=JSON.stringify(n.items[i]);Object.assign(base,JSON.parse(JSON.stringify(it.cdes)));Object.keys(base).forEach(k=>{if(!(k in it.cdes))delete base[k]});Object.assign(base3,cols());dirtyO=false;render(true);ui();return true}
+const esck=e=>{if(e.key==='Escape'){{const q=document.getElementById('v6dlg');if(q&&!q.hidden)return}if(sel||pal){sel=null;pal=false;build();ui()}else tryClose()}};addEventListener('keydown',esck);
 el.addEventListener('click',e=>{const b=e.target.closest('[data-s3]');if(!b)return;const[c,v]=b.dataset.s3.split(':');let re=1,ch=0;
  if(c==='close'){tryClose();return}if(c==='cam'){go(v);return}if(c==='save'){if(save3()){const t=$('tag');t.textContent='تم الحفظ في الطلبية';t.hidden=false;setTimeout(()=>{if(alive)t.textContent=TAG},2200)}return}
- if(c==='undo'){it.cdes=JSON.parse(JSON.stringify(base));cdState(it);dirtyO=false;sel=null}
+ if(c==='undo'){it.cdes=JSON.parse(JSON.stringify(base));cdState(it);Object.assign(S,base3);dirtyO=false;sel=null;pal=false}
  else if(c==='x'){sel=null;pal=false}else if(c==='pal'){pal=!pal;sel=null}
- else if(/^p[ABC]$/.test(c)||c==='wood'||c==='lay'){S[c]=+v;keepView()}else if(c==='dim'||c==='wal'){S[c]=S[c]?0:1;keepView()}
+ else if(/^p[ABC]$/.test(c)||c==='wood'||c==='lay'){S[c]=+v;ch=ro||c==='lay'?0:1}else if(c==='dim'||c==='wal'){S[c]=S[c]?0:1;keepView()}
  else if(!ro&&sel){const x=cdState(it);ch=1;
   if(c==='mo'){x.ov[sel.key]=v;cdKeep(it,v);if(!cdHasD(cdModel(it,v)))delete x.ext[sel.key]}
   else if(c==='ext')x.ext[sel.key]?delete x.ext[sel.key]:x.ext[sel.key]=1;
   else if(c==='all'){const id=cdIdOf(it,sel.key),ex=x.ext[sel.key];cdList(it,Cc).forEach(q=>{x.ov[q.key]=id;ex?x.ext[q.key]=1:delete x.ext[q.key]});cdKeep(it,id)}
   else if(c==='mad')v?x.mad[sel.key]=v:delete x.mad[sel.key];else if(c==='cf')x.cf[sel.key]=v}
- if(ch)dirtyO=JSON.stringify(it.cdes)!==JSON.stringify(base);build();ui()});
-try{if(!gl)throw 0;setup();build();ui();go('f');draw()}catch(x){console.warn('3d',x);$('tag').hidden=false;$('tag').textContent='هذا الهاتف لا يدعم عرض 3D'}
+ if(ch)dirtyO=isDirty();build();ui()});
+try{if(!gl)throw 0;setup();build();ui();go('f');draw();if(opt.shot){const u=cv.toDataURL('image/jpeg',.86);close();return u}}catch(x){if(opt.shot){close();return''}console.warn('3d',x);$('tag').hidden=false;$('tag').textContent='هذا الهاتف لا يدعم عرض 3D'}
 return{close:tryClose,get dirty(){return dirtyO},get it(){return it},PK:()=>PK}}
 let S3D=null;
 const s3dOk=it=>it.type==='salon'&&['I','L','U'].includes(it.shape);
-function s3dOpen(id,i){const o=orders.find(x=>x.id===id),it=o&&o.items[i];if(!it||S3D)return;const miss=sidesOf(it).filter(k=>!(num(it.wood[k])>60));if(miss.length){toast('أكمل قياس الجدار '+miss.join(' و')+' أولاً');return}
- const c=calc(it);if(sidesOf(it).some(k=>c[k].mat<=0)){toast('راجع قياسات الصالون: لا يبقى طول للإسفنج');return}
+/* what is missing to draw it: the walls without a size, or no foam left */
+function s3dMiss(it){const m=sidesOf(it).filter(k=>!(num((it.wood||{})[k])>60));if(m.length)return'أكمل قياس الجدار '+m.join(' و')+' أولاً';const c=calc(it);return sidesOf(it).some(k=>c[k].mat<=0)?'راجع قياسات الصالون: لا يبقى طول للإسفنج':''}
+function s3dOpen(id,i){const o=orders.find(x=>x.id===id),it=o&&o.items[i];if(!it||S3D)return;const ms=s3dMiss(it);if(ms){toast(ms);return}
  S3D=s3dRun(o,i,!CANW())}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-s3d]');if(!b)return;e.preventDefault();const[id,i]=b.dataset.s3d.split(':');s3dOpen(id,+i)});

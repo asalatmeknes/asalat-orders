@@ -48,7 +48,7 @@ with sync_playwright() as p:
     top = A.evaluate("!!document.elementFromPoint(innerWidth/2,document.querySelector('#v6dlg .v6box').getBoundingClientRect().top+20).closest('#v6dlg')"); ok('the question is above the 3D view', top)
     A.click('#v6dlg [data-v6ok]'); A.wait_for_timeout(700)
     ok('saved: designs written, view closed', A.locator('#s3d').count() == 0 and E(A, "(()=>{const x=orders.find(o=>o.id==='%s').items[0].cdes;return Object.values(x.ov).filter(v=>v==='m1').length===1&&Object.keys(x.ext).length===1&&x.mad.B==='A'&&!!x.lib.m1})()" % U))
-    ok('nothing but the fabric changed', E(A, "(()=>{const a=JSON.parse(window.__h0),b=JSON.parse(JSON.stringify(orders.find(o=>o.id==='%s').items[0]));delete a.cdes;delete b.cdes;return JSON.stringify(a)===JSON.stringify(b)})()" % U))
+    ok('nothing but the fabric and display colours changed', E(A, "(()=>{const a=JSON.parse(window.__h0),b=JSON.parse(JSON.stringify(orders.find(o=>o.id==='%s').items[0]));delete a.cdes;delete b.cdes;delete b.s3c;return JSON.stringify(a)===JSON.stringify(b)})()" % U))
     wait(A, "window.__ev('!Object.keys(dirty).length')", 10000); ok('saved on the server', '"mad": {"B": "A"}' in json.dumps(fs.j("select json_agg(data) from docs where path='orders/%s'" % U), ensure_ascii=False))
     print('— undo, all, conflict')
     page(A, U); A.click('[data-s3d]'); A.wait_for_timeout(600); A.click('[data-s3="cam:s"]'); pick(A, 'مخدة', 'A'); A.click('[data-s3="mo:m5"]'); A.click('[data-s3="all"]'); A.wait_for_timeout(200)

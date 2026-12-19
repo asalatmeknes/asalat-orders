@@ -10,6 +10,7 @@
 <link rel="icon" href="../icons/favicon-32.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/salon3d.css?v=__BUILD__">
 <!-- Asalat Orders — the client's tracking page (decision of 13/12). Public, no account: it reads ONE order
      through client_view(token) (supabase/client_link.sql). What it shows is decided in that function. -->
 <style>
@@ -33,6 +34,7 @@ main{max-width:520px;margin:0 auto;padding:14px 14px calc(24px + env(safe-area-i
 .chip{font-size:13px;border-radius:12px;padding:2px 10px;white-space:nowrap;background:#eee;color:#555}.chip.ready,.chip.done{background:var(--okbg);color:var(--ok)}.chip.work{background:var(--wkbg);color:var(--wk)}
 .note{background:var(--wkbg);color:var(--wk);border-radius:12px;padding:10px 12px;margin-bottom:12px;font-weight:500}
 .wa{display:flex;align-items:center;justify-content:center;gap:8px;background:#25d366;color:#fff;border-radius:14px;padding:13px;font-weight:700;text-decoration:none;font-size:16px;min-height:48px}
+.v3{position:relative;display:block;width:100%;aspect-ratio:4/3;border:0;padding:0;border-radius:14px;overflow:hidden;background:#dbd4c7;cursor:pointer;font:inherit}.v3 img{width:100%;height:100%;object-fit:cover;display:block}.v3 span{position:absolute;inset-inline:0;bottom:14px;margin:auto;width:fit-content;background:var(--g);color:#fff;border-radius:22px;padding:9px 22px;font-weight:700}.v3:focus-visible{outline:3px solid var(--gold)}.dis{font-size:13px;color:var(--mut);margin:8px 0 0}
 .ft{text-align:center;font-size:12px;color:#999;margin-top:14px}
 .msg{text-align:center;padding:40px 18px;color:var(--mut)}.msg b{display:block;color:var(--ink);font-size:18px;margin-bottom:6px}
 .load{height:120px;border-radius:16px;background:linear-gradient(90deg,#eee8dc,#f6f2ea,#eee8dc);background-size:200% 100%;animation:sh 1.2s infinite}@keyframes sh{to{background-position:-200% 0}}
@@ -71,9 +73,25 @@ main{max-width:520px;margin:0 auto;padding:14px 14px calc(24px + env(safe-area-i
   ${j.stage === 'canceled' ? '' : `<section class="cd"><h2>حالة الطلبية <small>آخر تحديث: ${at}</small></h2>
    <ol class="tl"><span class="fill" style="width:${pct}%"></span>${STEPS.map((x, i) => `<li class="${i < cur || (j.stage === 'done' && i === 3) ? 'on' : i === cur ? 'cur' : ''}"><i>${i < cur || (j.stage === 'done' && i === 3) ? '✓' : ''}</i>${x}</li>`).join('')}</ol></section>
   <section class="cd"><h2>التسليم</h2><div class="big">${j.stage === 'done' ? 'تم تسليم طلبيتك. شكراً لثقتك.' : j.stage === 'ready' ? 'طلبيتك جاهزة، سنتواصل معك لتحديد موعد التسليم.' : 'سنتواصل معك عندما تجهز طلبيتك.'}</div></section>`}
+  <div id="v3"></div>
   <section class="cd"><h2>المنتجات <small>${(j.items || []).length}</small></h2>${(j.items || []).map(it => `<div class="it"><span class="g"><b>${esc(KIND(it))}</b>${it.room ? `<small>${esc(it.room)}</small>` : ''}</span>${j.stage === 'canceled' ? '' : `<span class="chip ${esc(it.stage)}">${IST[it.stage] || ''}</span>`}</div>`).join('') || '<div class="it"><span class="g"><small>لا توجد منتجات</small></span></div>'}</section>
   ${ph.length >= 8 ? `<a class="wa" href="https://wa.me/${ph}?text=${encodeURIComponent('السلام عليكم، بخصوص طلبيتي ' + no)}" target="_blank" rel="noopener">تواصل معنا عبر واتساب</a>` : ''}
   <p class="ft">${no ? 'طلبية رقم ' + esc(no) + ' · ' : ''}هذا الرابط خاص بك، لا تشاركه.</p>`;
+  /* 19/12: the client's salon in 3D, to look at only. The drawing code is loaded after the page, and only when there is a salon to show;
+     a phone that cannot draw it simply has no card */
+  const gs = (j.items || []).filter(it => it.g);
+  if (gs.length) {
+    const js = document.createElement('script'); js.src = '../js/salon3d.js?v=__BUILD__';
+    js.onload = () => setTimeout(() => gs.forEach((it, n) => {
+      let url = ''; try { url = SALON3D.shot(it.g, 480, 360); } catch (e) { console.warn(e); }
+      if (!url) return;
+      const c = document.createElement('section'); c.className = 'cd';
+      c.innerHTML = `<h2>${gs.length > 1 ? 'صالونك ' + (n + 1) : 'صالونك'}${it.room ? ` <small>${esc(it.room)}</small>` : ''}</h2><button class="v3" type="button"><img alt="صالونك بثلاثة أبعاد" src="${url}"><span>شاهد صالونك 3D</span></button><p class="dis">رسم للتوضيح، وقد تختلف الألوان والنقوش قليلاً عن الحقيقة.</p>`;
+      c.querySelector('button').onclick = () => { try { SALON3D.open(it.g); } catch (e) { console.warn(e); } };
+      document.getElementById('v3').append(c);
+    }), 30);
+    document.body.append(js);
+  }
 })();
 </script>
 </body>

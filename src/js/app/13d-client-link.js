@@ -16,7 +16,11 @@ function clCard(o){if(!CANW()||o.status!=='saved')return'';const L=CL[o.id];if(L
  const txt=L&&L.token?`السلام عليكم ${nm}، يمكنك متابعة طلبيتك من هنا:\n${clUrl(L.token)}`:'';
  return `<div class="clk"><span class="clic"><i data-lucide="link"></i></span><span class="grow"><b>رابط المتابعة للزبون</b><small data-clinfo>${esc(info)}</small></span>
  ${L&&L.token?`<a class="btn wa" href="https://wa.me/${esc(ph)}?text=${encodeURIComponent(txt)}" target="_blank" rel="noopener"><i data-lucide="send"></i>إرسال بواتساب</a><button class="btn sm" data-clstop="${esc(o.id)}" aria-label="إيقاف الرابط">إيقاف</button>`
-  :L===null?`<button class="btn" data-clmake="${esc(o.id)}"><i data-lucide="link"></i>إنشاء الرابط</button>`:''}</div>`}
+  :L===null?`<button class="btn" data-clmake="${esc(o.id)}"><i data-lucide="link"></i>إنشاء الرابط</button>`:''}${(o.items||[]).some(s3dOk)?`<div class="cl3d"><span class="grow"><b>إظهار الصالون 3D للزبون</b><small>${o.c3d?'يراه الزبون في الرابط، للمعاينة فقط':'مخفي عن الزبون'}</small></span><button class="lksw" role="switch" aria-checked="${!!o.c3d}" aria-label="إظهار الصالون 3D للزبون" data-cl3d="${esc(o.id)}"></button></div>`:''}</div>`}
+/* 19/12 (chosen): the manager decides for each order whether the client sees his salon in 3D on the tracking page (o.c3d; read by client_view) */
+window.addEventListener('click',e=>{const b=e.target.closest('[data-cl3d]');if(!b||!b.closest('#app')||!CANW())return;e.stopPropagation();const o=orders.find(x=>x.id===b.dataset.cl3d);if(!o)return;
+ if(!o.c3d){const bad=o.items.filter(s3dOk).find(it=>s3dMiss(it));if(bad){toast('أكمل قياسات الصالون أولاً، ثم أظهره للزبون');return}}
+ const c=JSON.parse(JSON.stringify(o));if(c.c3d)delete c.c3d;else c.c3d=1;if(order.id===c.id){if(c.c3d)order.c3d=1;else delete order.c3d}saveOrderObj(c);render(true)},true);
 window.addEventListener('click',async e=>{const b=e.target.closest('[data-clmake],[data-clstop]');if(!b||!b.closest('#app'))return;e.stopPropagation();const d=b.dataset;
  if(!navigator.onLine){toast('يحتاج اتصالاً بالإنترنت');return}
  if(d.clmake){b.disabled=true;const r=await AUTH.sb.rpc('admin_client_link',{p_order:d.clmake});if(r.error){b.disabled=false;toast(String(r.error.message||'').includes('not_approved')?'اعتمد الطلبية أولاً':'تعذّر إنشاء الرابط الآن');return}
