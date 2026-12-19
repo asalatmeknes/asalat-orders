@@ -1,4 +1,4 @@
-/* Asalat Orders — the 3D salon for the client page, built 20261219200524 by build.py from src/js/app. Do not edit. */
+/* Asalat Orders — the 3D salon for the client page, built 20261219203814 by build.py from src/js/app. Do not edit. */
 (()=>{
 const settings={},load=(k,d)=>d,store=()=>{},itemUid=()=>"",itemTitle=()=>"",askDlg=async()=>false;let S3D=null;const s3get=async()=>"",s3put=()=>{};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -192,12 +192,15 @@ function pillow(P,o,ux,nx,w,h,t,lean,pick){
  if(pick){const x={...pick,o:[0,1,2].map(k=>o[k]+up[k]*h/2),ax:[ux,up,fr],h:[w/2,h/2,t/2]};PK.push(x);if(isSel(pick)){for(const g of[-1,1])for(const[a,b,ha,hb]of[[0,g*(h/2+1),w/2+2,1],[g*(w/2+1),0,1,h/2+2]]){const V=(i,j)=>[...[0,1,2].map(k=>x.o[k]+ux[k]*(a+i*ha)+up[k]*(b+j*hb)+fr[k]*3),...fr,0,0,1];quad('sel',V(-1,-1),V(1,-1),V(1,1),V(-1,1))}}}
 }
 /* carved front between two plan points: frame rails and a pattern panel; n = outward direction */
-function front(p,q,n,y0,y1,seat){
- const l=Math.hypot(q[0]-p[0],q[1]-p[1]),u=[(q[0]-p[0])/l,(q[1]-p[1])/l],at=(a,o)=>[p[0]+u[0]*a+n[0]*o,p[1]+u[1]*a+n[1]*o],k=Math.max(1,Math.round(l/95)),w=l/k,b=4;
- const bar=(a0,a1,h0,h1)=>loaf('wood',[at(a0,-.5),at(a1,-.5),at(a1,1.6),at(a0,1.6)],h0,h1,.5,.5);
- if(seat&&ph.W){bar(0,l,y0,y1);const Q=(a,y)=>{const s=at(a,1.75);return[s[0],y,s[1],n[0],0,n[1],a-l/2,y-(y0+y1)/2,1]};quad('cfp',Q(0,y0),Q(l,y0),Q(l,y1),Q(0,y1));return}
+/* ms, me (19/12, asked): 1 = this end is cut at 45° and meets the next front, so that the two look like one piece turning the corner;
+   u0: where the pattern starts, so that it runs on around the corner */
+function front(p,q,n,y0,y1,seat,ms=0,me=0,u0){
+ const l=Math.hypot(q[0]-p[0],q[1]-p[1]),u=[(q[0]-p[0])/l,(q[1]-p[1])/l],at=(a,o)=>{const c=a<=0?a-o*ms:a>=l?a+o*me:a;return[p[0]+u[0]*c+n[0]*o,p[1]+u[1]*c+n[1]*o]},k=Math.max(1,Math.round(l/95)),w=l/k,b=4,R=ms||me?.04:.5,su=u0??-l/2;
+ const V=(a,y,o)=>{const s=at(a,o),c=a<=0?a-o*ms:a>=l?a+o*me:a;return[s[0],y,s[1],n[0],0,n[1],su+c,y-(y0+y1)/2,1]};
+ const bar=(a0,a1,h0,h1)=>loaf('wood',[at(a0,-.5),at(a1,-.5),at(a1,1.6),at(a0,1.6)],h0,h1,R,R);
+ if(seat&&ph.W){bar(0,l,y0,y1);quad('cfp',V(0,y0,1.7),V(l,y0,1.7),V(l,y1,1.7),V(0,y1,1.7));return}
  bar(0,l,y0,y0+b);bar(0,l,y1-b,y1);for(let i=0;i<=k;i++){const a=Math.min(l-b/2,Math.max(b/2,i*w));bar(a-b/2,a+b/2,y0+b,y1-b)}
- const P=(a,y)=>{const s=at(a,.3);return[s[0],y,s[1],n[0],0,n[1],a-l/2,y-(y0+y1)/2,1]};quad(seat?S.fr===3?'wood':'cfr':'carve',P(0,y0+b),P(l,y0+b),P(l,y1-b),P(0,y1-b));
+ quad(seat?S.fr===3?'wood':'cfr':'carve',V(0,y0+b,.3),V(l,y0+b,.3),V(l,y1-b,.3),V(0,y1-b,.3));
 }
 /* side frames: o = wall corner where the side starts, u = along the wall, n = into the room */
 let FR={};
@@ -226,9 +229,9 @@ function foam(k,a,b,L){const f=FR[k],R=4.5,pr=[[0,SY,0,1]];for(let i=0;i<=6;i++)
 /* a box standing on the main wood, its front towards the room */
 function chest(k,a,b){loaf('wood',sq(k,a+.3,b-.3,0,D-1.5),H-.3,H+BH,.8,.8);front(at(k,a+1,D-1.5),at(k,b-1,D-1.5),[FR[k].n[0],FR[k].n[1]],Math.max(HT,H)+1,H+BH-1)}
 const isSel=p=>!!sel&&sel.t===p.t&&sel.key===p.key;
-let Q={},PK=[],EP=[];
+let Q={},PK=[],EP=[],EF=[];
 function build(){
- B={};PK=[];EP=[];const c=Cc=calc(it),SD=sidesOf(it),CR=cornersOf(it)||[],EN=endsOf(it)||[],full=S.lay===2;D=num(it.depth)||75;{const v=(x,d)=>x==null||x===''?d:Math.max(0,num(x));F=num(it.height)||27;GP=Math.min(30,v(it.fgap,FRONT_GAP));HT=GP+Math.max(4,v(it.front,FRONT_H));H=HT;SY=H+F}
+ B={};PK=[];EP=[];EF=[];const c=Cc=calc(it),SD=sidesOf(it),CR=cornersOf(it)||[],EN=endsOf(it)||[],full=S.lay===2;D=num(it.depth)||75;{const v=(x,d)=>x==null||x===''?d:Math.max(0,num(x));F=num(it.height)||27;GP=Math.min(30,v(it.fgap,FRONT_GAP));HT=GP+Math.max(4,v(it.front,FRONT_H));H=HT;SY=H+F}
  const open=(k,p)=>EN.some(([q,r])=>q===k&&r===p),fc=e=>(it.etype[e]||'arm')==='none'?0:ENDP,W=num(it.wood.A);W0=W;
  const aS=open('A','s')?fc('As'):0;bk=k=>c[k]&&hasBack(it,k)?backTk(it,k):0,tA=bk('A'),tB=bk('B'),tC=bk('C');FR={A:{o:[c.C?tC:aS,tA],u:[1,0],n:[0,1]}};if(c.B)FR.B={o:[W-tB,tA],u:[0,1],n:[-1,0]};if(c.C)FR.C={o:[tC,c.C.wood+tA],u:[0,-1],n:[1,0]};
  {const h=num((it.back||{}).h)||78;if(tA)loaf('wood',rect(0,0,W,tA),0,h,.5,.5);if(tB)loaf('wood',rect(W-tB,0,W,num(it.wood.B)),0,h,.5,.5);if(tC)loaf('wood',rect(0,0,tC,num(it.wood.C)),0,h,.5,.5)}
@@ -236,14 +239,16 @@ function build(){
  CR.forEach(([p,n],i)=>{const cn=it.corners[i];if(cn.type==='pass')pass[(cn.over||n)===n?n+'s':p+'e']=1});
  const base=(P,r)=>{loaf('wood',P,GP,H-.2,r||.6,.6);if(GP>0){const m=[0,1].map(i=>P.reduce((t,q)=>t+q[i],0)/P.length);loaf('dark',P.map(q=>q.map((v,i)=>{const d=v-m[i];return m[i]+Math.sign(d)*Math.max(0,Math.abs(d)-5)})),0,GP+.5,.5,.2)}},
   board=(p,q,n)=>{if(Math.hypot(q[0]-p[0],q[1]-p[1])>6)front(p,q,n,GP+.2,HT,1)};
- SD.forEach(k=>{const o=c[k],w=o.wood;let a=0,b=w;
+ SD.forEach(k=>{const o=c[k],w=o.wood,cl={};let a=0,b=w;
   for(const p of['s','e'])if(open(k,p)){const e=k+p,t=eKind(it,e),dl=eDecor(it,e),al=t==='none'?0:num(it.ends[e]),G=(x,y)=>p==='s'?[x,y]:[w-y,w-x];
    /* 19/12 (corrected): as in the plan — the foam, then the armrest / box, then the decoration piece at the very end */
    if(al){const[x,y]=G(dl,dl+al);EP.push({k,p,t,a:x,b:y})}if(dl){const[x,y]=G(0,dl);EP.push({k,p,t:'decor',a:x,b:y})}
    if(t==='arm'&&al){const[x,y]=G(dl,dl+al),m=at(k,(x+y)/2,D/2),f=FR[k],pk={t:'ar',key:e,o:[m[0],H+AH/2,m[1]],ax:[[f.u[0],0,f.u[1]],[0,1,0],[f.n[0],0,f.n[1]]],h:[Math.max(5,(y-x)/2),AH/2,D/2]};arm(k,x,y,armKind((it.eshape||{})[e]));PK.push(pk);if(isSel(pk))loaf('sel',sq(k,x-2,y+2,0,D+2),H-.2,H+1.2,.5,.5)}if(t==='box'){const[x,y]=G(dl,dl+al);chest(k,x,y)}
-   if((it.etype[e]||'arm')!=='none'){const[x,y]=G(-ENDP,0);loaf('wood',sq(k,x,y,.5,D-.5),GP,HT,.6,.6)}
+   if((it.etype[e]||'arm')!=='none')cl[p]=1
    }else{const v=pass[k+p]?0:p==='s'?o.s:o.e;if(p==='s')a=v;else b=w-v}
-  base(sq(k,a,b,0,D));{const fa=pass[k+'s']&&a<1?D:a,fb=pass[k+'e']&&b>w-1?w-D:b;board(at(k,fa,D),at(k,fb,D),L3(k));const m=at(k,(fa+fb)/2,D),f=FR[k],pk={t:'fr',key:'f',o:[m[0],(GP+HT)/2,m[1]],ax:[[f.u[0],0,f.u[1]],[0,1,0],[f.n[0],0,f.n[1]]],h:[(fb-fa)/2,(HT-GP)/2+1.5,3]};PK.push(pk);if(isSel(pk))loaf('sel',sq(k,fa,fb,D-1,D+2.6),HT-.2,HT+1,.4,.4)}
+  base(sq(k,a,b,0,D));{const fa=pass[k+'s']&&a<1?D:a,fb=pass[k+'e']&&b>w-1?w-D:b;const X=ENDP-1.6,ga=cl.s&&fa<1?-X:fa,gb=cl.e&&fb>w-1?w+X:fb,ms=ga<0?1:0,me=gb>w?1:0,l=gb-ga;if(l>6)front(at(k,ga,D),at(k,gb,D),L3(k),GP+.2,HT,1,ms,me);
+   /* 19/12 (asked): the 2 cm panel closing the end of the wood, under the armrest, box or decoration, is the same carved front; mitred with the long one */
+   for(const p of['s','e'])if(cl[p]){const x=p==='s'?-X:w+X,m=p==='s'?ms:me,N=FR[k].u.map(v=>p==='s'?-v:v);loaf('wood',sq(k,...(p==='s'?[x,.2]:[w-.2,x]),0,D),GP,HT,.05,.05);if(p==='s')front(at(k,x,0),at(k,x,D),N,GP+.2,HT,1,0,m,-l/2-D);else front(at(k,x,D),at(k,x,0),N,GP+.2,HT,1,m,0,l/2);EF.push({e:k+p,len:D+1.6,out:(p==='s'?-x:x-w)+1.6,m})}const m=at(k,(fa+fb)/2,D),f=FR[k],pk={t:'fr',key:'f',o:[m[0],(GP+HT)/2,m[1]],ax:[[f.u[0],0,f.u[1]],[0,1,0],[f.n[0],0,f.n[1]]],h:[(fb-fa)/2,(HT-GP)/2+1.5,3]};PK.push(pk);if(isSel(pk))loaf('sel',sq(k,fa,fb,D-1,D+2.6),HT-.2,HT+1,.4,.4)}
   o.boxes.forEach(([p,q])=>chest(k,p,q));
   if(S.lay>0)o.segs.forEach(g=>{foam(k,g.a,g.b,ME.filter(m=>m.side===k&&m.a<g.b&&m.b>g.a));const m=at(k,(g.a+g.b)/2,D/2),f=FR[k],pk={t:'fo',key:g.key,o:[m[0],(H+SY)/2,m[1]],ax:[[f.u[0],0,f.u[1]],[0,1,0],[f.n[0],0,f.n[1]]],h:[(g.b-g.a)/2,F/2,D/2]};PK.push(pk);if(isSel(pk))loaf('sel',sq(k,g.a-.5,g.b+.5,0,D+2.5),H-1.5,H+1,.5,.5)});
  });
@@ -252,7 +257,7 @@ function build(){
  const CC=cdCorners(it);
  CR.forEach(([p,n],i)=>{const cn=it.corners[i],a=num(cn.a),b=num(cn.b),X=at(p,c[p].wood,0),U=neg(FR[p].u),V=FR[n].u,w=(x,y)=>[X[0]+U[0]*x+V[0]*y,X[1]+U[1]*x+V[1]*y],z=CC.find(q=>q.i===i);
   if(cn.type==='table'){const Q=[w(0,0),w(a,0),w(a,b),w(0,b)],y1=SY+CH+TQ.up,yl=y1-TQ.lt,y0=yl-TQ.fh,th=Math.max(0,TQ.ft-1.6);base(Q);loaf('wood',Q,H,yl,.3,.1);
-   if(th>0)loaf('wood',[w(0,0),w(a+th,0),w(a+th,b+th),w(0,b+th)],y0,yl,.05,.05);front(w(a+th,0),w(a+th,b+TQ.ft),U,y0,yl,1);front(w(0,b+th),w(a+TQ.ft,b+th),V,y0,yl,1);loaf('wood',[w(0,0),w(a+TQ.lo,0),w(a+TQ.lo,b+TQ.lo),w(0,b+TQ.lo)],yl,y1,.4,.5);return}
+   if(th>0)loaf('wood',[w(0,0),w(a+th,0),w(a+th,b+th),w(0,b+th)],y0,yl,.05,.05);{const f1=w(a+th,b+th);front(w(a+th,0),f1,U,y0,yl,1,0,1,-b-th);front(f1,w(0,b+th),V,y0,yl,1,1,0,0)}loaf('wood',[w(0,0),w(a+TQ.lo,0),w(a+TQ.lo,b+TQ.lo),w(0,b+TQ.lo)],yl,y1,.4,.5);return}
   if(cn.type==='pass'||!z){return}
   const t=z.g.c,tri=cn.type==='tri',pen=[w(0,0),w(a,0),w(a,D),w(D,a),w(0,a)];base(pen);{const d=Math.SQRT1_2;board(w(a,D),w(D,a),[(U[0]+V[0])*d,(U[1]+V[1])*d])}
   if(tri){const d=Math.SQRT1_2,n=[(U[0]+V[0])*d,(U[1]+V[1])*d],y1=tbTop(),yl=y1-TB.lt,y0=yl-tbF(),o=(p,k)=>[p[0]+n[0]*k,p[1]+n[1]*k],A=w(t,0),B=w(0,t),e=t+TB.lo*Math.SQRT2,b=Math.max(0,TB.ft-1.6);
@@ -471,6 +476,6 @@ el.addEventListener('click',e=>{const b=e.target.closest('[data-s3]');if(!b)retu
   else if(c==='mad')v?x.mad[sel.key]=v:delete x.mad[sel.key];else if(c==='cf')x.cf[sel.key]=v}
  if(ch)dirtyO=isDirty();build();ui()});
 try{if(!gl)throw 0;setup();/* the client's page hands the photos over already decoded */if(opt.im)for(const k in opt.im){const r=it.s3f[k];ED[k]=k==='R'?{im:opt.im[k],id:r.id,p:r.p}:{im:opt.im[k],id:r.id,c:r.c,w:r.w,mode:r.mode,rot:r.rot,cen:!!r.cen};bake(k)}build();ui();go('f');draw();if(it.s3f&&!opt.im)loadPh();if(!opt.shot){const h=$('hint');h.hidden=false;const off=()=>{h.hidden=true};setTimeout(off,5000);cv.addEventListener('pointerdown',()=>setTimeout(off,900),{once:true})}if(opt.shot){const u=cv.toDataURL('image/jpeg',.86);close();return u}}catch(x){if(opt.shot){close();return''}console.warn('3d',x);$('tag').hidden=false;$('tag').textContent='هذا الهاتف لا يدعم عرض 3D'}
-return{close:tryClose,get dirty(){return dirtyO},get it(){return it},PK:()=>PK,sel:()=>sel,arms:()=>Object.fromEntries((endsOf(it)||[]).filter(([k,p])=>eKind(it,k+p)==='arm').map(([k,p])=>[k+p,armKind((it.eshape||{})[k+p])])),at:(p,a,b)=>{mats();const q=proj([0,1,2].map(i=>p.o[i]+p.ax[0][i]*p.h[0]*a+p.ax[1][i]*p.h[1]*b+p.ax[2][i]*p.h[2])),r=cv.getBoundingClientRect();return[r.left+(q[0]*.5+.5)*r.width,r.top+(.5-q[1]*.5)*r.height]},H:()=>({gap:GP,wood:H,seat:SY,arm:H+AH,box:H+BH}),walls:()=>({n:WL.length,h:SY+CH-10}),cam,TB,RG,RGC,rug:()=>rugD,top:()=>({cush:SY+CH,box:tbTop(),front:tbF(),sq:SY+CH+TQ.up,sqf:TQ.fh}),set:o=>{Object.assign(it,o);build();ui()},EP:()=>EP}}
+return{close:tryClose,get dirty(){return dirtyO},get it(){return it},PK:()=>PK,sel:()=>sel,arms:()=>Object.fromEntries((endsOf(it)||[]).filter(([k,p])=>eKind(it,k+p)==='arm').map(([k,p])=>[k+p,armKind((it.eshape||{})[k+p])])),at:(p,a,b)=>{mats();const q=proj([0,1,2].map(i=>p.o[i]+p.ax[0][i]*p.h[0]*a+p.ax[1][i]*p.h[1]*b+p.ax[2][i]*p.h[2])),r=cv.getBoundingClientRect();return[r.left+(q[0]*.5+.5)*r.width,r.top+(.5-q[1]*.5)*r.height]},H:()=>({gap:GP,wood:H,seat:SY,arm:H+AH,box:H+BH}),walls:()=>({n:WL.length,h:SY+CH-10}),cam,TB,RG,RGC,rug:()=>rugD,top:()=>({cush:SY+CH,box:tbTop(),front:tbF(),sq:SY+CH+TQ.up,sqf:TQ.fh}),set:o=>{Object.assign(it,o);build();ui()},EP:()=>EP,ends:()=>EF}}
 window.SALON3D={open:(g,im)=>S3D||(S3D=s3dRun({id:"",items:[g]},0,true,{client:1,im:im||{}})),shot:(g,w,h,im)=>s3dRun({id:"",items:[g]},0,true,{client:1,shot:[w,h],im:im||{}}),photos:async g=>{const o={};for(const k in g.s3f||{})try{const i=new Image();i.src=g.s3f[k].u;await i.decode();o[k]=i}catch(e){}return o},_calc:calc,_pieces:it=>[cdList(it,calc(it)),cdExt(it,calc(it)),cdMads(it,calc(it)),cdCorners(it)]}
 })();
