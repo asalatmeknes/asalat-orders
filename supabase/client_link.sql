@@ -83,8 +83,8 @@ begin
     -- one by one — never notes, media, supplier fabric numbers or anything else of the product
     g := null;
     if coalesce(o->>'c3d','') = '1' and ost <> 'canceled' and it->>'type' = 'salon' and it->>'shape' in ('I','L','U') then
-      g := jsonb_strip_nulls(jsonb_build_object('type', 'salon', 'shape', it->'shape', 'depth', it->'depth', 'height', it->'height',
-        'wood', it->'wood', 'corners', it->'corners', 'ends', it->'ends', 'etype', it->'etype', 'dafter', it->'dafter', 'dlen', it->'dlen',
+      g := jsonb_strip_nulls(jsonb_build_object('type', 'salon', 'shape', it->'shape', 'depth', it->'depth', 'height', it->'height', 'front', it->'front', 'fgap', it->'fgap',
+        'wood', it->'wood', 'corners', it->'corners', 'ends', it->'ends', 'etype', it->'etype', 'eshape', it->'eshape', 'dafter', it->'dafter', 'dlen', it->'dlen',
         'mids', it->'mids', 'cush', it->'cush', 'color', it->'color', 's3c', it->'s3c',
         'cdes', case when jsonb_typeof(it->'cdes') = 'object' then (it->'cdes') end,
         'back', case when jsonb_typeof(it->'back') = 'object' then (it->'back') - 'extra' end,

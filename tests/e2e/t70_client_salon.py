@@ -8,7 +8,7 @@ with sync_playwright() as p:
     mk = lambda sh, w, **x: E(A, MK + f"({json.dumps(sh)},{json.dumps(w)},{json.dumps(x)})")
     tb = lambda sh: [{'type': 'tbig', 'shape': sh, 'dims': {'l': '110', 'w': '70', 'h': '45'}, 'qty': 1, 'note': 'SECRETTB'}, {'type': 'tsmall', 'dims': {}, 'qty': 4}]
     U = mk('U', {'A': '494', 'B': '547', 'C': '283'}, n='أبو منصور', tb=tb('octl')); L = mk('L', {'A': '420', 'B': '380'}, n='أم خالد', ct='tri', back=['A'], tb=tb('round')); I = mk('I', {'A': '470'}, n='مستقيم'); M = mk('L', {'A': '400', 'B': ''}, n='ناقص')
-    E(A, """(()=>{const o=JSON.parse(JSON.stringify(orders.find(x=>x.id==='%s')));Object.assign(o.items[0],{note:'SECRETNOTE',cfab:{A:'SECRETFAB'},media:[{id:'SECRETMEDIA',kind:'image'}],room:'المجلس'});o.items[0].back={sides:[],extra:[{note:'SECRETBACK'}]};const s=cdState(o.items[0]);s.ext['A:0']=1;s.mad.B='A';saveOrderObj(o);return 1})()""" % U)
+    E(A, """(()=>{const o=JSON.parse(JSON.stringify(orders.find(x=>x.id==='%s')));Object.assign(o.items[0],{note:'SECRETNOTE',cfab:{A:'SECRETFAB'},media:[{id:'SECRETMEDIA',kind:'image'}],room:'المجلس'});o.items[0].eshape={Cs:'curve',Be:'slant'};o.items[0].back={sides:[],extra:[{note:'SECRETBACK'}]};const s=cdState(o.items[0]);s.ext['A:0']=1;s.mad.B='A';saveOrderObj(o);return 1})()""" % U)
     synced = lambda: wait(A, "window.__ev('!Object.keys(dirty).length')", 15000)
     synced(); page = lambda o: (E(A, f"(()=>{{goOrder('{o}');return 1}})()"), A.wait_for_timeout(300), A.query_selector('.clk') or A.click('[data-dtcl]'), A.wait_for_timeout(700))
     toks = {}
@@ -35,7 +35,7 @@ with sync_playwright() as p:
     for o in (L, I): page(o); A.click('[data-cl3d]'); A.wait_for_timeout(200)
     synced()
     print('— what the server gives')
-    v = cv(U); ok('the fields to draw the salon', '"g"' in v and '"s3c"' in v); ok('no notes, media, fabric numbers, table or back notes, names', not any(x in v for x in ('SECRET', 'منصور', '0522', 'tsmall', '"uid"', '"note"', '"media"')), v[:600])
+    v = cv(U); ok('the fields to draw the salon', '"g"' in v and '"s3c"' in v and '"front"' in v and '"fgap"' in v and '"eshape": {"Be": "slant", "Cs": "curve"}' in v); ok('no notes, media, fabric numbers, table or back notes, names', not any(x in v for x in ('SECRET', 'منصور', '0522', 'tsmall', '"uid"', '"note"', '"media"')), v[:600])
     print('— the client')
     C = client(toks[U]); ok('card with a picture of his salon', C.locator('.v3 img').count() == 1 and C.evaluate("document.querySelector('.v3 img').naturalWidth") > 300 and 'شاهد صالونك 3D' in C.inner_text('.v3') and 'للتوضيح' in C.inner_text('main'), C.errs)
     if SHOT: C.screenshot(path=f'{SHOT}/c1.png')

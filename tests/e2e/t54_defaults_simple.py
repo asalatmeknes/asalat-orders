@@ -9,7 +9,7 @@ with sync_playwright() as p:
     A.screenshot(path='/tmp/df1.png')
     A.click('[data-cunit=m]'); A.wait_for_timeout(400)
     A.click('[data-dft=salon]'); A.wait_for_timeout(300)
-    ok('«مقاسات الصالون» on its own page: 7 one-line values, in m', len(A.query_selector_all('.dfrow .dfin input')) == 7 and A.input_value('#sd') == '0.75', A.input_value('#sd') if A.query_selector('#sd') else '')
+    ok('«مقاسات الصالون» on its own page: 9 one-line values, in m', len(A.query_selector_all('.dfrow .dfin input')) == 9 and A.input_value('#sd') == '0.75', A.input_value('#sd') if A.query_selector('#sd') else '')
     A.click('[data-dft=home]'); A.wait_for_timeout(300)
     A.click('[data-dft=tbig]'); A.wait_for_timeout(300)
     t = A.inner_text('.tmrow >> nth=0'); ok('tab «موديلات الطاولات»: one line per table, picture, sizes in the unit', 'طاولة وسط كبيرة' in t and '1.2 × 0.6 × 0.45 m' in t and len(A.query_selector_all('.tmrow')) == 11, t)

@@ -24,7 +24,7 @@ open(OUT + '/t/index.html', 'w', encoding='utf-8').write(th)
 # (so the two can never differ); the build stops if one of them is renamed
 NEED = '''esc num f1 rc SHAPES CORNERS cjoin GDEF syncR LET pN sidesOf cornersOf endsOf eKind eDecor ENDS SIDEC CUSH_MIN CUSH_MAX CUSH_X CUSH_MIN2 backOK hasBack backTk backT
  backCut ENDP endCut woodEff triGeom calc CD_H CD_HC CD_SA CD_MID CD_FNAME CD_OLDN CD_SEED cdN cdAll cdGet cdNorm cdParts cdState cdList cdIdOf cdModel cdExtOn cdHasD CD_MAD cdMadOf
- cdMads cdExt CD_EXT cdCF cdCorners tbList tbSh'''.split()
+ cdMads cdExt CD_EXT cdCF cdCorners tbList tbSh FRONT_H FRONT_GAP ARMSH'''.split()
 def top_level(src):
     out, cur = [], []
     for line in src.split('\n'):
@@ -43,7 +43,7 @@ if lost: sys.exit('salon3d: not found in the app modules: ' + ' '.join(lost))
 v = open(SRC + '/js/app/26-salon3d.js', encoding='utf-8').read()
 v = v[v.index('/* opt (the client'):v.index('\nlet S3D=null;')]
 open(OUT + '/js/salon3d.js', 'w', encoding='utf-8').write('/* Asalat Orders — the 3D salon for the client page, built ' + build + ' by build.py from src/js/app. Do not edit. */\n(()=>{\nconst settings={},load=(k,d)=>d,store=()=>{},itemUid=()=>"",itemTitle=()=>"",askDlg=async()=>false;let S3D=null;\n'
-    + '\n'.join(parts) + '\n' + v + '\nwindow.SALON3D={open:g=>{if(!S3D)S3D=s3dRun({id:"",items:[g]},0,true,{client:1})},shot:(g,w,h)=>s3dRun({id:"",items:[g]},0,true,{client:1,shot:[w,h]}),_calc:calc,_pieces:it=>[cdList(it,calc(it)),cdExt(it,calc(it)),cdMads(it,calc(it)),cdCorners(it)]}\n})();\n')
+    + '\n'.join(parts) + '\n' + v + '\nwindow.SALON3D={open:g=>S3D||(S3D=s3dRun({id:"",items:[g]},0,true,{client:1})),shot:(g,w,h)=>s3dRun({id:"",items:[g]},0,true,{client:1,shot:[w,h]}),_calc:calc,_pieces:it=>[cdList(it,calc(it)),cdExt(it,calc(it)),cdMads(it,calc(it)),cdCorners(it)]}\n})();\n')
 shutil.copy(SRC + '/css/9l-salon3d.css', OUT + '/css/salon3d.css')
 shutil.copy(SRC + '/manifest.webmanifest', OUT)
 open(OUT + '/sw.js', 'w').write(open(SRC + '/sw.js').read().replace('__BUILD__', build))
