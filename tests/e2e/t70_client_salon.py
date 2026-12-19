@@ -28,7 +28,7 @@ with sync_playwright() as p:
     A.click('[data-s3d]'); A.wait_for_timeout(700); A.click('[data-s3="pal"]'); A.click('[data-s3="pA:2"]'); A.click('[data-s3="pC:3"]'); A.wait_for_timeout(200)
     ok('a colour can be undone or saved', A.is_visible('.s3save')); A.click('[data-s3="undo"]'); ok('undo brings the first colours back', E(A, 'S3D.dirty') is False)
     A.click('[data-s3="pal"]'); A.click('[data-s3="pA:2"]'); A.click('[data-s3="pC:3"]'); A.click('[data-s3="x"]'); sg = E(A, "ntItemSig(orders.find(o=>o.id==='%s').items[0])" % U); A.click('[data-s3="save"]'); A.wait_for_timeout(300); A.click('[data-s3="close"]'); A.wait_for_timeout(200)
-    ok('colours kept with the product', json.loads(E(A, "JSON.stringify(orders.find(o=>o.id==='%s').items[0].s3c)" % U)) == {'pA': 2, 'pB': 0, 'pC': 3, 'wood': 0, 'fr': 0} and A.locator('#s3d').count() == 0)
+    ok('colours kept with the product', json.loads(E(A, "JSON.stringify(orders.find(o=>o.id==='%s').items[0].s3c)" % U)) == {'pA': 2, 'pB': 0, 'pC': 3, 'wood': 0, 'fr': 0, 'rug': {'on': 1, 'd': 3, 'c': 5, 's': 0, 'w': 0, 'l': 0}} and A.locator('#s3d').count() == 0)
     ok('display colours alone do not notify the workers', E(A, "ntItemSig(orders.find(o=>o.id==='%s').items[0])" % U) == sg)
     A.click('[data-s3d]'); A.wait_for_timeout(400); A.click('[data-s3="pal"]'); ok('opened again: the saved colours', A.get_attribute('[data-s3="pA:2"]', 'aria-pressed') == 'true'); A.click('[data-s3="x"]'); A.click('[data-s3="close"]'); A.wait_for_timeout(200)
     page(U); A.click('[data-cl3d]'); A.wait_for_timeout(300); ok('switched on', A.get_attribute('[data-cl3d]', 'aria-checked') == 'true' and 'يراه الزبون' in A.inner_text('.cl3d')); synced()
