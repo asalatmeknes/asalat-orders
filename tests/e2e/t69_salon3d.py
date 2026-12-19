@@ -59,6 +59,14 @@ with sync_playwright() as p:
     A.click('#v6dlg [data-v6ok]'); A.click('[data-s3="close"]'); A.wait_for_timeout(200); A.click('#v6dlg [data-v6no]'); A.wait_for_timeout(300); ok('leave without saving', A.locator('#s3d').count() == 0)
     for o, n in ((L, 'd3'), (I, 'd4')):
         page(A, o); A.click('[data-s3d]'); A.wait_for_timeout(700); shot(A, n); A.click('[data-s3="close"]'); A.wait_for_timeout(200)
+    print('— decoration pieces: same order as the plan (19/12)')
+    for sh, w, ends in (('U', {'A': '494', 'B': '547', 'C': '283'}, ('Cs', 'Be')), ('I', {'A': '470'}, ('As', 'Ae')), ('L', {'A': '420', 'B': '380'}, ('As', 'Be'))):
+        for aft in ('arm', 'box'):
+            o = mk(sh, w, n='ديكور ' + sh + aft)
+            E(A, "(()=>{const o=JSON.parse(JSON.stringify(orders.find(x=>x.id==='%s'))),it=o.items[0];['etype','dafter','dlen','ends'].forEach(n=>it[n]=it[n]||{});%s.forEach((e,i)=>{it.etype[e]='decor';it.dafter[e]='%s';it.dlen[e]=String(30+i*38);it.ends[e]='8'});saveOrderObj(o);return 1})()" % (o, json.dumps(ends), aft))
+            page(A, o); A.click('[data-s3d]'); A.wait_for_timeout(300)
+            ok(f'{sh}: foam, then {aft}, then decoration at the very end', E(A, "(()=>{const it=S3D.it,c=calc(it),E=S3D.EP();return E.length===4&&E.every(x=>{const g=c[x.k].segs,w=c[x.k].wood,f=x.p==='s'?g[0].a:g[g.length-1].b,in1=x.p==='s'?x.b:x.a,out=x.p==='s'?x.a:x.b,end=x.p==='s'?0:w;return x.t==='decor'?Math.abs(out-end)<.01&&Math.abs(Math.abs(in1-f)-8)<.01:Math.abs(in1-f)<.01})})()"), E(A, "JSON.stringify(S3D.EP())"))
+            A.click('[data-s3="close"]'); A.wait_for_timeout(150)
     for _ in range(18): page(A, I); A.click('[data-s3d]'); A.wait_for_timeout(120); A.click('[data-s3="close"]')
     page(A, I); A.click('[data-s3d]'); A.wait_for_timeout(500); ok('opens again and again (contexts are released)', 'لا يدعم' not in A.inner_text('#s3d')); A.click('[data-s3="close"]')
     ok('no page errors (manager)', not A.errs, A.errs[:3])

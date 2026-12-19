@@ -1,4 +1,4 @@
-/* Asalat Orders — the 3D salon for the client page, built 20261219173732 by build.py from src/js/app. Do not edit. */
+/* Asalat Orders — the 3D salon for the client page, built 20261219180954 by build.py from src/js/app. Do not edit. */
 (()=>{
 const settings={},load=(k,d)=>d,store=()=>{},itemUid=()=>"",itemTitle=()=>"",askDlg=async()=>false;let S3D=null;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -187,9 +187,9 @@ function foam(k,a,b,L){const f=FR[k],R=4.5,pr=[[0,SY,0,1]];for(let i=0;i<=6;i++)
  cov.forEach(([x,y,m])=>{const e=Math.min(1.2,(y-x)/3),mid=(x+y)/2;seg(x,x+e,m,mid,.5,1);seg(x+e,y-e,m,mid,1,1);seg(y-e,y,m,mid,1,.5)});
  for(const[al,sg]of[[a,-1],[b,1]]){const n=[f.u[0]*sg,0,f.u[1]*sg],c=at(k,al,D/2),V=r=>{const p=at(k,al,r[0]);return[p[0],r[1],p[1],...n,r[0],r[1],.8]},o=[c[0],(SY+H)/2,c[1],...n,0,0,.8],q=[...pr,[0,H,0,0],pr[0]];for(let i=0;i<q.length-1;i++)put('fC',o,V(q[i]),V(q[i+1]))}}
 const isSel=p=>!!sel&&sel.t===p.t&&sel.key===p.key;
-let Q={},PK=[];
+let Q={},PK=[],EP=[];
 function build(){
- B={};PK=[];const c=Cc=calc(it),SD=sidesOf(it),CR=cornersOf(it)||[],EN=endsOf(it)||[],full=S.lay===2;D=num(it.depth)||75;H=num(it.height)||27;SY=H+F;
+ B={};PK=[];EP=[];const c=Cc=calc(it),SD=sidesOf(it),CR=cornersOf(it)||[],EN=endsOf(it)||[],full=S.lay===2;D=num(it.depth)||75;H=num(it.height)||27;SY=H+F;
  const open=(k,p)=>EN.some(([q,r])=>q===k&&r===p),fc=e=>(it.etype[e]||'arm')==='none'?0:ENDP,W=num(it.wood.A);W0=W;
  const aS=open('A','s')?fc('As'):0;bk=k=>c[k]&&hasBack(it,k)?backTk(it,k):0,tA=bk('A'),tB=bk('B'),tC=bk('C');FR={A:{o:[c.C?tC:aS,tA],u:[1,0],n:[0,1]}};if(c.B)FR.B={o:[W-tB,tA],u:[0,1],n:[-1,0]};if(c.C)FR.C={o:[tC,c.C.wood+tA],u:[0,-1],n:[1,0]};
  {const h=num((it.back||{}).h)||78;if(tA)loaf('wood',rect(0,0,W,tA),0,h,.5,.5);if(tB)loaf('wood',rect(W-tB,0,W,num(it.wood.B)),0,h,.5,.5);if(tC)loaf('wood',rect(0,0,tC,num(it.wood.C)),0,h,.5,.5)}
@@ -198,9 +198,11 @@ function build(){
  const base=(P,r)=>loaf('wood',P,0,H-.2,r||.6,.6);
  SD.forEach(k=>{const o=c[k],w=o.wood;let a=0,b=w;
   for(const p of['s','e'])if(open(k,p)){const e=k+p,t=eKind(it,e),dl=eDecor(it,e),al=t==='none'?0:num(it.ends[e]),G=(x,y)=>p==='s'?[x,y]:[w-y,w-x];
-   if(t==='arm')arm(k,...G(0,al));if(t==='box'){const[x,y]=G(0,al);loaf('wood',sq(k,x+.3,y-.3,0,D),0,52,.8,.8);front(at(k,x+1,D),at(k,y-1,D),L3(k),3,49)}
-   if(dl){const[x,y]=G(al,al+dl);base(sq(k,x,y,0,D));front(at(k,x,D),at(k,y,D),L3(k),2,H-.5)}
-   if((it.etype[e]||'arm')!=='none'){const[x,y]=G(-ENDP,0);loaf('wood',sq(k,x,y,1,D-1),0,48,.6,.6)}
+   /* 19/12 (corrected): as in the plan — the foam, then the armrest / box, then the decoration piece at the very end */
+   if(al){const[x,y]=G(dl,dl+al);EP.push({k,p,t,a:x,b:y})}if(dl){const[x,y]=G(0,dl);EP.push({k,p,t:'decor',a:x,b:y})}
+   if(t==='arm')arm(k,...G(dl,dl+al));if(t==='box'){const[x,y]=G(dl,dl+al);loaf('wood',sq(k,x+.3,y-.3,0,D),0,52,.8,.8);front(at(k,x+1,D),at(k,y-1,D),L3(k),3,49)}
+   if(dl){const[x,y]=G(0,dl);base(sq(k,x,y,0,D));front(at(k,x,D),at(k,y,D),L3(k),2,H-.5)}
+   if((it.etype[e]||'arm')!=='none'){const[x,y]=G(-ENDP,0);loaf('wood',sq(k,x,y,1,D-1),0,dl?H:48,.6,.6)}
    if(p==='s')a=al+dl;else b=w-al-dl}else{const v=pass[k+p]?0:p==='s'?o.s:o.e;if(p==='s')a=v;else b=w-v}
   const BX=o.boxes.slice().sort((x,y)=>x[0]-y[0]);let x=a;const run=(x,y)=>{if(y-x<1)return;base(sq(k,x,y,0,D));const fa=pass[k+'s']&&x<1?D:x,fb=pass[k+'e']&&y>w-1?w-D:y;if(fb>fa)front(at(k,fa,D),at(k,fb,D),L3(k),2,H-.5)};
   BX.forEach(([p,q])=>{run(x,p);loaf('wood',sq(k,p+.3,q-.3,0,D),0,52,.8,.8);front(at(k,p+1,D),at(k,q-1,D),L3(k),3,49);x=q});run(x,b);
@@ -343,6 +345,6 @@ el.addEventListener('click',e=>{const b=e.target.closest('[data-s3]');if(!b)retu
   else if(c==='mad')v?x.mad[sel.key]=v:delete x.mad[sel.key];else if(c==='cf')x.cf[sel.key]=v}
  if(ch)dirtyO=isDirty();build();ui()});
 try{if(!gl)throw 0;setup();build();ui();go('f');draw();if(opt.shot){const u=cv.toDataURL('image/jpeg',.86);close();return u}}catch(x){if(opt.shot){close();return''}console.warn('3d',x);$('tag').hidden=false;$('tag').textContent='هذا الهاتف لا يدعم عرض 3D'}
-return{close:tryClose,get dirty(){return dirtyO},get it(){return it},PK:()=>PK}}
+return{close:tryClose,get dirty(){return dirtyO},get it(){return it},PK:()=>PK,EP:()=>EP}}
 window.SALON3D={open:g=>{if(!S3D)S3D=s3dRun({id:"",items:[g]},0,true,{client:1})},shot:(g,w,h)=>s3dRun({id:"",items:[g]},0,true,{client:1,shot:[w,h]}),_calc:calc,_pieces:it=>[cdList(it,calc(it)),cdExt(it,calc(it)),cdMads(it,calc(it)),cdCorners(it)]}
 })();
