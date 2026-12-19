@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261219121714 from src/js/app (45 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261219125112 from src/js/app (46 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -2467,13 +2467,13 @@ function vOrderView(){const o=orders.find(x=>x.id===curOrder);if(!o)return `<div
  <div class="dtpane">${DT.tab==='items'?dtItems(o):DT.tab==='miss'?fTab(o,miss):DT.tab==='media'?dtMedia(o):dtSheets(o,miss)}</div>`}
 function dtItems(o){const add=`<div class="row"><button class="btn" data-dtadd="${o.id}"><i data-lucide="circle-plus"></i>إضافة منتج</button></div>`;if(!o.items.length)return'<div class="empty">لا توجد منتجات في هذه الطلبية.</div>'+add;
  return o.items.map((it,i)=>{const s=itStage(o,it),n=issues(it).length,cx=s==='canceled',sw=CANW()&&o.status==='saved';return `${sw?`<div class="sw dtsw${cx?' cx':''}" data-sw="${o.id}:${i}"><div class="acts">${cx?`<button class="a-res" data-icx="${o.id}:${i}:new"><i data-lucide="rotate-ccw"></i>استرجاع</button>`:`<button class="a-can" data-icx="${o.id}:${i}:canceled"><i data-lucide="ban"></i>إلغاء</button>`}<button class="a-del" data-dtidel="${o.id}:${i}"><i data-lucide="trash-2"></i>حذف</button></div><div class="item dtwrap">`:''}<details class="dtc${cx?' icx':''}"${cx?'':' open'}><summary><span class="dtfig">${itemMini(o,i)}<b>${i+1}. ${esc(itemTitle(it))}${qtyOf(it)>1?` <span class="qty">× ${qtyOf(it)}</span>`:''}</b></span><span class="dts">${o.status==='saved'?`<span class="stc st-${s}">${esc(itName(s))}</span>`:''}${n?`<button class="stc cx miss" data-dtmiss="${o.id}:${i}"><span>${n}</span> <span>معلومات ناقصة</span></button>`:''}</span></summary>
-  <div class="row dtacts"><button class="btn" data-dtedit="${o.id}:${i}" aria-label="تعديل المنتج" title="تعديل المنتج"><i data-lucide="pencil"></i></button><button class="btn" data-sheet="${o.id}:${i}" aria-label="ورقة التصنيع" title="ورقة التصنيع"><i data-lucide="file-text"></i></button>${o.status==='saved'?`<button class="btn" data-fadd="${o.id}:${itemUid(it)}" aria-label="متابعة" title="متابعة"><i data-lucide="list-plus"></i></button>`:''}<button class="btn dtdel" data-dtidel="${o.id}:${i}" aria-label="حذف المنتج" title="حذف المنتج"><i data-lucide="trash-2"></i></button></div>
+  ${(()=>{const fo=o.status==='saved'?follows.reduce((n,f)=>n+(f.order===o.id&&f.item===itemUid(it)&&FOPEN(f.status)?1:0),0):0;
+   return `<div class="dtacts2"><button class="btn main dtsheet" data-sheet="${o.id}:${i}"><i data-lucide="file-text"></i>ورقة التصنيع</button><div class="dtrow3"><button class="btn" data-dtedit="${o.id}:${i}"><i data-lucide="pencil"></i>تعديل</button>${o.status==='saved'?`<button class="btn" data-fadd="${o.id}:${itemUid(it)}"><i data-lucide="list-plus"></i>متابعة${fo?` <span class="cnt">${fo}</span>`:''}</button>`:''}<button class="btn dtdel" data-dtidel="${o.id}:${i}"><i data-lucide="trash-2"></i>حذف</button></div></div>`})()}
   ${o.status==='saved'&&CANW()?`<div class="istwrap"><span class="lbl">حالة المنتج</span><div class="segc iseg">${ISTS.map(([k,nm])=>`<button data-istset="${o.id}:${i}:${k}" aria-pressed="${s===k}" ${s===k?'disabled':''} title="${nm}">${k==='new'?'انتظار':nm}</button>`).join('')}</div></div>`:''}
-  ${o.status==='saved'?dtSteps(o,it):''}${it.note&&!isSimple(it)?`<p class="note">${esc(it.note)}</p>`:''}
-  <details class="dtsum"><summary>المقاسات<i data-lucide="chevron-down"></i></summary><p class="note">${line(it)}</p></details></details>${sw?'</div></div>':''}`}).join('')+add}
+  ${o.status==='saved'?dtSteps(o,it):''}${it.note&&!isSimple(it)?`<p class="note">${esc(it.note)}</p>`:''}</details>${sw?'</div></div>':''}`}).join('')+add}
 /* 19/12 (asked): the order page is rearranged — chat and client link are icons in the head (the link card opens under it),
-   the progress is one small line, no dates, «إضافة منتج» stays a full button under the products, a product card is open; in a product: icon buttons first, the
-   four status buttons, then the steps, the sizes folded at the end. */
+   the progress is one small line, no dates, «إضافة منتج» stays a full button under the products, a product card is open; in a product: «ورقة التصنيع» as the main button with تعديل / متابعة (open count) / حذف under it, the
+   four status buttons, then the steps. The line of sizes is not shown on this page (asked 19/12). */
 document.addEventListener('click',e=>{const c=e.target.closest&&e.target.closest('[data-dtcl]');if(c){DT.cl=!DT.cl;render(true);return}},true);
 /* departments' work steps: 13c-steps.js (isteps.sql) */
 function dtMiss(o,miss){const by={};miss.forEach(m=>{(by[m.i]=by[m.i]||[]).push(m.t)});
@@ -2665,10 +2665,12 @@ const clUrl=t=>(ASALAT_CFG.appUrl||location.href.replace(/[#?].*$/,'').replace(/
 function clLoad(oid){if(CL[oid]!==undefined||clLoad.busy[oid]||!(window.AUTH&&AUTH.sb)||!navigator.onLine)return;clLoad.busy[oid]=1;
  AUTH.sb.rpc('admin_client_link_info',{p_order:oid}).then(r=>{delete clLoad.busy[oid];if(r.error)return;CL[oid]=r.data&&r.data.token?r.data:null;if(view==='order'&&curOrder===oid)render(true)},()=>{delete clLoad.busy[oid]})}
 clLoad.busy={};
+/* 19/12: the client is addressed by the full name entered, never the nickname; none → «زبوننا العزيز» (same in client_link.sql) */
+function clName(o){const c=dtClient(o);return String((c&&c.name)||(o.client&&o.client.name)||'').trim()||'زبوننا العزيز'}
 function clCard(o){if(!CANW()||o.status!=='saved')return'';const L=CL[o.id];if(L===undefined)clLoad(o.id);
- const c=dtClient(o),ph=waNum((c&&c.phone)||o.client.phone||''),nm=String(dn(o.client)||'').trim();
+ const c=dtClient(o),ph=waNum((c&&c.phone)||o.client.phone||''),nm=clName(o);
  const info=L===undefined?'…':!L?'لم يُرسل بعد':L.opens?`فتحه الزبون ${L.opens} ${L.opens===1?'مرة':L.opens<11?'مرات':'مرة'}، آخرها ${dtDay(L.last_open)} ${new Date(L.last_open).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}`:'لم يفتحه الزبون بعد';
- const txt=L&&L.token?`السلام عليكم${nm&&nm!=='بدون اسم'?' '+nm:''}، يمكنك متابعة طلبيتك من هنا:\n${clUrl(L.token)}`:'';
+ const txt=L&&L.token?`السلام عليكم ${nm}، يمكنك متابعة طلبيتك من هنا:\n${clUrl(L.token)}`:'';
  return `<div class="clk"><span class="clic"><i data-lucide="link"></i></span><span class="grow"><b>رابط المتابعة للزبون</b><small data-clinfo>${esc(info)}</small></span>
  ${L&&L.token?`<a class="btn wa" href="https://wa.me/${esc(ph)}?text=${encodeURIComponent(txt)}" target="_blank" rel="noopener"><i data-lucide="send"></i>إرسال بواتساب</a><button class="btn sm" data-clstop="${esc(o.id)}" aria-label="إيقاف الرابط">إيقاف</button>`
   :L===null?`<button class="btn" data-clmake="${esc(o.id)}"><i data-lucide="link"></i>إنشاء الرابط</button>`:''}</div>`}
@@ -2682,8 +2684,8 @@ window.addEventListener('click',async e=>{const b=e.target.closest('[data-clmake
 /* decision of 13/12 (trial): right after an order is approved for the first time, offer once to send the link.
    The link is made first (waiting for the order to reach the server), so «إرسال بواتساب» is a plain link: no pop-up blocker.
    «لاحقاً» sends nothing; the card in the order stays. No phone, offline, or an error: nothing is shown. */
-const clWaHref=(o,tok)=>{const c=dtClient(o),ph=waNum((c&&c.phone)||o.client.phone||''),nm=String(dn(o.client)||'').trim();
- return `https://wa.me/${ph}?text=${encodeURIComponent(`السلام عليكم${nm&&nm!=='بدون اسم'?' '+nm:''}، يمكنك متابعة طلبيتك من هنا:\n${clUrl(tok)}`)}`};
+const clWaHref=(o,tok)=>{const c=dtClient(o),ph=waNum((c&&c.phone)||o.client.phone||''),nm=clName(o);
+ return `https://wa.me/${ph}?text=${encodeURIComponent(`السلام عليكم ${nm}، يمكنك متابعة طلبيتك من هنا:\n${clUrl(tok)}`)}`};
 async function clOffer(oid){const o0=orders.find(x=>x.id===oid);if(!o0||!CANW()||!navigator.onLine||!(window.AUTH&&AUTH.sb))return;
  const c=dtClient(o0);if(waNum((c&&c.phone)||o0.client.phone||'').length<8)return;
  let r=null;for(let i=0;i<8;i++){await new Promise(z=>setTimeout(z,i?1500:600));r=await AUTH.sb.rpc('admin_client_link',{p_order:oid});if(!r.error)break;const m=String(r.error.message||'');if(!/not_found|not_approved/.test(m))return}
@@ -2713,7 +2715,7 @@ function clientList(){let L=clients.filter(c=>!!c.archived===CLS.arch&&cMatch(c,
 const CLK={m:null};
 function clientRows(){const L=clientList();return L.map(c=>{const ph=waNum(c.phone),n=ordersOf(c.id).length,sub=[c.cno?cnoTxt(c):'',cityOf(c)].filter(Boolean).map(esc).join(' · ');
  return `<div class="sw clsw${CLK.m===c.id?' mopen':''}"><div class="acts"><button class="a-can" data-clarchive="${c.id}"><i data-lucide="${c.archived?'archive-restore':'archive'}"></i>${c.archived?'إلغاء الأرشفة':'أرشفة'}</button><button class="a-del" data-askdelc="${c.id}"><i data-lucide="trash-2"></i>حذف</button></div>
- <div class="item clcard"><div class="clhead"><button class="clmain" data-cprof="${c.id}"><span class="clav">${c.photo?`<img src="${esc(c.photo)}" alt="">`:`<i data-lucide="${c.archived?'archive':'user'}"></i>`}</span><span class="grow"><b>${esc(dn(c))}</b>${sub?`<small>${sub}</small>`:''}</span></button>
+ <div class="item clcard"><div class="clhead"><button class="clmain" data-cprof="${c.id}"><span class="clav">${c.photo?`<img src="${esc(c.photo)}" alt="">`:`<i data-lucide="${c.archived?'archive':'user'}"></i>`}</span><span class="grow"><b>${esc(dn(c))}${typeof cidBadge==='function'?cidBadge(c):''}</b>${sub?`<small>${sub}</small>`:''}</span></button>
  <span class="dd end"><button class="kebab" data-clkm="${c.id}" aria-haspopup="true" aria-expanded="${CLK.m===c.id}" aria-label="خيارات الزبون"><i data-lucide="more-vertical"></i></button>${CLK.m===c.id?`<div class="ddm"><button data-clked="${c.id}"><i data-lucide="pencil"></i>تعديل</button><button data-neworder="${c.id}"><i data-lucide="circle-plus"></i>طلبية جديدة</button><button data-clarchive="${c.id}"><i data-lucide="${c.archived?'archive-restore':'archive'}"></i>${c.archived?'إلغاء الأرشفة':'أرشفة'}</button><button data-askdelc="${c.id}" class="danger"><i data-lucide="trash-2"></i>حذف</button></div>`:''}</span></div>
  <div class="clfoot"><span class="clnum"><i data-lucide="clipboard-list"></i>${n} <span>طلبية</span></span><span class="clacts">${ph.length>=8?`<a href="https://wa.me/${ph}" target="_blank" rel="noopener" aria-label="واتساب ${esc(dn(c))}"><i data-lucide="message-circle"></i></a><a href="tel:${esc(String(c.phone).replace(/[^\d+]/g,''))}" aria-label="اتصال بـ ${esc(dn(c))}"><i data-lucide="phone"></i></a>`:'<span class="off" aria-label="بدون هاتف"><i data-lucide="message-circle"></i></span><span class="off" aria-hidden="true"><i data-lucide="phone"></i></span>'}</span></div></div></div>`}).join('')||`<div class="empty">${CLS.arch?'لا يوجد زبائن مؤرشفون.':clients.length?'لا يوجد زبون بهذا البحث.':'لا يوجد زبائن بعد.'}</div>`}
 window.addEventListener('click',e=>{const b=e.target.closest('[data-clkm],[data-clked]');if(!b||!b.closest('#app'))return;e.stopPropagation();const d=b.dataset;
@@ -2745,6 +2747,7 @@ function vClientProfile(){const saved=clients.find(x=>x.id===curClient),c=cedit&
  const fromO=CLBACK&&CLBACK.c===curClient&&orders.find(o=>o.id===CLBACK.o);const top=`<div class="srow" style="justify-content:space-between">${fromO?`<button class="nav prev" data-cltoorder><i data-lucide="chevron-right"></i>الطلبية ${esc(oNo(fromO))}</button>`:'<button class="nav prev" data-view="clients" aria-label="الزبائن"><i data-lucide="chevron-right"></i></button>'}${cedit?'':`<span class="dd"><button class="kebab" data-clmenu aria-haspopup="true" aria-expanded="${!!CLM}" aria-label="خيارات الزبون"><i data-lucide="more-vertical"></i></button>${CLM?`<div class="ddm"><button data-editclient><i data-lucide="pencil"></i>تعديل</button><button data-clarchive="${c.id}"><i data-lucide="${c.archived?'archive-restore':'archive'}"></i>${c.archived?'إلغاء الأرشفة':'أرشفة'}</button></div>`:''}</span>`}</div>`;
  if(cedit)return top+`<h2 style="margin-top:12px">${saved?'تعديل ملف الزبون':'زبون جديد'}</h2>${c.cno?`<p class="note">رقم الزبون: <b class="cno">${esc(cnoTxt(c))}</b></p>`:'<p class="note">يُعطى رقم الزبون تلقائياً عند الحفظ. الاسم والهاتف اختياريان.</p>'}
  ${CF.map(([k,l,t])=>`<label class="lbl" for="cf${k}">${l}</label>${t==='area'?`<textarea id="cf${k}" data-cf="${k}" rows="3">${esc(c[k])}</textarea>`:t==='emirate'?emSelect(`data-cf="emirate" id="cfemirate"`,c.emirate):`<input id="cf${k}" data-cf="${k}" value="${esc(c[k])}" ${t==='tel'?'inputmode="tel" lang="en" dir="ltr"':t==='email'?'inputmode="email" type="email" lang="en" dir="ltr"':t==='url'?'inputmode="url" lang="en" dir="ltr" placeholder="https://maps.app.goo.gl/…"':''}>`}`).join('')}
+ ${typeof cidBlock==='function'?cidBlock(c):''}
  <div id="cfdup"></div><div class="row"><button class="btn" data-canceledit>إلغاء</button><button class="btn main" data-saveclient="${c.id}"><i data-lucide="save"></i>حفظ المعلومات</button></div>
  ${saved?`<div class="row"><button class="btn" data-delclient="${c.id}"><i data-lucide="trash-2"></i>حذف ملف الزبون</button></div><p class="note">${lk?'هذا الزبون مرتبط بطلبيات، فلا يمكن حذفه. يمكن أرشفته.':'حذف الملف ينقله إلى سلة المحذوفات.'}</p>`:''}`;
  retryClientFiles(c);
@@ -4558,7 +4561,7 @@ function render(keep){if(WM)return;document.body.classList.toggle('nocli',!cCan(
  document.querySelectorAll('.tabbar button').forEach(b=>{if(b.dataset.view===tabOf(view))b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});fabLabel();
  {const fb=document.querySelector('.tabbar [data-view=follows]');if(fb){const late=follows.filter(fLate).length,n=late||fUnseen();let em=fb.querySelector('em');if(!n){em&&em.remove()}else{if(!em){em=document.createElement('em');fb.appendChild(em)}em.textContent=n;em.className=late?'bad':''}}}
  const app=$('#app'),dtOpen=keep&&view==='order'?[...app.querySelectorAll('details.dtc')].map(d=>d.open):null;
- if(view!=='new')app.innerHTML=(['home','orders','order','clients'].includes(view)?'':'')+({home:vHome,orders:vOrders,clients:vClients,client:vClientProfile,order:vOrderView,account:vAccount,trash:vTrash,more:vMore,backup:vBackup,settings:vSettings,staff:vStaff,chat:vChat,xport:vXport,stats:vStats,follows:vFollows,follow:vFollow,fedit:vFEdit,notes:vNotes,cnc:vCnc})[view]()+(view==='order'?cncOrderHtml(curOrder):'');
+ if(view!=='new')app.innerHTML=(['home','orders','order','clients'].includes(view)?'':'')+({home:vHome,orders:vOrders,clients:vClients,client:vClientProfile,order:vOrderView,account:vAccount,trash:vTrash,more:vMore,backup:vBackup,settings:vSettings,staff:vStaff,chat:vChat,xport:vXport,stats:vStats,follows:vFollows,follow:vFollow,fedit:vFEdit,notes:vNotes,cnc:vCnc})[view]()+(view==='order'&&DT.id===curOrder&&DT.tab==='items'?cncOrderHtml(curOrder):'');
  else if(edit!=null){const it=order.items[edit];app.innerHTML=it.type==='salon'?vSalon(it):isSimple(it)?vSimple(it):vCurtain(it)}
  else app.innerHTML=[vClient,vItems,vSummary][step]();
  if(dtOpen)app.querySelectorAll('details.dtc').forEach((d,i)=>{if(dtOpen[i])d.open=true});
@@ -4920,4 +4923,53 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-cncnew],[d
 /* coming in from «المزيد» always opens the first level */
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('.mtile[data-view="cnc"]')){CNX.path=[];CNX.edit=null}},true);
 document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.dataset&&d.dataset.cncordf!=null)CNX.ordOpen=d.open?curOrder:null},true);
+
+/* ======================================================================
+   The client's identity card (19/12): front, back and number, in the client form. The manager only:
+   the document is cids/<client id> and the pictures sit under «id/» in the media bucket, both closed to
+   every other account by restrictive policies (supabase/cids.sql). Never in the client's own document,
+   never in a worker's page, never in the client's tracking link.
+   ====================================================================== */
+let CIDS=load('asalat-cids',{}),CIDX={busy:null,pick:null};
+function subCids(){if(!DB||subCids.on||!window.AUTH||!AUTH.active()||!CANW())return;subCids.on=1;
+ try{DB.collection('cids').onSnapshot(s=>{const M={};s.docs.forEach(d=>{const x=d.data();if(x&&x.id)M[x.id]=x});CIDS=M;store('asalat-cids',CIDS);if(view==='clients'||(view==='client'&&!CIDX.busy&&!document.activeElement?.matches?.('input,textarea,select')))render(true)},()=>{})}catch(e){}}
+if(window.AUTH&&AUTH.ready)AUTH.ready.then(()=>{let n=0;const go=()=>{if(DB&&AUTH.active()){if(CANW())subCids();else if(n++<20)setTimeout(go,1500)}else setTimeout(go,700)};go()});
+const cidOf=id=>CIDS[id]||{id},cidN=id=>{const d=CIDS[id]||{};return (d.f?1:0)+(d.b?1:0)};
+/* the mark on the client's card in the list (manager only: nobody else has the documents) */
+function cidBadge(c){if(!CANW())return'';const n=cidN(c.id);return n===2?'<span class="cidbg ok"><i data-lucide="badge-check"></i>الهوية</span>':n===1?'<span class="cidbg half">الهوية ناقصة</span>':''}
+function cidSlot(cid,k,t){const d=cidOf(cid)[k],busy=CIDX.busy===cid+':'+k;
+ return d?`<div class="cidslot full"><button class="cidimg" data-cidzoom="${k}" aria-label="تكبير ${t}"><img src="${esc(d.thumb||'')}" alt=""></button><span class="cidtag">${t}</span><button class="cidx" data-cidrm="${k}" aria-label="حذف ${t}"><i data-lucide="x"></i></button></div>`
+  :`<button type="button" class="cidslot" data-cidadd="${k}" ${busy?'disabled':''}><i data-lucide="${busy?'loader':'camera'}"></i><span>${busy?'جارٍ الرفع…':t}</span></button>`}
+function cidBlock(c){if(!CANW()||!c||!c.id)return'';const d=cidOf(c.id);
+ return `<span class="lbl">هوية الزبون</span><div class="cidtwo">${cidSlot(c.id,'f','وجه الهوية')}${cidSlot(c.id,'b','ظهر الهوية')}</div>
+ <label class="lbl" for="cidnum">رقم الهوية</label><input id="cidnum" data-cidnum value="${esc(d.num||'')}" inputmode="text" lang="en" dir="ltr" autocomplete="off" placeholder="784-0000-0000000-0">
+ <p class="note">صور الهوية ورقمها يراها المدير فقط. لا تظهر للعمال ولا في رابط الزبون.</p>`}
+async function cidPut(cid,patch){const d=Object.assign({},cidOf(cid),patch,{id:cid,upd:Date.now()});Object.keys(d).forEach(k=>{if(d[k]==null)delete d[k]});
+ if(!d.f&&!d.b&&!String(d.num||'').trim()){await DB.collection('cids').doc(cid).delete();delete CIDS[cid]}else{await DB.collection('cids').doc(cid).set(d);CIDS[cid]=d}store('asalat-cids',CIDS)}
+async function cidAdd(cid,k,file){if(!file||!CANW())return;if(!DB||!ASSETS||!navigator.onLine){toast('يلزم الاتصال بالإنترنت لإضافة الهوية');return}
+ CIDX.busy=cid+':'+k;render(true);
+ try{let blob=null;try{blob=await imgResize(file,1800,.85)}catch(e){}blob=blob||file;const thumb='data:image/jpeg;base64,'+await b64(await imgResize(file,420,.72));
+  const r=await ASSETS.upload(blob,{prefix:'id',type:blob.type||'image/jpeg'});const old=cidOf(cid)[k];
+  await cidPut(cid,{[k]:{asset:r.id,type:blob.type||'image/jpeg',size:blob.size,thumb,ts:Date.now()}});if(old&&old.asset)ASSETS.delete(old.asset).catch(()=>{});toast('تمت إضافة '+(k==='f'?'وجه':'ظهر')+' الهوية')}
+ catch(e){toast(e&&e.code==='quota_exceeded'?'المساحة ممتلئة':'تعذّرت إضافة الصورة، حاول مرة أخرى')}finally{CIDX.busy=null;render(true)}}
+function cidPick(cid,k,cam){const i=document.createElement('input');i.type='file';i.accept='image/*';if(cam)i.setAttribute('capture','environment');i.style.display='none';document.body.appendChild(i);
+ i.onchange=()=>{const f=(i.files||[])[0];i.remove();if(f)cidAdd(cid,k,f)};i.click()}
+function cidAsk(cid,k){CIDX.pick={cid,k};$('#shbox').innerHTML=`<h3 id="shtt">${k==='f'?'وجه الهوية':'ظهر الهوية'}</h3><div class="shb"><button class="btn" data-cidsrc="cam" style="width:100%"><i data-lucide="camera"></i>تصوير بالكاميرا</button><button class="btn" data-cidsrc="gal" style="width:100%;margin-top:8px"><i data-lucide="image"></i>اختيار من الصور</button></div><button class="btn cancel" data-cidshut>إلغاء</button>`;$('#shsheet').hidden=false;icons()}
+async function cidZoom(cid,k){const d=cidOf(cid)[k];if(!d)return;let el=$('#cidzoom');if(!el){el=document.createElement('div');el.id='cidzoom';el.className='cidzoom';el.setAttribute('role','dialog');el.setAttribute('aria-label','صورة الهوية');document.body.appendChild(el)}
+ el.innerHTML=`<img src="${esc(d.thumb||'')}" alt=""><button class="cidzx" data-cidzshut aria-label="إغلاق"><i data-lucide="x"></i></button>`;el.hidden=false;icons();
+ try{const r=await assetFetch(d.asset),u=URL.createObjectURL(await r.blob()),im=el.querySelector('img');if(im&&!el.hidden){im.src=u;im.onload=()=>setTimeout(()=>URL.revokeObjectURL(u),30000)}}catch(e){}}
+async function cidRm(cid,k){const d=cidOf(cid)[k];if(!d||!CANW())return;if(!(await askDlg({title:'حذف صورة الهوية',msg:'تُحذف صورة '+(k==='f'?'وجه':'ظهر')+' الهوية نهائياً.',ok:'حذف',cancel:'رجوع',danger:true})))return;
+ try{await cidPut(cid,{[k]:null});if(d.asset)ASSETS.delete(d.asset).catch(()=>{});render(true)}catch(e){toast('تعذّر الحذف، تحقق من الاتصال')}}
+async function cidDrop(cid){const d=CIDS[cid];if(!d)return;try{await DB.collection('cids').doc(cid).delete();['f','b'].forEach(k=>{if(d[k]&&d[k].asset)ASSETS.delete(d[k].asset).catch(()=>{})});delete CIDS[cid];store('asalat-cids',CIDS)}catch(e){}}
+document.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset||t.dataset.cidnum==null||!CANW()||!curClient)return;const v=String(t.value||'').trim();if(v===String(cidOf(curClient).num||''))return;cidPut(curClient,{num:v||null}).catch(()=>toast('تعذّر حفظ رقم الهوية، تحقق من الاتصال'))});
+document.addEventListener('click',e=>{const T=e.target.closest&&e.target;if(!T)return;
+ /* a new client given up before it was saved: its identity card goes too */
+ if(T.closest('[data-canceledit]')){try{if(curClient&&!clients.find(x=>x.id===curClient)&&CIDS[curClient])cidDrop(curClient)}catch(x){}return}
+ const b=T.closest('[data-cidadd],[data-cidsrc],[data-cidshut],[data-cidzoom],[data-cidzshut],[data-cidrm]');if(!b){if(T.id==='cidzoom'||T.closest('#cidzoom'))$('#cidzoom').hidden=true;return}const d=b.dataset;e.preventDefault();
+ if(d.cidadd!=null)cidAsk(curClient,d.cidadd);
+ else if(d.cidsrc!=null){const p=CIDX.pick;$('#shsheet').hidden=true;CIDX.pick=null;if(p)cidPick(p.cid,p.k,d.cidsrc==='cam')}
+ else if(d.cidshut!=null){$('#shsheet').hidden=true;CIDX.pick=null}
+ else if(d.cidzoom!=null)cidZoom(curClient,d.cidzoom);
+ else if(d.cidzshut!=null)$('#cidzoom').hidden=true;
+ else if(d.cidrm!=null)cidRm(curClient,d.cidrm)},true);
 }

@@ -8,10 +8,12 @@ const clUrl=t=>(ASALAT_CFG.appUrl||location.href.replace(/[#?].*$/,'').replace(/
 function clLoad(oid){if(CL[oid]!==undefined||clLoad.busy[oid]||!(window.AUTH&&AUTH.sb)||!navigator.onLine)return;clLoad.busy[oid]=1;
  AUTH.sb.rpc('admin_client_link_info',{p_order:oid}).then(r=>{delete clLoad.busy[oid];if(r.error)return;CL[oid]=r.data&&r.data.token?r.data:null;if(view==='order'&&curOrder===oid)render(true)},()=>{delete clLoad.busy[oid]})}
 clLoad.busy={};
+/* 19/12: the client is addressed by the full name entered, never the nickname; none → «زبوننا العزيز» (same in client_link.sql) */
+function clName(o){const c=dtClient(o);return String((c&&c.name)||(o.client&&o.client.name)||'').trim()||'زبوننا العزيز'}
 function clCard(o){if(!CANW()||o.status!=='saved')return'';const L=CL[o.id];if(L===undefined)clLoad(o.id);
- const c=dtClient(o),ph=waNum((c&&c.phone)||o.client.phone||''),nm=String(dn(o.client)||'').trim();
+ const c=dtClient(o),ph=waNum((c&&c.phone)||o.client.phone||''),nm=clName(o);
  const info=L===undefined?'…':!L?'لم يُرسل بعد':L.opens?`فتحه الزبون ${L.opens} ${L.opens===1?'مرة':L.opens<11?'مرات':'مرة'}، آخرها ${dtDay(L.last_open)} ${new Date(L.last_open).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}`:'لم يفتحه الزبون بعد';
- const txt=L&&L.token?`السلام عليكم${nm&&nm!=='بدون اسم'?' '+nm:''}، يمكنك متابعة طلبيتك من هنا:\n${clUrl(L.token)}`:'';
+ const txt=L&&L.token?`السلام عليكم ${nm}، يمكنك متابعة طلبيتك من هنا:\n${clUrl(L.token)}`:'';
  return `<div class="clk"><span class="clic"><i data-lucide="link"></i></span><span class="grow"><b>رابط المتابعة للزبون</b><small data-clinfo>${esc(info)}</small></span>
  ${L&&L.token?`<a class="btn wa" href="https://wa.me/${esc(ph)}?text=${encodeURIComponent(txt)}" target="_blank" rel="noopener"><i data-lucide="send"></i>إرسال بواتساب</a><button class="btn sm" data-clstop="${esc(o.id)}" aria-label="إيقاف الرابط">إيقاف</button>`
   :L===null?`<button class="btn" data-clmake="${esc(o.id)}"><i data-lucide="link"></i>إنشاء الرابط</button>`:''}</div>`}
@@ -25,8 +27,8 @@ window.addEventListener('click',async e=>{const b=e.target.closest('[data-clmake
 /* decision of 13/12 (trial): right after an order is approved for the first time, offer once to send the link.
    The link is made first (waiting for the order to reach the server), so «إرسال بواتساب» is a plain link: no pop-up blocker.
    «لاحقاً» sends nothing; the card in the order stays. No phone, offline, or an error: nothing is shown. */
-const clWaHref=(o,tok)=>{const c=dtClient(o),ph=waNum((c&&c.phone)||o.client.phone||''),nm=String(dn(o.client)||'').trim();
- return `https://wa.me/${ph}?text=${encodeURIComponent(`السلام عليكم${nm&&nm!=='بدون اسم'?' '+nm:''}، يمكنك متابعة طلبيتك من هنا:\n${clUrl(tok)}`)}`};
+const clWaHref=(o,tok)=>{const c=dtClient(o),ph=waNum((c&&c.phone)||o.client.phone||''),nm=clName(o);
+ return `https://wa.me/${ph}?text=${encodeURIComponent(`السلام عليكم ${nm}، يمكنك متابعة طلبيتك من هنا:\n${clUrl(tok)}`)}`};
 async function clOffer(oid){const o0=orders.find(x=>x.id===oid);if(!o0||!CANW()||!navigator.onLine||!(window.AUTH&&AUTH.sb))return;
  const c=dtClient(o0);if(waNum((c&&c.phone)||o0.client.phone||'').length<8)return;
  let r=null;for(let i=0;i<8;i++){await new Promise(z=>setTimeout(z,i?1500:600));r=await AUTH.sb.rpc('admin_client_link',{p_order:oid});if(!r.error)break;const m=String(r.error.message||'');if(!/not_found|not_approved/.test(m))return}

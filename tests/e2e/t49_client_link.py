@@ -11,7 +11,7 @@ with sync_playwright() as p:
     A.click('[data-clmake]')
     ok('link made: «إرسال بواتساب» to the client\'s number with the link', wait(A, "!!document.querySelector('.clk a.wa')", 8000))
     href = A.get_attribute('.clk a.wa', 'href'); import urllib.parse as U; txt = U.unquote(href)
-    ok('…message has the client name and a t/# link', href.startswith('https://wa.me/971522565633') and 'ابراهيم ابوظبي' in txt and '/t/#' in txt, txt)
+    ok('…message has the client name and a t/# link', href.startswith('https://wa.me/971522565633') and 'زبوننا العزيز' in txt and 'ابراهيم' not in txt and '/t/#' in txt, txt)
     tok = txt.split('/t/#')[1].strip()
     A.screenshot(path='/tmp/cl_mgr.png')
     cc = b.new_context(viewport={'width': 390, 'height': 844}); block_cdn(cc)
@@ -20,7 +20,7 @@ with sync_playwright() as p:
     C.goto(f'http://127.0.0.1:{PORT}/t/#{tok}')
     ok('client page opens without the app or an account', wait(C, "!!document.querySelector('.tl')", 10000))
     t = C.inner_text('main')
-    ok('client sees his name, the stage and the product', 'مرحباً ابراهيم ابوظبي' in t and 'صالون مغربي' in t and 'الصالة' in t and C.query_selector('.tl li.cur') is not None, t[:200])
+    ok('client sees his name, the stage and the product', 'مرحباً زبوننا العزيز' in t and 'ابراهيم' not in t and 'صالون مغربي' in t and 'الصالة' in t and C.query_selector('.tl li.cur') is not None, t[:200])
     ok('…no price, no phone', '18500' not in t and '18,500' not in t and '0522' not in t)
     C.screenshot(path='/tmp/cl_client.png', full_page=True)
     cv = lambda: fs.j("select data from docs where col='fnotes' and data->>'k'='cview'")[0]
@@ -42,7 +42,7 @@ with sync_playwright() as p:
     wait(A, "!document.getElementById('v6dlg').hidden"); A.click('#v6dlg [data-v6ok]')
     ok('after approving: «اعتُمدت الطلبية» offers to send the link', wait(A, "!!document.querySelector('#v6dlg:not([hidden]) .clsendnow')", 15000))
     h = A.get_attribute('#v6dlg .clsendnow', 'href'); import urllib.parse as U2
-    ok('…a WhatsApp link to سالم with his tracking link', h.startswith('https://wa.me/971501231234') and 'سالم' in U2.unquote(h) and '/t/#' in U2.unquote(h), h[:80])
+    ok('…a WhatsApp link to سالم with his tracking link', h.startswith('https://wa.me/971501231234') and 'زبوننا العزيز' in U2.unquote(h) and '/t/#' in U2.unquote(h), h[:80])
     A.screenshot(path='/tmp/cl_offer.png')
     A.click('#v6dlg [data-v6ok]'); A.wait_for_timeout(400)
     if A.query_selector('.clk') is None and A.query_selector('[data-dtcl]'): A.click('[data-dtcl]')

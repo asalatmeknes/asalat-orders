@@ -93,6 +93,10 @@ with sync_playwright() as p:
         A.click('.cncord [data-cncmenu]'); A.click('.cncmenu [data-cncdl]'); A.wait_for_timeout(300)
         if A.query_selector('#shsheet:not([hidden]) [data-cncfile="0"]'): A.click('[data-cncfile="0"]')
     ok('manager downloads from the menu', dl.value.suggested_filename == 'masnad-R.nc'); E(A, "(()=>{document.querySelector('#shsheet').hidden=true;return 1})()")
+    for tb in ('miss','media','sheets'):
+        A.click(f'[data-dttab="{tb}"]'); A.wait_for_timeout(150)
+        ok(f'19/12: no CNC block under the «{tb}» tab', A.query_selector('.cncord') is None)
+    A.click('[data-dttab="items"]'); A.wait_for_timeout(150); ok('back under «المنتجات»', A.query_selector('.cncord') is not None)
     print('— edit, remove a file, delete')
     INTO(A); A.click('[data-cncedit]'); A.fill('#cnname', 'نقش مسند درج 2'); A.click('[data-cncrm="o1"]'); A.click('[data-cncsave]')
     ok('edit saved: new name, one file, links kept', wait(A, "window.__ev('!CNX.edit&&CNC[0].name===\"نقش مسند درج 2\"&&CNC[0].files.length===1&&CNC[0].to.length===1&&CNC[0].oids.length===1')", 15000))

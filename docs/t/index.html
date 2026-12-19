@@ -64,7 +64,7 @@ main{max-width:520px;margin:0 auto;padding:14px 14px calc(24px + env(safe-area-i
   const cur = IDX[j.stage] != null ? IDX[j.stage] : 0, pct = cur / 3 * 75;
   const waNum = p => { let d = String(p || '').replace(/\D/g, ''); if (d.startsWith('00')) d = d.slice(2); if (d.startsWith('0')) d = '971' + d.slice(1); return d; };
   const ph = waNum(j.phone), no = j.no != null ? String(j.nopre || '') + String(j.no).padStart(+j.nopad || 3, '0') : '';
-  const first = String(j.name || '').trim();
+  const first = String(j.name || '').trim() || 'زبوننا العزيز';
   const t = new Date(j.at || Date.now()), at = String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0');
   m.innerHTML = `${first ? `<div class="hi">مرحباً ${esc(first)}</div>` : ''}
   ${j.stage === 'canceled' ? '<div class="note">أُلغيت هذه الطلبية. للاستفسار تواصل معنا.</div>' : j.stage === 'paused' ? '<div class="note">العمل على طلبيتك متوقف مؤقتاً. سنتواصل معك.</div>' : ''}

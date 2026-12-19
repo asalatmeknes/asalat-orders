@@ -5,7 +5,7 @@ D="$(dirname $0)"
 for T in rls_test follow_test push_test irep_test chat_test pushgate_test istep_test draft_test purge_test accounts_test approve_test client_link_test; do
 $P -q -c "drop database if exists t" -c "create database t" 2>/dev/null
 $P -d t -q -f "$D/mock_supabase.sql" >/dev/null 2>&1
-for S in schema followups push ireports chat pushgate isteps drafts purge accounts approve_notify client_link; do
+for S in schema followups push ireports chat pushgate isteps drafts purge accounts approve_notify client_link cids; do
 $P -d t -q -v ON_ERROR_STOP=1 -f "$D/../../supabase/$S.sql" >/tmp/fu.log 2>&1 || { echo "$S failed"; cat /tmp/fu.log; exit 1; }
 done
 $P -d t -q -t -A -F' | ' -f "$D/$T.sql" 2>&1 | grep -E "[TFPRQGSDUABL][0-9]+|ERROR" | sed 's/^psql:[^ ]* NOTICE:  //'

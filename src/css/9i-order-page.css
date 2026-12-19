@@ -12,3 +12,8 @@
 .cncfoldo{margin-top:14px;border:1.5px dashed var(--line);border-radius:14px;padding:0 12px;padding-bottom:0}.cncfoldo[open]{padding-bottom:70px}
 .cncfoldo>summary{display:flex;align-items:center;gap:8px;min-height:52px;cursor:pointer;list-style:none}.cncfoldo>summary::-webkit-details-marker{display:none}.cncfoldo>summary svg{width:20px;height:20px;color:var(--pri);flex:none}.cncfoldo>summary b{flex:1}.cncfoldo>summary em{font-style:normal;background:var(--soft);border-radius:999px;padding:0 10px;font-size:calc(14px*var(--fs,1))}
 .cncfoldo[open]>summary svg:last-child{transform:rotate(180deg)}.cncfoldo .cncordhd{margin-top:0;justify-content:flex-end}
+/* 19/12: product buttons with their names — the sheet is the main one */
+.dtacts2{margin-top:10px}.dtacts2 .dtsheet{width:100%;min-height:52px;justify-content:center}
+.dtrow3{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px;margin-top:8px}
+.dtrow3 .btn{min-height:48px;padding:0 6px;justify-content:center;font-size:calc(15px*var(--fs,1));gap:6px}.dtrow3 .btn svg{width:19px;height:19px}.dtrow3 .btn.dtdel{color:#c0392b}
+.dtrow3 .cnt{background:var(--soft);border-radius:999px;padding:0 7px;font-size:calc(13px*var(--fs,1))}

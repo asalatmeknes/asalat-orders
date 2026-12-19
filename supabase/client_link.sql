@@ -84,14 +84,17 @@ begin
       'stage', case when st in ('work','ready','done','paused') then st else 'new' end));
   end loop;
   s := coalesce((select data from public.docs where path = 'meta/settings'), '{}'::jsonb);
-  nm := coalesce(nullif(o->'client'->>'nick',''), nullif(o->'client'->>'name',''), '');
+  -- 19/12: the client is greeted by the full name entered (the client file's first, then the order's), never by the
+  -- nickname (it is the workshop's own label); with no full name: «زبوننا العزيز»
+  nm := coalesce(nullif(btrim((select data->>'name' from public.docs where path = 'clients/' || coalesce(o->>'clientId',''))), ''),
+                 nullif(btrim(o->'client'->>'name'), ''), 'زبوننا العزيز');
   -- counted, and the manager told (not when the manager opens it himself, at most once in 30 minutes)
   if not public.is_manager() then
     update public.client_links set opens = opens + 1, last_open = now() where order_id = l.order_id;
     if l.told_at is null or l.told_at < now() - interval '30 minutes' then
       update public.client_links set told_at = now() where order_id = l.order_id;
       perform public.fput('fnotes/n' || replace(gen_random_uuid()::text,'-',''), jsonb_build_object(
-        'k', 'cview', 'to', 'mgr', 'oid', l.order_id, 'ono', o->'no', 'title', nm, 'from', nm, 'at', public.fnow()));
+        'k', 'cview', 'to', 'mgr', 'oid', l.order_id, 'ono', o->'no', 'title', coalesce(nullif(o->'client'->>'nick',''), nullif(o->'client'->>'name',''), ''), 'from', coalesce(nullif(o->'client'->>'nick',''), nullif(o->'client'->>'name',''), ''), 'at', public.fnow()));
     end if;
   end if;
   return jsonb_build_object('ok', true, 'name', nm, 'no', o->'no', 'stage', ost, 'items', items,

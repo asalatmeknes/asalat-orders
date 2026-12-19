@@ -767,3 +767,22 @@ body.ro.nocli .tabbar{grid-template-columns:repeat(3,minmax(0,1fr))}
 .cncfoldo{margin-top:14px;border:1.5px dashed var(--line);border-radius:14px;padding:0 12px;padding-bottom:0}.cncfoldo[open]{padding-bottom:70px}
 .cncfoldo>summary{display:flex;align-items:center;gap:8px;min-height:52px;cursor:pointer;list-style:none}.cncfoldo>summary::-webkit-details-marker{display:none}.cncfoldo>summary svg{width:20px;height:20px;color:var(--pri);flex:none}.cncfoldo>summary b{flex:1}.cncfoldo>summary em{font-style:normal;background:var(--soft);border-radius:999px;padding:0 10px;font-size:calc(14px*var(--fs,1))}
 .cncfoldo[open]>summary svg:last-child{transform:rotate(180deg)}.cncfoldo .cncordhd{margin-top:0;justify-content:flex-end}
+/* 19/12: product buttons with their names — the sheet is the main one */
+.dtacts2{margin-top:10px}.dtacts2 .dtsheet{width:100%;min-height:52px;justify-content:center}
+.dtrow3{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px;margin-top:8px}
+.dtrow3 .btn{min-height:48px;padding:0 6px;justify-content:center;font-size:calc(15px*var(--fs,1));gap:6px}.dtrow3 .btn svg{width:19px;height:19px}.dtrow3 .btn.dtdel{color:#c0392b}
+.dtrow3 .cnt{background:var(--soft);border-radius:999px;padding:0 7px;font-size:calc(13px*var(--fs,1))}
+
+/* the client's identity card (19/12) */
+.cidtwo{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cidslot{position:relative;aspect-ratio:1.58;border:1.5px dashed var(--line);border-radius:14px;background:var(--soft);color:var(--mut);font:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer;overflow:hidden;padding:0;min-height:0;font-size:calc(15px*var(--fs,1))}
+.cidslot svg{width:28px;height:28px}.cidslot.full{border-style:solid;border-color:var(--pri)}
+.cidimg{position:absolute;inset:0;border:0;padding:0;background:none;cursor:zoom-in;min-height:0}.cidimg img{width:100%;height:100%;object-fit:cover;display:block}
+.cidtag{position:absolute;top:6px;inset-inline-start:6px;background:rgba(0,0,0,.6);color:#fff;border-radius:999px;padding:0 9px;font-size:calc(12.5px*var(--fs,1));pointer-events:none}
+.cidx{position:absolute;top:2px;inset-inline-end:2px;width:44px;height:44px;min-height:0;border:0;background:none;color:#fff;display:grid;place-items:center;cursor:pointer;padding:0}
+.cidx::before{content:"";position:absolute;inset:8px;border-radius:50%;background:rgba(0,0,0,.6)}.cidx svg{position:relative;width:16px;height:16px}
+.cidbg{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:0 9px;font-size:calc(12.5px*var(--fs,1));font-weight:700;margin-inline-start:6px;vertical-align:middle;white-space:nowrap}
+.cidbg svg{width:14px;height:14px}.cidbg.ok{background:#e4efd8;color:#35560f}.cidbg.half{background:#f8e6e4;color:#8f2a22}
+.cidzoom{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.92);display:grid;place-items:center;padding:12px}.cidzoom[hidden]{display:none}
+.cidzoom img{max-width:100%;max-height:100%;object-fit:contain;border-radius:8px}
+.cidzx{position:fixed;top:calc(10px + env(safe-area-inset-top));inset-inline-end:10px;width:48px;height:48px;border-radius:50%;border:0;background:rgba(255,255,255,.18);color:#fff;display:grid;place-items:center;cursor:pointer;padding:0;min-height:0}.cidzx svg{width:22px;height:22px}
