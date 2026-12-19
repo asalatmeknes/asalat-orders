@@ -780,6 +780,7 @@ body.ro.nocli .tabbar{grid-template-columns:repeat(3,minmax(0,1fr))}
 .dtc summary.dtsm2{flex-direction:column;align-items:flex-start;gap:6px}
 .dtnm{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}.dtnm>b{font-size:calc(19px*var(--fs,1))}
 .dtc summary.dtsm2 .dts{margin-inline-start:0}.dtc summary.dtsm2 .dtms:empty{display:none}
+.dtaddrow{margin:0 0 10px}
 
 /* the client's identity card (19/12) */
 .cidtwo{display:grid;grid-template-columns:1fr 1fr;gap:10px}
