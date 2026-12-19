@@ -94,7 +94,7 @@ function itemMini(o,i){const it=o.items[i];if(it.type==='curtain'&&(cTotal(it)||
  if(it.type==='tbig'||it.type==='tsmall'){const sh=it.shape||'',big=it.type==='tbig',st='fill="#c9a27a" stroke="#16203a" stroke-width="1.4"';
   const g=sh==='round'?`<circle cx="32" cy="24" r="${big?17:12}" ${st}/>`:sh==='oval'?`<ellipse cx="32" cy="24" rx="${big?24:17}" ry="${big?15:10}" ${st}/>`:sh==='square'?`<rect x="${big?15:20}" y="${big?7:12}" width="${big?34:24}" height="${big?34:24}" rx="2" ${st}/>`:`<rect x="${big?8:16}" y="${big?11:15}" width="${big?48:32}" height="${big?26:18}" rx="2" ${st}/>`;
   return `<span class="mini" aria-hidden="true"><svg viewBox="0 0 64 48">${g}</svg></span>`}
- if(SIMPLE[it.type])return `<span class="mini mic" aria-hidden="true"><i data-lucide="${SIMPLE[it.type][1]}"></i></span>`;return''}
+ if(SIMPLE[it.type])return `<span class="mini mic${PIMG[it.type]?' mpic':''}" aria-hidden="true">${pAny(it.type)}</span>`;return''}
 
 /* V7 stage 5 */
 /* client page (12/12, option ب): «تعديل» and «أرشفة» in the ⋯ menu; call, WhatsApp and location as icons in the client card */

@@ -6,3 +6,11 @@
 .icard .ic.pic .ppic{width:100%;height:100%}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .ppic{mix-blend-mode:normal;background:#fff;border-radius:8px}}
 :root[data-theme=dark] .ppic{mix-blend-mode:normal;background:#fff;border-radius:8px}
+/* 19/12: the same pictures on the orders list, the order page, statistics, settings and the trash */
+.ic.pic1,.ocard .ic.pic1{width:58px;height:58px;background:#fff;color:#12302f;border:1px solid var(--line);padding:4px;box-sizing:border-box}
+.ic.pic1 .ppic{width:100%;height:100%}.ic.pic1 svg{width:34px;height:30px}
+.ocard .ic.picn{display:flex;flex-wrap:wrap;gap:2px;align-content:center;justify-content:center;width:84px;height:76px;background:#fff;color:#12302f;border:1px solid var(--line);padding:3px;box-sizing:border-box}
+.picn .ppic,.picn svg{width:36px;height:32px}.picn i{width:36px;line-height:32px;text-align:center;font-style:normal;font-weight:700;font-size:14px}
+.stpic{flex:none;display:grid;place-items:center;width:44px;height:36px;background:#fff;border-radius:8px}.stpic .ppic{width:42px;height:34px}
+.dfic.dfpic{width:52px;height:46px;background:#fff;border:1px solid var(--line)}.dfpic .ppic{width:46px;height:38px}
+.dtfig .mini.mic.mpic{background:#fff}.dtfig .mini.mic.mpic .ppic{width:88px;height:64px}
