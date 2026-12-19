@@ -4,7 +4,9 @@ MK = """(()=>{const it=newSalon();it.shape='L';it.room='الصالة';it.wood=Ob
 with sync_playwright() as p:
     b = launch(p); ca, A = device(b, fs); register(A, 'المدير', '0501111111', 'secret1'); home(A)
     oid = E(A, MK); wait(A, "window.__ev('!Object.keys(dirty).length')", 10000)
-    E(A, f"(()=>{{goOrder('{oid}');return 1}})()")
+    E(A, f"(()=>{{goOrder('{oid}');return 1}})()"); A.wait_for_timeout(300)
+    ok('19/12: the link card is behind an icon in the head', A.query_selector('.clk') is None and A.query_selector('.dthic [data-dtcl]') is not None)
+    A.click('[data-dtcl]')
     ok('order page: «رابط المتابعة للزبون», not sent yet', wait(A, "!!document.querySelector('.clk [data-clmake]')", 8000) and 'لم يُرسل بعد' in A.inner_text('.clk'))
     A.click('[data-clmake]')
     ok('link made: «إرسال بواتساب» to the client\'s number with the link', wait(A, "!!document.querySelector('.clk a.wa')", 8000))
@@ -43,6 +45,7 @@ with sync_playwright() as p:
     ok('…a WhatsApp link to سالم with his tracking link', h.startswith('https://wa.me/971501231234') and 'سالم' in U2.unquote(h) and '/t/#' in U2.unquote(h), h[:80])
     A.screenshot(path='/tmp/cl_offer.png')
     A.click('#v6dlg [data-v6ok]'); A.wait_for_timeout(400)
+    if A.query_selector('.clk') is None and A.query_selector('[data-dtcl]'): A.click('[data-dtcl]')
     ok('«لاحقاً» closes it; the order keeps its link card', A.query_selector('#v6dlg').is_hidden() and wait(A, "!!document.querySelector('.clk a.wa')", 5000))
     E(A, """(()=>{order=blank();order.client={nick:'بدون رقم',name:'',phone:''};const it=newSalon();it.shape='L';it.room='x';it.wood=Object.assign(it.wood,{A:'300',B:'200'});ensure(it);order.items=[it];view='new';render();setTimeout(()=>approveOrder(),0);return 1})()""")
     wait(A, "!document.getElementById('v6dlg').hidden"); A.click('#v6dlg [data-v6ok]'); A.wait_for_timeout(5000)
