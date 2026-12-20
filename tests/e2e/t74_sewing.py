@@ -20,7 +20,7 @@ with sync_playwright() as p:
     go(A, '[data-s3="pal"]'); ok('the choice under the fabrics', A.locator('[data-s3^="sw:"]').count() == 2 and 'الخياطة' in A.inner_text('#s3d .s3sheet'))
     go(A, '[data-s3="sw:w2"]'); ok('chosen, not saved yet', E(A, "S3D.it.sew.k+S3D.dirty") == 'bltrue')
     go(A, '[data-s3="x"]'); A.wait_for_timeout(300); A.screenshot(path='/tmp/bz1.png');
-    for j,(y,pp,d) in enumerate([(-.5,.12,300),(-1.0,.15,240),(.5,.12,260)]):
+    for j,(y,pp,d) in enumerate([(0,.15,200),(1.57,.15,200),(-1.57,.15,200)]):
         E(A, "(()=>{const c=S3D.cam;c.own=1;c.d=%d;c.y=%s;c.p=%s;c.t=[c.t[0],c.t[1]+40,c.t[2]];S3D.set({});return 1})()" % (d,y,pp)); A.wait_for_timeout(600); A.screenshot(path='/tmp/bzc%d.png' % j)
     ok('no page errors', not A.errs, A.errs[:3])
     go(A, '[data-s3="save"]'); ok('saved in the order', E(A, "orders.find(o=>o.id==='%s').items[0].sew.k" % O) == 'bl')

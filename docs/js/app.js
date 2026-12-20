@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261221005141 from src/js/app (50 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261221011029 from src/js/app (50 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -5312,11 +5312,12 @@ function small(key,o,nx){const k=scKind(key),[w,h,t]=SC_M[k],L=scLook(key),ux=cr
 /* ml, mr: an end cut along the joint of two sides (polygon), as thick as the cushion itself */
 /* 21/12 بليزة / شنطة: the large cushions and the small oblong ones get flat ends (the gusset, in سامبل or the small one's own plain) and a gold cord round them */
 const blOf=(pick,P)=>!swBl(it)||!pick?'':pick.t==='cu'||pick.t==='co'?'fC':pick.t==='sc'&&pick.key[0]==='m'?'f'+(P[0].f[0]==='z'||P[0].f==='C'?P[0].f:'C'):'';
-function pillow(P,o,ux,nx,w,h,t,lean,pick,ml=0,mr=0){const BL=blOf(pick,P);
+/* 21/12 (asked): stuffed, a بليزة cushion loses about 2–3 cm of length and its face swells between the flat ends: a small gap shows between the cushions */
+function pillow(P,o,ux,nx,w,h,t,lean,pick,ml=0,mr=0){const BL=blOf(pick,P),KB=BL?Math.min(1,swG(it)/t):0;if(BL)w-=2.5;
  const c=Math.cos(lean),s=Math.sin(lean),up=[-nx[0]*s,c,-nx[2]*s],fr=[nx[0]*c,s,nx[2]*c],N=14,tot=P.reduce((a,p)=>a+p.net,0);OB.push({o,ux,up,fr,w,h,t});
  const cutU=[];let acc=0;P.slice(0,-1).forEach(p=>{acc+=p.net;cutU.push(acc/tot*2-1)});
  const us=[...Array(N+1)].map((_,i)=>i/N*2-1).filter(u=>!cutU.some(q=>Math.abs(q-u)<.06&&Math.abs(u)<1));cutU.forEach(q=>us.push(q-.016,q,q+.016));us.sort((a,b)=>a-b);
- const pt=(u,v,g)=>{const e=Math.pow(Math.max(0,(1-Math.pow(u<0&&ml||u>0&&mr||BL?0:Math.abs(u),3.2))*(1-Math.pow(Math.abs(v),3.2))),.42),q=cutU.reduce((m,x)=>Math.min(m,Math.abs(x-u)),9)<.004?.94:1;
+ const pt=(u,v,g)=>{const U=u<0&&ml||u>0&&mr?0:Math.abs(u),e=BL?Math.pow(Math.max(0,1-Math.pow(Math.abs(v),3.2)),.42)*(KB+(1-KB)*Math.pow(Math.max(0,1-Math.pow(U,3.2)),.42)):Math.pow(Math.max(0,(1-Math.pow(U,3.2))*(1-Math.pow(Math.abs(v),3.2))),.42),q=cutU.reduce((m,x)=>Math.min(m,Math.abs(x-u)),9)<.004?.94:1;
   let a=u*w/2*(Math.abs(u)>.6&&!(u<0?ml:mr)&&!BL?1-.045*(1-v*v)*(Math.abs(u)-.6)/.4:1),b=h/2+v*h/2*(Math.abs(v)>.6?1-.05*(1-u*u)*(Math.abs(v)-.6)/.4:1),d=g*t/2*e*q;if(ml&&u<0)a-=(d*c-b*s)*ml*u;if(mr&&u>0)a-=(d*c-b*s)*mr*u;
   return{p:[0,1,2].map(k=>o[k]+ux[k]*a+up[k]*b+fr[k]*d),a,b,e,q}};
  for(const[m,u]of[[ml,-1],[mr,1]])if(m||BL)for(let j=0;j<N;j++){const A=(v,g)=>{const q=pt(u,v,g);return[...q.p,ux[0]*u,0,ux[2]*u,q.d||0,q.b,.8]},v0=j/N*2-1,v1=(j+1)/N*2-1;quad(BL||'f'+P[u<0?0:P.length-1].f,A(v0,-1),A(v0,1),A(v1,1),A(v1,-1))}
