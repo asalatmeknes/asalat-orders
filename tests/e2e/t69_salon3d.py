@@ -173,7 +173,7 @@ with sync_playwright() as p:
         for x in range(60, 900, 120): cv2.circle(im, (x, y), 34, (130, 200, 235), 5); cv2.circle(im, (x, y), 12, (130, 200, 235), -1); cv2.line(im, (x, y + 34), (x + 20, y + 60), (90, 160, 90), 5)
     cv2.imwrite('/tmp/t69a.jpg', im); cv2.imwrite('/tmp/t69w.jpg', im[:200, :600])
     page(A, L); E(A, "(()=>{const o=JSON.parse(JSON.stringify(orders.find(x=>x.id==='%s')));o.items[0].back={sides:[]};upsertLocal(o);writeDoc('orders',o,true);window.__s0=ntItemSig(o.items[0]);return 1})()" % L); A.click('[data-s3d]'); A.wait_for_timeout(500)
-    ok('no back: low walls, 10 under the cushions', E(A, 'JSON.stringify(S3D.walls())') == '{"n":2,"h":95}', E(A, 'JSON.stringify(S3D.walls())'))
+    ok('no back: walls 30 above the cushions', E(A, 'JSON.stringify(S3D.walls())') == '{"n":2,"h":135}', E(A, 'JSON.stringify(S3D.walls())'))
     A.click('[data-s3="pal"]'); A.set_input_files('[data-s3f="A"]', '/tmp/t69a.jpg'); A.wait_for_timeout(700)
     ok('the repeat is found: 120 × 140', '30 × 35 cm' in A.inner_text('[data-i="edi"]'), A.inner_text('[data-i="edi"]'))
     A.fill('[data-s3w]', '24'); A.click('[data-s3="edm:h"]'); A.click('[data-s3="eddone"]'); A.click('[data-s3="tab:wood"]'); A.set_input_files('[data-s3f="W"]', '/tmp/t69w.jpg'); A.wait_for_timeout(500); A.click('[data-s3="eddone"]'); A.click('[data-s3="x"]'); shot(A, 'p1')
