@@ -140,7 +140,8 @@ function cdLanes(cuts,W){W=W||CD_FW;const all=cuts.map(x=>typeof x==='number'?{c
  const parts=[];for(let i=0;i+1<br.length;i++)parts.push({from:br[i],to:br[i+1],len:br[i+1]-br[i]});
  const area=all.reduce((t,o)=>t+ar(o),0);
  return{W,len,placed:P,cuts:cuts2,parts,warn:P.filter(r=>r.rot).length,waste:len?Math.max(0,1-area/(len*W)):0}}
-const cdFW=it=>num(it.cfw)||CD_FW;
+/* 20/12: each fabric has its own width (it.cfws, from the library); else the width of the order */
+const cdFW=(it,f)=>num((it.cfws||{})[f])||num(it.cfw)||CD_FW;
 const cdR=x=>String(Math.round(x*10)/10);
 
 /* ---- the order: its own stage «تصاميم المخدات» after «الإسفنج والمخدات» (16/12): each foam piece with its cushions;
@@ -335,14 +336,15 @@ function cdLaneBW(f,pl,pi){const W=700,s=cdLaneS(pl),FW=pl.W*s,top=34,H=cdLaneBH
   const marks=[P.from,...pl.cuts.filter(c=>c>P.from+1e-6&&c<P.to-1e-6),P.to];let lastX=-99;marks.forEach((c,i)=>{const v=X(c),t=cdR(c-P.from);if(v-lastX<t.length*7.5+6)return;lastX=v;g+=`<text x="${F(v)}" y="${ry-9}" font-size="${F(11*Z)}" font-weight="700" text-anchor="${i===0?'start':i===marks.length-1?'end':'middle'}" fill="${ink}">${t}</text>`})}
  pl.cuts.filter(c=>c>P.from+1e-6&&c<P.to-1e-6).forEach(c=>{const v=F(X(c));g+=`<line x1="${v}" y1="${top-6}" x2="${v}" y2="${F(top+FW+7)}" stroke="${ink}" stroke-width="1.5" stroke-dasharray="6 3"/>`});
  return g+'</svg>'}
-function cdSheet(it,c,T,B){const G=cdGroups(it,c);if(!G.length)return false;const fab=it.cfab||{},W=cdFW(it),two=cdTwo(it),P=cdPieces(it,c),used=CD_FORD.filter(f=>P.some(p=>p.f===f));
+function cdSheet(it,c,T,B){const G=cdGroups(it,c);if(!G.length)return false;const fab=it.cfab||{},two=cdTwo(it),P=cdPieces(it,c),used=CD_FORD.filter(f=>P.some(p=>p.f===f));
  B.push({brk:true},bHead('تفصيل المخدات'),bGap(4));
  /* 17/12: the salon with its cushions outside, each with its design and code, as in the order */
  {const sv=cdPlanSVG(it,c,true),m=/height="(\d+)"/.exec(sv),h=Math.min(560,m?+m[1]:400);B.push(bDiag([{cap:'مكان المخدات على الصالون',w:700,h,mk:()=>planStrEl(sv,'cush')}],1),bGap(6));
   /* 17/12: the same plan again, with the cut size written on each piece laid on the foam (extensions, مضمة) */
   if(cdExt(it,c).length||cdMads(it,c).length){const sv2=cdPlanSVG(it,c,true,true);B.push(bDiag([{cap:'مقاسات القطع على الإسفنج (القياس الصافي، والسامبل بالرمادي)',w:700,h,mk:()=>planStrEl(sv2,'cush')}],1),bGap(6))}}
- T('الأقمشة',[.2,.4,.4],['القماش','النوع','رقم القماش'],used.map(f=>[{t:cdLet(f),swatch:CD_FCOL[f],hatch:f},cdFN(f,two),fab[f]||'لم يُحدَّد']));
- B.push(...bPara(`الارتفاع ${CD_H} صافي / ${CD_HC} قص · هامش 1 سم لكل حافة تلتقي بقطعة أخرى · عرض الثوب ${cdR(W)}`,{size:PFS.sm,c:PC.m}),bGap(6));
+ if(!fsOk(it)&&!fsOld(it))B.push(...bPara('القماش غير معتمد: لا يُقص أي قماش قبل اعتماده في صفحة 3D.',{size:PFS.body+2,b:true}),bGap(4));
+ T('الأقمشة'+(it.fsel&&it.fsel.n?' · '+it.fsel.n+(fsMod(it)?' (معدّلة)':''):''),[.18,.3,.32,.2],['القماش','النوع','رقم القماش','العرض'],used.map(f=>[{t:cdLet(f),swatch:CD_FCOL[f],hatch:f},cdFN(f,two),fab[f]||'لم يُحدَّد',cdR(cdFW(it,f))+' cm']));
+ B.push(...bPara(`الارتفاع ${CD_H} صافي / ${CD_HC} قص · هامش 1 سم لكل حافة تلتقي بقطعة أخرى`,{size:PFS.sm,c:PC.m}),bGap(6));
  const cells=[],BKS=new Map();G.forEach(g=>g.sizes.forEach(([l,n])=>{BKS.set(l,(BKS.get(l)||0)+n);cells.push({w:300,h:CD_SZH,mk:()=>planStrEl(cdSizeSVG(g.d,l,n,two),'cush')})}));
  /* 17/12: the corner cushions drawn like the others, one card per corner fabric, with the count of each size */
  {const ZG=new Map();cdCorners(it).forEach(z=>z.cush.forEach(q=>{const g=ZG.get(z.f)||new Map();g.set(q.len,(g.get(q.len)||0)+1);ZG.set(z.f,g)}));
@@ -366,10 +368,10 @@ function cdSheet(it,c,T,B){const G=cdGroups(it,c);if(!G.length)return false;cons
    rows.forEach(r=>items.push({h:RH,draw:(P,pg,y)=>{const nmx=r.name==='امتداد على الإسفنج'?'امتداد':r.name==='وجه مخدة زاوية'?'وجه زاوية':r.name;pText(P,pg,nmx,xN,y-20,{size:FS,bold:true,align:'r'});pText(P,pg,cdR(r.cut),xC,y-21,{size:FS+3,bold:true,align:'c',rtl:false});pText(P,pg,String(r.h),xH,y-20,{size:FS,align:'c',rtl:false});pRect(pg,xQ-17,y-RH+4,34,RH-8,{fill:'#111111',r:3});pText(P,pg,String(r.n),xQ,y-21,{size:FS+2,bold:true,color:'#ffffff',align:'c',rtl:false});pRect(pg,xB-9,y-RH+6,18,18,{stroke:'#111111',lw:1.4});pLine(pg,PMG,y-RH,XR,y-RH,'#999999',.6)}}));
    B.push(rows.length<=22?{group:true,items}:items,bGap(12));if(Array.isArray(B[B.length-2]))B.splice(B.length-2,1,...B[B.length-2])})}
  /* 18/12: every fabric on its own page under a black head (square, letter, name); the parts of one fabric stay together */
- const tot=[];used.forEach((f,q)=>{const pl=cdLanes(P.filter(p=>p.f===f).map(p=>({cut:p.cut,name:p.name,h:p.h})),W),m=(pl.len/100).toFixed(2),N=pl.parts.length;tot.push([{t:cdLet(f),swatch:CD_FCOL[f],hatch:f},fab[f]||cdFN(f,two),m+' م',Math.round(pl.waste*100)+'%']);
+ const tot=[];used.forEach((f,q)=>{const pl=cdLanes(P.filter(p=>p.f===f).map(p=>({cut:p.cut,name:p.name,h:p.h})),cdFW(it,f)),m=(pl.len/100).toFixed(2),N=pl.parts.length;tot.push([{t:cdLet(f),swatch:CD_FCOL[f],hatch:f},fab[f]||cdFN(f,two),m+' م',Math.round(pl.waste*100)+'%']);
   const h=cdLaneBH(pl),fh={h:42,keep:true,draw:(Pp,pg,y)=>{pRect(pg,PMG,y-38,PCW,36,{fill:'#111111'});sq(pg,XR-34,y-34,28,f,true);pText(Pp,pg,cdLet(f)+' · '+cdFN(f,two)+(fab[f]?' · '+fab[f]:''),XR-44,y-26,{size:18,bold:true,color:'#ffffff',align:'r'})}};
   B.push({brk:true});
   pl.parts.forEach((pt,i)=>{const dg=bDiag([Object.assign({w:700,h,mk:()=>strSvgEl(cdLaneBW(f,pl,i))},N>1?{cap:`الجزء ${i+1} من ${N}`}:{})],1);B.push(!i?{group:true,items:[bHead('مخطط القص على الثوب'),bGap(4),fh,dg]}:dg,bGap(6))});
-  if(pl.warn)B.push(...bPara(`تنبيه: ${pl.warn} قطعة في قماش ${cdFN(f,two)} أطول من عرض الثوب (${cdR(W)})، وُضعت بالعرض (الرمادي الغامق) فيكون وبرها عرضياً.`,{size:PFS.sm,c:PC.dgo}),bGap(6))});
+  if(pl.warn)B.push(...bPara(`تنبيه: ${pl.warn} قطعة في قماش ${cdFN(f,two)} أطول من عرض الثوب (${cdR(cdFW(it,f))})، وُضعت بالعرض (الرمادي الغامق) فيكون وبرها عرضياً.`,{size:PFS.sm,c:PC.dgo}),bGap(6))});
  /* 18/12: no consumption table on the sheet (asked) */
  return true}

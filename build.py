@@ -23,8 +23,8 @@ open(OUT + '/t/index.html', 'w', encoding='utf-8').write(th)
 # the 3D salon for the client's page: the same measuring functions and the same viewer as the app, copied from the modules by name
 # (so the two can never differ); the build stops if one of them is renamed
 NEED = '''esc num f1 rc SHAPES CORNERS cjoin GDEF syncR LET pN sidesOf cornersOf endsOf eKind eDecor ENDS SIDEC CUSH_MIN CUSH_MAX CUSH_X CUSH_MIN2 backOK hasBack backTk backT
- backCut ENDP endCut woodEff triGeom calc CD_H CD_HC CD_SA CD_MID CD_FNAME CD_FORD cdLet cdFN cdToD cdTwo cdUsedIds CD_OLDN CD_SEED cdN cdAll cdGet cdNorm cdParts cdState cdList cdIdOf cdModel cdExtOn cdHasD CD_MAD cdMadOf
- cdMads cdExt CD_EXT cdCF cdCorners tbList tbSh FRONT_H FRONT_GAP ARMSH frames rGeo WD_SEED woodAll woodNorm woodFind woodHex'''.split()
+ backCut ENDP endCut woodEff triGeom calc CD_H CD_HC CD_SA CD_MID CD_FNAME CD_FORD fbHex cdLet cdFN cdToD cdTwo cdUsedIds CD_OLDN CD_SEED cdN cdAll cdGet cdNorm cdParts cdState cdList cdIdOf cdModel cdExtOn cdHasD CD_MAD cdMadOf
+ cdMads cdExt CD_EXT cdCF cdCorners tbList tbSh FRONT_H FRONT_GAP ARMSH frames rGeo mkc findRepeat WD_SEED woodAll woodNorm woodFind woodHex'''.split()
 def top_level(src):
     out, cur = [], []
     for line in src.split('\n'):
