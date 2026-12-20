@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261220225656 from src/js/app (50 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261221000613 from src/js/app (50 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -4290,7 +4290,7 @@ function cdPack(list,W){let fr=[{x:0,y:0,w:1e6,h:W}];const out=[];
    if(r.y>f.y)nf.push({x:f.x,y:f.y,w:f.w,h:r.y-f.y});if(r.y+r.b<f.y+f.h)nf.push({x:f.x,y:r.y+r.b,w:f.w,h:f.y+f.h-r.y-r.b})}
   fr=nf.filter((a,i)=>!nf.some((c,j)=>j!==i&&a.x>=c.x-1e-6&&a.y>=c.y-1e-6&&a.x+a.w<=c.x+c.w+1e-6&&a.y+a.h<=c.y+c.h+1e-6&&(j<i||a.x!==c.x||a.y!==c.y||a.w!==c.w||a.h!==c.h)))}
  return{p:out,len:out.length?Math.max(...out.map(r=>r.x+r.a)):0}}
-function cdLanes(cuts,W){W=W||CD_FW;const all=cuts.map(x=>typeof x==='number'?{cut:x,name:''}:Object.assign({},x));all.forEach(o=>{o.back=o.name==='ظهر'});
+function cdLanes(cuts,W){W=W||CD_FW;const all=cuts.map(x=>typeof x==='number'?{cut:x,name:''}:Object.assign({},x));all.forEach(o=>{o.back=String(o.name).startsWith('ظهر')});
  const ar=o=>o.cut*(o.h||CD_HC);let best=null;const tryO=L=>{const r=cdPack(L,W);if(r&&(!best||r.len<best.len-1e-6))best=r};
  tryO(all.slice().sort((a,b)=>(b.h||CD_HC)-(a.h||CD_HC)||b.cut-a.cut));tryO(all.slice().sort((a,b)=>b.cut-a.cut));tryO(all.slice().sort((a,b)=>ar(b)-ar(a)));
  tryO(all.slice().sort((a,b)=>(a.back-b.back)||(b.h||CD_HC)-(a.h||CD_HC)||b.cut-a.cut));
@@ -4499,7 +4499,7 @@ function cdLaneBW(f,pl,pi){const W=700,s=cdLaneS(pl),FW=pl.W*s,top=34,H=cdLaneBH
   const marks=[P.from,...pl.cuts.filter(c=>c>P.from+1e-6&&c<P.to-1e-6),P.to];let lastX=-99;marks.forEach((c,i)=>{const v=X(c),t=cdR(c-P.from);if(v-lastX<t.length*7.5+6)return;lastX=v;g+=`<text x="${F(v)}" y="${ry-9}" font-size="${F(11*Z)}" font-weight="700" text-anchor="${i===0?'start':i===marks.length-1?'end':'middle'}" fill="${ink}">${t}</text>`})}
  pl.cuts.filter(c=>c>P.from+1e-6&&c<P.to-1e-6).forEach(c=>{const v=F(X(c));g+=`<line x1="${v}" y1="${top-6}" x2="${v}" y2="${F(top+FW+7)}" stroke="${ink}" stroke-width="1.5" stroke-dasharray="6 3"/>`});
  return g+'</svg>'}
-function cdSheet(it,c,T,B){const G=cdGroups(it,c);if(!G.length)return false;const fab=it.cfab||{},two=cdTwo(it),P=cdPieces(it,c),used=CD_FORD.filter(f=>P.some(p=>p.f===f));
+function cdSheet(it,c,T,B){const G=cdGroups(it,c);if(!G.length)return false;const fab=it.cfab||{},two=cdTwo(it),SP=scPieces(it,c),P=cdPieces(it,c).concat(SP.filter(p=>CD_FORD.includes(p.f))),used=CD_FORD.filter(f=>P.some(p=>p.f===f));
  B.push({brk:true},bHead('تفصيل المخدات'),bGap(4));
  /* 17/12: the salon with its cushions outside, each with its design and code, as in the order */
  {const sv=cdPlanSVG(it,c,true),m=/height="(\d+)"/.exec(sv),h=Math.min(560,m?+m[1]:400);B.push(bDiag([{cap:'مكان المخدات على الصالون',w:700,h,mk:()=>planStrEl(sv,'cush')}],1),bGap(6));
@@ -4516,6 +4516,12 @@ function cdSheet(it,c,T,B){const G=cdGroups(it,c);if(!G.length)return false;cons
  /* decision of 18/12: the model cards always on one page — more cards per row (3 → 6) until they all fit on a full page */
  {const AV=PH-PMG-6-PBOT,mk=c=>{const items=[bHead('الموديلات والمقاسات')];const add=A=>{for(let k=0;k<A.length;k+=c){const row=A.slice(k,k+c);while(row.length<c)row.push({blank:true,w:1,h:1});items.push(bDiag(row,c),bGap(4))}};add(cells);if(bcells.length){items.push(bGap(6),bHead('الظهر · '+CD_FNAME.C));add(bcells)}return items},H=it=>it.reduce((t,x)=>t+(x.gap!=null?x.gap:x.h),0);
   let items=mk(3);for(let c=4;c<=6&&H(items)>AV;c++)items=mk(c);B.push({group:true,items})}
+ /* 21/12: the small cushions chosen in 3D — one line per kind, shape and fabrics; their pieces go with the others (plain colours in their own table) */
+ {const L=scList(it,c);if(L.length){const R=new Map();L.forEach(q=>{const k=[q.k,q.L.s,q.L.s==='p'?'':q.L.f,q.L.b].join('|');R.set(k,(R.get(k)||0)+1)});
+  T('المخدات الصغيرة',[.3,.16,.22,.2,.12],['النوع','الشكل','القماش العلوي / الغطاء','القماش','العدد'],[...R].map(([k,n])=>{const[kk,sh,f,b]=k.split('|');return[SC_NM[kk]+' '+SC_M[kk][0]+'×'+SC_M[kk][1],SC_S[sh],f?scFN(f,two):'—',scFN(b,two),String(n)]}));
+  B.push(...bPara('هامش 1 سم لكل حافة · الظهر سامبل · '+(L.some(q=>q.L.s!=='p')?'ارتفاع الغطاء والجزء العلوي مؤقت (حسب الرسم) إلى أن يُحدَّد':''),{size:PFS.sm,c:PC.m}),bGap(6));
+  const Z=new Map();SP.filter(p=>!CD_FORD.includes(p.f)).forEach(p=>{const k=[p.f,p.name,p.cut,p.h].join('|');Z.set(k,(Z.get(k)||0)+1)});
+  if(Z.size){T('قماش سادة للمخدات الصغيرة',[.24,.34,.14,.14,.14],['اللون','القطعة','القص','الارتفاع','العدد'],[...Z].map(([k,n])=>{const[f,nm,cu,h]=k.split('|');return[scFN(f,two),nm,cu,h,String(n)]}));B.push(bGap(6))}}}
  /* 17/12: no table of the corner cushions (their cards above say it) */
  const R=new Map();P.forEach(p=>{const k=p.f+'|'+p.name+'|'+p.cut+'|'+p.h;R.set(k,(R.get(k)||0)+1)});
  const ord={A:0,B:1,D:1.5,C:2},nm={'وجه كامل':0,'وجه وسط':1,'نصف وردة':2,'نصف اكسسوار':3,'نصف اكسسوار 2':3,'امتداد على الإسفنج':4,'مضمة':4.5,'وجه مخدة زاوية':4.7,'وجه طرف':5,'نصف سامبل':6,'ظهر':7};
@@ -4538,6 +4544,20 @@ function cdSheet(it,c,T,B){const G=cdGroups(it,c);if(!G.length)return false;cons
   if(pl.warn)B.push(...bPara(`تنبيه: ${pl.warn} قطعة في قماش ${cdFN(f,two)} أطول من عرض الثوب (${cdR(cdFW(it,f))})، وُضعت بالعرض (الرمادي الغامق) فيكون وبرها عرضياً.`,{size:PFS.sm,c:PC.dgo}),bGap(6))});
  /* 18/12: no consumption table on the sheet (asked) */
  return true}
+/* 21/12: the small cushions (chosen on the trial). Placed in 3D; kept in it.scu = {hide, off, k: look per kind, o: look per cushion}.
+   Kinds: m = oblong between two large cushions, f / b = front / back square at a triangular corner. Look {s: shape, f: flap or upper fabric, b: fabric of the cushion}. */
+const SC_Z=[['عنابي','#8e1230'],['ذهبي','#b8954a'],['زيتي','#5d6238'],['كحلي','#1d2f5c'],['زمردي','#0f5a4c'],['بني','#5f4330'],['وردي','#b9838a'],['أسود','#26262a']],SC_D={m:{s:'v',f:'B',b:'z0'},f:{s:'h',f:'B',b:'C'},b:{s:'p',f:'B',b:'z0'}},SC_M={m:[60,30,13],f:[45,45,14],b:[50,50,14]},SC_S={p:'كاملة',h:'مقسومة',v:'ظرف'};
+const SC_NM={m:'مستطيلة',f:'مربعة أمامية',b:'مربعة خلفية'},scKind=k=>k[0]==='m'?'m':k.slice(-1),scLookOf=(it,k)=>({...SC_D[scKind(k)],...((it.scu||{}).k||{})[scKind(k)],...((it.scu||{}).o||{})[k]}),scOffOf=(it,k)=>!!((it.scu||{}).off||{})[k],scFN=(f,two)=>f[0]==='z'?'سادة '+SC_Z[+f.slice(1)][0]:cdFN(f,two);
+const scMidOf=(it,c)=>{const L=cdList(it,c),R=[];L.forEach((q,i)=>{const n=L[i+1],a=q.seg.a+SIDEC*(q.seg.sdS||0)+q.i*q.seg.cs+q.len;if(!n||n.side!==q.side)return;const b=n.seg.a+SIDEC*(n.seg.sdS||0)+n.i*n.seg.cs;if(Math.abs(b-a)<3)R.push({key:'m:'+q.key,side:q.side,x:(a+b)/2})});
+ /* 21/12 (asked): also between the corner cushion and the large one beside it (corner without a box: both sides; «تداخل»: the side that stops), never where the two corner cushions meet */
+ const ed=(k,x)=>L.some(q=>{const a=q.seg.a+SIDEC*(q.seg.sdS||0)+q.i*q.seg.cs;return q.side===k&&(Math.abs(a-x)<6||Math.abs(a+q.len-x)<6)}),add=(i,k,x)=>{if(ed(k,x))R.push({key:`m:co:${i}:${k}`,side:k,x})};
+ cdCorners(it).forEach(z=>{const[p,n]=cornersOf(it)[z.i];if(z.type==='cushion'){add(z.i,p,c[p].wood-10-z.cush[0].len);add(z.i,n,10+z.cush[1].len)}else if(z.type==='pass')add(z.i,z.k,z.k===p?z.a0:z.a0+z.cush[0].len)});return R};
+const scKeysOf=(it,c)=>scMidOf(it,c).map(q=>q.key).concat((cornersOf(it)||[]).flatMap((_,i)=>it.corners[i].type==='tri'?['p','n'].flatMap(e=>['f','b'].map(z=>`c:${i}:${e}:${z}`)):[]));
+/* on the sheet only once chosen in 3D (as the workers see them) */
+const scList=(it,c)=>!it.scu||it.scu.hide?[]:scKeysOf(it,c).filter(k=>!scOffOf(it,k)).map(k=>({key:k,k:scKind(k),L:scLookOf(it,k)}));
+function scPieces(it,c){const P=[],A=2*CD_SA;scList(it,c).forEach(({k,L})=>{const[w,h]=SC_M[k],cut=w+A,nm=' '+SC_NM[k];
+ if(L.s==='h'){const u=Math.round(h*.54);P.push({f:L.f,name:'علوي'+nm,cut,h:u+A},{f:L.b,name:'سفلي'+nm,cut,h:h-u+A})}else P.push({f:L.b,name:'وجه'+nm,cut,h:h+A});
+ if(L.s==='v')P.push({f:L.f,name:'غطاء'+nm,cut,h:Math.round(h*.71)+A});P.push({f:'C',name:'ظهر'+nm,cut,h:h+A})});return P}
 /* ---- cover page of the manufacturing sheet — decision of 17/12 (model «هـ · أرقام بارزة»):
    the client in a box with the order number beside it, the order's item names (no numbers, they read like counts),
    big tables counts, the foam «width × height» in one box, the wood colour, the design (the cushion fabrics) and the delivery place. */
@@ -5229,10 +5249,26 @@ function loaf(m,P,y0,y1,R,r){
  const cx=ring.reduce((t,q)=>t+q[0],0)/C,cz=ring.reduce((t,q)=>t+q[1],0)/C,e=L.length-1,M=[cx,y1,cz,0,1,0,cx,cz,1];for(let i=0;i<C;i++)put(m,M,V(i+1,e),V(i,e));
 }
 const rect=(x0,z0,x1,z1)=>[[x0,z0],[x1,z0],[x1,z1],[x0,z1]];
+/* 21/12 (chosen on the trial): the small cushions in front of the large ones: 60×30 between two large ones; at a triangular corner, on each side, 45×45 before 50×50.
+   it.scu = {hide, off:{key}, k:{kind: look}, o:{key: look}}, look = {s: 'p' whole | 'h' cut across | 'v' envelope, f: fabric of the flap, b: fabric letter or plain 'z0'…} */
+/* shown at once to the manager; to the workers only once a choice is saved (it.scu); the client's page never receives it.scu, so never there for now */
+const scShow=()=>!(it.scu||{}).hide&&(!ro||!!it.scu);
+const scLook=k=>scLookOf(it,k),scOff=k=>scOffOf(it,k),scMid=c=>scMidOf(it,c),scKeys=c=>scKeysOf(it,c);
+/* a small cushion rests on those behind it: moved back along nx (from o + nx·45) until its back touches one of them; OB = the cushions already placed */
+const SC_L=.17;let OB=[];const bul=(u,v)=>Math.pow(Math.max(0,(1-Math.pow(Math.abs(u),3.2))*(1-Math.pow(Math.abs(v),3.2))),.42);
+function rest(o,nx,[w,h,t]){const ux=crs([0,1,0],nx),c=Math.cos(SC_L),q=Math.sin(SC_L),up=[-nx[0]*q,c,-nx[2]*q],fr=[nx[0]*c,q,nx[2]*c],P=[],N=OB.filter(b=>Math.hypot(b.o[0]-o[0],b.o[2]-o[2])<130);
+ for(let i=-8;i<=8;i++)for(let j=-5;j<=5;j++){const u=i/8,v=j/5,d=-t/2*bul(u,v);P.push([0,1,2].map(m=>o[m]+ux[m]*u*w/2+up[m]*(1+v)*h/2+fr[m]*d))}
+ const hit=f=>P.some(p=>N.some(b=>{const z=[0,1,2].map(m=>p[m]+nx[m]*f-b.o[m]),u=dot(z,b.ux)/b.w*2;if(Math.abs(u)>=1)return false;const v=dot(z,b.up)/b.h*2-1;return Math.abs(v)<1&&dot(z,b.fr)<b.t/2*bul(u,v)-.5}));
+ let a=-12,b=45;if(!N.length||!hit(a))return 12;for(let i=0;i<9;i++){const m=(a+b)/2;hit(m)?a=m:b=m}return b}
+function small(key,o,nx){const k=scKind(key),[w,h,t]=SC_M[k],L=scLook(key),ux=crs([0,1,0],nx),le=SC_L;pillow([{f:L.b,net:1}],o,ux,nx,w,h,t,le,{t:'sc',key});if(L.s==='p')return;
+ const c=Math.cos(le),q=Math.sin(le),up=[-nx[0]*q,c,-nx[2]*q],fr=[nx[0]*c,q,nx[2]*c],pt=(u,v,z)=>{const e=Math.pow(Math.max(0,(1-Math.pow(Math.abs(u),3.2))*(1-Math.pow(Math.abs(v),3.2))),.42),a=u*w/2*(Math.abs(u)>.6?1-.045*(1-v*v)*(Math.abs(u)-.6)/.4:1),b=h/2+v*h/2*(Math.abs(v)>.6?1-.05*(1-u*u)*(Math.abs(v)-.6)/.4:1),d=t/2*e+z;return{p:[0,1,2].map(i=>o[i]+ux[i]*a+up[i]*b+fr[i]*d),a,b,e}};
+ const vb=L.s==='h'?()=>-.08:u=>-.42+Math.abs(u)*.95,N=24,K=10,nm=(u,v,z)=>{let n=nrm(crs(sub(pt(Math.min(1,u+.08),v,z).p,pt(Math.max(-1,u-.08),v,z).p),sub(pt(u,Math.min(1,v+.08),z).p,pt(u,Math.max(-1,v-.08),z).p)));return dot(n,fr)<0?n.map(x=>-x):n},V=(u,v,z)=>{const g=pt(u,v,z);return[...g.p,...nm(u,v,z),g.a,g.b-h/2,.75+.25*Math.min(1,g.e*1.3)]};
+ for(let i=0;i<N;i++){const u0=i/N*2-1,u1=(i+1)/N*2-1,y=(u,j)=>1-(1-vb(u))*j/K;for(let j=0;j<K;j++)quad('f'+L.f,V(u0,y(u0,j+1),.5),V(u1,y(u1,j+1),.5),V(u1,y(u1,j),.5),V(u0,y(u0,j),.5))}
+ const F=60,tl=7/h*2;for(let i=0;i<F;i++){const u0=i/F*2-1,u1=(i+.72)/F*2-1,ur=(i+1)/F*2-1,f=u=>Math.max(-1,vb(u)-tl*(i%2?1:.86));quad('fgold',V(u0,f(u0),.9),V(u1,f(u1),.9),V(u1,vb(u1),1.1),V(u0,vb(u0),1.1));const e=u=>vb(u)-tl*.22;quad('fgold',V(u0,e(u0),1.3),V(ur,e(ur),1.3),V(ur,vb(ur)+.03,1.3),V(u0,vb(u0)+.03,1.3))}}
 /* soft cushion w×h×t; its face is made of the pieces P = [{f, net}], left to right as seen from the room */
 /* ml, mr: an end cut along the joint of two sides (polygon), as thick as the cushion itself */
 function pillow(P,o,ux,nx,w,h,t,lean,pick,ml=0,mr=0){
- const c=Math.cos(lean),s=Math.sin(lean),up=[-nx[0]*s,c,-nx[2]*s],fr=[nx[0]*c,s,nx[2]*c],N=14,tot=P.reduce((a,p)=>a+p.net,0);
+ const c=Math.cos(lean),s=Math.sin(lean),up=[-nx[0]*s,c,-nx[2]*s],fr=[nx[0]*c,s,nx[2]*c],N=14,tot=P.reduce((a,p)=>a+p.net,0);OB.push({o,ux,up,fr,w,h,t});
  const cutU=[];let acc=0;P.slice(0,-1).forEach(p=>{acc+=p.net;cutU.push(acc/tot*2-1)});
  const us=[...Array(N+1)].map((_,i)=>i/N*2-1).filter(u=>!cutU.some(q=>Math.abs(q-u)<.06&&Math.abs(u)<1));cutU.forEach(q=>us.push(q-.016,q,q+.016));us.sort((a,b)=>a-b);
  const pt=(u,v,g)=>{const e=Math.pow(Math.max(0,(1-Math.pow(u<0&&ml||u>0&&mr?0:Math.abs(u),3.2))*(1-Math.pow(Math.abs(v),3.2))),.42),q=cutU.reduce((m,x)=>Math.min(m,Math.abs(x-u)),9)<.004?.94:1;
@@ -5310,7 +5346,7 @@ function sideG(k,a,b,w,cl,pass,c,ME){const f=FR[k],X=ENDP-1.6,run=(key,x,y,s,e,u
 const isSel=p=>!!sel&&sel.t===p.t&&sel.key===p.key;
 let Q={},PK=[],EP=[],EF=[];
 function build(){
- B={};PK=[];EP=[];EF=[];const c=Cc=calc(it),SD=sidesOf(it),CR=cornersOf(it)||[],EN=endsOf(it)||[],full=S.lay===2;D=num(it.depth)||75;{const v=(x,d)=>x==null||x===''?d:Math.max(0,num(x));F=num(it.height)||27;GP=Math.min(30,v(it.fgap,FRONT_GAP));HT=GP+Math.max(4,v(it.front,FRONT_H));H=HT;SY=H+F}
+ B={};PK=[];OB=[];EP=[];EF=[];const c=Cc=calc(it),SD=sidesOf(it),CR=cornersOf(it)||[],EN=endsOf(it)||[],full=S.lay===2;D=num(it.depth)||75;{const v=(x,d)=>x==null||x===''?d:Math.max(0,num(x));F=num(it.height)||27;GP=Math.min(30,v(it.fgap,FRONT_GAP));HT=GP+Math.max(4,v(it.front,FRONT_H));H=HT;SY=H+F}
  const open=(k,p)=>EN.some(([q,r])=>q===k&&r===p),fc=e=>(it.etype[e]||'arm')==='none'?0:ENDP,W=num(it.wood.A);W0=W;
  const aS=open('A','s')?fc('As'):0,bk=k=>c[k]&&hasBack(it,k)?backTk(it,k):0,tA=bk('A'),tB=bk('B'),tC=bk('C');FR={A:{o:[c.C?tC:aS,tA],u:[1,0],n:[0,1]}};if(c.B)FR.B={o:[W-tB,tA],u:[0,1],n:[-1,0]};if(c.C)FR.C={o:[tC,c.C.wood+tA],u:[0,-1],n:[1,0]};GN=!['I','L','U'].includes(it.shape);let GC=null;if(GN)GC=frames3(c,SD,bk,CR);
  if(GN){const h=num((it.back||{}).h)||78;SD.forEach(k=>{const t=bk(k),w=c[k].wood;if(!t||FR[k].arc)return;const x=CR.find(q=>q[0]===k),y=CR.find(q=>q[1]===k);loaf('wood',sq(k,y?-bk(y[0]):0,w+(x?bk(x[1]):0),-t,0),0,h,.1,.3)})}else{const h=num((it.back||{}).h)||78;if(tA)loaf('wood',rect(0,0,W,tA),0,h,.5,.5);if(tB)loaf('wood',rect(W-tB,0,W,num(it.wood.B)),0,h,.5,.5);if(tC)loaf('wood',rect(0,0,tC,num(it.wood.C)),0,h,.5,.5)}
@@ -5349,7 +5385,13 @@ function build(){
    const m=at(k,a+len/2,off);pillow(P,[m[0],SY-1,m[1]],v3(f.u),v3(f.n),len-.6,CH,T,le,pick)};
   cdList(it,c).forEach(q=>{const a=q.seg.a+SIDEC*(q.seg.sdS||0)+q.i*q.seg.cs,d=cdModel(it,cdIdOf(it,q.key))||{t:1,f:['C']};cushAt(q.side,a,q.len,cdParts(d,q.len),{t:'cu',key:q.key,side:q.side,i:q.i,len:q.len})});
   SD.forEach(k=>c[k].segs.forEach(g=>{for(const[v,al,sg]of[[g.sdS,g.a+SIDEC/2,1],[g.sdE,g.b-SIDEC/2,-1]])if(v){const[kk,sh]=near(k,al),f=FR[kk],m=at(kk,al-sg*2-sh,D/2);pillow([{f:'C',net:1}],[m[0],SY-1,m[1]],v3(f.n),[f.u[0]*sg,0,f.u[1]*sg],D-6,42,SIDEC-7,.1)}}));
-  CC.forEach(z=>{if(z.type==='cushion'){const[p,n]=CR[z.i];cushAt(p,c[p].wood-10-z.cush[0].len,z.cush[0].len,[{f:z.f,net:1}],{t:'co',key:z.i});cushAt(n,10,z.cush[1].len,[{f:z.f,net:1}],{t:'co',key:z.i})}else if(z.type==='pass')cushAt(z.k,z.a0,z.cush[0].len,[{f:z.f,net:1}],{t:'co',key:z.i})})}
+  CC.forEach(z=>{if(z.type==='cushion'){const[p,n]=CR[z.i];cushAt(p,c[p].wood-10-z.cush[0].len,z.cush[0].len,[{f:z.f,net:1}],{t:'co',key:z.i});cushAt(n,10,z.cush[1].len,[{f:z.f,net:1}],{t:'co',key:z.i})}else if(z.type==='pass')cushAt(z.k,z.a0,z.cush[0].len,[{f:z.f,net:1}],{t:'co',key:z.i})});
+  if(scShow()){scMid(c).forEach(q=>{if(scOff(q.key)||FR[q.side].arc)return;const m=at(q.side,q.x,off),o=[m[0],SY-.5,m[1]],n=v3(FR[q.side].n),f=rest(o,n,SC_M.m);small(q.key,[o[0]+n[0]*f,o[1],o[2]+n[2]*f],n)});
+   CR.forEach(([p,n],i)=>{const cn=it.corners[i];if(cn.type!=='tri')return;const z=CC.find(q=>q.i===i);if(!z)return;const X=at(p,c[p].wood,0),U=neg(FR[p].u),V=FR[n].u,w=(x,y)=>[X[0]+U[0]*x+V[0]*y,X[1]+U[1]*x+V[1]*y],t=z.g.c,d=Math.SQRT1_2,nd=[(U[0]+V[0])*d,(U[1]+V[1])*d];
+    /* 21/12 (asked): each pair stands in the middle of the gap between the end of the corner cushion (P0) and the end of the large one beside it (P1), turned half-way between the two */
+    const L=z.cush[0].len;for(const e of['p','n']){const A=e==='p'?U:V,B=e==='p'?V:U,xd=[(A[0]-B[0])*d,(A[1]-B[1])*d],m0=w(t/2,t/2),P0=[0,1].map(j=>m0[j]+nd[j]*off+xd[j]*(L/2-2)),P1=e==='p'?w(num(cn.a)+2,off):w(off,num(cn.b)+2),E=[(P0[0]+P1[0])/2,(P0[1]+P1[1])/2],g=nrm([nd[0]+B[0],0,nd[1]+B[1]]);
+     const fb=rest([E[0],SY-.5,E[1]],g,SC_M.b),pr=(E[0]+g[0]*(fb+13)-X[0])*xd[0]+(E[1]+g[2]*(fb+13)-X[1])*xd[1]-22.5*Math.abs(g[0]*nd[0]+g[2]*nd[1]),sl=Math.max(0,(3-pr)/d);/* a very small corner: both pairs slide outwards so that they do not meet in the middle */
+     for(const q of['b','f']){const key=`c:${i}:${e}:${q}`;if(scOff(key))continue;const o=[E[0]+A[0]*sl,SY-.5,E[1]+A[1]*sl],f=rest(o,g,SC_M[q]);small(key,[o[0]+g[0]*f,o[1],o[2]+g[2]*f],g)}}})}}
  const zB=c.B?num(it.wood.B):D,zC=c.C?num(it.wood.C):D,zm=GN?ZM:ZM=Math.max(zB,zC,D),x0=c.C?D:0,x1=c.B?W-D:W;let cx=(x0+x1)/2,rw=Math.max(50,Math.min(170,(x1-x0)/2-30)),rl=zm>D+60?Math.max(80,(zm-D)/2-28):95,ZC=D+30+rl,mz=D+Math.max(80,Math.min(rl,120)+10);if(GN){cx=GC.cx;mz=ZC=GC.cz;rw=Math.min(200,GC.rw);rl=Math.min(260,GC.rl)}
  {let hw=RG.w?RG.w/2:rw+8,hl=RG.l?RG.l/2:rl+8;if(RG.s&&!RG.w)hw=hl=Math.min(hw,hl);const sh3=RG.s===2||RG.s==null&&GN&&GC.n;if(GN&&GC.n&&!RG.w)hw=hl=sh3?Math.min(200,GC.rw):Math.min(200,GC.rw)*(RG.s===1?Math.cos(Math.PI/GC.n):.7);rugS=sh3?2:RG.s?1:0;rugN=GN&&GC.n||8;rugRot=GN&&GC.n?GC.rot:Math.PI/8;const zc=GN?ZC:RG.l||RG.w||RG.s?Math.max(ZC-rl-8+hl,zm>D+60&&!RG.l?ZC:0):ZC;rugD=GN?[2*(GC.n?GC.rw*Math.cos(Math.PI/GC.n):GC.rw)+56,0,2*hw,2*hl]:[c.C||c.B?x1-x0:W,zm>D+60?zm-D:0,2*hw,2*hl];
   if(RG.on){const g=(u,v)=>[cx+u*hw,.9,zc+v*hl,0,1,0,u*hw,v*hl,1],P=rugS?[...Array(rugS===2?rugN:48)].map((_,i,A)=>{const t=(rugS===2?rugRot:0)+i*2*Math.PI/A.length;return[Math.cos(t),Math.sin(t)]}):[[-1,-1],[1,-1],[1,1],[-1,1]];loaf('rugb',P.map(([u,v])=>[cx+u*hw,zc+v*hl]),0,.8,.5,.2);P.forEach((p,i)=>put('rug',g(0,0),g(...P[(i+1)%P.length]),g(...p)))}}
@@ -5423,7 +5465,7 @@ function draw(){if(!alive)return;requestAnimationFrame(draw);const r=Math.min(2,
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h);gl.clearColor(.86,.83,.78,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(pr);
  gl.uniformMatrix4fv(U('M'),false,VP);gl.uniformMatrix4fv(U('L'),false,L);gl.uniform3fv(U('E'),eye);gl.uniform3fv(U('D'),LD);gl.uniform1i(U('T'),0);gl.uniform1i(U('S'),1);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,dt);gl.activeTexture(gl.TEXTURE0);
  const W0c=woodC(),fm=k=>{const p=palOf(k);return ph[k]?[6,[1,1,1],[1,1,1],0,0,0,k==='W'?0:.35,k==='W'?.12:.03,phk(k)]:[k==='C'?8:1,hex(p[1]),hex(p[2]||p[1]),k==='B'||k==='D'?34:46,k==='C'?0:.9,0,.5,.04,k==='B'||k==='D'?TT:TD]},f=hex(palOf('A')[1]),g=hex(palOf('A')[2]||'#eadfc8'),dk=f.map(v=>v*.55);
- const M={wood:[3,W0c,W0c,30,0,0,0,.14],dark:[0,W0c.map(v=>v*.18),W0c,30,0,0,0,0],carve:[2,W0c,W0c,17,0,0,0,.18,TS],cfr:[2,W0c,W0c,[17,26,24][S.fr]||17,0,0,0,.18,[TS,TT,TD][S.fr]||TS],cfp:ph.W?(q=>{q=q.slice();q[1]=W0c;q[4]=1;return q})(fm('W')):0,fA:fm('A'),fB:fm('B'),fD:fm('D'),fC:fm('C'),sel:[7,hex('#e8602c'),f,60,0,0,0,0],floor:[5,hex('#d9d0c1'),f,60,0,0,0,.1],wall:[0,hex('#c7b08c'),f,60,0,0,0,0],rugb:[0,hex(rugCol()[1]),g,60,0,0,.2,0],rug:G.rug?[6,[1,1,1],g,0,0,0,.1,0,rugTx()]:0,ink:[0,[.01,.04,.04],f,60,0,0,0,0]};
+ const M={wood:[3,W0c,W0c,30,0,0,0,.14],dark:[0,W0c.map(v=>v*.18),W0c,30,0,0,0,0],carve:[2,W0c,W0c,17,0,0,0,.18,TS],cfr:[2,W0c,W0c,[17,26,24][S.fr]||17,0,0,0,.18,[TS,TT,TD][S.fr]||TS],cfp:ph.W?(q=>{q=q.slice();q[1]=W0c;q[4]=1;return q})(fm('W')):0,fA:fm('A'),fB:fm('B'),fD:fm('D'),fC:fm('C'),...Object.fromEntries(SC_Z.map((z,i)=>['fz'+i,[8,hex(z[1]),hex(z[1]),46,0,0,.5,.05,TD]])),fgold:[8,hex('#cfb27e'),hex('#cfb27e'),46,0,0,.4,.1,TD],sel:[7,hex('#e8602c'),f,60,0,0,0,0],floor:[5,hex('#d9d0c1'),f,60,0,0,0,.1],wall:[0,hex('#c7b08c'),f,60,0,0,0,0],rugb:[0,hex(rugCol()[1]),g,60,0,0,.2,0],rug:G.rug?[6,[1,1,1],g,0,0,0,.1,0,rugTx()]:0,ink:[0,[.01,.04,.04],f,60,0,0,0,0]};
  for(const m in G){const[ty,a,b,k,z,mid,sh,gs,tx]=M[m];gl.uniform1i(U('ty'),ty);gl.uniform3fv(U('c1'),a);gl.uniform3fv(U('c2'),b);gl.uniform4f(U('k'),ty===6?tx.w:k,ty===6?tx.h:0,z,ty===6?tx.lum||1:.74);gl.uniform2f(U('of'),ty===6?tx.ox:0,ty===6?tx.oy:0);gl.uniform1f(U('mid'),mid);gl.uniform1f(U('sheen'),sh);gl.uniform1f(U('gloss'),gs);gl.bindTexture(gl.TEXTURE_2D,ty===6?tx.t:tx||TD);
   if(m==='wall'){gl.bindVertexArray(G[m].v);WL.forEach((v,i)=>{if(v())gl.drawArrays(gl.TRIANGLES,i*6,6)});continue}
   gl.bindVertexArray(G[m].v);gl.drawArrays(gl.TRIANGLES,0,G[m].n)}
@@ -5514,10 +5556,17 @@ const rugHtml=()=>{const[fw,fl,w,l]=rugD.map(Math.round),sz=(a,b)=>bt(`rsz:${a}x
  <div class="s3seg">${bt('rg:s=0','مستطيل',!RG.s)}${bt('rg:s=1','دائري',RG.s===1)}${GN&&BBX.n?bt('rg:s=2','مضلع',RG.s===2):''}</div><p class="note">المقاس: <b><bdi dir="ltr">${w} × ${l} cm</bdi></b> · الفراغ: <b><bdi dir="ltr">${fw} cm</bdi></b>${w>fw?' · <b style="color:#b3261e">السجادة أعرض من الفراغ</b>':''}${fl&&l>fl+40?' · <b style="color:#b3261e">السجادة أطول من الجلسة</b>':''}</p>
  <div class="s3tg">${bt('rsz:0x0','تلقائي',!RG.w&&!RG.l)}${RGS.map(([a,b])=>sz(a,RG.s?a:b)).join('')}</div>${[['w','العرض',w],['l','الطول',l]].map(([k,n,v])=>`<div class="s3num"><b>${n}</b>${bt('rs'+k+':-10','−',null,'aria-label="أقل"')}<output><bdi dir="ltr">${v} cm</bdi></output>${bt('rs'+k+':10','+',null,'aria-label="أكثر"')}</div>`).join('')}`:''}`};
 const viewHtml=()=>`<div class="s3seg">${[[2,'كامل'],[1,'خشب وإسفنج'],[0,'الخشب فقط']].map(([v,n])=>bt('lay:'+v,n,S.lay===v)).join('')}</div><div class="s3tg">${bt('dim','المقاسات',S.dim)}${sidesOf(it).some(k=>!hasBack(it,k)||!backTk(it,k))?bt('wal','الجدران',S.wal):''}</div>`;
+const scBg=b=>b[0]==='z'?SC_Z[+b.slice(1)][1]:bg(b),scIc=(s,L)=>{const f=`background:${scBg(L.f)}`,b=`background:${scBg(L.b)}`;return `<span class="scic" style="${b}">${s==='h'?`<i style="${f};height:54%"></i><u style="top:54%"></u>`:s==='v'?`<i style="${f};height:74%;clip-path:polygon(0 0,100% 0,100% 18%,50% 100%,0 18%)"></i>`:''}</span>`};
+const scHtml=()=>{const L=scLook(sel.key),k=scKind(sel.key),two=cdTwo(it),N={m:'مخدة صغيرة مستطيلة',f:'مربعة الزاوية · الأمامية',b:'مربعة الزاوية · الخلفية'}[k],F=['A','B',...(two?['D']:[])];
+ return `<h3><span>${N}</span>${bt('x','إغلاق')}</h3><span class="s3l">الشكل</span><div class="s3sh sc3">${Object.keys(SC_S).map(q=>bt('ss:'+q,scIc(q,L)+SC_S[q],L.s===q)).join('')}</div>
+ ${L.s==='p'?'':`<span class="s3l">${L.s==='v'?'قماش الغطاء':'القماش العلوي'}</span><div class="cdfb">${F.map(q=>bt('sf:'+q,`<i style="background:${bg(q)}"></i>${cdFN(q,two)}`,L.f===q)).join('')}</div>`}
+ <span class="s3l">${L.s==='p'?'القماش':L.s==='v'?'قماش المخدة':'القماش السفلي'}</span><div class="scz">${[...F,'C',...SC_Z.map((_,i)=>'z'+i)].map(q=>bt('sb:'+q,`<i style="background:${scBg(q)}"></i>`,L.b===q,`aria-label="${q[0]==='z'?SC_Z[+q.slice(1)][0]:cdFN(q,two)}"`)).join('')}</div>
+ <div class="s3ft">${bt('sa',{m:'تطبيق على كل المستطيلات',f:'تطبيق على كل الأمامية',b:'تطبيق على كل الخلفية'}[k])}${bt('x','تم',null,'class="s3ok"')}</div><div class="s3tg">${bt('sx','حذف هذه المخدة')}</div>`};
+const scView=()=>{const K=scKeys(Cc),on=K.filter(k=>!scOff(k)),n=k=>on.filter(q=>scKind(q)===k).length;return ro||!K.length?'':`<div class="s3tg">${bt('stg','المخدات الصغيرة',!(it.scu||{}).hide)}${K.length>on.length?bt('sre',`إرجاع المحذوفة (${K.length-on.length})`):''}</div>${(it.scu||{}).hide?'':`<p class="note">مستطيلة: ${n('m')} · مربعة أمامية: ${n('f')} · مربعة خلفية: ${n('b')}</p>`}`};
 let shp=null;const fabRow=(cur,at,L)=>`<div class="cdfb">${L.map(F=>bt(at+':'+F,`<i${F?` style="background:${bg(F)}"`:' class="none"'}></i>${F?cdFN(F,true):'بدون'}`,cur===F)).join('')}</div>`;
 function sheet(){const E=$('sel');E.classList.toggle('s3big',!!edk);if(edk){E.hidden=false;const y=E.scrollTop;E.innerHTML=edHtml();edDraw();edBind();E.scrollTop=y;return}
  if(pal){E.hidden=false;const T=ro?[['fab','الأقمشة'],['wood','الخشب'],['view','العرض']]:[['fab','الأقمشة'],['wood','الخشب والواجهة'],['arm','المسند'],['rug','السجاد'],['view','العرض']];
-  E.innerHTML=`<h3><span>${ro?'الألوان والعرض':'تعديل الصالون'}</span>${bt('x','إغلاق')}</h3><div class="s3seg">${T.map(([v,n])=>bt('tab:'+v,n,tab===v)).join('')}</div>${tab==='fab'?fabHtml():tab==='wood'?woodHtml()+(ro?'':frontHtml()):tab==='arm'?(armEnds().length?(armEnds().length>1?`<div class="s3seg">${armEnds().map(e=>bt('ak:'+e,'الجهة '+esc(e.slice(0,-1))+(armEnds().filter(q=>q.slice(0,-1)===e.slice(0,-1)).length>1?e.endsWith('s')?' · البداية':' · النهاية':''),e===aKey())).join('')}</div>`:'')+armHtml():'<p class="note">لا يوجد مسند في هذا الصالون.</p>'):tab==='rug'&&!ro?rugHtml():viewHtml()}
+  E.innerHTML=`<h3><span>${ro?'الألوان والعرض':'تعديل الصالون'}</span>${bt('x','إغلاق')}</h3><div class="s3seg">${T.map(([v,n])=>bt('tab:'+v,n,tab===v)).join('')}</div>${tab==='fab'?fabHtml():tab==='wood'?woodHtml()+(ro?'':frontHtml()):tab==='arm'?(armEnds().length?(armEnds().length>1?`<div class="s3seg">${armEnds().map(e=>bt('ak:'+e,'الجهة '+esc(e.slice(0,-1))+(armEnds().filter(q=>q.slice(0,-1)===e.slice(0,-1)).length>1?e.endsWith('s')?' · البداية':' · النهاية':''),e===aKey())).join('')}</div>`:'')+armHtml():'<p class="note">لا يوجد مسند في هذا الصالون.</p>'):tab==='rug'&&!ro?rugHtml():viewHtml()+scView()}
   ${ro?'<p class="note">الألوان هنا للتجربة ولا تُحفظ.</p>':''}`;return}
  E.hidden=!sel;if(!sel)return;const x=cdState(it);
  /* 20/12: the same window as the order's stage «تصاميم المخدات» (layout 1): the fabrics in one row, the shapes in one row, both from the start, in the real fabrics; no sizes */
@@ -5525,6 +5574,7 @@ function sheet(){const E=$('sel');E.classList.toggle('s3big',!!edk);if(edk){E.hi
   <span class="s3l">القماش</span>${fabRow(g,'mf',CD_FORD)}
   <span class="s3l">الشكل</span><div class="s3sh${pl?' off':''}">${G.map(q=>bt((okD?'mo:':'ms:')+esc(q.id),`<span class="s3cu">${cdParts(q,sel.len).map(p=>`<i style="flex:${p.net};background:${okD||p.f==='C'?bg(p.f):CD_NEU}"></i>`).join('')}</span>${esc(cdShort(q))}`,okD?id===q.id:!m&&shp===q.id,`aria-label="${esc(okD?cdN(q):cdShort(q))}"${pl?' disabled':''}`)).join('')}</div>${!m&&shp?'<p class="note fberr">اختر القماش ليُحفظ هذا الشكل</p>':''}
   ${bt('ext','امتداد التصميم على الإسفنج',!!x.ext[sel.key],`class="s3w"${okD?'':' disabled'}`)}<div class="s3ft">${m?bt('all','تطبيق على كل المخدات'):''}${bt('x','تم',null,'class="s3ok"')}</div><div class="s3tg">${bt('gofab','الأقمشة النهائية والمجموعات')}</div>`}
+ else if(sel.t==='sc')E.innerHTML=scHtml();
  else if(sel.t==='fo')E.innerHTML=`<h3><span>مضمة الإسفنج ${esc(sel.key)}</span>${bt('x','إغلاق')}</h3>${fabRow(x.mad[sel.key]||'','mad',['','A','B','D'])}<div class="s3ft">${bt('x','تم',null,'class="s3ok"')}</div>`;
  else if(sel.t==='ar')E.innerHTML=`<h3><span>شكل المسند · الجهة ${esc(sel.key.slice(0,-1))}</span>${bt('x','إغلاق')}</h3>${armHtml()}`;
  else if(sel.t==='fr')E.innerHTML=`<h3><span>واجهة الخشب</span>${bt('x','إغلاق')}</h3>${frontHtml()}`;
@@ -5535,7 +5585,7 @@ const val=(x,d)=>x==null||x===''?d:num(x),fr=()=>[val(it.front,FRONT_H),val(it.f
 const woodSig=()=>JSON.stringify([it.color||'',woodHex(it)]);
 const extra=()=>JSON.stringify([Object.entries(it.eshape||{}).filter(x=>x[1]).sort(),fr()]);let base4=extra(),base5=JSON.stringify(it.s3f||null);let base6=woodSig();const orig={color:it.color,wcol:it.wcol,eshape:JSON.stringify(it.eshape||null),front:it.front,fgap:it.fgap};
 /* 20/12: the final fabrics, saved and undone like the rest */
-const FK=['fsel','cfab','cfws'],fsig=()=>JSON.stringify(FK.map(k=>it[k]||null));let base7=fsig();
+const FK=['fsel','cfab','cfws','scu'],fsig=()=>JSON.stringify(FK.map(k=>it[k]||null));let base7=fsig();
 const keepView=()=>store('asalat-s3dv2',{dim:S.dim,wal:S.wal});
 const isDirty=()=>JSON.stringify(it.cdes)!==JSON.stringify(base)||JSON.stringify(cols())!==JSON.stringify(base3)||extra()!==base4||JSON.stringify(it.s3f||null)!==base5||woodSig()!==base6||fsig()!==base7;
 function close(){alive=false;removeEventListener('keydown',esck);const x=gl&&gl.getExtension('WEBGL_lose_context');if(x)x.loseContext();el.remove();document.body.classList.remove('s3open');S3D=null}
@@ -5563,6 +5613,8 @@ el.addEventListener('click',e=>{const b=e.target.closest('[data-s3]');if(!b)retu
  else if(/^ed./.test(c)){const q=ED[edk];if(c==='edf'){q.c=v==='1'?q.auto.slice():[0,0,q.im.width,q.im.height];q.vz=null}if(c==='edz'){q.zoom=!q.zoom;q.vz=null}if(c==='edr'){if(edk==='R')q.p.push(q.p.shift());else q.rot=(q.rot+1)%4}if(c==='edm')q.mode=v;if(c==='edc')q.cen=!q.cen;if(c==='edw')q.w=Math.min(300,Math.max(2,Math.round(q.w)+ +v));if(c!=='edz'){bake(edk);keepPh(edk)}ui();return}
  else if(/^p[ABCD]$/.test(c)||c==='fr'||c==='lay'){if(c[0]==='p'){if(!ro&&((it.fsel||{}).f||{})[c[1]])putF(c[1],null);delete HX[c[1]]}S[c]=+v;ch=ro||c==='lay'?0:1}else if(c==='wood'){const w=woodAll().find(x=>x.id===v);if(w){it.color=w.n;it.wcol={n:w.n,h:w.h};ch=ro?0:1}}else if(c==='dim'||c==='wal'){S[c]=S[c]?0:1;keepView()}
  else if(!ro&&(sel||pal)){const x=cdState(it);ch=1;
+  if(/^s[sfbax]$|^stg$|^sre$/.test(c)){const q=it.scu=it.scu||{};if(c==='stg'){if(q.hide)delete q.hide;else q.hide=1}else if(c==='sre')delete q.off;else if(c==='sx'){(q.off=q.off||{})[sel.key]=1;sel=null}
+   else if(c==='sa'){const L=scLook(sel.key),k=scKind(sel.key);(q.k=q.k||{})[k]=L;for(const z in q.o||{})if(scKind(z)===k)delete q.o[z]}else{const L=scLook(sel.key);L[c[1]]=v;(q.o=q.o||{})[sel.key]=L}if(!Object.keys(q).length)delete it.scu;dirtyO=isDirty();build();ui();return}
   if(c==='ms'){shp=shp===v?null:v;ch=0;ui();return}
   if(c==='mf'){const m=cdSwap(it,cdIdOf(it,sel.key)||shp,v);if(!m)return;shp=null;x.ov[sel.key]=m.id;cdKeep(it,m.id);if(!cdHasD(m))delete x.ext[sel.key]}
   else if(c==='mo'){x.ov[sel.key]=v;cdKeep(it,v);if(!cdHasD(cdModel(it,v)))delete x.ext[sel.key]}
@@ -5574,7 +5626,7 @@ el.addEventListener('click',e=>{const b=e.target.closest('[data-s3]');if(!b)retu
   else if(c==='mad')v?x.mad[sel.key]=v:delete x.mad[sel.key];else if(c==='cf')x.cf[sel.key]=v}
  if(ch)dirtyO=isDirty();build();ui()});
 try{if(!gl)throw 0;setup();/* the client's page hands the photos over already decoded */if(opt.im)for(const k in opt.im){const r=it.s3f[k];ED[k]=k==='R'?{im:opt.im[k],id:r.id,p:r.p}:{im:opt.im[k],id:r.id,c:r.c,w:r.w,mode:r.mode,rot:r.rot,cen:!!r.cen};bake(k)}build();ui();go('f');draw();if(it.s3f&&!opt.im)loadPh();if(!opt.shot){const h=$('hint');h.hidden=false;const off=()=>{h.hidden=true};setTimeout(off,5000);cv.addEventListener('pointerdown',()=>setTimeout(off,900),{once:true})}if(opt.shot){const u=cv.toDataURL('image/jpeg',.86);close();return u}}catch(x){if(opt.shot){close();return''}console.warn('3d',x);$('tag').hidden=false;$('tag').textContent='هذا الهاتف لا يدعم عرض 3D'}
-return{close:tryClose,get dirty(){return dirtyO},get it(){return it},PK:()=>PK,sel:()=>sel,arms:()=>Object.fromEntries((endsOf(it)||[]).filter(([k,p])=>eKind(it,k+p)==='arm').map(([k,p])=>[k+p,armKind((it.eshape||{})[k+p])])),at:(p,a,b)=>{mats();const q=proj([0,1,2].map(i=>p.o[i]+p.ax[0][i]*p.h[0]*a+p.ax[1][i]*p.h[1]*b+p.ax[2][i]*p.h[2])),r=cv.getBoundingClientRect();return[r.left+(q[0]*.5+.5)*r.width,r.top+(.5-q[1]*.5)*r.height]},H:()=>({gap:GP,wood:H,seat:SY,arm:H+AH,box:H+BH}),walls:()=>({n:WL.length/4,h:SY+CH+30}),cam,TB,RD,S,RG,cu:()=>PK.filter(p=>p.t==='cu').map(p=>({key:p.key,len:p.len,w:p.h[0]*2})),seatR:()=>FR.A&&FR.A.R,RGC,rug:()=>rugD,top:()=>({cush:SY+CH,box:tbTop(),front:tbF(),sq:SY+CH+TQ.up,sqf:TQ.fh}),set:o=>{Object.assign(it,o);build();ui()},EP:()=>EP,ends:()=>EF}}
+return{close:tryClose,get dirty(){return dirtyO},get it(){return it},PK:()=>PK,sel:()=>sel,arms:()=>Object.fromEntries((endsOf(it)||[]).filter(([k,p])=>eKind(it,k+p)==='arm').map(([k,p])=>[k+p,armKind((it.eshape||{})[k+p])])),at:(p,a,b)=>{mats();const q=proj([0,1,2].map(i=>p.o[i]+p.ax[0][i]*p.h[0]*a+p.ax[1][i]*p.h[1]*b+p.ax[2][i]*p.h[2])),r=cv.getBoundingClientRect();return[r.left+(q[0]*.5+.5)*r.width,r.top+(.5-q[1]*.5)*r.height]},H:()=>({gap:GP,wood:H,seat:SY,arm:H+AH,box:H+BH}),small:()=>PK.filter(p=>p.t==='sc').map(p=>p.key),walls:()=>({n:WL.length/4,h:SY+CH+30}),cam,TB,RD,S,RG,cu:()=>PK.filter(p=>p.t==='cu').map(p=>({key:p.key,len:p.len,w:p.h[0]*2})),seatR:()=>FR.A&&FR.A.R,RGC,rug:()=>rugD,top:()=>({cush:SY+CH,box:tbTop(),front:tbF(),sq:SY+CH+TQ.up,sqf:TQ.fh}),set:o=>{Object.assign(it,o);build();ui()},EP:()=>EP,ends:()=>EF}}
 let S3D=null;
 /* the photos: kept on the phone at once, sent to s3ph/<id> when there is a connection, read by the other devices when a view opens.
    Never deleted with a product: a copied order or a restored backup may still use the same photo */

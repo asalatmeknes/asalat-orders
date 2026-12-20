@@ -1,0 +1,38 @@
+from base import *
+build(); srv = serve(); fs = FakeSupa()
+SH = lambda i: """(async()=>{const o=JSON.parse(JSON.stringify(orders.find(x=>x.id==='%s')));const _p=pText,T=[];pText=(...a)=>{T.push(String(a[2]));return _p(...a)};try{await sheetPDF(o,[0],'all',{},TPLS.all)}finally{pText=_p}return T.join(' | ')})()""" % i
+MK = """(()=>{const o=blank();o.client={nick:'زبون',name:'',phone:'0501231234',emirate:'دبي'};const it=newSalon();it.shape='%s';ensure(it);const W='%s'.split(','),T='%s'.split(',');sidesOf(it).forEach((k,i)=>it.wood[k]=W[i]);it.corners.forEach((c,i)=>{c.type=T[i]||T[0];c.a='100';c.b='100'});ensure(it);const c=calc(it);sidesOf(it).forEach(q=>c[q].segs.forEach(g=>{const z=cushSug(g)[0];if(z)it.cush[g.key]={n:String(z.n),sd:z.s}}));const s=cdState(it);cdList(it,calc(it)).forEach((q,i)=>{s.ov[q.key]=['m5','m1'][i%%2];cdKeep(it,s.ov[q.key])});o.items=[it];o.status='saved';saveOrderObj(o);return orders[0].id})()"""
+with sync_playwright() as p:
+    b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox']); ca, A = device(b, fs); register(A, 'المدير', '0501111111', 'secret1'); home(A)
+    op = lambda P, i: (E(P, "(()=>{s3dOpen('%s',0);return 1})()" % i), P.wait_for_timeout(900))
+    keys = lambda P: json.loads(E(P, "JSON.stringify(S3D.small())"))
+    def close(P): P.click('[data-s3="close"]'); P.wait_for_timeout(250)
+    print('— where they stand')
+    for ty, m, q in (('cushion', 6, 0), ('table', 4, 0), ('pass', 7, 0), ('tri', 4, 4)):
+        i = E(A, MK % ('L', '400,400', ty)); op(A, i); k = keys(A)
+        ok(f'{ty}: {m} oblong, {q} square', (sum(x[0] == 'm' for x in k), sum(x[0] == 'c' for x in k)) == (m, q) and len(set(k)) == len(k), k)
+        ok(f'{ty}: none is saved by looking', E(A, "!S3D.dirty&&!S3D.it.scu") is True); close(A)
+    i = E(A, MK % ('O', '450,450,450,250', 'cushion,table,pass')); op(A, i); ok('G-lounge with three kinds of corner', len(keys(A)) > 8 and not A.errs, (keys(A), A.errs[:2])); close(A)
+    print('— the window')
+    O = E(A, MK % ('L', '400,400', 'tri')); op(A, O)
+    def tap(P, end):
+        q = P.evaluate("k=>window.__ev(`(()=>{const P=S3D.PK().find(p=>p.t==='sc'&&p.key.endsWith('${k}'));return S3D.at(P,0,.2)})()`)", end); P.mouse.click(q[0], q[1]); P.wait_for_timeout(250)
+    tap(A, 'p:f'); ok('a tap opens the small cushion', 'مربعة الزاوية · الأمامية' in A.inner_text('#s3d .s3sheet h3'), A.inner_text('#s3d .s3sheet'))
+    A.click('[data-s3="ss:p"]'); A.wait_for_timeout(150); ok('whole: no second fabric asked', A.locator('[data-s3^="sf:"]').count() == 0); A.click('[data-s3="sb:z3"]'); A.wait_for_timeout(150)
+    ok('this one only', E(A, "JSON.stringify(Object.values(S3D.it.scu.o))") == '[{"s":"p","f":"B","b":"z3"}]', E(A, "JSON.stringify(S3D.it.scu)"))
+    A.click('[data-s3="sa"]'); A.wait_for_timeout(150); ok('for all of its kind', E(A, "S3D.it.scu.k.f.b+Object.keys(S3D.it.scu.o).length") == 'z30'); A.click('[data-s3="sx"]'); A.wait_for_timeout(200); ok('one taken away', len(keys(A)) == 7)
+    A.click('[data-s3="pal"]'); A.click('[data-s3="tab:view"]'); ok('counted, and can come back', 'مربعة أمامية: 1' in A.inner_text('#s3d .s3sheet') and A.locator('[data-s3="sre"]').count() == 1); A.click('[data-s3="stg"]'); A.wait_for_timeout(150); ok('all hidden', keys(A) == []); A.click('[data-s3="stg"]'); A.click('[data-s3="sre"]'); A.wait_for_timeout(150); ok('back', len(keys(A)) == 8)
+    A.click('[data-s3="save"]'); A.wait_for_timeout(400); ok('saved in the order', E(A, "orders.find(o=>o.id==='%s').items[0].scu.k.f.b" % O) == 'z3')
+    t = E(A, SH(O)); ok('sheet: the small cushions table', all(x in t for x in ('المخدات الصغيرة', 'مستطيلة 60×30', 'مربعة أمامية 45×45', 'مربعة خلفية 50×50', 'ظرف', 'سادة عنابي', 'سادة كحلي')), t[-1500:])
+    ok('sheet: their pieces with seam (62, 47, 52), backs in sample', all(x in t for x in ('وجه مستطيلة', 'غطاء مستطيلة', 'ظهر مربعة خلفية', '62', '47', '52')), t[-1500:])
+    t2 = E(A, SH(E(A, MK % ('L', '400,400', 'tri')))); ok('sheet: none before choosing in 3D', 'المخدات الصغيرة' not in t2)
+    A.click('[data-s3="x"]') if A.locator('[data-s3="x"]').count() else None; tap(A, 'p:b'); A.click('[data-s3="ss:h"]'); A.wait_for_timeout(150); A.click('[data-s3="undo"]'); A.wait_for_timeout(300); ok('undo', E(A, "!S3D.it.scu.o||!Object.keys(S3D.it.scu.o).length") is True and not E(A, "S3D.dirty")); close(A)
+    ok('no page errors (manager)', not A.errs, A.errs[:3])
+    print('— worker')
+    N = E(A, MK % ('L', '400,400', 'tri'))
+    E(A, "(()=>{staff={depts:[{id:'d1',name:'الخياطة',cinfo:{name:true}}],workers:[{id:'w1',name:'حميد',dept:'d1'}]};saveStaff();return 1})()")
+    E(A, "(async()=>{await AUTH.createWorker({name:'حميد',phone:'0502222222',pw:'temp123'});return 1})()"); fs.sql("update profiles set worker_id='w1' where name='حميد'"); wait(A, "window.__ev('!Object.keys(dirty).length')", 10000)
+    cw, W = device(b, fs); login(W, '0502222222', 'temp123'); home(W); wait(W, "window.__ev('orders.length>5')", 10000)
+    op(W, O); ok('sees the saved ones', len(keys(W)) == 8); close(W); op(W, N); ok('not the ones nobody chose', keys(W) == []); close(W); ok('no page errors (worker)', not W.errs, W.errs[:3])
+    b.close()
+summary()
