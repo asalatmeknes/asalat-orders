@@ -87,3 +87,30 @@ window.addEventListener('click',async e=>{const b=e.target.closest('[data-fbback
  render(true)},true);
 document.addEventListener('input',e=>{const d=(e.target&&e.target.dataset)||{},v=e.target.value;if(d.fbno!=null&&FBED)FBED.no=v;else if(d.fbw!=null&&FBED)FBED.w=v;else if(d.fbh!=null&&FBED)FBED.h=v;else if(d.fsn!=null&&FSED)FSED.n=v;else return;FBERR='';const p=document.querySelector('.fberr');if(p)p.textContent=''});
 document.addEventListener('change',async e=>{const t=e.target;if(!t.dataset||t.dataset.fbim==null||!FBED||!t.files||!t.files[0]||!CANW())return;const x=FBED;try{const r=await fbPhoto(t.files[0]);x.th=r.th;x.h=r.h;x.ph=r.ph;x._u=r.u;FBERR=''}catch(er){FBERR='تعذّر قراءة الصورة، جرّب صورة JPG أو PNG'}if(FBED===x)render(true)});
+
+/* ---- Settings → المقاسات الافتراضية → «مجموعات الخياطة» (21/12): the sets, one of them the default of the new salons; chosen in the 3D page ---- */
+let SWED=null,SWERR='';
+function swEditor(dis){if(SWED){const s=SWED,bl=s.k==='bl';return fbBack('مجموعات الخياطة','data-swback')+`<h3 class="dfh">${s.id?'تعديل المجموعة':'مجموعة جديدة'}</h3><div class="side">
+  <label class="lbl" for="swn" style="margin-top:0">اسم المجموعة</label><input id="swn" data-swn maxlength="40" value="${esc(s.n||'')}" ${dis}>
+  <span class="lbl">طريقة الخياطة</span><div class="segc">${Object.keys(SEW_K).map(k=>`<button data-swk="${k}" aria-pressed="${s.k===k}" ${dis}>${SEW_K[k]}</button>`).join('')}</div>
+  ${bl?`<label class="lbl" for="swg">عرض الجنب</label><div class="unit"><input id="swg" data-swg inputmode="decimal" lang="en" dir="ltr" value="${esc(s.g??6)}" ${dis}><span>cm</span></div>
+  <label class="lbl" for="swc">سُمك الحبل</label><div class="unit"><input id="swc" data-swc inputmode="decimal" lang="en" dir="ltr" value="${esc(s.cord??1)}" ${dis}><span>cm</span></div>`:''}
+  <p class="note">${esc(swDesc(s))}</p>
+  <label class="dfrow"><span>المجموعة الافتراضية للصالونات الجديدة</span><input type="checkbox" data-swdef ${s.def?'checked':''} ${dis}></label>
+  <p class="note fberr" aria-live="polite">${esc(SWERR)}</p></div><div class="row"><button class="btn pri" data-swok ${dis}><i data-lucide="check"></i>حفظ المجموعة</button>${s.id&&swAll().length>1?`<button class="btn" data-swdel style="color:var(--bad)" ${dis}><i data-lucide="trash-2"></i>حذف المجموعة</button>`:''}</div>`}
+ const D=swDef();return fbBack('المقاسات الافتراضية','data-dft="home"')+`<h3 class="dfh">مجموعات الخياطة</h3><p class="note">تختار المجموعة لكل صالون في صفحة 3D ← الألوان. الافتراضية تُختار تلقائيًا لكل صالون جديد. تعديل مجموعة هنا لا يغيّر الطلبيات المسجّلة.</p>
+ <div class="side dfl">${swAll().map(s=>`<button class="tmrow" data-swed="${esc(s.id)}"><span class="grow"><b>${esc(s.n)}${s.id===D.id?' <small class="swdf">افتراضية</small>':''}</b><small>${esc(swDesc(s))}</small></span><i data-lucide="chevron-left"></i></button>`).join('')}</div>
+ ${dis?'':'<div class="row"><button class="btn" data-swadd><i data-lucide="plus"></i>مجموعة جديدة</button></div>'}`}
+function swCheck(s){if(!fbNo(s.n))return'اكتب اسم المجموعة';if(swAll().some(y=>y.id!==s.id&&fbNo(y.n)===fbNo(s.n)))return'هذا الاسم موجود في مجموعة أخرى';if(s.k==='bl'){const g=num(s.g),c=num(s.cord);if(!(g>=1&&g<=30))return'اكتب عرض الجنب بين 1 و30 cm';if(!(c>0&&c<=5))return'اكتب سُمك الحبل بين 0.5 و5 cm'}return''}
+window.addEventListener('click',async e=>{const b=e.target.closest('[data-swback],[data-swed],[data-swadd],[data-swk],[data-swok],[data-swdel]');if(!b||!b.closest('#app'))return;e.stopPropagation();const d=b.dataset,top=()=>{render(true);scrollTo(0,0)};
+ if(d.swback!=null){SWED=null;SWERR='';top();return}
+ if(d.swed){const s=swAll().find(x=>x.id===d.swed);SWED={...JSON.parse(JSON.stringify(s)),def:swDef().id===s.id};SWERR='';top();return}
+ if(!CANW()||b.disabled)return;
+ if(d.swadd!=null){SWED={n:'',k:'bl',g:6,cord:1};SWERR='';top();return}
+ if(d.swk){SWED.k=d.swk;SWERR=''}
+ else if(d.swok!=null){SWERR=swCheck(SWED);if(!SWERR){const s=SWED,L=swAll().map(x=>({...x})),def=s.def;delete s.def;s.n=s.n.trim();if(s.k==='bl'){s.g=num(s.g);s.cord=num(s.cord)}else{delete s.g;delete s.cord}
+  if(s.id)L[L.findIndex(y=>y.id===s.id)]=s;else{s.id='w'+rid(8);L.push(s)}settings.sews=L;if(def)settings.sewDef=s.id;else if(settings.sewDef===s.id||!settings.sewDef)settings.sewDef=(L.find(x=>x.id!==s.id)||s).id;SWED=null;fbSave();top();return}}
+ else if(d.swdel!=null){if(!(await askDlg({title:'حذف المجموعة؟',msg:'الطلبيات التي اختيرت فيها لا تتغير.',ok:'حذف',danger:1})))return;const L=swAll().filter(s=>s.id!==SWED.id);settings.sews=L;if(!L.some(s=>s.id===settings.sewDef))settings.sewDef=L[0].id;SWED=null;fbSave();top();return}
+ render(true)},true);
+document.addEventListener('input',e=>{const d=(e.target&&e.target.dataset)||{},v=e.target.value;if(!SWED)return;if(d.swn!=null)SWED.n=v;else if(d.swg!=null)SWED.g=v;else if(d.swc!=null)SWED.cord=v;else return;SWERR='';const p=document.querySelector('.fberr');if(p)p.textContent=''});
+document.addEventListener('change',e=>{const t=e.target;if(SWED&&t.dataset&&t.dataset.swdef!=null)SWED.def=t.checked});
