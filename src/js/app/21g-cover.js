@@ -11,7 +11,7 @@ function coverData(o,idxs){const its=idxs.map(i=>o.items[i]).filter(Boolean),sal
  const c=o.client||{},full=clients.find(x=>x.id===o.clientId)||{},loc=uniq([c.emirate||full.emirate,full.city,full.address].map(x=>x&&String(x).trim()));
  /* 18/12: a small plan icon of each salon's shape (its sides as they lie on the plan) */
  const shp=sal.slice(0,3).map(it=>{try{const{d,L,F}=frames(it),P=[];for(const k of sidesOf(it)){const f=F[k];if(!f||f.arc)return null;const l=L(k),at=(a,q)=>[f.o[0]+f.u[0]*a+f.n[0]*q,f.o[1]+f.u[1]*a+f.n[1]*q];P.push([at(0,0),at(l,0),at(l,d),at(0,d)])}return P.length?P:null}catch(e){return null}}).filter(Boolean);
- return{no:oNo(o)||'',client:dn(c)||'',names,tb,ts,hasSalon:sal.length>0,foam,wood,fab:['A','B','C'].filter(f=>fab.has(f)),loc,shp,salNames}}
+ return{no:oNo(o)||'',client:dn(c)||'',names,tb,ts,hasSalon:sal.length>0,foam,wood,fab:CD_FORD.filter(f=>fab.has(f)),loc,shp,salNames}}
 /* 18/12: the cover page in black and white */
 function coverSVG(D){const W=700,ink='#111111',mut='#444444',e=s=>esc(String(s)),rr=(x,y,w,h,r)=>`M${x+r} ${y} H${x+w-r} A${r} ${r} 0 0 1 ${x+w} ${y+r} V${y+h-r} A${r} ${r} 0 0 1 ${x+w-r} ${y+h} H${x+r} A${r} ${r} 0 0 1 ${x} ${y+h-r} V${y+r} A${r} ${r} 0 0 1 ${x+r} ${y} Z`;
  const box=(x,y,w,h,fill,stroke,sw=3)=>`<path d="${rr(x,y,w,h,12)}" fill="${fill}"${stroke?` stroke="${stroke}" stroke-width="${sw}"`:''}/>`;
@@ -36,10 +36,10 @@ function coverSVG(D){const W=700,ink='#111111',mut='#444444',e=s=>esc(String(s))
  /* the wood colour and the design (cushion fabrics with their colours) */
  const wv=D.wood.join('، ')||'—';g+=box(360,y,340,110,'#F1F1F1',ink,2.5)+T(530,y+34,'لون الخشب',18,mut)+T(530,y+86,wv,fit(wv,340,36),'#111111');
  g+=box(0,y,340,110,'#FFFFFF',ink,2.5)+T(170,y+34,'الديزاين',18,mut);
- if(D.fab.length){const sw=D.fab.map(f=>({f,w:28+CD_FNAME[f].length*11})),tot=sw.reduce((a,s)=>a+s.w,0)+(sw.length-1)*14;let x=170+tot/2;
+ if(D.fab.length){const two=D.fab.includes('D'),sw=D.fab.map(f=>({f,w:28+cdFN(f,two).length*11})),ROW=[[]];/* 20/12: four fabrics take two rows */sw.forEach((s,i)=>{if(sw.length>3&&i===2)ROW.push([]);ROW[ROW.length-1].push(s)});const two_=ROW.length>1;
   /* 18/12: the fabric squares hatched like the plans — A diagonal lines, B cross, C light grey */
-  const hat=(X0,Y0,S,f)=>{let o=`<rect x="${X0}" y="${Y0}" width="${S}" height="${S}" fill="${f==='C'?'#E4E4E4':'#FFFFFF'}"/>`;if(f!=='C')for(let c=-S+4;c<S;c+=f==='B'?6:5){const a=Math.max(0,c),b=Math.min(S,c+S);if(f==='B')o+=`<line x1="${X0+a}" y1="${Y0+a-c}" x2="${X0+b}" y2="${Y0+b-c}" stroke="#111111" stroke-width="1"/>`;if(f==='B'||f==='A')o+=`<line x1="${X0+S-a}" y1="${Y0+a-c}" x2="${X0+S-b}" y2="${Y0+b-c}" stroke="#111111" stroke-width="1"/>`}return o+`<rect x="${X0}" y="${Y0}" width="${S}" height="${S}" fill="none" stroke="#111111" stroke-width="1.5"/>`};
-  sw.forEach(s=>{g+=hat(x-20,y+64,20,s.f)+T(x-26,y+81,CD_FNAME[s.f],18,'#111111','start');x-=s.w+14})}
+  const hat=(X0,Y0,S,f)=>{let o=`<rect x="${X0}" y="${Y0}" width="${S}" height="${S}" fill="${f==='C'?'#E4E4E4':'#FFFFFF'}"/>`;if(f==='D')for(let c=3;c<S;c+=4)o+=`<line x1="${X0}" y1="${Y0+c}" x2="${X0+S}" y2="${Y0+c}" stroke="#111111" stroke-width="1"/>`;else if(f!=='C')for(let c=-S+4;c<S;c+=f==='B'?6:5){const a=Math.max(0,c),b=Math.min(S,c+S);if(f==='B')o+=`<line x1="${X0+a}" y1="${Y0+a-c}" x2="${X0+b}" y2="${Y0+b-c}" stroke="#111111" stroke-width="1"/>`;if(f==='B'||f==='A')o+=`<line x1="${X0+S-a}" y1="${Y0+a-c}" x2="${X0+S-b}" y2="${Y0+b-c}" stroke="#111111" stroke-width="1"/>`}return o+`<rect x="${X0}" y="${Y0}" width="${S}" height="${S}" fill="none" stroke="#111111" stroke-width="1.5"/>`};
+  ROW.forEach((R,r)=>{const tot=R.reduce((a,s)=>a+s.w,0)+(R.length-1)*14,yy=y+(two_?46+r*30:64);let x=170+tot/2;R.forEach(s=>{g+=hat(x-20,yy,20,s.f)+T(x-26,yy+17,cdFN(s.f,two),18,'#111111','start');x-=s.w+14})})}
  else g+=T(170,y+86,'—',30);
  y+=126;
  /* the delivery place, at the foot of the page */

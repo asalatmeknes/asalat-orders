@@ -65,7 +65,7 @@ function segEnds(S){const pts=[];S.forEach(s=>{if(s[0]==='M'||s[0]==='L')pts.pus
  let a=1;while(a<pts.length-1&&pts[a][0]===pts[0][0]&&pts[a][1]===pts[0][1])a++;let b=pts.length-2;while(b>0&&pts[b][0]===pts[pts.length-1][0]&&pts[b][1]===pts[pts.length-1][1])b--;
  return{s:pts[0],sd:[pts[a][0]-pts[0][0],pts[a][1]-pts[0][1]],e:pts[pts.length-1],ed:[pts[pts.length-1][0]-pts[b][0],pts[pts.length-1][1]-pts[b][1]]}}
 function hatch(pg,S,M,col,cross,sp0){if(MIR())M=mMul([-1,0,0,1,PW,0],M);const P=[];S.forEach(s=>{if(s[0]!=='Z')for(let j=1;j<s.length;j+=2)P.push(mAp(M,s[j],s[j+1]))});const xs=P.map(p=>p[0]),ys=P.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),sp=sp0||4.2;
- let l='';for(let c=x0-(y1-y0);c<x1;c+=sp)l+=`${nf(c)} ${nf(y0)} m ${nf(c+(y1-y0))} ${nf(y1)} l `;if(cross)for(let c=x0;c<x1+(y1-y0);c+=sp)l+=`${nf(c)} ${nf(y0)} m ${nf(c-(y1-y0))} ${nf(y1)} l `;
+ let l='';if(cross==='h'){for(let c=y0+sp/2;c<y1;c+=sp)l+=`${nf(x0)} ${nf(c)} m ${nf(x1)} ${nf(c)} l `}else for(let c=x0-(y1-y0);c<x1;c+=sp)l+=`${nf(c)} ${nf(y0)} m ${nf(c+(y1-y0))} ${nf(y1)} l `;if(cross===true)for(let c=x0;c<x1+(y1-y0);c+=sp)l+=`${nf(c)} ${nf(y0)} m ${nf(c-(y1-y0))} ${nf(y1)} l `;
  pg.ops.push(`q ${segOps(S,M)} W n ${hx(col)} RG .55 w ${l}S Q\n`)}
 function svgCrop(svg,pad=8){const R=svg.getBoundingClientRect();let a=1e9,b=1e9,c=-1e9,d=-1e9;svg.querySelectorAll('path,rect,line,polygon,polyline,circle,ellipse,text').forEach(e=>{const r=e.getBoundingClientRect();if(!r.width&&!r.height)return;a=Math.min(a,r.left-R.left);b=Math.min(b,r.top-R.top);c=Math.max(c,r.right-R.left);d=Math.max(d,r.bottom-R.top)});return c>a?{x:a-pad,y:b-pad,w:c-a+2*pad,h:d-b+2*pad}:null}
 function svgDraw(P,pg,svg,bx,by,bw,bh,cr){if(MIR())bx=PW-bx-bw;PMIR_OFF++;const col=svg.dataset&&svg.dataset.color==='1';if(col)PCOLOR++;try{return svgDraw0(P,pg,svg,bx,by,bw,bh,cr)}finally{PMIR_OFF--;if(col)PCOLOR--}}
@@ -86,13 +86,13 @@ const TECH_PAGE={
  armsmap:{wood:['norm','k','w'],foam:0,back:['thin','k','lg'],box:['norm','k','k'],arm:['norm','k','k'],decor:['norm','k','lg'],cushion:['none','k','none']},
  /* 18/12: the corner cards (triangle corner, pass corner): black box, white wood and foam, no colours */
  crn:{wood:['norm','k','w'],foam:['norm','k','w'],box:['norm','k','k'],dim:['thin','k','none']},
- cush:{wood:['none','l','none'],box:['norm','k','k'],cushion:['norm','k','w'],fabA:['norm','k','diag'],fabB:['norm','k','cross'],fabC:['norm','k','lg'],dim:['thin','k','k']}};
+ cush:{wood:['none','l','none'],box:['norm','k','k'],cushion:['norm','k','w'],fabA:['norm','k','diag'],fabB:['norm','k','cross'],/* 20/12: the second accessory — level lines, on trial */fabD:['norm','k','level'],fabC:['norm','k','lg'],dim:['thin','k','k']}};
 function techRole(el,pm){const t=el.tagName.toLowerCase(),f=(el.getAttribute('fill')||'').toLowerCase(),s=(el.getAttribute('stroke')||'').toLowerCase(),closed=!/^(line|polyline)$/.test(t);
  if(el.dataset&&el.dataset.crn)return pm==='mat'?'foam':'corner';if(f==='#9fe1cb')return'decor';if(f==='#fac775')return'arm';
  if(f==='#8b6b4a')return'wood';if(f==='#5a6fd6'||(!f&&s==='#5a6fd6'))return'foam';if(f==='#c9a46a')return'back';if(closed&&(f==='#6b4a2b'||f==='#c9ae86'))return'box';if(f==='#262b3d')return'arm';
- if(f==='#fbf7ee')return'decor';if(f==='#efe4cf'||f==='#faf6ee')return'corner';if(f==='#e3cfa7')return'fabA';if(f==='#a8c3b7')return'fabB';if(f==='#f4f7f6')return'fabC';
+ if(f==='#fbf7ee')return'decor';if(f==='#efe4cf'||f==='#faf6ee')return'corner';if(f==='#e3cfa7')return'fabA';if(f==='#a8c3b7')return'fabB';if(f==='#b9a3c5')return'fabD';if(f==='#f4f7f6')return'fabC';
  if(f==='#e0643a')return pm==='cush'?null:'cushion';if(f==='#ffffff'&&closed&&pm!=='inner')return'cushion';if(f==='none'&&s==='#3e5c55')return'cushion';if(!closed||!f||f==='none')return'dim';return null}
-const TECH_INK='#111111',TECH_FAB={'#e3cfa7':'A','#a8c3b7':'B','#f4f7f6':'C'};
+const TECH_INK='#111111',TECH_FAB={'#e3cfa7':'A','#a8c3b7':'B','#b9a3c5':'D','#f4f7f6':'C'};
 function techKind(c){c=String(c||'').toLowerCase();if(TECH_FAB[c])return'f'+TECH_FAB[c];const v=hx0(c).split(' ').map(Number),mx=Math.max(...v),mn=Math.min(...v),L=(mx+mn)/2,S=mx===mn?0:(mx-mn)/(1-Math.abs(2*L-1));
  if(L>.8&&L<.93&&S<.17)return'g';if(L>.68)return'w';if(S>.55)return'keep';if(L<.32||(L<.42&&S<.2))return'k';return'h'}
 function svgDraw0(P,pg,svg,bx,by,bw,bh,cr){const TECH=svg.dataset&&svg.dataset.tech==='1';const W=parseFloat(svg.getAttribute('width'))||svg.clientWidth||360,H=parseFloat(svg.getAttribute('height'))||svg.clientHeight||290,C=cr||{x:0,y:0,w:W,h:H},s=Math.min(bw/C.w,bh/C.h),ox=bx+(bw-C.w*s)/2-C.x*s,oy=by-(bh-C.h*s)/2+C.y*s,OUT=[s,0,0,-s,ox,oy];
@@ -126,14 +126,14 @@ function svgDraw0(P,pg,svg,bx,by,bw,bh,cr){const TECH=svg.dataset&&svg.dataset.t
     const st=PS[r];if(st===0)continue;const[ln,co,fi]=st||['norm','k','w'],col=TECH_COL[co];
     if(r==='dim'){if(fill&&closed&&fi!=='none')pg.ops.push(`q ${hx(fi==='k'?col:TECH_FILL[fi]||col)} rg ${segOps(S,M)} f Q\n`);if(stroke&&ln!=='none'){const da=cs.strokeDasharray&&cs.strokeDasharray!=='none'?'['+cs.strokeDasharray.split(/[ ,]+/).map(v=>nf(parseFloat(v)*sc(M))).join(' ')+'] 0 d ':'';pg.ops.push(`q ${hx(col)} RG ${nf(sw*sc(M))} w ${da}${segOps(S,M)} S Q\n`)}
      const ms=c.getAttribute('marker-start')||(cs.markerStart!=='none'&&cs.markerStart),me=c.getAttribute('marker-end')||(cs.markerEnd!=='none'&&cs.markerEnd);if(ms||me){const E=segEnds(S);if(E){if(ms)marker(c,ms,E.s,E.sd,M,sw,true);if(me)marker(c,me,E.e,E.ed,M,sw,false)}}continue}
-    if(closed&&fi!=='none'&&(c.getAttribute('fill')||'').toLowerCase()!=='none'){if(TECH_FILL[fi])pg.ops.push(`q ${hx(TECH_FILL[fi])} rg ${segOps(S,M)} f Q\n`);else{pg.ops.push(`q 1 1 1 rg ${segOps(S,M)} f Q\n`);hatch(pg,S,M,TECH_INK,fi==='cross',fi==='cross'?7:fi==='diag2'?2.4:4.6)}}
+    if(closed&&fi!=='none'&&(c.getAttribute('fill')||'').toLowerCase()!=='none'){if(TECH_FILL[fi])pg.ops.push(`q ${hx(TECH_FILL[fi])} rg ${segOps(S,M)} f Q\n`);else{pg.ops.push(`q 1 1 1 rg ${segOps(S,M)} f Q\n`);hatch(pg,S,M,TECH_INK,fi==='level'?'h':fi==='cross',fi==='cross'?7:fi==='diag2'?2.4:4.6)}}
     if(ln!=='none')pg.ops.push(`q ${hx(col)} RG ${TECH_LW[ln]} w ${TECH_DA[ln]?'['+TECH_DA[ln]+'] 0 d ':''}1 j ${segOps(S,M)} S Q\n`);
     continue}
    const kf=fill&&closed?techKind(fillRaw&&TECH_FAB[fillRaw]?fillRaw:fill):null,ks=stroke?techKind(stroke):null,lw=Math.max(.5,Math.min(1.4,sw*sc(M)));
    if(kf==='keep'){pg.ops.push(`q ${fo<1?`/${pGS(P,fo,1)} gs `:''}${hx(fill)} rg ${segOps(S,M)} f Q\n`)}
    else if(kf==='k'&&fo>=.5)pg.ops.push(`q ${hx(TECH_INK)} rg ${segOps(S,M)} f Q\n`);
    else if(kf==='g')pg.ops.push(`q ${hx('#ECECEC')} rg ${segOps(S,M)} f Q\n`);
-   else if(kf){pg.ops.push(`q 1 1 1 rg ${segOps(S,M)} f Q\n`);if(kf==='h'||kf==='fA')hatch(pg,S,M,TECH_INK,false,4.6);else if(kf==='fB')hatch(pg,S,M,TECH_INK,true,7)}
+   else if(kf){pg.ops.push(`q 1 1 1 rg ${segOps(S,M)} f Q\n`);if(kf==='h'||kf==='fA')hatch(pg,S,M,TECH_INK,false,4.6);else if(kf==='fB')hatch(pg,S,M,TECH_INK,true,7);else if(kf==='fD')hatch(pg,S,M,TECH_INK,'h',4.6)}
    const da=cs.strokeDasharray&&cs.strokeDasharray!=='none'?'['+cs.strokeDasharray.split(/[ ,]+/).map(v=>nf(parseFloat(v)*sc(M))).join(' ')+'] 0 d ':'';
    if(stroke&&!(closed&&kf==='k')){const col=ks==='keep'?stroke:ks==='w'||ks==='g'?'#9A9A9A':TECH_INK,w2=closed&&WOODLINE[strokeRaw]?.6:sw*sc(M);pg.ops.push(`q ${hx(col)} RG ${nf(w2)} w ${da}${cs.strokeLinecap==='round'?'1 J ':''}${cs.strokeLinejoin==='round'?'1 j ':''}${segOps(S,M)} S Q\n`)}
    else if(kf&&kf!=='k'&&kf!=='keep'&&fo>=.3)pg.ops.push(`q ${hx(TECH_INK)} RG .6 w ${segOps(S,M)} S Q\n`);

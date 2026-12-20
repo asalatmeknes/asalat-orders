@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261219215232 from src/js/app (49 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261220141348 from src/js/app (49 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -3256,7 +3256,7 @@ function segEnds(S){const pts=[];S.forEach(s=>{if(s[0]==='M'||s[0]==='L')pts.pus
  let a=1;while(a<pts.length-1&&pts[a][0]===pts[0][0]&&pts[a][1]===pts[0][1])a++;let b=pts.length-2;while(b>0&&pts[b][0]===pts[pts.length-1][0]&&pts[b][1]===pts[pts.length-1][1])b--;
  return{s:pts[0],sd:[pts[a][0]-pts[0][0],pts[a][1]-pts[0][1]],e:pts[pts.length-1],ed:[pts[pts.length-1][0]-pts[b][0],pts[pts.length-1][1]-pts[b][1]]}}
 function hatch(pg,S,M,col,cross,sp0){if(MIR())M=mMul([-1,0,0,1,PW,0],M);const P=[];S.forEach(s=>{if(s[0]!=='Z')for(let j=1;j<s.length;j+=2)P.push(mAp(M,s[j],s[j+1]))});const xs=P.map(p=>p[0]),ys=P.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),sp=sp0||4.2;
- let l='';for(let c=x0-(y1-y0);c<x1;c+=sp)l+=`${nf(c)} ${nf(y0)} m ${nf(c+(y1-y0))} ${nf(y1)} l `;if(cross)for(let c=x0;c<x1+(y1-y0);c+=sp)l+=`${nf(c)} ${nf(y0)} m ${nf(c-(y1-y0))} ${nf(y1)} l `;
+ let l='';if(cross==='h'){for(let c=y0+sp/2;c<y1;c+=sp)l+=`${nf(x0)} ${nf(c)} m ${nf(x1)} ${nf(c)} l `}else for(let c=x0-(y1-y0);c<x1;c+=sp)l+=`${nf(c)} ${nf(y0)} m ${nf(c+(y1-y0))} ${nf(y1)} l `;if(cross===true)for(let c=x0;c<x1+(y1-y0);c+=sp)l+=`${nf(c)} ${nf(y0)} m ${nf(c-(y1-y0))} ${nf(y1)} l `;
  pg.ops.push(`q ${segOps(S,M)} W n ${hx(col)} RG .55 w ${l}S Q\n`)}
 function svgCrop(svg,pad=8){const R=svg.getBoundingClientRect();let a=1e9,b=1e9,c=-1e9,d=-1e9;svg.querySelectorAll('path,rect,line,polygon,polyline,circle,ellipse,text').forEach(e=>{const r=e.getBoundingClientRect();if(!r.width&&!r.height)return;a=Math.min(a,r.left-R.left);b=Math.min(b,r.top-R.top);c=Math.max(c,r.right-R.left);d=Math.max(d,r.bottom-R.top)});return c>a?{x:a-pad,y:b-pad,w:c-a+2*pad,h:d-b+2*pad}:null}
 function svgDraw(P,pg,svg,bx,by,bw,bh,cr){if(MIR())bx=PW-bx-bw;PMIR_OFF++;const col=svg.dataset&&svg.dataset.color==='1';if(col)PCOLOR++;try{return svgDraw0(P,pg,svg,bx,by,bw,bh,cr)}finally{PMIR_OFF--;if(col)PCOLOR--}}
@@ -3277,13 +3277,13 @@ const TECH_PAGE={
  armsmap:{wood:['norm','k','w'],foam:0,back:['thin','k','lg'],box:['norm','k','k'],arm:['norm','k','k'],decor:['norm','k','lg'],cushion:['none','k','none']},
  /* 18/12: the corner cards (triangle corner, pass corner): black box, white wood and foam, no colours */
  crn:{wood:['norm','k','w'],foam:['norm','k','w'],box:['norm','k','k'],dim:['thin','k','none']},
- cush:{wood:['none','l','none'],box:['norm','k','k'],cushion:['norm','k','w'],fabA:['norm','k','diag'],fabB:['norm','k','cross'],fabC:['norm','k','lg'],dim:['thin','k','k']}};
+ cush:{wood:['none','l','none'],box:['norm','k','k'],cushion:['norm','k','w'],fabA:['norm','k','diag'],fabB:['norm','k','cross'],/* 20/12: the second accessory — level lines, on trial */fabD:['norm','k','level'],fabC:['norm','k','lg'],dim:['thin','k','k']}};
 function techRole(el,pm){const t=el.tagName.toLowerCase(),f=(el.getAttribute('fill')||'').toLowerCase(),s=(el.getAttribute('stroke')||'').toLowerCase(),closed=!/^(line|polyline)$/.test(t);
  if(el.dataset&&el.dataset.crn)return pm==='mat'?'foam':'corner';if(f==='#9fe1cb')return'decor';if(f==='#fac775')return'arm';
  if(f==='#8b6b4a')return'wood';if(f==='#5a6fd6'||(!f&&s==='#5a6fd6'))return'foam';if(f==='#c9a46a')return'back';if(closed&&(f==='#6b4a2b'||f==='#c9ae86'))return'box';if(f==='#262b3d')return'arm';
- if(f==='#fbf7ee')return'decor';if(f==='#efe4cf'||f==='#faf6ee')return'corner';if(f==='#e3cfa7')return'fabA';if(f==='#a8c3b7')return'fabB';if(f==='#f4f7f6')return'fabC';
+ if(f==='#fbf7ee')return'decor';if(f==='#efe4cf'||f==='#faf6ee')return'corner';if(f==='#e3cfa7')return'fabA';if(f==='#a8c3b7')return'fabB';if(f==='#b9a3c5')return'fabD';if(f==='#f4f7f6')return'fabC';
  if(f==='#e0643a')return pm==='cush'?null:'cushion';if(f==='#ffffff'&&closed&&pm!=='inner')return'cushion';if(f==='none'&&s==='#3e5c55')return'cushion';if(!closed||!f||f==='none')return'dim';return null}
-const TECH_INK='#111111',TECH_FAB={'#e3cfa7':'A','#a8c3b7':'B','#f4f7f6':'C'};
+const TECH_INK='#111111',TECH_FAB={'#e3cfa7':'A','#a8c3b7':'B','#b9a3c5':'D','#f4f7f6':'C'};
 function techKind(c){c=String(c||'').toLowerCase();if(TECH_FAB[c])return'f'+TECH_FAB[c];const v=hx0(c).split(' ').map(Number),mx=Math.max(...v),mn=Math.min(...v),L=(mx+mn)/2,S=mx===mn?0:(mx-mn)/(1-Math.abs(2*L-1));
  if(L>.8&&L<.93&&S<.17)return'g';if(L>.68)return'w';if(S>.55)return'keep';if(L<.32||(L<.42&&S<.2))return'k';return'h'}
 function svgDraw0(P,pg,svg,bx,by,bw,bh,cr){const TECH=svg.dataset&&svg.dataset.tech==='1';const W=parseFloat(svg.getAttribute('width'))||svg.clientWidth||360,H=parseFloat(svg.getAttribute('height'))||svg.clientHeight||290,C=cr||{x:0,y:0,w:W,h:H},s=Math.min(bw/C.w,bh/C.h),ox=bx+(bw-C.w*s)/2-C.x*s,oy=by-(bh-C.h*s)/2+C.y*s,OUT=[s,0,0,-s,ox,oy];
@@ -3317,14 +3317,14 @@ function svgDraw0(P,pg,svg,bx,by,bw,bh,cr){const TECH=svg.dataset&&svg.dataset.t
     const st=PS[r];if(st===0)continue;const[ln,co,fi]=st||['norm','k','w'],col=TECH_COL[co];
     if(r==='dim'){if(fill&&closed&&fi!=='none')pg.ops.push(`q ${hx(fi==='k'?col:TECH_FILL[fi]||col)} rg ${segOps(S,M)} f Q\n`);if(stroke&&ln!=='none'){const da=cs.strokeDasharray&&cs.strokeDasharray!=='none'?'['+cs.strokeDasharray.split(/[ ,]+/).map(v=>nf(parseFloat(v)*sc(M))).join(' ')+'] 0 d ':'';pg.ops.push(`q ${hx(col)} RG ${nf(sw*sc(M))} w ${da}${segOps(S,M)} S Q\n`)}
      const ms=c.getAttribute('marker-start')||(cs.markerStart!=='none'&&cs.markerStart),me=c.getAttribute('marker-end')||(cs.markerEnd!=='none'&&cs.markerEnd);if(ms||me){const E=segEnds(S);if(E){if(ms)marker(c,ms,E.s,E.sd,M,sw,true);if(me)marker(c,me,E.e,E.ed,M,sw,false)}}continue}
-    if(closed&&fi!=='none'&&(c.getAttribute('fill')||'').toLowerCase()!=='none'){if(TECH_FILL[fi])pg.ops.push(`q ${hx(TECH_FILL[fi])} rg ${segOps(S,M)} f Q\n`);else{pg.ops.push(`q 1 1 1 rg ${segOps(S,M)} f Q\n`);hatch(pg,S,M,TECH_INK,fi==='cross',fi==='cross'?7:fi==='diag2'?2.4:4.6)}}
+    if(closed&&fi!=='none'&&(c.getAttribute('fill')||'').toLowerCase()!=='none'){if(TECH_FILL[fi])pg.ops.push(`q ${hx(TECH_FILL[fi])} rg ${segOps(S,M)} f Q\n`);else{pg.ops.push(`q 1 1 1 rg ${segOps(S,M)} f Q\n`);hatch(pg,S,M,TECH_INK,fi==='level'?'h':fi==='cross',fi==='cross'?7:fi==='diag2'?2.4:4.6)}}
     if(ln!=='none')pg.ops.push(`q ${hx(col)} RG ${TECH_LW[ln]} w ${TECH_DA[ln]?'['+TECH_DA[ln]+'] 0 d ':''}1 j ${segOps(S,M)} S Q\n`);
     continue}
    const kf=fill&&closed?techKind(fillRaw&&TECH_FAB[fillRaw]?fillRaw:fill):null,ks=stroke?techKind(stroke):null,lw=Math.max(.5,Math.min(1.4,sw*sc(M)));
    if(kf==='keep'){pg.ops.push(`q ${fo<1?`/${pGS(P,fo,1)} gs `:''}${hx(fill)} rg ${segOps(S,M)} f Q\n`)}
    else if(kf==='k'&&fo>=.5)pg.ops.push(`q ${hx(TECH_INK)} rg ${segOps(S,M)} f Q\n`);
    else if(kf==='g')pg.ops.push(`q ${hx('#ECECEC')} rg ${segOps(S,M)} f Q\n`);
-   else if(kf){pg.ops.push(`q 1 1 1 rg ${segOps(S,M)} f Q\n`);if(kf==='h'||kf==='fA')hatch(pg,S,M,TECH_INK,false,4.6);else if(kf==='fB')hatch(pg,S,M,TECH_INK,true,7)}
+   else if(kf){pg.ops.push(`q 1 1 1 rg ${segOps(S,M)} f Q\n`);if(kf==='h'||kf==='fA')hatch(pg,S,M,TECH_INK,false,4.6);else if(kf==='fB')hatch(pg,S,M,TECH_INK,true,7);else if(kf==='fD')hatch(pg,S,M,TECH_INK,'h',4.6)}
    const da=cs.strokeDasharray&&cs.strokeDasharray!=='none'?'['+cs.strokeDasharray.split(/[ ,]+/).map(v=>nf(parseFloat(v)*sc(M))).join(' ')+'] 0 d ':'';
    if(stroke&&!(closed&&kf==='k')){const col=ks==='keep'?stroke:ks==='w'||ks==='g'?'#9A9A9A':TECH_INK,w2=closed&&WOODLINE[strokeRaw]?.6:sw*sc(M);pg.ops.push(`q ${hx(col)} RG ${nf(w2)} w ${da}${cs.strokeLinecap==='round'?'1 J ':''}${cs.strokeLinejoin==='round'?'1 j ':''}${segOps(S,M)} S Q\n`)}
    else if(kf&&kf!=='k'&&kf!=='keep'&&fo>=.3)pg.ops.push(`q ${hx(TECH_INK)} RG .6 w ${segOps(S,M)} S Q\n`);
@@ -3392,7 +3392,7 @@ function tblBlocks(title,cols,head,rows,o={}){const xs=[];let x=XR;cols.forEach(
   return{h,keep:!!isHead,draw:(P,pg,y)=>{if(isHead)pRect(pg,PMG,y-h,PCW,h,{fill:PC.iv});
    L.forEach((l,i)=>{const[x0,x1]=xs[i],z=isHead?PFS.th:(l.cc.size||PFS.body);let yy=y-6-z*.95;
     if(l.cc.box){pRect(pg,(x0+x1)/2-6,y-h/2-6,12,12,{stroke:PC.g,lw:1});return}
-    let xr=x1-4;if(l.cc.swatch){const hk=l.cc.hatch;/* 18/12: fabric squares drawn like the plans — A diagonal lines, B cross, C light grey */if(hk){const bx0=xr-12,bx=MIR()?PW-bx0-12:bx0,by=yy-1,ln=(a,b,c,e)=>`${nf(a)} ${nf(b)} m ${nf(c)} ${nf(e)} l S `;let o=`q ${hk==='C'?hx('#E4E4E4'):'1 1 1'} rg ${nf(bx)} ${nf(by)} 12 12 re f ${nf(bx)} ${nf(by)} 12 12 re W n ${hx('#111111')} RG .45 w `;if(hk!=='C')for(let t=-12;t<=12;t+=hk==='B'?4:3){o+=ln(bx+t,by,bx+t+12,by+12);if(hk==='B')o+=ln(bx+t,by+12,bx+t+12,by)}pg.ops.push(o+'Q\n');pRect(pg,bx0,by,12,12,{stroke:'#111111',lw:.7})}else pRect(pg,xr-12,yy-1,12,12,{fill:l.cc.swatch,stroke:'#6f5a35',lw:.6});xr-=18}
+    let xr=x1-4;if(l.cc.swatch){const hk=l.cc.hatch;/* 18/12: fabric squares drawn like the plans — A diagonal lines, B cross, C light grey */if(hk){const bx0=xr-12,bx=MIR()?PW-bx0-12:bx0,by=yy-1,ln=(a,b,c,e)=>`${nf(a)} ${nf(b)} m ${nf(c)} ${nf(e)} l S `;let o=`q ${hk==='C'?hx('#E4E4E4'):'1 1 1'} rg ${nf(bx)} ${nf(by)} 12 12 re f ${nf(bx)} ${nf(by)} 12 12 re W n ${hx('#111111')} RG .45 w `;if(hk==='D')for(let t=2;t<12;t+=3)o+=ln(bx,by+t,bx+12,by+t);else if(hk!=='C')for(let t=-12;t<=12;t+=hk==='B'?4:3){o+=ln(bx+t,by,bx+t+12,by+12);if(hk==='B')o+=ln(bx+t,by+12,bx+t+12,by)}pg.ops.push(o+'Q\n');pRect(pg,bx0,by,12,12,{stroke:'#111111',lw:.7})}else pRect(pg,xr-12,yy-1,12,12,{fill:l.cc.swatch,stroke:'#6f5a35',lw:.6});xr-=18}
     l.ls.forEach(t=>{pText(P,pg,t,xr,yy,{size:z,bold:isHead?false:l.cc.b,color:isHead?PC.m:(l.cc.c||PC.t),align:'r',link:l.cc.link});if(l.cc.link)pLine(pg,xr-tW(t,l.cc.b,z),yy-2,xr,yy-2,l.cc.c||PC.g,.6);yy-=z*1.3});
     l.sub.forEach(t=>{pText(P,pg,t,xr,yy,{size:PFS.sm,color:PC.m,align:'r'});yy-=PFS.sm*1.3})});
    pLine(pg,PMG,y-h,XR,y-h,PC.l,.7)}}};
@@ -4171,7 +4171,12 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-labels],[d
    ====================================================================== */
 const CD_H=58,CD_HC=60,CD_SA=1,CD_MID=30,CD_FW=140;
 /* 18/12: each fabric colour differs by one unit from the foam/back/cushion colours it looks like, so the technical sheet plans can tell them apart (A diagonal lines, B cross, C white) */
-const CD_FCOL={A:'#E3CFA7',B:'#A8C3B7',C:'#F4F7F6'},CD_FNAME={A:'وردة',B:'اكسسوار',C:'سامبل'};
+const CD_FCOL={A:'#E3CFA7',B:'#A8C3B7',D:'#B9A3C5',C:'#F4F7F6'},CD_FNAME={A:'وردة',B:'اكسسوار',D:'اكسسوار 2',C:'سامبل'};
+/* decision of 20/12: some orders have a second accessory (D, written «B2»). It has no models of its own: a model drawn in B is also offered in D,
+   with the id «<model>~D» (so the models of Settings serve both). One accessory per cushion. «اكسسوار» is called «اكسسوار 1» only in an order that uses the second. */
+const CD_NEU='#D6D2C8',CD_FORD=['A','B','D','C'],cdLet=f=>f==='D'?'B2':f,cdFN=(f,two)=>f==='B'&&two?'اكسسوار 1':CD_FNAME[f];
+const cdToD=m=>({...m,id:m.id+'~D',c:(m.c||'')+'-2',n:cdN(m).replace(/اكسسوار(?! 2)/g,'اكسسوار 2'),f:cdNorm(m).f.map(x=>x==='B'?'D':x)});
+const cdTwo=it=>{const s=it.cdes||{};return cdUsedIds(it).some(id=>{const m=cdModel(it,id);return m&&cdNorm(m).f.includes('D')})||Object.values(s.mad||{}).includes('D')||Object.values(s.cf||{}).includes('D')};
 /* 17/12: the fabrics are called وردة (A), اكسسوار (B) and سامبل (C); the nine models are named after them.
    Models stored or copied into orders with the first names are shown with the new ones (by id, while the name was not changed by hand). */
 const CD_OLDN={m1:'ديزاين كامل A',m2:'ديزاين كامل B',m3:'سادة كامل',m4:'ديزاين A في الوسط',m5:'ديزاين B في الوسط',m6:'نصف A يمين',m7:'نصف A يسار',m8:'نصف B يمين',m9:'نصف B يسار'};
@@ -4182,11 +4187,11 @@ const CD_SEED=()=>[
  {id:'m8',c:'م8',n:'نصف اكسسوار يمين',t:2,f:['C','B']},{id:'m9',c:'م9',n:'نصف اكسسوار يسار',t:2,f:['B','C']}];
 const cdN=m=>{if(!m)return'';const o=CD_OLDN[m.id];if(o&&m.n===o){const d=CD_SEED().find(x=>x.id===m.id);return d?d.n:m.n}return m.n||''};
 const cdAll=()=>settings.cdseed&&Array.isArray(settings.cdes)?settings.cdes.filter(m=>m&&m.id):CD_SEED();
-const cdGet=id=>id?cdAll().find(m=>m.id===id)||null:null;
+const cdGet=id=>{if(!id)return null;const d=String(id).endsWith('~D'),m=cdAll().find(x=>x.id===(d?id.slice(0,-2):id));return m?(d?cdToD(m):m):null};
 /* the models offered in an order: those shown, plus the ones this order already uses */
-const cdPicks=it=>{const u=new Set(cdUsedIds(it));return cdAll().filter(m=>!m.hid||u.has(m.id))};
+const cdPicks=it=>{const u=new Set(cdUsedIds(it)),L=cdAll();return L.filter(m=>!m.hid||u.has(m.id)).concat(L.filter(m=>cdNorm(m).f.includes('B')).map(cdToD).filter(m=>!m.hid||u.has(m.id)))};
 function cdMat(){if(settings.cdseed&&Array.isArray(settings.cdes))return;settings.cdes=CD_SEED();settings.cdseed=1}
-const cdNorm=d=>{const t=[1,2,3].includes(+d.t)?+d.t:1,f=(Array.isArray(d.f)?d.f:[]).slice(0,t).map(x=>['A','B','C'].includes(x)?x:'C');while(f.length<t)f.push('C');return{t,f,mid:t===3?Math.max(1,num(d.mid)||CD_MID):0}};
+const cdNorm=d=>{const t=[1,2,3].includes(+d.t)?+d.t:1,f=(Array.isArray(d.f)?d.f:[]).slice(0,t).map(x=>CD_FORD.includes(x)?x:'C');while(f.length<t)f.push('C');return{t,f,mid:t===3?Math.max(1,num(d.mid)||CD_MID):0}};
 const cdSig=d=>{const n=cdNorm(d);return n.t+':'+n.f.join('')+':'+n.mid};
 /* face pieces of one cushion, left to right as seen from the front: {f, net, name} */
 function cdParts(d,L){const n=cdNorm(d),f=n.f;
@@ -4203,7 +4208,7 @@ const cdPts=P=>P.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ');
 function cdDraw(d,o={}){const L=o.L||85,parts=cdParts(d,L),xs=[12];let acc=0;parts.forEach(p=>{acc+=p.net;xs.push(12+116*acc/L)});
  let g='<ellipse cx="70" cy="86" rx="54" ry="3.5" fill="#000000" fill-opacity=".07"/>';
  parts.forEach((p,i)=>{let P=CD_OUT;if(i>0)P=cdClip(P,xs[i],true);if(i<parts.length-1)P=cdClip(P,xs[i+1],false);
-  g+=`<polygon points="${cdPts(P)}" fill="${CD_FCOL[p.f]}"/>`;
+  g+=`<polygon points="${cdPts(P)}" fill="${o.neu&&p.f!=='C'?CD_NEU:CD_FCOL[p.f]}"/>`;
   if(i>0){const Y=P.filter(q=>Math.abs(q[0]-xs[i])<.01).map(q=>q[1]);if(Y.length>1)g+=`<line x1="${xs[i].toFixed(1)}" y1="${Math.min(...Y).toFixed(1)}" x2="${xs[i].toFixed(1)}" y2="${Math.max(...Y).toFixed(1)}" stroke="#5E6F69" stroke-width="1" stroke-dasharray="2.5 2"/>`}
   const cx=((xs[i]+xs[i+1])/2).toFixed(1);
   /* 17/12: o.cut — the letter small, the cut width of the piece large under it */
@@ -4236,7 +4241,7 @@ const cdModel=(it,id)=>{const s=it.cdes||{};return(s.lib||{})[id]||cdGet(id)};
 function cdKeep(it,id){const s=cdState(it),m=cdGet(id);if(m)s.lib[id]=JSON.parse(JSON.stringify(m));Object.keys(s.lib).forEach(k=>{if(!cdUsedIds(it).includes(k))delete s.lib[k]})}
 /* the models of an order with the count of each net size: [{d, id, sizes:[[len,n]], n}] */
 function cdGroups(it,c){const G=new Map();cdList(it,c).forEach(q=>{const id=cdIdOf(it,q.key),d=id&&cdModel(it,id);if(!d)return;const g=G.get(id)||{id,d,m:new Map(),n:0};g.m.set(q.len,(g.m.get(q.len)||0)+1);g.n++;G.set(id,g)});
- const A=cdAll();return[...G.values()].map(g=>({id:g.id,d:g.d,n:g.n,sizes:[...g.m].sort((a,b)=>b[0]-a[0])})).sort((a,b)=>{const i=A.findIndex(m=>m.id===a.id),j=A.findIndex(m=>m.id===b.id);return(i<0?99:i)-(j<0?99:j)})}
+ const A=cdAll();return[...G.values()].map(g=>({id:g.id,d:g.d,n:g.n,sizes:[...g.m].sort((a,b)=>b[0]-a[0])})).sort((a,b)=>{const ix=g=>{const i=A.findIndex(m=>m.id===g.id.replace(/~D$/,''));return(i<0?99:i)+(g.id.endsWith('~D')?.5:0)};return ix(a)-ix(b)})}
 /* every cut piece: {f, name, cut} (faces, then one back in C per cushion) */
 /* 17/12: «امتداد التقسيم إلى الإسفنج», chosen for each cushion: every piece of the face that is not C goes on over the foam under it
    (top and front), 120 deep; C is never cut (the foam cover stays one C piece). A piece at the end next to a 28 cm side cushion
@@ -4245,7 +4250,7 @@ const cdExtOn=(it,key)=>!!((it.cdes||{}).ext||{})[key];
 const cdHasD=d=>!!d&&cdNorm(d).f.some(x=>x!=='C');
 /* 17/12: «مضمة» on a foam piece: a 120 piece of A (or B) across the middle of the foam, all its depth; where it lies,
    it replaces any cushion extension (the extensions are cut only outside it). {f, key (foam), side, a, b, cut} */
-const CD_MAD=120,cdMadOf=(it,key)=>{const v=((it.cdes||{}).mad||{})[key];return v==='A'||v==='B'?v:''};
+const CD_MAD=120,cdMadOf=(it,key)=>{const v=((it.cdes||{}).mad||{})[key];return v==='A'||v==='B'||v==='D'?v:''};
 /* 17/12: on the side that passes over at a «تداخل» corner, the part under the other side (seat depth) is left out before taking the middle */
 function cdMads(it,c){const O=[],d=num(it.depth)||75,X={};(cornersOf(it)||[]).forEach(([p,n],i)=>{const cn=(it.corners||[])[i]||{};if(cn.type!=='pass')return;const ov=cn.over||n;(X[ov]=X[ov]||[]).push(ov===p?'e':'s')});
  sidesOf(it).forEach(k=>{const o=c[k];if(!o||!o.wood)return;o.segs.forEach(g=>{const f=cdMadOf(it,g.key);if(!f||g.b<=g.a)return;let ea=g.a,eb=g.b;(X[k]||[]).forEach(e=>{if(e==='s')ea=Math.max(ea,d);else eb=Math.min(eb,o.wood-d)});if(eb<=ea){ea=g.a;eb=g.b}const m=(ea+eb)/2,a=Math.max(g.a,m-CD_MAD/2),b=Math.min(g.b,m+CD_MAD/2);O.push({f,key:g.key,side:k,a,b,cut:b-a+2*CD_SA})})});return O}
@@ -4256,7 +4261,7 @@ const CD_EXT=120;
 /* 17/12: corner cushions follow the corner's fabric (A by default; A, B or C, chosen by a tap on the corner):
    «فرماجة» (triangle box) = one slanted cushion as long as the box's slanted side; «إسفنج زاوية» = two cushions, one on each wall,
    each the corner size − 10. Height 58 net / 60 cut like the others; the back in C. */
-const cdCF=(it,i)=>{const v=((it.cdes||{}).cf||{})[i];return v==='A'||v==='B'||v==='C'?v:'A'};
+const cdCF=(it,i)=>{const v=((it.cdes||{}).cf||{})[i];return CD_FORD.includes(v)?v:'A'};
 function cdCorners(it){const d=num(it.depth)||75,O=[];if(it.shape==='P')return O;(cornersOf(it)||[]).forEach(([p,n],i)=>{const cn=(it.corners||[])[i]||{},a=num(cn.a)||0;
   /* 17/12: «تداخل» (one side passes over the other): its corner cushion (seat depth − 10) on the side that stops, drawn like the others */
   if(cn.type==='pass'){const k=cn.over===n?p:n,o=calc(it)[k];if(!o||!o.wood||d<=10)return;const len=d-10,a0=k===p?o.wood-d:10;O.push({i,p,n,type:'pass',k,a0,f:cdCF(it,i),cush:[{len,wall:k}]});return}
@@ -4300,7 +4305,18 @@ const cdR=x=>String(Math.round(x*10)/10);
 /* ---- the order: its own stage «تصاميم المخدات» after «الإسفنج والمخدات» (16/12): each foam piece with its cushions;
    a tap on a cushion opens the designs (bottom sheet); «طبّق على كل المخدات التي بدون تصميم» fills the others too.
    (it.cdes.all, from the first version of the same day, is still read as the design of every cushion not set alone) ---- */
-let CDSEL=null,CDFILL=true,CDSEG=null,CDCOR=null;
+let CDSEL=null,CDSEG=null,CDCOR=null;
+/* 20/12: fabric and shape are both shown from the start, in any order: a shape tapped before the fabric waits here (grey) until the fabric is chosen */
+let CDSH=null;
+/* 20/12 (way 4, chosen on the interactive model): the window asks for the fabric first — وردة, سامبل, and «اكسسوار» split in 1 | 2 — then the shape */
+/* 20/12 (layout 1, chosen on the interactive model): the four fabrics in one row — a round colour over its name — and the four shapes in one row under it */
+const cdFabBtns=(cur,at,mode)=>`<div class="cdfb">${(mode==='mad'?['','A','B','D']:CD_FORD).map(F=>`<button data-${at}="${F}" aria-pressed="${(cur||'')===F}"><i${F?` style="background:${CD_FCOL[F]}"`:' class="none"'}></i>${F?cdFN(F,true):'بدون'}</button>`).join('')}</div>`;
+/* the fabric a model belongs to in the window; its short shape name; the shapes offered for a fabric */
+const cdGrp=m=>{const f=cdNorm(m).f;return f.includes('D')?'D':f.includes('B')?'B':f.includes('A')?'A':'C'};
+const cdShort=m=>{const o=CD_SEED().find(x=>x.id===m.id.replace(/~D$/,'')),n=cdNorm(m);if(!o||cdSig(o).replace(/B/g,m.id.endsWith('~D')?'D':'B').split(':').slice(0,2).join()!==cdSig(m).split(':').slice(0,2).join()||cdN(m)!==cdN(m.id.endsWith('~D')?cdToD(o):o))return cdN(m);return n.t===1?'كامل':n.t===3?'في الوسط':n.f[0]==='C'?'نصف يمين':'نصف يسار'};
+const cdShapes=(it,g,id)=>{const L=cdPicks(it).filter(m=>cdGrp(m)===g),m=id&&cdModel(it,id);return m&&cdGrp(m)===g&&!L.some(x=>x.id===id)?L.concat([m]):L};
+/* another fabric keeps the shape when that fabric has it, else its first shape */
+function cdSwap(it,id,g){const L=cdShapes(it,g),m=id&&cdModel(it,id);if(!m)return L[0];const sg=x=>{const n=cdNorm(x);return n.t+':'+n.f.map(y=>y==='C'?'C':'x').join('')+':'+n.mid};return L.find(x=>sg(x)===sg(m))||L[0]}
 const cdMissing=it=>{const c=calc(it);return c?cdList(it,c).filter(q=>!cdIdOf(it,q.key)).map(q=>q.key):[]};
 /* the salon on top of the stage (17/12): the foam plan, and each cushion drawn OUTSIDE the salon, on the wall side, facing its place
    on the foam (its top towards the wall, so «يمين / يسار» read as seen from inside the room); empty = dashed with «+»; a tap opens its designs */
@@ -4350,44 +4366,42 @@ function cdPlanSVG(it,c,pdf,dims){const{d,F}=frames(it),sides=sidesOf(it),P=[],X
  const T=lab.map(([p,t,col,side,big,deg,sz])=>side===4?`<text x="${p[0].toFixed(1)}" y="${(p[1]+sz*.36).toFixed(1)}" font-size="${sz.toFixed(1)}" font-weight="700" text-anchor="middle" fill="${col}" pointer-events="none"${deg?` transform="rotate(${deg.toFixed(1)} ${p[0].toFixed(1)} ${p[1].toFixed(1)})"`:''}>${esc(t)}</text>`:`<text x="${p[0].toFixed(1)}" y="${(p[1]+fs*.36).toFixed(1)}" font-size="${(big?fs*1.3:side===3?fs*.8:side===2?fs*.62:side?fs:fs*.85).toFixed(1)}" font-weight="700" text-anchor="middle" fill="${col}" pointer-events="none">${esc(t)}</text>`).join('');
  const sz=pdf?` width="700" height="${Math.round(700*H/W)}"`:'';
  return `<svg class="cdplansvg"${sz} viewBox="${x0.toFixed(1)} ${y0.toFixed(1)} ${W.toFixed(1)} ${H.toFixed(1)}" role="img" aria-label="مخطط المخدات">${g}${top}${T}</svg>`}
-function sCush(it){const c=calc(it),L=cdList(it,c),fab=it.cfab||{};
+/* 20/12: the fabric numbers and the fabric width left this stage (a later stage will ask for them); it.cfab and it.cfw of recorded orders are kept and still read */
+function sCush(it){const c=calc(it),L=cdList(it,c),two=cdTwo(it);
  if(!L.length)return `<h2>تصاميم المخدات</h2><p class="note">اختر عدد المخدات أولاً في مرحلة «الإسفنج والمخدات».</p>`;
  if(CDSEL&&!L.some(q=>q.key===CDSEL))CDSEL=null;
- let h=`<h2>تصاميم المخدات</h2><div class="cdplan">${cdPlanSVG(it,c)}<p class="note" style="margin:4px 0 0;text-align:center">اضغط على مخدة لاختيار تصميمها، أو على الإسفنج لإضافة مضمة</p></div><div class="side cdblk" id="cdblk">
- <span class="lbl" style="margin-top:0">أقمشة المخدات (رقم القماش عند المورّد)</span><div class="cdfab">${['A','B','C'].map(k=>`<div><label for="cdf${k}"><span class="cdsw" style="background:${CD_FCOL[k]}">${k}</span>${CD_FNAME[k]}</label><input id="cdf${k}" data-cfab="${k}" value="${esc(fab[k]||'')}" placeholder="رقم القماش"></div>`).join('')}
- <div><label for="cdfw">عرض الثوب</label><div class="unit"><input id="cdfw" data-cfw inputmode="decimal" lang="en" dir="ltr" value="${esc(it.cfw||CD_FW)}"><span>cm</span></div></div></div></div>`;
+ let h=`<h2>تصاميم المخدات</h2><div class="cdplan">${cdPlanSVG(it,c)}<p class="note" style="margin:4px 0 0;text-align:center">اضغط على مخدة لاختيار تصميمها، أو على الإسفنج لإضافة مضمة</p><div class="cdkey">${CD_FORD.filter(f=>f!=='D'||two).map(f=>`<span><span class="cdsw" style="background:${CD_FCOL[f]}"></span>${cdFN(f,two)}</span>`).join('')}</div></div>`;
  /* 17/12: the cushions are chosen on the plan only (no list of cushions under it) */
  const G=cdGroups(it,c),miss=L.filter(q=>!cdIdOf(it,q.key)).length;
  h+=`<div class="cdsum"><b>ملخص المخدات</b>${G.length?G.map(g=>`<div><span class="cdc">${esc(g.d.c)}</span> ${esc(cdN(g.d))} <span class="grow"></span>${g.sizes.map(([l,n])=>`<bdi dir="ltr">${cdR(l)}</bdi> × ${n}`).join(' · ')}</div>`).join(''):'<div style="color:var(--mut)">لم تختر أي تصميم بعد</div>'}${miss?`<div class="cdmiss">باقي ${miss} ${miss===1?'مخدة':'مخدات'} بدون تصميم</div>`:''}</div>`;
  if(CDSEG){const sg=L.map(q=>q.seg).find(g=>g.key===CDSEG);if(!sg)CDSEG=null;else{const mf=cdMadOf(it,sg.key);h+=`<div class="tbsheet" data-cdx><div class="tbsb" role="dialog" aria-modal="true" aria-label="المضمة"><h3>قطعة الإسفنج · <bdi dir="ltr">${cdR(sg.len)} cm</bdi></h3>
-  <div class="dfrow cdextrow"><span><b>إضافة مضمة</b><small>قطعة ${CD_MAD} × ${CD_MAD} في وسط الإسفنج، تأخذ مكان امتداد المخدات تحتها</small></span><button class="lksw" role="switch" aria-checked="${!!mf}" aria-label="إضافة مضمة" data-cdmad></button></div>
-  ${mf?`<span class="lbl">قماش المضمة</span><div class="segc">${['A','B'].map(F=>`<button data-cdmf="${F}" aria-pressed="${mf===F}"><span class="cdsw" style="background:${CD_FCOL[F]}">${F}</span>${CD_FNAME[F]}</button>`).join('')}</div>`:''}
-  <div class="row" style="margin-top:10px"><button class="btn pri" data-cdx>تم</button></div></div></div>`}}
+  <p class="note" style="margin:0 0 8px">مضمة ${CD_MAD} × ${CD_MAD} في وسط الإسفنج، تأخذ مكان امتداد المخدات تحتها</p>${cdFabBtns(mf,'cdmf','mad')}
+  <div class="row" style="margin-top:10px"><button class="btn pri cdok" data-cdx>تم</button></div></div></div>`}}
  if(CDCOR!=null){const z=cdCorners(it).find(x=>x.i===CDCOR);if(!z)CDCOR=null;else h+=`<div class="tbsheet" data-cdx><div class="tbsb" role="dialog" aria-modal="true" aria-label="قماش الزاوية"><h3>الزاوية ${z.i+1} · ${z.type==='tri'?'فرماجة ببوكس':z.type==='pass'?'تداخل':'إسفنج زاوية'}</h3><p class="note" style="margin:0 0 8px">قماش الزاوية ومخداتها (${z.type==='pass'?'مخدة التداخل '+z.cush[0].len:z.cush.length===1?'مخدة مائلة '+z.cush[0].len:'مخدتان × '+z.cush[0].len})</p>
-  <div class="segc">${['A','B','C'].map(F=>`<button data-cdcf="${F}" aria-pressed="${z.f===F}"><span class="cdsw" style="background:${CD_FCOL[F]}">${F}</span>${CD_FNAME[F]}</button>`).join('')}</div>
-  <div class="row" style="margin-top:10px"><button class="btn pri" data-cdx>تم</button></div></div></div>`}
+  ${cdFabBtns(z.f,'cdcf','')}
+  <div class="row" style="margin-top:10px"><button class="btn pri cdok" data-cdx>تم</button></div></div></div>`}
  const cur=!CDSEG&&CDCOR==null&&CDSEL&&L.find(q=>q.key===CDSEL);
- if(cur){const id=cdIdOf(it,cur.key),picks=cdPicks(it);h+=`<div class="tbsheet" data-cdx><div class="tbsb" role="dialog" aria-modal="true" aria-label="اختيار تصميم المخدة"><h3>المخدة ${cur.i+1} في الإسفنج ${esc(cur.seg.name)} · <bdi dir="ltr">${cdR(cur.len)} cm</bdi></h3><p class="note" style="margin:0 0 8px">اختر التصميم</p>
-  <div class="cdgrid">${picks.map(m=>`<button class="cdt" data-cdov="${esc(m.id)}" aria-pressed="${id===m.id}" aria-label="${esc(m.c+' '+cdN(m))}"><span class="cdc">${esc(m.c)}</span>${cdSVG(m,{w:120,lbl:true})}<small>${esc(cdN(m))}</small></button>`).join('')}</div>
-  ${(()=>{const m=id&&cdModel(it,id),ok=cdHasD(m),on=ok&&cdExtOn(it,cur.key);return `<div class="dfrow cdextrow${ok?'':' off'}"><span><b>امتداد التقسيم إلى الإسفنج</b><small>${ok?'الديزاين يكمل على الوجه العلوي والواجهة، بعمق '+CD_EXT:m?'سامبل كامل: لا يوجد ديزاين للامتداد':'اختر التصميم أولاً'}</small></span><button class="lksw" role="switch" aria-checked="${on}" aria-label="امتداد التقسيم إلى الإسفنج" data-cdext ${ok?'':'disabled'}></button></div>`})()}
-  ${miss>(id?0:1)?`<label class="cdall"><input type="checkbox" data-cdfill ${CDFILL?'checked':''}> طبّق على كل المخدات التي بدون تصميم</label>`:''}
-  <div class="row" style="margin-top:10px"><button class="btn pri" data-cdx>تم</button></div></div></div>`}
+ if(cur){const id=cdIdOf(it,cur.key),m=id&&cdModel(it,id),g=m?cdGrp(m):'',ok=cdHasD(m),on=ok&&cdExtOn(it,cur.key),rest=L.filter(q=>q.key!==cur.key&&!cdIdOf(it,q.key)).length;
+  h+=`<div class="tbsheet" data-cdx><div class="tbsb" role="dialog" aria-modal="true" aria-label="اختيار تصميم المخدة"><h3>المخدة ${cur.i+1} في الإسفنج ${esc(cur.seg.name)} · <bdi dir="ltr">${cdR(cur.len)} cm</bdi></h3>
+  <span class="lbl" style="margin-top:0">القماش</span>${cdFabBtns(g,'cdfb','')}
+  ${(()=>{const G=ok?cdShapes(it,g,id):cdShapes(it,'A'),pl=!!m&&!ok;return `<span class="lbl">الشكل</span><div class="cdgrid${G.length===4?' four':''}${pl?' off':''}">${G.map(x=>`<button class="cdt" data-${ok?'cdov':'cdsh'}="${esc(x.id)}" aria-pressed="${ok?id===x.id:!m&&CDSH===x.id}" aria-label="${esc(ok?cdN(x):cdShort(x))}" ${pl?'disabled':''}>${cdSVG(x,{w:120,neu:!ok})}<small>${esc(cdShort(x))}</small></button>`).join('')}</div>${!m&&CDSH?'<p class="note cdwait">اختر القماش ليُحفظ هذا الشكل</p>':''}
+  <button class="btn cdextb" aria-pressed="${on}" data-cdext ${ok?'':'disabled'}>${on?'<i data-lucide="check"></i>':''}امتداد التصميم على الإسفنج</button>`})()}
+  <div class="row cdfoot">${m&&rest?`<button class="btn" data-cdrest>تطبيق على الباقي (${rest})</button>`:''}<button class="btn pri cdok" data-cdx>تم</button></div></div></div>`}
  return h}
 const cdItem=()=>edit!=null&&order&&order.items&&order.items[edit]&&order.items[edit].type==='salon'?order.items[edit]:null;
-window.addEventListener('click',e=>{const b=e.target.closest('[data-cdcu],[data-cdov],[data-cdx],[data-cdext],[data-cdseg],[data-cdmad],[data-cdmf],[data-cdcorner],[data-cdcf]');if(!b||!b.closest('#app'))return;
+window.addEventListener('click',e=>{const b=e.target.closest('[data-cdcu],[data-cdov],[data-cdx],[data-cdext],[data-cdseg],[data-cdfb],[data-cdsh],[data-cdrest],[data-cdmf],[data-cdcorner],[data-cdcf]');if(!b||!b.closest('#app'))return;
  if(b.matches('.tbsheet')&&e.target!==b)return;e.stopPropagation();const it=cdItem();if(!it)return;const d=b.dataset,s=cdState(it);
- if(d.cdcu){CDSEL=d.cdcu;CDSEG=null;CDCOR=null;render(true);return}
+ if(d.cdsh){if(!b.disabled){CDSH=CDSH===d.cdsh?null:d.cdsh;render(true)}return}
+ if(d.cdcu){CDSH=null;CDSEL=d.cdcu;CDSEG=null;CDCOR=null;render(true);return}
  if(d.cdseg){CDSEG=d.cdseg;CDSEL=null;CDCOR=null;render(true);return}
  if(d.cdcorner!=null){CDCOR=+d.cdcorner;CDSEL=null;CDSEG=null;render(true);return}
  if(d.cdcf){if(CDCOR==null)return;s.cf[CDCOR]=d.cdcf;save();render(true);return}
- if(d.cdmad!=null){if(!CDSEG)return;if(s.mad[CDSEG])delete s.mad[CDSEG];else s.mad[CDSEG]='A';save();render(true);return}
- if(d.cdmf){if(!CDSEG)return;s.mad[CDSEG]=d.cdmf;save();render(true);return}
- if(d.cdov){if(!CDSEL)return;const L=cdList(it,calc(it));if(CDFILL)L.forEach(q=>{if(q.key!==CDSEL&&!cdIdOf(it,q.key))s.ov[q.key]=d.cdov});s.ov[CDSEL]=d.cdov;cdKeep(it,d.cdov);if(!cdHasD(cdModel(it,d.cdov)))delete s.ext[CDSEL];save();render(true);return}
+ if(d.cdmf!=null){if(!CDSEG)return;if(d.cdmf)s.mad[CDSEG]=d.cdmf;else delete s.mad[CDSEG];save();render(true);return}
+ if(d.cdfb&&CDSEL){const m=cdSwap(it,cdIdOf(it,CDSEL)||CDSH,d.cdfb);if(!m){toast('لا يوجد تصميم ظاهر بهذا القماش في الإعدادات');return}CDSH=null;d.cdov=m.id}
+ if(d.cdrest!=null){if(!CDSEL)return;const id=cdIdOf(it,CDSEL);if(!id)return;cdMissing(it).forEach(k=>{s.ov[k]=id;if(s.ext[CDSEL])s.ext[k]=1;else delete s.ext[k]});save();render(true);return}
+ if(d.cdov){if(!CDSEL)return;s.ov[CDSEL]=d.cdov;cdKeep(it,d.cdov);if(!cdHasD(cdModel(it,d.cdov)))delete s.ext[CDSEL];save();render(true);return}
  if(d.cdext!=null){if(!CDSEL||b.disabled)return;if(s.ext[CDSEL])delete s.ext[CDSEL];else s.ext[CDSEL]=1;save();render(true);return}
- CDSEL=null;CDSEG=null;CDCOR=null;render(true)},true);
-document.addEventListener('change',e=>{if(e.target.matches&&e.target.matches('[data-cdfill]'))CDFILL=e.target.checked});
-document.addEventListener('input',e=>{const t=e.target,d=t.dataset||{};if(d.cfab==null&&d.cfw==null)return;const it=cdItem();if(!it)return;
- if(d.cfab!=null){it.cfab=it.cfab&&typeof it.cfab==='object'?it.cfab:{};it.cfab[d.cfab]=t.value}else it.cfw=t.value;clearTimeout(sCush.t);sCush.t=setTimeout(save,500)});
+ CDSH=null;CDSEL=null;CDSEG=null;CDCOR=null;render(true)},true);
 
 /* ---- Settings → المقاسات الافتراضية → «تصاميم المخدات» (held: saved with «حفظ التغييرات») ---- */
 let CDED=null,CDERR='';
@@ -4432,12 +4446,12 @@ const CD_SZH=94;
    plain rectangle, the same width for every size, each piece with its cut size (width × 60) and its fabric name; under it the back piece.
    No model code or name, no «تم القص» box, no net size. Three cards in a row.
    Then (same day): no back size on the face cards — a section «الظهر · سامبل» under them with one card per back size and its count. */
-function cdSizeSVG(d,len,n){const W=300,H=CD_SZH,cw=58,x0=14,x1=W-cw-14,y0=14,bh=66,P=cdParts(d,len),tot=P.reduce((t,p)=>t+p.net,0)||1;
+function cdSizeSVG(d,len,n,two){const W=300,H=CD_SZH,cw=58,x0=14,x1=W-cw-14,y0=14,bh=66,P=cdParts(d,len),tot=P.reduce((t,p)=>t+p.net,0)||1;
  let g=`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">`,x=x0,tx='';
  g+=`<rect x="${W-cw}" y="0" width="${cw}" height="${H}" fill="#111111"/><text x="${W-cw/2}" y="${H/2-16}" font-size="13" font-weight="700" text-anchor="middle" fill="#FFFFFF">العدد</text><text x="${W-cw/2}" y="${H/2+20}" font-size="34" font-weight="700" text-anchor="middle" fill="#FFFFFF" direction="ltr">${n}</text>`;
  P.forEach((p,k)=>{const w=(x1-x0)*p.net/tot,t=cdR(p.net+2*CD_SA)+' × '+CD_HC,fs=Math.min(17,(w-6)/(t.length*.62)),ns=Math.max(7,Math.min(12,fs*.8));
   g+=`<rect x="${x.toFixed(1)}" y="${y0}" width="${w.toFixed(1)}" height="${bh}" fill="${CD_FCOL[p.f]}" stroke="#3E5C55" stroke-width="1.4"/>`;
-  tx+=`<text x="${(x+w/2).toFixed(1)}" y="${y0+bh/2+fs*.1}" font-size="${fs.toFixed(1)}" font-weight="700" text-anchor="middle" fill="#111111" direction="ltr">${t.replace(/ /g,'\u00a0')}</text><text x="${(x+w/2).toFixed(1)}" y="${y0+bh/2+fs*.1+ns+4}" font-size="${ns.toFixed(1)}" font-weight="700" text-anchor="middle" fill="#111111">${CD_FNAME[p.f]}</text>`;x+=w});
+  tx+=`<text x="${(x+w/2).toFixed(1)}" y="${y0+bh/2+fs*.1}" font-size="${fs.toFixed(1)}" font-weight="700" text-anchor="middle" fill="#111111" direction="ltr">${t.replace(/ /g,'\u00a0')}</text><text x="${(x+w/2).toFixed(1)}" y="${y0+bh/2+fs*.1+ns+4}" font-size="${ns.toFixed(1)}" font-weight="700" text-anchor="middle" fill="#111111">${cdFN(p.f,two)}</text>`;x+=w});
  return g+tx+'</svg>'}
 function cdCardSVG(d,sizes){const W=300,top=112,H=cdCardH(sizes);
  return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><g transform="translate(66,2) scale(1.2)">${cdDraw(d,{lbl:true})}</g>`+
@@ -4480,42 +4494,42 @@ function cdLaneBW(f,pl,pi){const W=700,s=cdLaneS(pl),FW=pl.W*s,top=34,H=cdLaneBH
   const marks=[P.from,...pl.cuts.filter(c=>c>P.from+1e-6&&c<P.to-1e-6),P.to];let lastX=-99;marks.forEach((c,i)=>{const v=X(c),t=cdR(c-P.from);if(v-lastX<t.length*7.5+6)return;lastX=v;g+=`<text x="${F(v)}" y="${ry-9}" font-size="${F(11*Z)}" font-weight="700" text-anchor="${i===0?'start':i===marks.length-1?'end':'middle'}" fill="${ink}">${t}</text>`})}
  pl.cuts.filter(c=>c>P.from+1e-6&&c<P.to-1e-6).forEach(c=>{const v=F(X(c));g+=`<line x1="${v}" y1="${top-6}" x2="${v}" y2="${F(top+FW+7)}" stroke="${ink}" stroke-width="1.5" stroke-dasharray="6 3"/>`});
  return g+'</svg>'}
-function cdSheet(it,c,T,B){const G=cdGroups(it,c);if(!G.length)return false;const fab=it.cfab||{},W=cdFW(it),P=cdPieces(it,c),used=['A','B','C'].filter(f=>P.some(p=>p.f===f));
+function cdSheet(it,c,T,B){const G=cdGroups(it,c);if(!G.length)return false;const fab=it.cfab||{},W=cdFW(it),two=cdTwo(it),P=cdPieces(it,c),used=CD_FORD.filter(f=>P.some(p=>p.f===f));
  B.push({brk:true},bHead('تفصيل المخدات'),bGap(4));
  /* 17/12: the salon with its cushions outside, each with its design and code, as in the order */
  {const sv=cdPlanSVG(it,c,true),m=/height="(\d+)"/.exec(sv),h=Math.min(560,m?+m[1]:400);B.push(bDiag([{cap:'مكان المخدات على الصالون',w:700,h,mk:()=>planStrEl(sv,'cush')}],1),bGap(6));
   /* 17/12: the same plan again, with the cut size written on each piece laid on the foam (extensions, مضمة) */
   if(cdExt(it,c).length||cdMads(it,c).length){const sv2=cdPlanSVG(it,c,true,true);B.push(bDiag([{cap:'مقاسات القطع على الإسفنج (القياس الصافي، والسامبل بالرمادي)',w:700,h,mk:()=>planStrEl(sv2,'cush')}],1),bGap(6))}}
- T('الأقمشة',[.2,.4,.4],['القماش','النوع','رقم القماش'],used.map(f=>[{t:f,swatch:CD_FCOL[f],hatch:f},CD_FNAME[f],fab[f]||'لم يُحدَّد']));
+ T('الأقمشة',[.2,.4,.4],['القماش','النوع','رقم القماش'],used.map(f=>[{t:cdLet(f),swatch:CD_FCOL[f],hatch:f},cdFN(f,two),fab[f]||'لم يُحدَّد']));
  B.push(...bPara(`الارتفاع ${CD_H} صافي / ${CD_HC} قص · هامش 1 سم لكل حافة تلتقي بقطعة أخرى · عرض الثوب ${cdR(W)}`,{size:PFS.sm,c:PC.m}),bGap(6));
- const cells=[],BKS=new Map();G.forEach(g=>g.sizes.forEach(([l,n])=>{BKS.set(l,(BKS.get(l)||0)+n);cells.push({w:300,h:CD_SZH,mk:()=>planStrEl(cdSizeSVG(g.d,l,n),'cush')})}));
+ const cells=[],BKS=new Map();G.forEach(g=>g.sizes.forEach(([l,n])=>{BKS.set(l,(BKS.get(l)||0)+n);cells.push({w:300,h:CD_SZH,mk:()=>planStrEl(cdSizeSVG(g.d,l,n,two),'cush')})}));
  /* 17/12: the corner cushions drawn like the others, one card per corner fabric, with the count of each size */
  {const ZG=new Map();cdCorners(it).forEach(z=>z.cush.forEach(q=>{const g=ZG.get(z.f)||new Map();g.set(q.len,(g.get(q.len)||0)+1);ZG.set(z.f,g)}));
-  ZG.forEach((m,f)=>{const sizes=[...m].sort((a,b)=>b[0]-a[0]),n=sizes.reduce((t,x)=>t+x[1],0);sizes.forEach(([l,k])=>{BKS.set(l,(BKS.get(l)||0)+k);cells.push({w:300,h:CD_SZH,mk:()=>planStrEl(cdSizeSVG({t:1,f:[f]},l,k),'cush')})})})}
+  ZG.forEach((m,f)=>{const sizes=[...m].sort((a,b)=>b[0]-a[0]),n=sizes.reduce((t,x)=>t+x[1],0);sizes.forEach(([l,k])=>{BKS.set(l,(BKS.get(l)||0)+k);cells.push({w:300,h:CD_SZH,mk:()=>planStrEl(cdSizeSVG({t:1,f:[f]},l,k,two),'cush')})})})}
  const bcells=[...BKS].sort((a,b)=>b[0]-a[0]).map(([l,n])=>({w:300,h:CD_SZH,mk:()=>planStrEl(cdSizeSVG({t:1,f:['C']},l,n),'cush')}));
  /* decision of 18/12: the model cards always on one page — more cards per row (3 → 6) until they all fit on a full page */
  {const AV=PH-PMG-6-PBOT,mk=c=>{const items=[bHead('الموديلات والمقاسات')];const add=A=>{for(let k=0;k<A.length;k+=c){const row=A.slice(k,k+c);while(row.length<c)row.push({blank:true,w:1,h:1});items.push(bDiag(row,c),bGap(4))}};add(cells);if(bcells.length){items.push(bGap(6),bHead('الظهر · '+CD_FNAME.C));add(bcells)}return items},H=it=>it.reduce((t,x)=>t+(x.gap!=null?x.gap:x.h),0);
   let items=mk(3);for(let c=4;c<=6&&H(items)>AV;c++)items=mk(c);B.push({group:true,items})}
  /* 17/12: no table of the corner cushions (their cards above say it) */
  const R=new Map();P.forEach(p=>{const k=p.f+'|'+p.name+'|'+p.cut+'|'+p.h;R.set(k,(R.get(k)||0)+1)});
- const ord={A:0,B:1,C:2},nm={'وجه كامل':0,'وجه وسط':1,'نصف وردة':2,'نصف اكسسوار':3,'امتداد على الإسفنج':4,'مضمة':4.5,'وجه مخدة زاوية':4.7,'وجه طرف':5,'نصف سامبل':6,'ظهر':7};
+ const ord={A:0,B:1,D:1.5,C:2},nm={'وجه كامل':0,'وجه وسط':1,'نصف وردة':2,'نصف اكسسوار':3,'نصف اكسسوار 2':3,'امتداد على الإسفنج':4,'مضمة':4.5,'وجه مخدة زاوية':4.7,'وجه طرف':5,'نصف سامبل':6,'ظهر':7};
  /* 17/12: the cut pieces on their own page, in two tables side by side */
  /* 18/12: the cut pieces as a worker's checklist — one section per fabric under a black head (big fabric square, letter, name, total), then a line per piece with a «تم القص» box */
  {const RR=[...R].map(([k,n])=>{const[f,name,cut,h]=k.split('|');return{f,name,cut:+cut,h:+h,n}}).sort((a,b)=>ord[a.f]-ord[b.f]||(nm[a.name]??9)-(nm[b.name]??9)||b.cut-a.cut);
-  var sq=(pg,x0,y0,z,hk,white)=>{const bx=MIR()?PW-x0-z:x0,ln=(a,b,c,e)=>`${nf(a)} ${nf(b)} m ${nf(c)} ${nf(e)} l S `;let o=`q ${hk==='C'?hx('#E4E4E4'):'1 1 1'} rg ${nf(bx)} ${nf(y0)} ${nf(z)} ${nf(z)} re f ${nf(bx)} ${nf(y0)} ${nf(z)} ${nf(z)} re W n ${hx('#111111')} RG .6 w `;if(hk!=='C')for(let t=-z;t<=z;t+=hk==='B'?6:4.5){o+=ln(bx+t,y0,bx+t+z,y0+z);if(hk==='B')o+=ln(bx+t,y0+z,bx+t+z,y0)}pg.ops.push(o+'Q\n');pRect(pg,x0,y0,z,z,{stroke:white?'#ffffff':'#111111',lw:1})};
+  var sq=(pg,x0,y0,z,hk,white)=>{const bx=MIR()?PW-x0-z:x0,ln=(a,b,c,e)=>`${nf(a)} ${nf(b)} m ${nf(c)} ${nf(e)} l S `;let o=`q ${hk==='C'?hx('#E4E4E4'):'1 1 1'} rg ${nf(bx)} ${nf(y0)} ${nf(z)} ${nf(z)} re f ${nf(bx)} ${nf(y0)} ${nf(z)} ${nf(z)} re W n ${hx('#111111')} RG .6 w `;if(hk==='D')for(let t=4;t<z;t+=4.5)o+=ln(bx,y0+t,bx+z,y0+t);else if(hk!=='C')for(let t=-z;t<=z;t+=hk==='B'?6:4.5){o+=ln(bx+t,y0,bx+t+z,y0+z);if(hk==='B')o+=ln(bx+t,y0+z,bx+t+z,y0)}pg.ops.push(o+'Q\n');pRect(pg,x0,y0,z,z,{stroke:white?'#ffffff':'#111111',lw:1})};
   const FS=16,RH=30,xN=XR-12,xC=XR-PCW*.52,xH=XR-PCW*.68,xQ=XR-PCW*.82,xB=PMG+PCW*.07;
   B.push({brk:true},bHead('قطع القص'),bGap(4));
-  ['A','B','C'].forEach(f=>{const rows=RR.filter(r=>r.f===f);if(!rows.length)return;const tot=rows.reduce((t,r)=>t+r.n,0),items=[];
-   items.push({h:40,keep:true,draw:(P,pg,y)=>{pRect(pg,PMG,y-38,PCW,36,{fill:'#111111'});sq(pg,XR-34,y-34,28,f,true);pText(P,pg,f+' · '+CD_FNAME[f]+(fab[f]?' · '+fab[f]:''),XR-44,y-26,{size:FS+2,bold:true,color:'#ffffff',align:'r'});pText(P,pg,'المجموع '+tot+' قطعة',PMG+10,y-25,{size:FS-2,bold:true,color:'#ffffff',align:'l'})}});
+  CD_FORD.forEach(f=>{const rows=RR.filter(r=>r.f===f);if(!rows.length)return;const tot=rows.reduce((t,r)=>t+r.n,0),items=[];
+   items.push({h:40,keep:true,draw:(P,pg,y)=>{pRect(pg,PMG,y-38,PCW,36,{fill:'#111111'});sq(pg,XR-34,y-34,28,f,true);pText(P,pg,cdLet(f)+' · '+cdFN(f,two)+(fab[f]?' · '+fab[f]:''),XR-44,y-26,{size:FS+2,bold:true,color:'#ffffff',align:'r'});pText(P,pg,'المجموع '+tot+' قطعة',PMG+10,y-25,{size:FS-2,bold:true,color:'#ffffff',align:'l'})}});
    items.push({h:22,keep:true,draw:(P,pg,y)=>{pRect(pg,PMG,y-22,PCW,22,{fill:'#E4E4E4'});const o={size:11.5,bold:true,color:'#111111'};pText(P,pg,'القطعة',xN,y-15,Object.assign({align:'r'},o));pText(P,pg,'القص',xC,y-15,Object.assign({align:'c'},o));pText(P,pg,'الارتفاع',xH,y-15,Object.assign({align:'c'},o));pText(P,pg,'العدد',xQ,y-15,Object.assign({align:'c'},o));pText(P,pg,'تم القص',xB,y-15,Object.assign({align:'c'},o))}});
    rows.forEach(r=>items.push({h:RH,draw:(P,pg,y)=>{const nmx=r.name==='امتداد على الإسفنج'?'امتداد':r.name==='وجه مخدة زاوية'?'وجه زاوية':r.name;pText(P,pg,nmx,xN,y-20,{size:FS,bold:true,align:'r'});pText(P,pg,cdR(r.cut),xC,y-21,{size:FS+3,bold:true,align:'c',rtl:false});pText(P,pg,String(r.h),xH,y-20,{size:FS,align:'c',rtl:false});pRect(pg,xQ-17,y-RH+4,34,RH-8,{fill:'#111111',r:3});pText(P,pg,String(r.n),xQ,y-21,{size:FS+2,bold:true,color:'#ffffff',align:'c',rtl:false});pRect(pg,xB-9,y-RH+6,18,18,{stroke:'#111111',lw:1.4});pLine(pg,PMG,y-RH,XR,y-RH,'#999999',.6)}}));
    B.push(rows.length<=22?{group:true,items}:items,bGap(12));if(Array.isArray(B[B.length-2]))B.splice(B.length-2,1,...B[B.length-2])})}
  /* 18/12: every fabric on its own page under a black head (square, letter, name); the parts of one fabric stay together */
- const tot=[];used.forEach((f,q)=>{const pl=cdLanes(P.filter(p=>p.f===f).map(p=>({cut:p.cut,name:p.name,h:p.h})),W),m=(pl.len/100).toFixed(2),N=pl.parts.length;tot.push([{t:f,swatch:CD_FCOL[f],hatch:f},fab[f]||CD_FNAME[f],m+' م',Math.round(pl.waste*100)+'%']);
-  const h=cdLaneBH(pl),fh={h:42,keep:true,draw:(Pp,pg,y)=>{pRect(pg,PMG,y-38,PCW,36,{fill:'#111111'});sq(pg,XR-34,y-34,28,f,true);pText(Pp,pg,f+' · '+CD_FNAME[f]+(fab[f]?' · '+fab[f]:''),XR-44,y-26,{size:18,bold:true,color:'#ffffff',align:'r'})}};
+ const tot=[];used.forEach((f,q)=>{const pl=cdLanes(P.filter(p=>p.f===f).map(p=>({cut:p.cut,name:p.name,h:p.h})),W),m=(pl.len/100).toFixed(2),N=pl.parts.length;tot.push([{t:cdLet(f),swatch:CD_FCOL[f],hatch:f},fab[f]||cdFN(f,two),m+' م',Math.round(pl.waste*100)+'%']);
+  const h=cdLaneBH(pl),fh={h:42,keep:true,draw:(Pp,pg,y)=>{pRect(pg,PMG,y-38,PCW,36,{fill:'#111111'});sq(pg,XR-34,y-34,28,f,true);pText(Pp,pg,cdLet(f)+' · '+cdFN(f,two)+(fab[f]?' · '+fab[f]:''),XR-44,y-26,{size:18,bold:true,color:'#ffffff',align:'r'})}};
   B.push({brk:true});
   pl.parts.forEach((pt,i)=>{const dg=bDiag([Object.assign({w:700,h,mk:()=>strSvgEl(cdLaneBW(f,pl,i))},N>1?{cap:`الجزء ${i+1} من ${N}`}:{})],1);B.push(!i?{group:true,items:[bHead('مخطط القص على الثوب'),bGap(4),fh,dg]}:dg,bGap(6))});
-  if(pl.warn)B.push(...bPara(`تنبيه: ${pl.warn} قطعة في قماش ${f} أطول من عرض الثوب (${cdR(W)})، وُضعت بالعرض (الرمادي الغامق) فيكون وبرها عرضياً.`,{size:PFS.sm,c:PC.dgo}),bGap(6))});
+  if(pl.warn)B.push(...bPara(`تنبيه: ${pl.warn} قطعة في قماش ${cdFN(f,two)} أطول من عرض الثوب (${cdR(W)})، وُضعت بالعرض (الرمادي الغامق) فيكون وبرها عرضياً.`,{size:PFS.sm,c:PC.dgo}),bGap(6))});
  /* 18/12: no consumption table on the sheet (asked) */
  return true}
 /* ---- cover page of the manufacturing sheet — decision of 17/12 (model «هـ · أرقام بارزة»):
@@ -4531,7 +4545,7 @@ function coverData(o,idxs){const its=idxs.map(i=>o.items[i]).filter(Boolean),sal
  const c=o.client||{},full=clients.find(x=>x.id===o.clientId)||{},loc=uniq([c.emirate||full.emirate,full.city,full.address].map(x=>x&&String(x).trim()));
  /* 18/12: a small plan icon of each salon's shape (its sides as they lie on the plan) */
  const shp=sal.slice(0,3).map(it=>{try{const{d,L,F}=frames(it),P=[];for(const k of sidesOf(it)){const f=F[k];if(!f||f.arc)return null;const l=L(k),at=(a,q)=>[f.o[0]+f.u[0]*a+f.n[0]*q,f.o[1]+f.u[1]*a+f.n[1]*q];P.push([at(0,0),at(l,0),at(l,d),at(0,d)])}return P.length?P:null}catch(e){return null}}).filter(Boolean);
- return{no:oNo(o)||'',client:dn(c)||'',names,tb,ts,hasSalon:sal.length>0,foam,wood,fab:['A','B','C'].filter(f=>fab.has(f)),loc,shp,salNames}}
+ return{no:oNo(o)||'',client:dn(c)||'',names,tb,ts,hasSalon:sal.length>0,foam,wood,fab:CD_FORD.filter(f=>fab.has(f)),loc,shp,salNames}}
 /* 18/12: the cover page in black and white */
 function coverSVG(D){const W=700,ink='#111111',mut='#444444',e=s=>esc(String(s)),rr=(x,y,w,h,r)=>`M${x+r} ${y} H${x+w-r} A${r} ${r} 0 0 1 ${x+w} ${y+r} V${y+h-r} A${r} ${r} 0 0 1 ${x+w-r} ${y+h} H${x+r} A${r} ${r} 0 0 1 ${x} ${y+h-r} V${y+r} A${r} ${r} 0 0 1 ${x+r} ${y} Z`;
  const box=(x,y,w,h,fill,stroke,sw=3)=>`<path d="${rr(x,y,w,h,12)}" fill="${fill}"${stroke?` stroke="${stroke}" stroke-width="${sw}"`:''}/>`;
@@ -4556,10 +4570,10 @@ function coverSVG(D){const W=700,ink='#111111',mut='#444444',e=s=>esc(String(s))
  /* the wood colour and the design (cushion fabrics with their colours) */
  const wv=D.wood.join('، ')||'—';g+=box(360,y,340,110,'#F1F1F1',ink,2.5)+T(530,y+34,'لون الخشب',18,mut)+T(530,y+86,wv,fit(wv,340,36),'#111111');
  g+=box(0,y,340,110,'#FFFFFF',ink,2.5)+T(170,y+34,'الديزاين',18,mut);
- if(D.fab.length){const sw=D.fab.map(f=>({f,w:28+CD_FNAME[f].length*11})),tot=sw.reduce((a,s)=>a+s.w,0)+(sw.length-1)*14;let x=170+tot/2;
+ if(D.fab.length){const two=D.fab.includes('D'),sw=D.fab.map(f=>({f,w:28+cdFN(f,two).length*11})),ROW=[[]];/* 20/12: four fabrics take two rows */sw.forEach((s,i)=>{if(sw.length>3&&i===2)ROW.push([]);ROW[ROW.length-1].push(s)});const two_=ROW.length>1;
   /* 18/12: the fabric squares hatched like the plans — A diagonal lines, B cross, C light grey */
-  const hat=(X0,Y0,S,f)=>{let o=`<rect x="${X0}" y="${Y0}" width="${S}" height="${S}" fill="${f==='C'?'#E4E4E4':'#FFFFFF'}"/>`;if(f!=='C')for(let c=-S+4;c<S;c+=f==='B'?6:5){const a=Math.max(0,c),b=Math.min(S,c+S);if(f==='B')o+=`<line x1="${X0+a}" y1="${Y0+a-c}" x2="${X0+b}" y2="${Y0+b-c}" stroke="#111111" stroke-width="1"/>`;if(f==='B'||f==='A')o+=`<line x1="${X0+S-a}" y1="${Y0+a-c}" x2="${X0+S-b}" y2="${Y0+b-c}" stroke="#111111" stroke-width="1"/>`}return o+`<rect x="${X0}" y="${Y0}" width="${S}" height="${S}" fill="none" stroke="#111111" stroke-width="1.5"/>`};
-  sw.forEach(s=>{g+=hat(x-20,y+64,20,s.f)+T(x-26,y+81,CD_FNAME[s.f],18,'#111111','start');x-=s.w+14})}
+  const hat=(X0,Y0,S,f)=>{let o=`<rect x="${X0}" y="${Y0}" width="${S}" height="${S}" fill="${f==='C'?'#E4E4E4':'#FFFFFF'}"/>`;if(f==='D')for(let c=3;c<S;c+=4)o+=`<line x1="${X0}" y1="${Y0+c}" x2="${X0+S}" y2="${Y0+c}" stroke="#111111" stroke-width="1"/>`;else if(f!=='C')for(let c=-S+4;c<S;c+=f==='B'?6:5){const a=Math.max(0,c),b=Math.min(S,c+S);if(f==='B')o+=`<line x1="${X0+a}" y1="${Y0+a-c}" x2="${X0+b}" y2="${Y0+b-c}" stroke="#111111" stroke-width="1"/>`;if(f==='B'||f==='A')o+=`<line x1="${X0+S-a}" y1="${Y0+a-c}" x2="${X0+S-b}" y2="${Y0+b-c}" stroke="#111111" stroke-width="1"/>`}return o+`<rect x="${X0}" y="${Y0}" width="${S}" height="${S}" fill="none" stroke="#111111" stroke-width="1.5"/>`};
+  ROW.forEach((R,r)=>{const tot=R.reduce((a,s)=>a+s.w,0)+(R.length-1)*14,yy=y+(two_?46+r*30:64);let x=170+tot/2;R.forEach(s=>{g+=hat(x-20,yy,20,s.f)+T(x-26,yy+17,cdFN(s.f,two),18,'#111111','start');x-=s.w+14})})}
  else g+=T(170,y+86,'—',30);
  y+=126;
  /* the delivery place, at the foot of the page */
@@ -5051,6 +5065,7 @@ const $=i=>el.querySelector(`[data-i="${i}"]`),cv=$('c'),gl=cv.getContext('webgl
 
 const PAL={A:[['زمردي وذهبي','#0f5a4c','#d8b878'],['كحلي وذهبي','#1d2f5c','#cfb27a'],['عنابي وبيج','#6d1a2d','#dcb98a'],['بيج وبني','#d8c8a8','#8a6a43'],['رمادي وفضي','#59626a','#e4e2dc']],
  B:[['ذهبي','#b08a4a','#f0deb4'],['زمردي فاتح','#3f8a78','#d9ecdf'],['وردي ترابي','#a8645c','#f0d5c8'],['أزرق رمادي','#5b7390','#dfe6ee'],['بني','#5f4330','#d3b48c']],
+ D:[['وردي ترابي','#a8645c','#f0d5c8'],['زمردي فاتح','#3f8a78','#d9ecdf'],['ذهبي','#b08a4a','#f0deb4'],['أزرق رمادي','#5b7390','#dfe6ee'],['بني','#5f4330','#d3b48c']],
  C:[['بيج فاتح','#e2d6c0'],['زمردي','#0f5a4c'],['كحلي','#1d2f5c'],['عنابي','#6d1a2d'],['رمادي','#8b9094']]};
 /* one wood for every piece (19/12): the colour of the order (it.color / it.wcol, see 21h-woods). The light warms and deepens a colour, so it is
    turned back first: a piece in plain light then looks like the sample in the library */
@@ -5058,9 +5073,9 @@ const unlit=y=>{const a=2.43*y-2.51,b=.59*y-.03,c=.14*y;return Math.max(.002,(-b
 const woodC=()=>hex(woodHex(it)).map(unlit);
 /* the pattern carved on the wooden front (19/12): four to choose from, or a photo of the real one */
 const FRN=['نجوم','معينات','ورود','سادة'];
-const S={fr:0,lay:2,pA:0,pB:0,pC:1,dim:1,tab:1,wal:1,...(opt.client?{dim:0}:(v=>({dim:v.dim==null?1:v.dim,wal:v.wal==null?1:v.wal}))(load('asalat-s3dv',{})))};
+const S={fr:0,lay:2,pA:0,pB:0,pD:0,pC:1,dim:1,tab:1,wal:1,...(opt.client?{dim:0}:(v=>({dim:v.dim==null?1:v.dim,wal:v.wal==null?1:v.wal}))(load('asalat-s3dv',{})))};
 /* 19/12 (client page): the colours chosen by the manager are kept with the product: it.s3c = {pA,pB,pC,fr,rug} (the wood is the colour of the order) */
-const CK=['pA','pB','pC','fr'],RK=['on','d','c','s','w','l'];if(it.s3c)CK.forEach(k=>{const L=k==='fr'?FRN:PAL[k[1]];if(Number.isInteger(it.s3c[k])&&L[it.s3c[k]])S[k]=it.s3c[k]});const RG={on:1,d:3,c:5,s:it.shape==='P'||it.shape==='R'?2:0,w:0,l:0,im:null,n:0};if(it.s3c&&it.s3c.rug)RK.forEach(k=>{const v=it.s3c.rug[k];if(Number.isFinite(v)&&v>=0&&(k!=='d'||v<4)&&(k!=='c'||v<6)&&v<=1000)RG[k]=v});const cols=()=>({...Object.fromEntries(CK.map(k=>[k,S[k]])),rug:Object.fromEntries(RK.map(k=>[k,RG[k]]))}),base3=cols();let Cc=null,sel=null,W0=0,ZM=0,alive=true;
+const CK=['pA','pB','pC','pD','fr'],RK=['on','d','c','s','w','l'];if(it.s3c)CK.forEach(k=>{const L=k==='fr'?FRN:PAL[k[1]];if(Number.isInteger(it.s3c[k])&&L[it.s3c[k]])S[k]=it.s3c[k]});const RG={on:1,d:3,c:5,s:it.shape==='P'||it.shape==='R'?2:0,w:0,l:0,im:null,n:0};if(it.s3c&&it.s3c.rug)RK.forEach(k=>{const v=it.s3c.rug[k];if(Number.isFinite(v)&&v>=0&&(k!=='d'||v<4)&&(k!=='c'||v<6)&&v<=1000)RG[k]=v});const cols=()=>({...Object.fromEntries(CK.filter(k=>k!=='pD'||S.pD).map(k=>[k,S[k]])),rug:Object.fromEntries(RK.map(k=>[k,RG[k]]))}),base3=cols();let Cc=null,sel=null,W0=0,ZM=0,alive=true;
 const K=100,CH=58;
 /* construction (19/12, his rules): one main wood runs under everything, from the corner to the very end; the foam, the armrests and the boxes
    stand on it, and a decoration piece is simply the uncovered end of it. F foam height (it.height, 27); the wooden front is it.front high (17)
@@ -5308,8 +5323,8 @@ function draw(){if(!alive)return;requestAnimationFrame(draw);const r=Math.min(2,
  if(sdirty){sdirty=0;gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.viewport(0,0,SM,SM);gl.clear(gl.DEPTH_BUFFER_BIT);gl.useProgram(ps);gl.uniformMatrix4fv(gl.getUniformLocation(ps,'L'),false,L);for(const m in G)if(!/floor|wall|rug|ink|sel/.test(m)){gl.bindVertexArray(G[m].v);gl.drawArrays(gl.TRIANGLES,0,G[m].n)}}
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h);gl.clearColor(.86,.83,.78,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(pr);
  gl.uniformMatrix4fv(U('M'),false,VP);gl.uniformMatrix4fv(U('L'),false,L);gl.uniform3fv(U('E'),eye);gl.uniform3fv(U('D'),LD);gl.uniform1i(U('T'),0);gl.uniform1i(U('S'),1);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,dt);gl.activeTexture(gl.TEXTURE0);
- const W0c=woodC(),fm=k=>{const p=(PAL[k]||PAL.A)[S['p'+k]||0];return ph[k]?[6,[1,1,1],[1,1,1],0,0,0,k==='W'?0:.35,k==='W'?.12:.03,phk(k)]:[k==='C'?8:1,hex(p[1]),hex(p[2]||p[1]),k==='B'?34:46,k==='C'?0:.9,0,.5,.04,k==='B'?TT:TD]},f=hex(PAL.A[S.pA][1]),g=hex(PAL.A[S.pA][2]),dk=f.map(v=>v*.55);
- const M={wood:[3,W0c,W0c,30,0,0,0,.14],dark:[0,W0c.map(v=>v*.18),W0c,30,0,0,0,0],carve:[2,W0c,W0c,17,0,0,0,.18,TS],cfr:[2,W0c,W0c,[17,26,24][S.fr]||17,0,0,0,.18,[TS,TT,TD][S.fr]||TS],cfp:ph.W?(q=>{q=q.slice();q[1]=W0c;q[4]=1;return q})(fm('W')):0,fA:fm('A'),fB:fm('B'),fC:fm('C'),sel:[7,hex('#e8602c'),f,60,0,0,0,0],floor:[5,hex('#d9d0c1'),f,60,0,0,0,.1],wall:[0,hex('#ece5d8'),f,60,0,0,0,0],rugb:[0,hex(rugCol()[1]),g,60,0,0,.2,0],rug:G.rug?[6,[1,1,1],g,0,0,0,.1,0,rugTx()]:0,ink:[0,[.01,.04,.04],f,60,0,0,0,0]};
+ const W0c=woodC(),fm=k=>{const p=(PAL[k]||PAL.A)[S['p'+k]||0];return ph[k]?[6,[1,1,1],[1,1,1],0,0,0,k==='W'?0:.35,k==='W'?.12:.03,phk(k)]:[k==='C'?8:1,hex(p[1]),hex(p[2]||p[1]),k==='B'||k==='D'?34:46,k==='C'?0:.9,0,.5,.04,k==='B'||k==='D'?TT:TD]},f=hex(PAL.A[S.pA][1]),g=hex(PAL.A[S.pA][2]),dk=f.map(v=>v*.55);
+ const M={wood:[3,W0c,W0c,30,0,0,0,.14],dark:[0,W0c.map(v=>v*.18),W0c,30,0,0,0,0],carve:[2,W0c,W0c,17,0,0,0,.18,TS],cfr:[2,W0c,W0c,[17,26,24][S.fr]||17,0,0,0,.18,[TS,TT,TD][S.fr]||TS],cfp:ph.W?(q=>{q=q.slice();q[1]=W0c;q[4]=1;return q})(fm('W')):0,fA:fm('A'),fB:fm('B'),fD:fm('D'),fC:fm('C'),sel:[7,hex('#e8602c'),f,60,0,0,0,0],floor:[5,hex('#d9d0c1'),f,60,0,0,0,.1],wall:[0,hex('#ece5d8'),f,60,0,0,0,0],rugb:[0,hex(rugCol()[1]),g,60,0,0,.2,0],rug:G.rug?[6,[1,1,1],g,0,0,0,.1,0,rugTx()]:0,ink:[0,[.01,.04,.04],f,60,0,0,0,0]};
  for(const m in G){const[ty,a,b,k,z,mid,sh,gs,tx]=M[m];gl.uniform1i(U('ty'),ty);gl.uniform3fv(U('c1'),a);gl.uniform3fv(U('c2'),b);gl.uniform4f(U('k'),ty===6?tx.w:k,ty===6?tx.h:0,z,ty===6?tx.lum||1:.74);gl.uniform2f(U('of'),ty===6?tx.ox:0,ty===6?tx.oy:0);gl.uniform1f(U('mid'),mid);gl.uniform1f(U('sheen'),sh);gl.uniform1f(U('gloss'),gs);gl.bindTexture(gl.TEXTURE_2D,ty===6?tx.t:tx||TD);
   if(m==='wall'){gl.bindVertexArray(G[m].v);WL.forEach((v,i)=>{if(v())gl.drawArrays(gl.TRIANGLES,i*6,6)});continue}
   gl.bindVertexArray(G[m].v);gl.drawArrays(gl.TRIANGLES,0,G[m].n)}
@@ -5329,7 +5344,7 @@ cv.addEventListener('keydown',e=>{const k={ArrowLeft:[-.1,0],ArrowRight:[.1,0],A
 function tap(x,y){const r=cv.getBoundingClientRect(),a=r.width/r.height,fw=nrm(sub(cam.t,eye)),rt=nrm(crs(fw,[0,1,0])),up=crs(rt,fw),t=Math.tan(.31),nx=((x-r.left)/r.width*2-1)*t*a,ny=(1-(y-r.top)/r.height*2)*t,d=nrm([0,1,2].map(i=>fw[i]+rt[i]*nx+up[i]*ny));let best=null;
  PK.forEach(p=>{let t0=0,t1=1e9;const v=sub(p.o,eye);for(let i=0;i<3;i++){const e=dot(p.ax[i],v),f=dot(p.ax[i],d);if(Math.abs(f)<1e-6){if(Math.abs(e)>p.h[i])return;continue}let q=(e-p.h[i])/f,s=(e+p.h[i])/f;if(q>s)[q,s]=[s,q];t0=Math.max(t0,q);t1=Math.min(t1,s);if(t0>t1)return}if(!best||t0<best.t)best={t:t0,p}});
  if(ro||S.lay<2&&!best)return;sel=best?{t:best.p.t,key:best.p.key,side:best.p.side,i:best.p.i,len:best.p.len}:null;build();ui()}
-const n1=x=>Math.round(x*10)/10,colr=k=>PAL[k][S['p'+k]],FN=k=>`${CD_FNAME[k]}${(it.cfab||{})[k]?' · '+esc(it.cfab[k]):''}`;
+const n1=x=>Math.round(x*10)/10,colr=k=>PAL[k][S['p'+k]],FN=k=>`${cdFN(k,cdTwo(it))}${(it.cfab||{})[k]?' · '+esc(it.cfab[k]):''}`;
 const bg=k=>{if(ph[k]&&ED[k])return`url(${ED[k].url}) center/30px`;const p=colr(k);return p[2]?`repeating-linear-gradient(45deg,${p[1]} 0 5px,${p[2]} 5px 7px)`:p[1]};
 const bt=(c,t,on,x='')=>`<button data-s3="${c}"${on==null?'':` aria-pressed="${!!on}"`} ${x}>${t}</button>`;
 /* ---- photos (19/12): a fabric photo for A, B, C and a photo of the wooden front (W). it.s3f = {A:{id,c,w,mode,rot,cen}}: id the photo
@@ -5363,7 +5378,7 @@ const phk=k=>{const q=ED[k],p=ph[k],[w,h]=repSize(k,q),c=k==='W'||q.cen;return{t
 /* written to the copy of the product, so that save, undo and «unsaved changes» see the photos like everything else */
 const keepPh=k=>{const q=ED[k];it.s3f=it.s3f||{};it.s3f[k]=k==='R'?{id:q.id,p:q.p.map(a=>a.map(v=>Math.round(v)))}:{id:q.id,c:q.c.map(v=>Math.round(v*10)/10),w:n1(q.w),mode:q.mode,rot:q.rot,cen:q.cen?1:0};dirtyO=isDirty()};
 const dropPh=k=>{if(k==='R')RG.im=null;if(ph[k]){gl.deleteTexture(ph[k].t);ph[k]=null}delete ED[k]};
-async function loadPh(){for(const k of'ABCWR'){const r=(it.s3f||{})[k];if(!r){dropPh(k);continue}if(k==='R'&&ED.R&&ED.R.id===r.id){ED.R.p=r.p.map(a=>a.slice());bake(k);continue}if(ED[k]&&ED[k].id===r.id){Object.assign(ED[k],{c:r.c.slice(),w:r.w,mode:r.mode,rot:r.rot,cen:!!r.cen});bake(k);continue}
+async function loadPh(){for(const k of'ABCDWR'){const r=(it.s3f||{})[k];if(!r){dropPh(k);continue}if(k==='R'&&ED.R&&ED.R.id===r.id){ED.R.p=r.p.map(a=>a.slice());bake(k);continue}if(ED[k]&&ED[k].id===r.id){Object.assign(ED[k],{c:r.c.slice(),w:r.w,mode:r.mode,rot:r.rot,cen:!!r.cen});bake(k);continue}
  try{const u=r.u||await s3get(r.id);if(!alive)return;if(!u)continue;const im=new Image();im.src=u;await im.decode();if(!alive)return;const c=mkc(im.naturalWidth,im.naturalHeight);c.getContext('2d').drawImage(im,0,0);ED[k]=k==='R'?{im:c,id:r.id,p:r.p.map(a=>a.slice())}:{im:c,id:r.id,c:r.c.slice(),w:r.w,mode:r.mode,rot:r.rot,cen:!!r.cen};bake(k)}catch(e){}}if(alive){build();ui()}}
 el.addEventListener('change',async e=>{const k=e.target.dataset&&e.target.dataset.s3f,f=e.target.files&&e.target.files[0];if(!k||!f)return;try{const u=URL.createObjectURL(f),im=new Image();im.src=u;await im.decode();const z=Math.min(1,900/Math.max(im.naturalWidth,im.naturalHeight)),c=mkc(im.naturalWidth*z,im.naturalHeight*z);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);if(!alive)return;
   const a=k==='W'||k==='R'?null:findRepeat(c);let ju=c.toDataURL('image/jpeg',.8);if(ju.length>260000)ju=c.toDataURL('image/jpeg',.55);const id='p'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);NEWPH[id]=ju;ED[k]={im:c,id,auto:a,c:a||[0,0,c.width,c.height],w:30,mode:'s',rot:0,cen:true};ED[k].zoom=!!a&&a[2]<c.width*.4;if(k==='R')ED[k]={im:c,id,p:[[.04,.04],[.96,.04],[.96,.96],[.04,.96]].map(([x,y])=>[x*c.width,y*c.height])};edk=k;bake(k);keepPh(k);build();ui();$('sel').scrollTop=0}catch(x){const t=$('tag');t.hidden=false;t.textContent='تعذّر قراءة الصورة، جرّب صورة JPG أو PNG'}});
@@ -5371,7 +5386,7 @@ const MD=[['s','مستقيم','وردة بجانب وردة',[[0,0],[1,0],[2,0],
 const mdSvg=P=>`<svg viewBox="0 0 72 40" aria-hidden="true">${P.map(([x,y,f])=>`<g transform="translate(${x*24+12} ${y*20+10})${f?' scale(-1 1)':''}" fill="#0A4040"><circle r="3.6"/><path d="M0 0L9-6L7 2Z"/></g>`).join('')}</svg>`;
 const upBtn=(k,t)=>`<label class="s3up">${t}<input type="file" accept="image/*" data-s3f="${k}"></label>`;
 function edHtml(){if(edk==='R')return`<h3><span>صورة السجادة</span>${bt('eddone','تم')}</h3><p class="s3st"><b>ضع النقاط الأربع على زوايا السجادة</b>، فتستقيم حتى لو صُوّرت من الجانب.</p><canvas class="s3cr" data-i="edc" aria-label="صورة السجادة وزواياها الأربع"></canvas><div class="s3tg">${bt('edr','تدوير 90°')}</div>`;
- const k=edk,q=ED[k],W=k==='W',[w,h]=repSize(k,q);return`<h3><span>${W?'صورة الواجهة':'تكرار القماش · '+CD_FNAME[k]}</span>${bt('eddone','تم')}</h3>
+ const k=edk,q=ED[k],W=k==='W',[w,h]=repSize(k,q);return`<h3><span>${W?'صورة الواجهة':'تكرار القماش · '+cdFN(k,cdTwo(it))}</span>${bt('eddone','تم')}</h3>
  <p class="s3st"><b>1. ${W?'حدّد قطعة تتكرر من الواجهة':'حدّد وردة واحدة كاملة'}</b> ${W?'من أعلى الخشب إلى أسفله، واسحب الزوايا.':q.auto?'وجدت التكرار تلقائياً، صحّحه بسحب الزوايا إن لزم.':'اسحب الزوايا حتى بداية الوردة المجاورة.'}</p><canvas class="s3cr" data-i="edc" aria-label="الصورة وإطار التكرار"></canvas>
  <div class="s3tg">${q.auto?bt('edf:1','الإطار التلقائي'):''}${bt('edf:0','الصورة كاملة')}${W?'':bt('edz','تكبير',q.zoom)}${bt('edr','تدوير 90°')}</div>
  ${W?`<p class="note">ارتفاع القطعة هو ارتفاع الواجهة نفسه (${n1(HT-GP)} cm)، فلا حاجة لكتابة مقاس.</p>`:`<div class="s3num"><b>2. عرض الوردة الحقيقي</b>${bt('edw:-1','−',null,'aria-label="أقل"')}<input data-s3w inputmode="decimal" aria-label="عرض التكرار بالسنتيمتر" value="${n1(q.w)}">${bt('edw:1','+',null,'aria-label="أكثر"')}</div><p class="note">قِس بالمتر من وسط وردة إلى وسط الوردة التي بجانبها. التكرار: <b><bdi dir="ltr" data-i="edi">${n1(w)} × ${n1(h)} cm</bdi></b></p>
@@ -5393,7 +5408,7 @@ const armHtml=()=>{const key=aKey(),cur=(it.eshape||{})[key]||'';return`<div cla
 const frontHtml=()=>`<b>نقش الواجهة</b>${ph.W?`<div class="s3ph"><i style="background:${bg('W')}"></i><div class="s3tg">${bt('ed:W','ضبط الصورة')}${upBtn('W','تغيير')}${bt('phx:W','حذف الصورة')}</div></div>`:`<div class="s3seg">${FRN.map((n,i)=>bt('fr:'+i,n,S.fr===i)).join('')}</div><div class="s3tg">${upBtn('W','أضف صورة الواجهة')}</div>`}
  ${[['front','ارتفاع الواجهة',fr()[0]],['fgap','ارتفاعها عن الأرض',fr()[1]]].map(([k,n,v])=>`<div class="s3num"><b>${n}</b>${bt(k+':-1','−',null,'aria-label="أقل"')}<output><bdi dir="ltr">${n1(v)} cm</bdi></output>${bt(k+':1','+',null,'aria-label="أكثر"')}</div>`).join('')}<p class="note">ارتفاع الجلوس: <b><bdi dir="ltr">${n1(SY)} cm</bdi></b>. يُكتب الرقمان في ورقة التصنيع.</p>`;
 const woodHtml=()=>`<div class="s3r"><b>لون الخشب${it.color?' · '+esc(it.color):''}</b><div class="s3wd">${woodAll().map(w=>bt('wood:'+esc(w.id),`<i style="background:${w.h}"></i>${esc(w.n)}`,w.n===String(it.color||'').trim()||!woodAll().some(x=>x.n===String(it.color||'').trim())&&w.id===(woodFind(it.color)||{}).id)).join('')}</div>${ro?'':'<p class="note">يتغير اللون في الطلبية وورقة التصنيع أيضاً.</p>'}</div>`;
-const fabHtml=()=>['A','B','C'].map(k=>`<div class="s3r"><b>${FN(k)}</b>${ph[k]?`<div class="s3ph"><i style="background:${bg(k)}"></i>${ro?'<span>قماش الطلبية</span>':`<div class="s3tg">${bt('ed:'+k,'ضبط التكرار')}${upBtn(k,'تغيير')}${bt('phx:'+k,'حذف الصورة')}</div>`}</div>`:`<div class="s3sw">${PAL[k].map((p,i)=>bt(`p${k}:${i}`,'',S['p'+k]===i,`aria-label="${p[0]}" style="background:${p[2]?`linear-gradient(90deg,${p[1]} 68%,${p[2]} 68%)`:p[1]}"`)).join('')}</div>${ro?'':`<div class="s3tg">${upBtn(k,'أضف صورة القماش')}</div>`}`}</div>`).join('');
+const fabHtml=()=>CD_FORD.filter(k=>k!=='D'||cdTwo(it)).map(k=>`<div class="s3r"><b>${FN(k)}</b>${ph[k]?`<div class="s3ph"><i style="background:${bg(k)}"></i>${ro?'<span>قماش الطلبية</span>':`<div class="s3tg">${bt('ed:'+k,'ضبط التكرار')}${upBtn(k,'تغيير')}${bt('phx:'+k,'حذف الصورة')}</div>`}</div>`:`<div class="s3sw">${PAL[k].map((p,i)=>bt(`p${k}:${i}`,'',S['p'+k]===i,`aria-label="${p[0]}" style="background:${p[2]?`linear-gradient(90deg,${p[1]} 68%,${p[2]} 68%)`:p[1]}"`)).join('')}</div>${ro?'':`<div class="s3tg">${upBtn(k,'أضف صورة القماش')}</div>`}`}</div>`).join('');
 /* free floor between the two sides (or along the only one); a wider rug would lie under the seats */
 const rugHtml=()=>{const[fw,fl,w,l]=rugD.map(Math.round),sz=(a,b)=>bt(`rsz:${a}x${b}`,`<bdi dir="ltr">${a} × ${b}</bdi>`,RG.w===a&&RG.l===b);return`<div class="s3seg">${bt('rg:on=0','بدون سجاد',!RG.on)}${bt('rg:on=1','مع سجاد',RG.on)}</div>${RG.on?`${RG.im?`<div class="s3ph"><i style="background:url(${ED.R.url}) center/cover"></i><div class="s3tg">${bt('ed:R','ضبط الزوايا')}${upBtn('R','تغيير')}${bt('phx:R','حذف الصورة')}</div></div>`:`<div class="s3mod s3rg">${RGN.map((n,i)=>bt('rg:d='+i,n,RG.d===i)).join('')}</div><div class="s3sw">${RGC.map((p,i)=>bt('rg:c='+i,'',RG.c===i,`aria-label="${p?p[0]:'مثل قماش الوردة'}" style="background:${p?`linear-gradient(90deg,${p[1]} 60%,${p[2]} 60%)`:bg('A')}"`)).join('')}</div><div class="s3tg">${upBtn('R','أضف صورة سجادة')}</div>`}
  <div class="s3seg">${bt('rg:s=0','مستطيل',!RG.s)}${bt('rg:s=1','دائري',RG.s===1)}${GN&&BBX.n?bt('rg:s=2','مضلع',RG.s===2):''}</div><p class="note">المقاس: <b><bdi dir="ltr">${w} × ${l} cm</bdi></b> · الفراغ: <b><bdi dir="ltr">${fw} cm</bdi></b>${w>fw?' · <b style="color:#b3261e">السجادة أعرض من الفراغ</b>':''}${fl&&l>fl+40?' · <b style="color:#b3261e">السجادة أطول من الجلسة</b>':''}</p>
@@ -5407,10 +5422,10 @@ function sheet(){const E=$('sel');E.classList.toggle('s3big',!!edk);if(edk){E.hi
  if(sel.t==='cu'){const id=cdIdOf(it,sel.key),m=id&&cdModel(it,id);E.innerHTML=`<h3><span>مخدة ${sel.i+1} · الجهة ${esc(sel.key.split(':')[0])} · <bdi dir="ltr">${n1(sel.len)} × ${CD_H}</bdi></span>${bt('x','إغلاق')}</h3>
   <div class="s3mod">${cdPicks(it).map(q=>bt('mo:'+esc(q.id),`<span class="s3cu">${cdParts(q,sel.len).map(p=>`<i style="flex:${p.net};background:${bg(p.f)}"></i>`).join('')}</span>${esc(cdN(q))}`,id===q.id)).join('')}</div>
   <div class="s3tg">${cdHasD(m)?bt('ext','امتداد على الإسفنج',x.ext[sel.key]):''}${m?bt('all','طبّق على كل المخدات'):''}${bt('gofab','الأقمشة وصورها')}</div>`}
- else if(sel.t==='fo')E.innerHTML=`<h3><span>إسفنج ${esc(sel.key)} · مضمة ${CD_MAD} × ${CD_MAD}</span>${bt('x','إغلاق')}</h3><div class="s3seg">${[['','بدون'],['A',CD_FNAME.A],['B',CD_FNAME.B]].map(([v,n])=>bt('mad:'+v,n,(x.mad[sel.key]||'')===v)).join('')}</div>`;
+ else if(sel.t==='fo')E.innerHTML=`<h3><span>إسفنج ${esc(sel.key)} · مضمة ${CD_MAD} × ${CD_MAD}</span>${bt('x','إغلاق')}</h3><div class="s3seg">${[['','بدون'],['A',CD_FNAME.A],['B','اكسسوار 1'],['D',CD_FNAME.D]].map(([v,n])=>bt('mad:'+v,n,(x.mad[sel.key]||'')===v)).join('')}</div>`;
  else if(sel.t==='ar')E.innerHTML=`<h3><span>شكل المسند · الجهة ${esc(sel.key.slice(0,-1))}</span>${bt('x','إغلاق')}</h3>${armHtml()}`;
  else if(sel.t==='fr')E.innerHTML=`<h3><span>واجهة الخشب</span>${bt('x','إغلاق')}</h3>${frontHtml()}`;
- else E.innerHTML=`<h3><span>قماش الزاوية ${sel.key+1}</span>${bt('x','إغلاق')}</h3><div class="s3seg">${['A','B','C'].map(v=>bt('cf:'+v,CD_FNAME[v],cdCF(it,sel.key)===v)).join('')}</div>`}
+ else E.innerHTML=`<h3><span>قماش الزاوية ${sel.key+1}</span>${bt('x','إغلاق')}</h3><div class="s3seg">${CD_FORD.map(v=>bt('cf:'+v,cdFN(v,true),cdCF(it,sel.key)===v)).join('')}</div>`}
 function ui(){sheet();$('save').hidden=!dirtyO||!!edk;$('cams').hidden=!!sel||pal;if(sel||pal)$('hint').hidden=true;{const t=$('tag');t.hidden=ro||dirtyO||!!sel||pal;if(!t.hidden)t.textContent=TAG}}
 const val=(x,d)=>x==null||x===''?d:num(x),fr=()=>[val(it.front,FRONT_H),val(it.fgap,FRONT_GAP)];
 /* what this view may change in the product besides the fabric: the armrest shape and the two heights of the front */
@@ -5426,7 +5441,7 @@ function save3(){const o=orders.find(q=>q.id===oid),i=o?o.items.findIndex(q=>ite
 const esck=e=>{if(e.key==='Escape'){{const q=document.getElementById('v6dlg');if(q&&!q.hidden)return}if(edk){edk='';ui()}else if(sel||pal){sel=null;pal=false;build();ui()}else tryClose()}};addEventListener('keydown',esck);
 el.addEventListener('click',e=>{const b=e.target.closest('[data-s3]');if(!b)return;const[c,v]=b.dataset.s3.split(':');let re=1,ch=0;
  if(c==='close'){tryClose();return}if(c==='cam'){go(v);return}if(c==='save'){if(save3()){const t=$('tag');t.textContent='تم الحفظ في الطلبية';t.hidden=false;setTimeout(()=>{if(alive)t.textContent=TAG},2200)}return}
- if(c==='undo'){it.cdes=JSON.parse(JSON.stringify(base));cdState(it);CK.forEach(k=>S[k]=base3[k]);Object.assign(RG,base3.rug);const q=JSON.parse(orig.eshape);if(q)it.eshape=q;else delete it.eshape;for(const k of['front','fgap','color','wcol'])if(orig[k]===undefined)delete it[k];else it[k]=orig[k];const f=JSON.parse(base5);if(f)it.s3f=f;else delete it.s3f;dirtyO=false;sel=null;pal=false;loadPh()}
+ if(c==='undo'){it.cdes=JSON.parse(JSON.stringify(base));cdState(it);CK.forEach(k=>S[k]=base3[k]||0);Object.assign(RG,base3.rug);const q=JSON.parse(orig.eshape);if(q)it.eshape=q;else delete it.eshape;for(const k of['front','fgap','color','wcol'])if(orig[k]===undefined)delete it[k];else it[k]=orig[k];const f=JSON.parse(base5);if(f)it.s3f=f;else delete it.s3f;dirtyO=false;sel=null;pal=false;loadPh()}
  else if(c==='x'){sel=null;pal=false}else if(c==='pal'){pal=!!edk||!pal;sel=null;edk=''}
  else if(c==='tab'){tab=v;$('sel').scrollTop=0}else if(c==='ak')armK=v;else if(c==='gofab'){sel=null;pal=true;tab='fab'}
  else if(ro&&/^(ed|phx|ak)/.test(c))return;else if(c==='ed'){edk=v;ui();$('sel').scrollTop=0;return}else if(c==='eddone'){edk='';if(!sel)pal=true}
@@ -5434,7 +5449,7 @@ el.addEventListener('click',e=>{const b=e.target.closest('[data-s3]');if(!b)retu
  else if((c==='rsw'||c==='rsl')&&!ro){const k=c[2],[,,w,l]=rugD.map(Math.round),n=Math.min(700,Math.max(80,Math.round((k==='w'?w:l)/10)*10+ +v));if(RG.s)RG.w=RG.l=n;else{RG.w=RG.w||w;RG.l=RG.l||l;RG[k]=n}ch=1}
  else if(c==='phx'){dropPh(v);if(it.s3f){delete it.s3f[v];if(!Object.keys(it.s3f).length)delete it.s3f}ch=1}
  else if(/^ed./.test(c)){const q=ED[edk];if(c==='edf'){q.c=v==='1'?q.auto.slice():[0,0,q.im.width,q.im.height];q.vz=null}if(c==='edz'){q.zoom=!q.zoom;q.vz=null}if(c==='edr'){if(edk==='R')q.p.push(q.p.shift());else q.rot=(q.rot+1)%4}if(c==='edm')q.mode=v;if(c==='edc')q.cen=!q.cen;if(c==='edw')q.w=Math.min(300,Math.max(2,Math.round(q.w)+ +v));if(c!=='edz'){bake(edk);keepPh(edk)}ui();return}
- else if(/^p[ABC]$/.test(c)||c==='fr'||c==='lay'){S[c]=+v;ch=ro||c==='lay'?0:1}else if(c==='wood'){const w=woodAll().find(x=>x.id===v);if(w){it.color=w.n;it.wcol={n:w.n,h:w.h};ch=ro?0:1}}else if(c==='dim'||c==='wal'){S[c]=S[c]?0:1;keepView()}
+ else if(/^p[ABCD]$/.test(c)||c==='fr'||c==='lay'){S[c]=+v;ch=ro||c==='lay'?0:1}else if(c==='wood'){const w=woodAll().find(x=>x.id===v);if(w){it.color=w.n;it.wcol={n:w.n,h:w.h};ch=ro?0:1}}else if(c==='dim'||c==='wal'){S[c]=S[c]?0:1;keepView()}
  else if(!ro&&(sel||pal)){const x=cdState(it);ch=1;
   if(c==='mo'){x.ov[sel.key]=v;cdKeep(it,v);if(!cdHasD(cdModel(it,v)))delete x.ext[sel.key]}
   else if(c==='ext')x.ext[sel.key]?delete x.ext[sel.key]:x.ext[sel.key]=1;

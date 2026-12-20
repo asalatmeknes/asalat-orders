@@ -663,8 +663,6 @@ body.ro.nocli .tabbar{grid-template-columns:repeat(3,minmax(0,1fr))}
 .cdsvg{display:block;width:100%;height:auto}
 .cdc{display:inline-block;background:#3E5C55;color:#fff;border-radius:6px;font-size:.75rem;padding:0 6px;line-height:1.5;font-weight:700}
 .cdsw{display:inline-grid;place-items:center;min-width:22px;height:22px;border-radius:5px;border:1px solid #9a9a9a;color:#222;font-size:.75rem;font-weight:700;margin-inline-end:6px}
-.cdfab{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.cdfab label{display:flex;align-items:center;font-size:.8rem;color:var(--mut);margin-bottom:4px}
 .cdgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .cdt{position:relative;border:2px solid var(--line);background:#fff;border-radius:12px;padding:6px 4px 4px;cursor:pointer}
 .cdt .cdc{position:absolute;top:4px;inset-inline-start:5px;z-index:1}
@@ -685,10 +683,19 @@ body.ro.nocli .tabbar{grid-template-columns:repeat(3,minmax(0,1fr))}
 .cdcu .cdnone{font-size:1.3rem;color:#c9a46a}
 .cdt small{display:block;font-size:.7rem;color:var(--mut);line-height:1.3;margin-top:2px}
 .cdmiss{color:#a8641a;font-size:.8rem}
-.cdall{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:.9rem}
-.cdall input{width:22px;height:22px;flex:none;margin:0;accent-color:var(--pri)}
 .cdplan{background:var(--soft);border-radius:16px;padding:10px 8px 8px;margin:6px 0 10px}.cdplansvg{width:100%;max-height:340px;display:block;margin:0 auto}
 .cdextrow{margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:12px;gap:10px}.cdextrow small{display:block;font-size:.75rem;color:var(--mut)}.cdextrow.off{opacity:.5}
+/* 20/12: the cushion window — fabric first, then the shape, one row each; the colour key under the plan */
+.cdfb{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.cdfb button{border:2px solid var(--line);background:#fff;color:#12302f;border-radius:12px;padding:8px 2px 6px;font:inherit;font-size:.78rem;line-height:1.3;cursor:pointer;min-width:0}
+.cdfb button i{display:block;width:32px;height:32px;border-radius:50%;border:1px solid #8d948f;margin:0 auto 5px}.cdfb button i.none{border-style:dashed}
+.cdfb button[aria-pressed=true]{border-color:var(--pri);box-shadow:0 0 0 3px color-mix(in srgb,var(--pri) 20%,transparent);font-weight:700}
+.cdextb{width:100%;margin-top:12px}.cdextb[aria-pressed=true]{border-color:var(--pri);font-weight:700}
+.cdfoot{margin-top:10px}.cdfoot .btn{flex:1 1 0;min-width:0}.cdfoot [data-cdrest]{flex-grow:1.9;white-space:nowrap}
+.tbsb .cdok{background:var(--pri);border-color:var(--pri);color:#fff}
+.cdkey{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 16px;margin-top:8px;padding-top:8px;border-top:1px solid var(--line);font-size:.85rem}.cdkey>span{display:flex;align-items:center}
+.cdgrid.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+.cdgrid.off{opacity:.4}.cdextb:disabled{opacity:.45}.cdwait{margin:6px 0 0;color:#a8641a}
 
 /* CNC files library (18/12) */
 .cnch{margin:16px 0 4px;font-size:calc(17px*var(--fs,1));display:flex;align-items:center;gap:6px}.cnch svg{width:20px;height:20px;color:var(--pri)}
