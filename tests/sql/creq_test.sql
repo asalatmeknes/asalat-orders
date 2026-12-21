@@ -74,6 +74,9 @@ select 'R30 a reply without a fee starts the work at once' t, (select public.cli
    and public.creq_answer('rq000009','تم',0)->'data'->>'status'='work' ok;
 select 'R31 the manager links the follow-up he made' t, public.creq_set('rq000009','fid','fabc123')->'data'->>'fid'='fabc123' ok;
 reset role; set role anon;
+reset role; set role authenticated; select pg_temp.as_user('11111111-1111-1111-1111-111111111111');
+select 'R31b 21/12: «أُبلغ الزبون» is kept for the current status' t, (public.creq_set('rq000009','told')->'data'->'told'->>'work') is not null ok;
+reset role; set role anon;
 select 'R32 the follow-up id is not shown to the client' t, public.client_view((select tk from k))::text not like '%fabc123%' ok;
 reset role;
 -- flood: 10 a day for one order

@@ -163,6 +163,7 @@ begin
 end $$;
 
 -- p_act: done (the work is finished) | cancel | fid (p_fid: the follow-up made from this request) | delete
+--        told (21/12: the manager pressed «إبلاغ الزبون عبر واتساب»: the time, kept for the current status)
 create or replace function public.creq_set(p_id text, p_act text, p_fid text default null) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare d jsonb; st text;
@@ -181,6 +182,8 @@ begin
   elsif p_act = 'cancel' then
     if st not in ('new','fee','work') then raise exception 'bad_step'; end if;
     d := d || jsonb_build_object('status', 'no');
+  elsif p_act = 'told' then
+    d := d || jsonb_build_object('told', coalesce(d->'told','{}'::jsonb) || jsonb_build_object(st, public.fnow()));
   elsif p_act = 'fid' then
     if coalesce(p_fid,'') !~ '^[A-Za-z0-9_-]{3,64}$' then raise exception 'bad_id'; end if;
     d := d || jsonb_build_object('fid', p_fid);
