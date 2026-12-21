@@ -4,7 +4,7 @@
    The manager is told each time the client opens it (k='cview', at most once in 30 minutes per order).
    ===================================================================== */
 const CL={};   /* order id → {token, opens, last} | null (no link) ; undefined = not loaded yet */
-const clUrl=t=>(ASALAT_CFG.appUrl||location.href.replace(/[#?].*$/,'').replace(/[^/]*$/,'')).replace(/\/?$/,'/')+'t/#'+t;
+const clUrl=t=>ASALAT_CFG.shortUrl?ASALAT_CFG.shortUrl+t:(ASALAT_CFG.appUrl||location.href.replace(/[#?].*$/,'').replace(/[^/]*$/,'')).replace(/\/?$/,'/')+'t/#'+t;
 function clLoad(oid){if(CL[oid]!==undefined||clLoad.busy[oid]||!(window.AUTH&&AUTH.sb)||!navigator.onLine)return;clLoad.busy[oid]=1;
  AUTH.sb.rpc('admin_client_link_info',{p_order:oid}).then(r=>{delete clLoad.busy[oid];if(r.error)return;CL[oid]=r.data&&r.data.token?r.data:null;if((view==='order'&&curOrder===oid)||view==='creq')render(true);if(clAuto.want[oid]&&DT.cl&&curOrder===oid)clAuto(oid)},()=>{delete clLoad.busy[oid]})}
 clLoad.busy={};

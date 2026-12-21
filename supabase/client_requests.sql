@@ -24,7 +24,7 @@ create or replace function public.creq_order_of(p_token text) returns text
 language plpgsql stable security definer set search_path = public as $$
 declare l public.client_links; o jsonb;
 begin
-  if p_token is null or length(p_token) < 40 then return null; end if;
+  if p_token is null or length(p_token) < 10 then return null; end if;
   select * into l from public.client_links where token = p_token;
   if l.order_id is null then return null; end if;
   select data into o from public.docs where path = 'orders/' || l.order_id;

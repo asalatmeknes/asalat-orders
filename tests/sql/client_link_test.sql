@@ -13,7 +13,7 @@ select 'L01 no link for a draft' t, pg_temp.err($q$select public.admin_client_li
 reset role; update docs set data = data || '{"status":"saved","stage":"work"}' where path='orders/o1'; delete from docs where col='fnotes';
 set role authenticated; select pg_temp.as_user('11111111-1111-1111-1111-111111111111');
 create temp table k as select public.admin_client_link('o1')->>'token' tk;
-select 'L02 manager gets a long secret token' t, length(tk)=64 ok from k;
+select 'L02 21/12: manager gets a short secret token (11 characters, base64url)' t, tk ~ '^[A-Za-z0-9_-]{11}$' ok from k;
 select 'L03 same link the second time' t, public.admin_client_link('o1')->>'token' = tk ok from k;
 select pg_temp.as_user('22222222-2222-2222-2222-222222222222');
 select 'L04 a worker cannot make a link' t, pg_temp.err($q$select public.admin_client_link('o1')$q$) ok;

@@ -33,7 +33,8 @@ begin
   if coalesce(o->>'status','') <> 'saved' then raise exception 'not_approved'; end if;
   select * into l from public.client_links where order_id = p_order;
   if l.order_id is null or p_new then
-    t := replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '');   -- 64 random hex characters
+    -- 21/12: a short token for a short link: 11 characters (64 random bits, base64url); the old 64-character links still work
+    t := translate(encode(substring(uuid_send(gen_random_uuid()) from 1 for 6) || substring(uuid_send(gen_random_uuid()) from 1 for 2), 'base64'), '+/=', '-_');
     insert into public.client_links(order_id, token) values (p_order, t)
     on conflict (order_id) do update set token = excluded.token, created_at = now(), opens = 0, last_open = null, told_at = null;
     select * into l from public.client_links where order_id = p_order;
@@ -68,7 +69,7 @@ create or replace function public.client_view(p_token text, p_pv boolean default
 language plpgsql security definer set search_path = public as $$
 declare l public.client_links; o jsonb; s jsonb; it jsonb; g jsonb; items jsonb := '[]'::jsonb; st text; ost text; del bigint; nm text;
 begin
-  if p_token is null or length(p_token) < 40 then return jsonb_build_object('ok', false); end if;
+  if p_token is null or length(p_token) < 10 then return jsonb_build_object('ok', false); end if;
   select * into l from public.client_links where token = p_token;
   if l.order_id is null then return jsonb_build_object('ok', false); end if;
   select data into o from public.docs where path = 'orders/' || l.order_id;
@@ -135,7 +136,7 @@ create or replace function public.client_photo(p_token text, p_id text) returns 
 language plpgsql security definer set search_path = public as $$
 declare l public.client_links; o jsonb; d jsonb;
 begin
-  if p_token is null or length(p_token) < 40 or coalesce(p_id,'') = '' or p_id !~ '^[A-Za-z0-9_-]+$' then return null; end if;
+  if p_token is null or length(p_token) < 10 or coalesce(p_id,'') = '' or p_id !~ '^[A-Za-z0-9_-]+$' then return null; end if;
   select * into l from public.client_links where token = p_token;
   if l.order_id is null then return null; end if;
   select data into o from public.docs where path = 'orders/' || l.order_id;
