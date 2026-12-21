@@ -829,7 +829,16 @@ body.s3open{overflow:hidden}
 .s3stage{position:relative;flex:1;min-height:200px;background:#dbd4c7;overflow:hidden}.s3stage canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
 .s3lb{position:absolute;left:0;top:0;direction:ltr;background:#fff;border-radius:8px;padding:2px 8px;font-size:14px;font-weight:700;pointer-events:none;white-space:nowrap}
 .s3tag{position:absolute;inset-inline:10px;top:10px;margin:auto;width:fit-content;max-width:calc(100% - 20px);background:#0A4040;color:#fff;border-radius:18px;padding:6px 14px;font-size:15px;text-align:center;pointer-events:none}
-.s3cams{position:absolute;inset-inline:0;bottom:calc(12px + env(safe-area-inset-bottom));display:flex;justify-content:center;gap:8px}.s3cams button{border:0;border-radius:22px;background:#fff;padding:0 16px}
+/* 21/12 (chosen on the models): round glass buttons; the views on the right (cubes, the face the camera looks at in grey), the tools on the left */
+.s3cams,.s3rq{position:absolute;top:58px;display:flex;flex-direction:column;gap:10px;z-index:3}
+.s3cams{inset-inline-start:10px}.s3rq{inset-inline-end:10px}
+.s3cams button,.s3rq button{width:46px;height:46px;min-height:0;border-radius:50%;border:0;padding:0;display:flex;align-items:center;justify-content:center;background:#ffffffb8!important;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:0 2px 10px #0002,inset 0 0 0 1px #fff8;color:#16302b!important}
+.s3cams button[aria-pressed=true],.s3rq button[aria-pressed=true]{background:#0d4a43!important;color:#fff!important}
+.s3cube{width:25px;height:25px}.s3cube polygon{fill:#ffffffaa;stroke:currentColor;stroke-width:1.1;stroke-linejoin:round}.s3cube polygon.hl{fill:#6b7774}
+[aria-pressed=true]>.s3cube polygon{fill:#ffffff22}[aria-pressed=true]>.s3cube polygon.hl{fill:#cfd5d3}
+.s3ic{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.s3ic text{fill:currentColor;stroke:none;font:700 9px system-ui,sans-serif}
+/* full screen: the top bar goes, the salon takes the whole screen */
+.s3full .s3top{display:none}.s3full .s3stage{top:0}
 .s3sheet{max-height:48vh;overflow:auto;padding:12px 14px calc(14px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #e3dfd4;display:grid;gap:10px}.s3sheet h3{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0;font-size:17px}.s3sheet h3 button{border:0;background:none;font-weight:700;color:#0A4040}.s3sheet .note{margin:0;color:#566866}
 .s3mod{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.s3mod button{border:1px solid #e3dfd4;border-radius:12px;background:#fff;padding:8px 4px 6px;font-size:13px;line-height:1.25;min-height:80px}.s3cu{display:flex;width:64px;height:38px;margin:0 auto 5px;border-radius:9px;overflow:hidden;border:1px solid #0003}
 #s3d .s3mod [aria-pressed=true]{border-color:#0A4040;box-shadow:0 0 0 2px #0A4040}
@@ -875,9 +884,6 @@ body.s3open{overflow:hidden}
 .scz{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}.scz button{min-height:46px;border:2px solid #e3dfd4!important;border-radius:12px;background:#fff;padding:4px}.scz i{display:block;width:28px;height:28px;border-radius:50%;border:1px solid #0003;margin:auto}#s3d .scz [aria-pressed=true]{border-color:#0A4040!important;box-shadow:0 0 0 2px #0a404033}
 
 /* 21/12: realistic 3D (manager and client) */
-.s3rq{position:absolute;bottom:64px;left:0;right:0;display:flex;justify-content:center;gap:6px;z-index:3}
-.s3rq button{min-height:36px;padding:0 12px;border-radius:18px;border:1px solid #0002;background:#fffd;font:inherit;font-size:13px;color:#16302b}
-.s3rq button[aria-pressed=true]{background:#0d4a43!important;color:#fff!important}
 .s3shot{position:absolute;inset:0;z-index:9;background:#111d;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px;gap:8px}
 .s3shot img{max-width:100%;max-height:78%;border-radius:10px;box-shadow:0 6px 30px #000a}
 .s3shot p{color:#fff;font-size:13px;margin:0}.s3shb{display:flex;justify-content:space-between;align-items:center;width:100%;color:#fff}

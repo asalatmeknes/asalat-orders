@@ -20,7 +20,9 @@ with sync_playwright() as p:
         bx = X.locator('#s3d canvas').bounding_box()
         for fy in [.2 + i * .035 for i in range(20)]:
             for fx in [.06 + i * .055 for i in range(17)]:
-                X.mouse.click(bx['x'] + bx['width'] * fx, bx['y'] + bx['height'] * fy)
+                x, y = bx['x'] + bx['width'] * fx, bx['y'] + bx['height'] * fy
+                if not X.evaluate('([x,y])=>{const e=document.elementFromPoint(x,y);return !!e&&e.tagName==="CANVAS"}', [x, y]): continue  # not on the buttons over the salon
+                X.mouse.click(x, y)
                 h = X.locator('.s3sheet h3')
                 if h.count() and h.is_visible():
                     if t in h.inner_text() and k in h.inner_text(): return True
@@ -91,6 +93,7 @@ with sync_playwright() as p:
                 A.click(f'[data-s3="cam:{v}"]'); A.wait_for_timeout(120)
                 q = json.loads(E(A, "(()=>{const p=S3D.PK().filter(p=>p.t==='%s'%s)[%d];return JSON.stringify([[0,0],[.5,.5],[-.5,.5],[.5,-.5],[0,.9]].map(([a,b])=>S3D.at(p,a,b)))})()" % (t, f"&&p.key==='{key}'" if key else '', i)))
                 for x, y in q:
+                    if not A.evaluate('([x,y])=>{const e=document.elementFromPoint(x,y);return !!e&&e.tagName==="CANVAS"}', [x, y]): continue
                     A.mouse.click(x, y); A.wait_for_timeout(60)
                     if E(A, "JSON.stringify(S3D.sel())") not in ('null', None) and E(A, "S3D.sel()&&S3D.sel().t") == t: return True
                     if A.is_visible('.s3sheet'): A.click('[data-s3="x"]'); A.wait_for_timeout(60)

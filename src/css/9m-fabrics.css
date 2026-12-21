@@ -22,9 +22,6 @@
 .scz{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}.scz button{min-height:46px;border:2px solid #e3dfd4!important;border-radius:12px;background:#fff;padding:4px}.scz i{display:block;width:28px;height:28px;border-radius:50%;border:1px solid #0003;margin:auto}#s3d .scz [aria-pressed=true]{border-color:#0A4040!important;box-shadow:0 0 0 2px #0a404033}
 
 /* 21/12: realistic 3D (manager and client) */
-.s3rq{position:absolute;bottom:64px;left:0;right:0;display:flex;justify-content:center;gap:6px;z-index:3}
-.s3rq button{min-height:36px;padding:0 12px;border-radius:18px;border:1px solid #0002;background:#fffd;font:inherit;font-size:13px;color:#16302b}
-.s3rq button[aria-pressed=true]{background:#0d4a43!important;color:#fff!important}
 .s3shot{position:absolute;inset:0;z-index:9;background:#111d;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px;gap:8px}
 .s3shot img{max-width:100%;max-height:78%;border-radius:10px;box-shadow:0 6px 30px #000a}
 .s3shot p{color:#fff;font-size:13px;margin:0}.s3shb{display:flex;justify-content:space-between;align-items:center;width:100%;color:#fff}
