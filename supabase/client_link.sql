@@ -1,6 +1,6 @@
 -- =====================================================================
 -- Asalat Orders — order tracking link for the client (decision of 13/12)
--- Run AFTER schema.sql, push.sql (re-runnable).
+-- Run AFTER schema.sql, push.sql (re-runnable), then client_requests.sql (client_view uses it, 21/12).
 -- The manager makes a secret link for ONE order and sends it by WhatsApp. The client opens a small
 -- public page (docs/t/) with no app and no account; that page calls client_view(token), which returns
 -- only what the client may see: no prices, no workers, no internal notes, no chat.
@@ -122,7 +122,10 @@ begin
         'k', 'cview', 'to', 'mgr', 'oid', l.order_id, 'ono', o->'no', 'title', coalesce(nullif(o->'client'->>'nick',''), nullif(o->'client'->>'name',''), ''), 'from', coalesce(nullif(o->'client'->>'nick',''), nullif(o->'client'->>'name',''), ''), 'at', public.fnow()));
     end if;
   end if;
+  -- 21/12: his requests («خدمة ما بعد البيع», «استفسار») and the folder for their files (client_requests.sql)
   return jsonb_build_object('ok', true, 'name', nm, 'no', o->'no', 'stage', ost, 'items', items,
+    'reqs', public.creq_of_order(l.order_id), 'canreq', ost <> 'canceled',
+    'up', case when ost <> 'canceled' then encode(sha256(convert_to(l.token, 'UTF8')), 'hex') end,
     'company', coalesce(s->>'company',''), 'phone', coalesce(s->>'cPhone',''),
     'nopre', coalesce(s->>'numPrefix',''), 'nopad', coalesce(s->>'numPad','3'), 'at', public.fnow());
 end $$;

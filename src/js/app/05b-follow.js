@@ -53,7 +53,7 @@ const fOpenOf=o=>follows.reduce((n,f)=>n+(f.order===o.id&&FOPEN(f.status)?1:0),0
 /* an amount still to collect on an order (its follow-ups with a fee not received, or a debt) */
 const fMoneyOf=o=>follows.find(f=>f.order===o.id&&!f.deleted&&f.status!=='canceled'&&(fFeeOpen(f)||fDebt(f)));
 const fMine=f=>{const me=fMe();return !!me&&(f.worker===me||f.deliver===me)};
-const fMediaAll=()=>[...follows,...ftrash].flatMap(f=>f.media||[]).concat(CHATS.map(c=>c.media).filter(Boolean),CH.att,fq.filter(e=>e.fn==='_cmedia').flatMap(e=>e.media));
+const fMediaAll=()=>[...follows,...ftrash].flatMap(f=>f.media||[]).concat(CHATS.map(c=>c.media).filter(Boolean),CH.att,fq.filter(e=>e.fn==='_cmedia').flatMap(e=>e.media),typeof crMedia==='function'?crMedia():[]);
 const fTxt=h=>{const d=document.createElement('div');d.innerHTML=h;return d.textContent.replace(/\s+/g,' ').trim()};
 
 /* ---------- the steps: same rules as follow_act() in the database ---------- */
@@ -84,7 +84,7 @@ function fApply(L,e){const i=L.findIndex(x=>x.id===e.fid);
 function fRebuild(){const L=JSON.parse(JSON.stringify(fRemote));fq.forEach(e=>{try{fApply(L,e)}catch(x){}});follows=L.filter(f=>!f.deleted);ftrash=L.filter(f=>f.deleted)}
 function fSave(){store('asalat-follows-r',fRemote);store('asalat-fq',fq);store('asalat-ffin',ffin)}
 function fUpsert(d){if(!d||!d.id)return;const i=fRemote.findIndex(x=>x.id===d.id);if(i>=0){if((fRemote[i].rev||0)>(d.rev||0))return;fRemote[i]=d}else fRemote.unshift(d)}
-const fRenderViews=['follows','follow','order','home','more','orders','trash','stats'];
+const fRenderViews=['follows','follow','order','home','more','orders','trash','stats','creq'];
 function fRender(){if(fRenderViews.includes(view)&&!document.querySelector('#v6dlg:not([hidden])')&&![...document.querySelectorAll('audio,video')].some(m=>!m.paused)&&!(view==='follow'&&document.activeElement&&document.activeElement.matches('textarea,input'))&&!rec)render(true);updMoreBadge()}
 function fCall(fn,args,fid,local,extra){/* a double tap sends one call */const fk=fn+fid+JSON.stringify(args||{})+JSON.stringify(extra&&extra.media?extra.media.map(m=>m.id):'');if(fCall.last&&fCall.last.k===fk&&Date.now()-fCall.last.t<800)return;fCall.last={k:fk,t:Date.now()};
  const e={eid:'e'+Date.now().toString(36)+rid(6),fn,args:args||{},fid,local,at:Date.now(),...(extra||{})};if(fn==='follow_act'||'p_eid' in e.args)e.args.p_eid=e.eid;fq.push(e);fSave();fRebuild();fRender();fFlush();return e}
@@ -127,7 +127,7 @@ function subFollows(){if(!DB||subFollows.on||!window.AUTH||!AUTH.active())return
  fFlush()}
 /* late follow-ups: checked once a day by the database (push.sql, follow_late_scan) */
 /* 13/12: the «المتابعات» tab counts only the follow-up notifications (chat and the others stay on the bell) */
-const F_NK=new Set(['assign','edit','reply','note','problem','postpone','done','ready','delivered','proposed','reopen','late','collect','collected','payok','debt']);
+const F_NK=new Set(['creq','cask','cfee','cfeex','assign','edit','reply','note','problem','postpone','done','ready','delivered','proposed','reopen','late','collect','collected','payok','debt']);
 const fUnseen=()=>fnotes.filter(n=>!n.read&&F_NK.has(n.k)&&!NT_DEL.has(n.id)).length;
 const updMoreBadge=()=>ntBadge();
 if(window.AUTH&&AUTH.ready)AUTH.ready.then(()=>{const go=()=>{if(DB&&AUTH.active())subFollows();else setTimeout(go,700)};go()});
@@ -175,9 +175,9 @@ function fList(){const q=FF.q.trim().toLowerCase(),per=FF.per==='all'?0:Date.now
   if(q){const s=[fNo(f),String(f.no||''),fONo(f).replace(/[⁦⁩]/g,''),String(f.ono||''),fClient(f),f.title,f.desc,(FTM[f.type]||[])[1]].join(' ').toLowerCase();if(!s.includes(q))return false}return true});
  const pr=f=>(fLate(f)?0:2)+(f.urgent?0:1);
  L.sort(FF.sort==='due'?(a,b)=>(fDue(a)||9e15)-(fDue(b)||9e15):FF.sort==='upd'?(a,b)=>(b.updated||0)-(a.updated||0):(a,b)=>pr(a)-pr(b)||(fDue(a)||9e15)-(fDue(b)||9e15)||(b.updated||0)-(a.updated||0));return L}
-function vFollows(){const L=fList(),M=fMgr(),fOn=FF.dept||FF.worker||FF.st||FF.type||FF.per!=='all'||FF.sort!=='pri';
+function vFollows(){if(fMgr()&&CRV.tab==='c')return crList();const L=fList(),M=fMgr(),fOn=FF.dept||FF.worker||FF.st||FF.type||FF.per!=='all'||FF.sort!=='pri';
  const sel=(k,lab,opts)=>`<label class="lbl">${lab}</label><select data-ffl="${k}"><option value="">الكل</option>${opts.map(([v,t])=>`<option value="${esc(v)}"${FF[k]===v?' selected':''}>${esc(t)}</option>`).join('')}</select>`;
- return `<h2 style="margin-top:10px">المتابعات</h2>${M?'':'<p class="note">المتابعات المسندة إليك وإلى قسمك.</p>'}
+ return `<h2 style="margin-top:10px">المتابعات</h2>${crTabs()}${M?'':'<p class="note">المتابعات المسندة إليك وإلى قسمك.</p>'}
  <div class="srow" style="margin-top:10px;flex-wrap:nowrap"><input data-fq type="search" value="${esc(FF.q)}" placeholder="بحث: زبون، رقم طلبية، رقم أو عنوان متابعة" aria-label="بحث في المتابعات" style="flex:1">
  <div class="dd"><button class="btn" style="width:52px;padding:0;position:relative" data-ffm aria-label="التصفية والترتيب" aria-expanded="${FF.menu==='more'}"><i data-lucide="ellipsis-vertical"></i>${fOn?'<span class="fdot"></span>':''}</button>
  ${FF.menu==='more'?`<div class="ddm" style="inset-inline-start:auto;inset-inline-end:0;max-height:70vh;overflow:auto;min-width:260px;padding:10px">
@@ -301,7 +301,7 @@ function feSave(){feRead();const f=FE.f,M=fMgr(),o=orders.find(x=>x.id===f.order
  if(o&&f.item){const i=o.items.findIndex(it=>it.uid===f.item);f.iidx=i>=0?i:null;f.iname=i>=0?`${i+1}. ${itemTitle(o.items[i])}`:''}else{f.item=null;f.iidx=null;f.iname=''}
  if(!f.deliverNeed)f.deliver='';if(f.status==='new'&&(f.worker||f.dept)&&FE.isNew)f.status='wait';
  if(o&&f.item){const it=o.items.find(x=>itemUid(x)===f.item);if(it&&it.type==='salon'){const c=JSON.parse(JSON.stringify(it));delete c.media;(c.tables||[]).forEach(t=>delete t.photo);f.snap={item:c}}else f.snap=null}else if(o)f.snap=null;if(!f.piece)f.preg=null;
-  const keep=['order','item','iidx','iname','type','title','desc','qty','specs','dept','worker','deliver','due','urgent','make','deliverNeed','retNeed','status','share','piece','preg','pname','snap','client','cid'],data={dev:DEV};keep.forEach(k=>{if(f[k]!==undefined)data[k]=f[k]});
+  const keep=['order','item','iidx','iname','type','title','desc','qty','specs','dept','worker','deliver','due','urgent','make','deliverNeed','retNeed','status','share','piece','preg','pname','snap','client','cid','creq'],data={dev:DEV};keep.forEach(k=>{if(f[k]!==undefined)data[k]=f[k]});
  if(!FE.isNew&&f.proposed&&M)data.proposed=false;
  const local={...data,id:f.id,proposed:M?(FE.isNew?false:data.proposed===false?false:f.proposed):true,updated:Date.now(),ono:o&&o.no,oclient:o?o.client:(f.client||{})};
  if(M)fCall('follow_save',{p_id:f.id,p_data:data,p_fin:{paid:!!FE.fin.paid,amount:FE.fin.paid?String(FE.fin.amount||''):'',pstat:FE.fin.paid?(FE.fin.pstat||'unpaid'):''},p_rev:FE.isNew?0:FE.rev},f.id,local);
@@ -411,7 +411,7 @@ window.addEventListener('click',async e=>{const b=e.target.closest('[data-fopen]
  if(d.feimp!=null&&FE){feRead();const o=orders.find(x=>x.id===FE.f.order),it=o&&o.items.find(x=>x.uid===FE.f.item);if(it){const s=fTxt(line(it))+(it.note?'\n'+it.note:'');FE.f.specs=(FE.f.specs?FE.f.specs+'\n':'')+s;render(true)}return}
  if(d.fefiles!=null&&FE){feRead();fPickFiles(ms=>{FE&&FE.files.push(...ms);render(true)});return}
  if(d.fesave!=null&&FE){if(feSave.t&&Date.now()-feSave.t<1500)return;feSave.t=Date.now();feSave();return}
- if(d.fecancel!=null){const f=FE&&FE.f;FE=null;if(f&&FD.from==='list'&&!follows.some(x=>x.id===f.id)){view='follows';render();return}if(f&&follows.some(x=>x.id===f.id)){curFollow=f.id;view='follow'}else if(f&&orders.some(o=>o.id===f.order)){curOrder=f.order;DT.tab='miss';view='order'}else view='follows';render();return}
+ if(d.fecancel!=null){const f=FE&&FE.f;FE=null;if(f&&f.creq&&FD.from==='creq'&&!follows.some(x=>x.id===f.id)){view='creq';render();return}if(f&&FD.from==='list'&&!follows.some(x=>x.id===f.id)){view='follows';render();return}if(f&&follows.some(x=>x.id===f.id)){curFollow=f.id;view='follow'}else if(f&&orders.some(o=>o.id===f.order)){curOrder=f.order;DT.tab='miss';view='order'}else view='follows';render();return}
  if(d.frestore){fCall('follow_restore',{p_id:d.frestore},d.frestore);toast('تم استرجاع المتابعة');return}
  if(d.fpurge){if(await askDlg({title:'حذف نهائي؟',msg:'تُحذف المتابعة وصورها وتسجيلاتها نهائياً.',ok:'حذف نهائي',danger:1}))fCall('follow_purge',{p_id:d.fpurge},d.fpurge);return}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-fsetpick]');if(!b)return;const f=follows.find(x=>x.id===curFollow);const dl=document.querySelector('#v6dlg [data-v6ok]');if(f&&f.status!==b.dataset.fsetpick)fCall('follow_act',{p_id:f.id,p_act:'set',p_to:b.dataset.fsetpick,p_note:'',p_media:null},f.id);if(dl)dl.click()},true);

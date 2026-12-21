@@ -1,0 +1,7 @@
+/* 21/12 — requests from the client's page in «المتابعات» (src/js/app/05e-client-requests.js) */
+.crtabs{margin-top:10px}.crtabs .cnt{display:inline-grid;place-items:center;min-width:22px;height:22px;border-radius:11px;padding:0 6px;background:var(--bad);color:#fff;font-size:calc(13px*var(--fs,1));font-weight:700;margin-inline-start:4px}
+.crcard.crnew{border-inline-start:4px solid var(--bad)}
+.crdet .crh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:4px}.crdet .crh h2{display:flex;align-items:center;gap:8px;margin:0}.crdet .crh h2 svg{width:22px;height:22px;color:var(--pri)}
+.crtxt{white-space:pre-wrap;overflow-wrap:anywhere;margin:10px 0 0;font-size:calc(17px*var(--fs,1))}
+.crerr{color:var(--bad);min-height:20px;margin:8px 0 0;font-size:calc(15px*var(--fs,1))}
+.crdet + .card,.card + .card{margin-top:12px}
