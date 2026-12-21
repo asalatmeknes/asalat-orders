@@ -151,6 +151,7 @@ begin
   if not public.is_manager() then raise exception 'forbidden'; end if;
   select data into d from public.docs where path = 'creqs/' || p_id for update;
   if d is null then raise exception 'not_found'; end if;
+  if d->>'deleted' is not null then raise exception 'deleted'; end if;
   if r = '' then raise exception 'empty'; end if;
   if d->>'status' <> 'new' then raise exception 'bad_step'; end if;
   if coalesce(p_fee, 0) < 0 then raise exception 'bad_amount'; end if;
@@ -162,8 +163,9 @@ begin
   return jsonb_build_object('ok', true, 'data', d);
 end $$;
 
--- p_act: done (the work is finished) | cancel | fid (p_fid: the follow-up made from this request) | delete
+-- p_act: done (the work is finished) | cancel | fid (p_fid: the follow-up made from this request)
 --        told (21/12: the manager pressed «إبلاغ الزبون عبر واتساب»: the time, kept for the current status)
+--        delete (21/12, swipe: to «سلة المحذوفات», hidden from the client, files kept) | restore | purge (for good: the files are given back to remove)
 create or replace function public.creq_set(p_id text, p_act text, p_fid text default null) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare d jsonb; st text;
@@ -171,12 +173,19 @@ begin
   if not public.is_manager() then raise exception 'forbidden'; end if;
   select data into d from public.docs where path = 'creqs/' || p_id for update;
   if d is null then raise exception 'not_found'; end if;
-  if p_act = 'delete' then
+  if p_act = 'purge' then
     delete from public.docs where path = 'creqs/' || p_id;
     return jsonb_build_object('ok', true, 'media', coalesce(d->'media','[]'::jsonb));
   end if;
   st := d->>'status';
-  if p_act = 'done' then
+  if p_act = 'delete' then
+    if d->>'deleted' is not null then return jsonb_build_object('ok', true, 'data', d); end if;
+    d := d || jsonb_build_object('deleted', public.fnow());
+  elsif p_act = 'restore' then
+    if d->>'deleted' is null then return jsonb_build_object('ok', true, 'data', d); end if;
+    d := d - 'deleted';
+  elsif d->>'deleted' is not null then raise exception 'deleted';
+  elsif p_act = 'done' then
     if st <> 'work' then raise exception 'bad_step'; end if;
     d := d || jsonb_build_object('status', 'done', 'doneAt', public.fnow());
   elsif p_act = 'cancel' then

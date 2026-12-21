@@ -53,16 +53,16 @@ function vTrash(){const q=trQuery.trim(),m=(k,x)=>!q||(k==='o'?hMatch(x,q):cMatc
  const o=trash.o.filter(x=>m('o',x)),c=trash.c.filter(x=>m('c',x));
  return `<div class="srow"><button class="nav prev" data-view="more"><i data-lucide="chevron-right"></i>المزيد</button></div><div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px"><h2 style="margin:0">سلة المحذوفات</h2>${isAdmin()&&trTotal()?`<button class="btn" data-trall style="color:#d04545;flex:none"><i data-lucide="trash-2"></i>مسح الكل</button>`:''}</div><p class="note">تبقى المحذوفات هنا دون مدة محددة. الحذف النهائي من صلاحيات المدير، ويحذف معها تسجيلاتها.</p>
  <input data-trq type="search" value="${esc(trQuery)}" placeholder="بحث في المحذوفات" aria-label="بحث في سلة المحذوفات" style="margin-top:8px">
- <div id="trlist">${o.length?`<h3 style="margin-top:16px">الطلبيات</h3>${o.map(x=>row('o',x)).join('')}`:''}${c.length?`<h3 style="margin-top:16px">الزبائن</h3>${c.map(x=>row('c',x)).join('')}`:''}${o.length||c.length||itTrashAll().length||(fMgr()&&ftrash.length&&!q)?'':`<div class="empty">${q?'لا توجد نتائج.':'السلة فارغة.'}</div>`}${itTrashHtml(q)}${q?'':fTrashHtml()}</div>`}
+ <div id="trlist">${o.length?`<h3 style="margin-top:16px">الطلبيات</h3>${o.map(x=>row('o',x)).join('')}`:''}${c.length?`<h3 style="margin-top:16px">الزبائن</h3>${c.map(x=>row('c',x)).join('')}`:''}${o.length||c.length||itTrashAll().length||(fMgr()&&(ftrash.length||crTrash().length)&&!q)?'':`<div class="empty">${q?'لا توجد نتائج.':'السلة فارغة.'}</div>`}${itTrashHtml(q)}${q?'':fTrashHtml()+crTrashHtml()}</div>`}
 
 /* decision of 11/12: «مسح الكل» — manager only; permanently deletes everything in the trash (orders, clients, products, follow-ups) with their recordings, whatever the search */
-const trTotal=()=>trash.o.length+trash.c.length+itTrashAll().length+(fMgr()?ftrash.length:0);
+const trTotal=()=>trash.o.length+trash.c.length+itTrashAll().length+(fMgr()?ftrash.length+crTrash().length:0);
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-trall]');if(!b||!CANW())return;e.stopPropagation();
  if(!(await needAdmin()))return;const n=trTotal();if(!n)return;
  if(!(await askDlg({title:'حذف نهائي لكل المحذوفات؟',msg:`سيُحذف ${n} ${n===1?'عنصر':n===2?'عنصران':n<=10?'عناصر':'عنصراً'} مع تسجيلاتها وصورها، ولا يمكن استرجاعها بعد ذلك.`,ok:'نعم، احذف الكل',danger:1})))return;
  hardDelMany('o',trash.o.map(x=>x.id));hardDelMany('c',trash.c.map(x=>x.id));
  itTrashAll().map(({o,x})=>[o.id,x.uid]).forEach(([oid,u])=>itPurge(oid,u));
- if(fMgr())ftrash.map(f=>f.id).forEach(id=>fCall('follow_purge',{p_id:id},id));
+ if(fMgr()){ftrash.map(f=>f.id).forEach(id=>fCall('follow_purge',{p_id:id},id));crTrash().forEach(r=>crPurge(r.id,false))}
  trQuery='';render(true);toast('أُفرغت سلة المحذوفات')},true);
 
 /* decision of 11/12: the products catalogue was removed (it was linked to nothing); its local copy is cleared */
