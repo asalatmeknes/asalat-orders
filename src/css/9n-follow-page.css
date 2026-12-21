@@ -26,3 +26,7 @@
 .fbot .row{margin:0;gap:8px}.fbot .btn{flex:1}.fbot .fcx{color:#b3261e}
 .fapr{background:#1f8f4e!important;border-color:#1f8f4e!important}
 .fbot .btn{white-space:nowrap;font-size:14px;padding:10px 6px;min-height:44px}
+/* 21/12 (model أ): approving a worker's follow-up */
+.fapbox{border:1.5px solid #bfe0cc;background:#f3faf5;border-radius:16px;padding:12px;margin:8px 0}.fapbox>b{display:block;margin-bottom:8px}
+.fapbox .fapr{width:100%;margin-top:10px}.fapbox .fapr:disabled{opacity:.45}
+.fapq{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.fapq button{border:1px solid var(--line);background:var(--card,#fff);border-radius:99px;padding:6px 11px;font:inherit;font-size:13px}

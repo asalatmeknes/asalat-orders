@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261221185347 from src/js/app (50 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261221190801 from src/js/app (50 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -1334,7 +1334,8 @@ function vFollow(){const f=follows.find(x=>x.id===curFollow)||ftrash.find(x=>x.i
  ${menu.length?`<span class="dd"><button class="kebab" data-fmenu aria-label="خيارات المتابعة" aria-expanded="${FD.menu}"><i data-lucide="more-vertical"></i></button>${FD.menu?`<div class="ddm">${menu.map(([k,ic,n])=>`<button data-fm="${k}"><i data-lucide="${ic}"></i>${n}</button>`).join('')}</div>`:''}</span>`:''}</div>
  <div class="dthead"><h2><span class="dtno">${fNo(f)}</span> ${esc(f.title||t[1])}</h2><small>${t[1]}</small>
  <div class="dtst">${fStChip(f)}${f.urgent?'<span class="stc hot">مستعجلة</span>':''}${late?'<span class="stc late">متأخرة</span>':''}${fFeeOpen(f)&&(fMgr()||fCollector(f))?'<span class="stc hot">مبلغ للتحصيل</span>':''}${fDebt(f)&&(fMgr()||fCollector(f))?'<span class="stc hot">دين</span>':''}${f.proposed?'<span class="stc dr">بانتظار مراجعة المدير</span>':''}${f._pend?'<span class="dtsync wait"><i data-lucide="cloud-upload"></i>بانتظار المزامنة</span>':''}${f.deleted?'<span class="stc cx">في سلة المحذوفات</span>':''}</div></div>
- ${(()=>{const B=[...(M&&f.proposed&&!f.deleted&&FOPEN(f.status)?['<button class="btn main fapr" data-fapprove>موافقة</button>']:[]),...(f.deleted?[]:steps.map(a=>`<button class="btn main" data-fact="${f.id}:${a}">${FSTEP[a]}</button>`))];return B.length?`<div class="row">${B.join('')}</div>`:''})()}
+ ${(()=>{const B=[...(f.deleted?[]:steps.map(a=>`<button class="btn main" data-fact="${f.id}:${a}">${FSTEP[a]}</button>`))];return B.length?`<div class="row">${B.join('')}</div>`:''})()}
+ ${M&&f.proposed&&!f.deleted&&FOPEN(f.status)?fAprBox(f):''}
  ${!M&&f.proposed&&FOPEN(f.status)?'<p class="note">سجّلتَ هذه المتابعة. تنتظر موافقة المدير قبل التنفيذ.</p>':''}
  ${fFeeBox(f)}
  
@@ -1552,10 +1553,20 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-fsetpick]'
 document.addEventListener('change',e=>{if(e.target.closest('[data-feitem]')&&FE){feRead();FE.f.piece='';FE.f.preg=null;render(true)}});
 /* 21/12: «موافقة» — the manager accepts a follow-up a worker recorded, as it is (the same save as «مراجعة واعتماد»);
    it goes to «انتظار التنفيذ» and the worker is told */
-function fApprove(f){if(!fMgr()||!f||!f.proposed)return;const keep=['order','item','iidx','iname','type','title','desc','qty','specs','dept','worker','deliver','due','urgent','make','deliverNeed','retNeed','status','share','piece','preg','pname','snap','client','cid'],data={dev:DEV};
- keep.forEach(k=>{if(f[k]!==undefined)data[k]=f[k]});data.proposed=false;if(data.status==='new')data.status='wait';const fin=ffin[f.id]||{};
- fCall('follow_save',{p_id:f.id,p_data:data,p_fin:{paid:!!fin.paid,amount:fin.paid?String(fin.amount==null?'':fin.amount):'',pstat:fin.paid?(fin.pstat||'unpaid'):''},p_rev:f.rev||0},f.id,{...f,...data,updated:Date.now()});
- render(true);toast('تمت الموافقة')}
+/* 21/12 (model أ): the approval box: مجانية / مقابل رسوم (+ the amount) above «موافقة» */
+const FAPR={};
+function fAprBox(f){const a=FAPR[f.id]||(FAPR[f.id]={paid:false,amt:''}),ok=!a.paid||+a.amt>0;
+ return `<div class="fapbox"><b>سجّلها ${esc(wName(f.worker)||'عامل')} · راجعها ثم وافق</b><div class="segc"><button data-faprp="0" aria-pressed="${!a.paid}">مجانية</button><button data-faprp="1" aria-pressed="${a.paid}">مقابل رسوم</button></div>
+ ${a.paid?`<label class="lbl" for="fapr_amt">المبلغ (درهم)</label><input id="fapr_amt" data-fapramt inputmode="decimal" dir="ltr" value="${esc(a.amt)}" placeholder="0"><div class="fapq">${[50,100,150,200,300].map(v=>`<button data-faprq="${v}">${v}</button>`).join('')}</div>`:''}
+ <button class="btn main fapr" data-fapprove${ok?'':' disabled'}>موافقة${a.paid&&+a.amt>0?' · '+esc(a.amt)+' درهم':''}</button></div>`}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-faprp],[data-faprq]');if(!b||!b.closest('#app'))return;e.stopPropagation();const a=FAPR[curFollow]||(FAPR[curFollow]={paid:false,amt:''});
+ if(b.dataset.faprp!=null)a.paid=b.dataset.faprp==='1';else{a.paid=true;a.amt=b.dataset.faprq}render(true);if(a.paid){const i=document.getElementById('fapr_amt');if(i&&!a.amt)i.focus()}},true);
+document.addEventListener('input',e=>{if(!e.target.matches||!e.target.matches('[data-fapramt]'))return;const a=FAPR[curFollow];if(!a)return;a.amt=e.target.value.replace(/[^\d.]/g,'');const b=document.querySelector('[data-fapprove]');if(b){b.disabled=!(+a.amt>0);b.textContent='موافقة'+(+a.amt>0?' · '+a.amt+' درهم':'')}});
+function fApprove(f){if(!fMgr()||!f||!f.proposed)return;const a=FAPR[f.id]||{paid:false,amt:''};if(a.paid&&!(+a.amt>0)){toast('أدخل المبلغ');return}const keep=['order','item','iidx','iname','type','title','desc','qty','specs','dept','worker','deliver','due','urgent','make','deliverNeed','retNeed','status','share','piece','preg','pname','snap','client','cid'],data={dev:DEV};
+ keep.forEach(k=>{if(f[k]!==undefined)data[k]=f[k]});data.proposed=false;if(data.status==='new')data.status='wait';
+ fCall('follow_save',{p_id:f.id,p_data:data,p_fin:{paid:!!a.paid,amount:a.paid?String(a.amt):'',pstat:a.paid?'unpaid':''},p_rev:f.rev||0},f.id,{...f,...data,updated:Date.now()});
+ if(a.paid)ffin[f.id]={...(ffin[f.id]||{}),id:f.id,paid:true,amount:+a.amt,pstat:'unpaid'};delete FAPR[f.id];
+ render(true);toast(a.paid?`تمت الموافقة · ${a.amt} درهم`:'تمت الموافقة · مجانية')}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-fapprove]');if(!b||!b.closest('#app'))return;e.stopPropagation();fApprove(follows.find(x=>x.id===curFollow))},true);
 /* ---------- the centre + (12/12, options د + هـ) ----------
    The + of the tab bar asks «طلبية جديدة» or «متابعة جديدة». A new follow-up starts from the client (search by name or phone);

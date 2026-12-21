@@ -1,4 +1,4 @@
-/* Asalat Orders — the 3D salon for the client page, built 20261221185347 by build.py from src/js/app. Do not edit. */
+/* Asalat Orders — the 3D salon for the client page, built 20261221190801 by build.py from src/js/app. Do not edit. */
 (()=>{
 const settings={},load=(k,d)=>d,store=()=>{},itemUid=()=>"",itemTitle=()=>"",askDlg=async()=>false;let S3D=null;const s3get=async()=>"",s3put=()=>{};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

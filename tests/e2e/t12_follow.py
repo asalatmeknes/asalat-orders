@@ -116,7 +116,11 @@ with sync_playwright() as p:
     pid = prop[0]['data']['id']; W.wait_for_timeout(300)
     ok('21/12: the worker sees «تنتظر موافقة المدير», no buttons', E(W, "view") == 'follow' and 'تنتظر موافقة المدير' in W.inner_text('#app') and W.query_selector('[data-fact]') is None)
     wait(A, f"window.__ev('follows.some(f=>f.id===\"{pid}\")')", 10000); E(A, f"(()=>{{curFollow='{pid}';view='follow';render();return 1}})()"); A.wait_for_timeout(300)
-    ok('21/12: the manager sees «موافقة»', A.query_selector('[data-fapprove]') is not None); A.click('[data-fapprove]'); flushed(A)
+    ok('21/12: the manager sees «موافقة» with «مجانية» chosen', A.query_selector('[data-fapprove]') is not None and A.get_attribute('[data-faprp="0"]', 'aria-pressed') == 'true')
+    A.click('[data-faprp="1"]'); A.wait_for_timeout(200); ok('«مقابل رسوم»: no approval without an amount', A.is_disabled('[data-fapprove]'))
+    A.fill('#fapr_amt', '120'); A.wait_for_timeout(100); ok('…the button shows the amount', '120 درهم' in A.inner_text('[data-fapprove]') and A.is_enabled('[data-fapprove]'))
+    A.click('[data-fapprove]'); flushed(A)
+    fin = fs.j(f"select data from docs where path='follow_fin/{pid}'")[0]; ok('21/12: approved with a fee of 120, not paid yet', len(fin) == 1 and fin[0]['data'].get('paid') is True and str(fin[0]['data'].get('amount')) in ('120', '120.0') and fin[0]['data'].get('pstat') == 'unpaid', fin)
     d = fs.j(f"select data from docs where path='follows/{pid}'")[0][0]['data']; ok('21/12: approved: no longer proposed, waits for the worker', d.get('proposed') is False and d['status'] == 'wait', d.get('status'))
 
     cd, D = device(b, fs); login(D, '0503333333', 'temp123'); ok('delivery worker in', home(D), D.errs)
