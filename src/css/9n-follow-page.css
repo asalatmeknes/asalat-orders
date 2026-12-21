@@ -1,0 +1,8 @@
+/* 21/12 (chosen on the models): a follow-up type opens its own page, its fields in steps */
+.fehd{display:flex;align-items:center;gap:12px;margin:12px 0 10px;padding:12px;border-radius:16px;background:var(--soft)}
+.fehi{width:48px;height:48px;border-radius:14px;background:#fff;display:grid;place-items:center;flex:none;color:var(--pri)}
+.fehd b{display:block;font-size:1.15rem;color:var(--pri)}.fehd small{display:block;color:var(--mut)}
+.fechg{border:0;background:none;color:var(--pri);font:inherit;font-size:.85rem;text-decoration:underline;padding:6px;flex:none}
+.festeps{display:flex;gap:4px;margin:4px 0 6px}.festeps span{flex:1;height:5px;border-radius:3px;background:var(--line)}.festeps span.on{background:var(--pri)}
+.fesn{margin:4px 0 2px}.req{color:#c0392b}
+.fenav{margin-top:16px}.fenav .btn{flex:1}
