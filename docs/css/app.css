@@ -926,3 +926,8 @@ body.s3open{overflow:hidden}
 .fprow b{display:block;font-size:1.02rem}.fprow small{color:var(--mut)}.fprow.dim{opacity:.6}.fprow>svg,.fprow>i{color:var(--mut);flex:none}
 .fpno{font-weight:800;color:var(--pri);background:var(--soft);border-radius:8px;padding:4px 9px;flex:none;direction:ltr;min-width:52px;text-align:center}
 .fpav{width:40px;height:40px;border-radius:50%;background:var(--soft);display:grid;place-items:center;font-weight:700;color:var(--pri);flex:none}
+/* 21/12: the follow-up page: the sheet and «إلغاء» at the bottom of the screen */
+.fbot{position:sticky;bottom:calc(var(--tabh,74px) + 6px);background:var(--card,#fff);border:1px solid var(--line);border-radius:16px;padding:8px;margin-top:16px;z-index:2}
+.fbot .row{margin:0;gap:8px}.fbot .btn{flex:1}.fbot .fcx{color:#b3261e}
+.fapr{background:#1f8f4e!important;border-color:#1f8f4e!important}
+.fbot .btn{white-space:nowrap;font-size:14px;padding:10px 6px;min-height:44px}

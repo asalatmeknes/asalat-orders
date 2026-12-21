@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261221180410 from src/js/app (50 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261221185347 from src/js/app (50 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -1198,8 +1198,9 @@ function fNext(f,act,to){const st=f.status,mk=f.make!==false,dl=!!f.deliverNeed,
   case'set':return mgr&&FSN[to]?to:null;case'pause':return mgr&&!['paused','closed','canceled'].includes(st)?'paused':null;case'resume':return mgr&&st==='paused'?(f.pausedFrom||'wait'):null;
   case'cancel':return mgr&&st!=='canceled'?'canceled':null;case'close':return mgr&&st!=='closed'?'closed':null;case'reopen':return mgr&&['closed','canceled','delivered','done'].includes(st)?'wait':null}return null}
 /* the next useful step(s) offered as buttons */
-function fSteps(f){if(f.deleted||!(fMgr()||fMine(f)||f.by===(AUTH.user&&AUTH.user.id)))return[];const mk=f.make!==false,out=[];
- if(mk){if(fNext(f,'start'))out.push('start');if(fNext(f,'done'))out.push('done')}
+/* 21/12: «بدء التنفيذ» is the manager's; a follow-up a worker recorded waits for the manager's «موافقة» */
+function fSteps(f){if(f.deleted||!(fMgr()||fMine(f)||f.by===(AUTH.user&&AUTH.user.id)))return[];if(f.proposed&&!fMgr())return[];const mk=f.make!==false,out=[];
+ if(mk){if(fMgr()&&fNext(f,'start'))out.push('start');if(fNext(f,'done'))out.push('done')}
  if(fNext(f,'ready')&&(fMgr()||f.status!=='new'||!mk))out.push('ready');if(fNext(f,'delivered'))out.push('delivered');
  if(!fMgr()&&fCollector(f)&&((f.status==='ready'&&fFeeOpen(f))||fDebt(f)))out.push('collected');
  if(fMgr()&&(f.status==='delivered'||(f.status==='done'&&!f.deliverNeed)))out.push('close');return out.slice(0,2)}
@@ -1279,7 +1280,7 @@ function fCardIn(f,opt={}){const late=fLate(f),mc=(f.media||[]).length,steps=fSt
  <span class="meta">${(FTM[f.type]||FTM.other)[1]}${fItemName(f)?' · '+esc(fItemName(f)):''}${f.qty>1?' · × '+esc(f.qty):''}</span>
  ${f.dept||f.worker||f.deliver?`<span class="meta">${[dName(f.dept),wName(f.worker)].filter(Boolean).map(esc).join(' · ')}${f.deliver?' · التوصيل: '+esc(wName(f.deliver)):''}</span>`:''}
  <span class="ftags">${fStChip(f)}${f.urgent?'<span class="stc hot">مستعجلة</span>':''}${late?'<span class="stc late">متأخرة</span>':''}${f.due?`<span class="stc cx"><i data-lucide="calendar"></i>${fmtDay(fDue(f))}</span>`:''}${mc?`<span class="stc cx"><i data-lucide="paperclip"></i>${mc}</span>`:''}${fFeeOpen(f)&&(fMgr()||fCollector(f))?'<span class="stc hot">مبلغ للتحصيل</span>':''}${fDebt(f)&&(fMgr()||fCollector(f))?'<span class="stc hot">دين</span>':''}${f.proposed?'<span class="stc dr">بانتظار مراجعة المدير</span>':''}${f._pend?'<span class="stc cx"><i data-lucide="cloud-upload"></i></span>':''}</span>
- ${steps.length&&!opt.noSteps?`<span class="fsteps">${steps.map(a=>`<button class="btn${a==='close'?'':' main'}" data-fact="${f.id}:${a}">${FSTEP[a]}</button>`).join('')}</span>`:''}</div></div>`}
+ </div></div>`}
 
 /* home: a short line, only when something is open (MG18) */
 function fMoneyLeft(){return follows.filter(f=>!f.deleted&&f.status!=='canceled'&&(fFeeOpen(f)||fDebt(f))).reduce((s,f)=>s+fLeft(fFee(f)),0)}
@@ -1333,24 +1334,21 @@ function vFollow(){const f=follows.find(x=>x.id===curFollow)||ftrash.find(x=>x.i
  ${menu.length?`<span class="dd"><button class="kebab" data-fmenu aria-label="خيارات المتابعة" aria-expanded="${FD.menu}"><i data-lucide="more-vertical"></i></button>${FD.menu?`<div class="ddm">${menu.map(([k,ic,n])=>`<button data-fm="${k}"><i data-lucide="${ic}"></i>${n}</button>`).join('')}</div>`:''}</span>`:''}</div>
  <div class="dthead"><h2><span class="dtno">${fNo(f)}</span> ${esc(f.title||t[1])}</h2><small>${t[1]}</small>
  <div class="dtst">${fStChip(f)}${f.urgent?'<span class="stc hot">مستعجلة</span>':''}${late?'<span class="stc late">متأخرة</span>':''}${fFeeOpen(f)&&(fMgr()||fCollector(f))?'<span class="stc hot">مبلغ للتحصيل</span>':''}${fDebt(f)&&(fMgr()||fCollector(f))?'<span class="stc hot">دين</span>':''}${f.proposed?'<span class="stc dr">بانتظار مراجعة المدير</span>':''}${f._pend?'<span class="dtsync wait"><i data-lucide="cloud-upload"></i>بانتظار المزامنة</span>':''}${f.deleted?'<span class="stc cx">في سلة المحذوفات</span>':''}</div></div>
- ${steps.length&&!f.deleted?`<div class="row">${steps.map(a=>`<button class="btn main" data-fact="${f.id}:${a}">${FSTEP[a]}</button>`).join('')}</div>`:''}
+ ${(()=>{const B=[...(M&&f.proposed&&!f.deleted&&FOPEN(f.status)?['<button class="btn main fapr" data-fapprove>موافقة</button>']:[]),...(f.deleted?[]:steps.map(a=>`<button class="btn main" data-fact="${f.id}:${a}">${FSTEP[a]}</button>`))];return B.length?`<div class="row">${B.join('')}</div>`:''})()}
+ ${!M&&f.proposed&&FOPEN(f.status)?'<p class="note">سجّلتَ هذه المتابعة. تنتظر موافقة المدير قبل التنفيذ.</p>':''}
  ${fFeeBox(f)}
- ${M&&f.proposed?`<div class="warn">سجّل هذه المتابعة عامل. راجعها وأسندها ثم احفظ.<div class="row"><button class="btn main" data-fm="edit">مراجعة واعتماد</button></div></div>`:''}
- <div class="side">${fRow('الطلبية',o?`<button class="lnk" data-fgo="${o.id}">${esc(fONo(f))} · ${esc(fClient(f))}</button>`:esc(fONo(f)+' '+fClient(f)))}${fRow('المنتج',esc(fItemName(f)||'الطلبية بشكل عام'))}${fRow('الكمية',f.qty?esc(f.qty):'')}
- ${fRow('القسم',esc(dName(f.dept)))}${fRow('العامل المسؤول',esc(wName(f.worker)))}${fRow('مسؤول التوصيل',esc(wName(f.deliver)))}${fRow('موعد الإنجاز',f.due?fmtDay(fDue(f)):'')}
+ 
+ <div class="side">${fRow('الطلبية',o?`<button class="lnk" data-fgo="${o.id}">${esc(fONo(f))} · ${esc(fClient(f))}</button>`:esc(fONo(f)+' '+fClient(f)))}
+
  ${fRow('يحتاج',[f.make!==false?'تصنيع أو إصلاح':'',f.deliverNeed?'توصيل':'',f.retNeed?'استرجاع قطعة':''].filter(Boolean).join(' · '))}
  ${M&&fin?fRow('الدفع',fin.paid?`مقابل رسوم${fin.amount!=null&&fin.amount!==''?' · '+esc(fin.amount)+' درهم':''} · ${fPayName(fin)}`:'مجانية'):''}
- ${fRow('أُنشئت',fmtDay(f.created))}${fRow('آخر تعديل',fmtDay(f.updated))}${fRow('تاريخ الإنجاز',fmtDay(f.doneAt))}${fRow('تاريخ التسليم',fmtDay(f.deliveredAt))}</div>
+ </div>
  ${f.desc?`<h3 style="margin-top:14px">العمل المطلوب والتعليمات</h3><p class="fpre">${esc(f.desc)}</p>`:''}
  ${f.specs?`<h3 style="margin-top:14px">المقاسات والمواصفات</h3><p class="fpre">${esc(f.specs)}</p>`:''}
  ${(f.media||[]).length?`<h3 style="margin-top:14px">الصور والتسجيلات</h3>${fMediaHtml(f.media)}`:''}
- ${mine&&!f.deleted?`<div class="side" style="margin-top:14px"><h3>ملاحظة أثناء التنفيذ</h3><textarea data-fnote data-ffree rows="3" placeholder="ملاحظة، أو سبب التأجيل، أو وصف المشكلة"></textarea>
-  <div class="grid2" style="margin-top:8px"><button class="btn" data-fpost="note"><i data-lucide="send"></i>إضافة ملاحظة</button><button class="btn" data-fpost="problem"><i data-lucide="triangle-alert"></i>إبلاغ عن مشكلة</button></div>
-  <button class="btn" data-fpost="postpone" style="width:100%;margin-top:8px"><i data-lucide="clock"></i>طلب تأجيل</button>
-  <div class="grid2" style="margin-top:8px"><button class="btn" data-frec="audio"><i data-lucide="${on?'square':'mic'}"></i>${on?'إيقاف التسجيل':'تسجيل صوت'}</button><button class="btn" data-frec="video"><i data-lucide="camera"></i>صورة أو فيديو</button></div>
-  <button class="btn" data-frec="attach" style="width:100%;margin-top:8px"><i data-lucide="paperclip"></i>إرفاق من الهاتف</button>${on?`<div class="recbar" role="status"><span class="dot"></span>جارٍ التسجيل <span id="rect">0:00</span></div>`:''}</div>`:''}
  ${FD.pdf&&FD.pdf.id===f.id?`<div class="side" style="margin-top:14px"><h3>ورقة المتابعة</h3><p class="note">${esc(FD.pdf.name)} · ${FD.pdf.pages} ${FD.pdf.pages>1?'صفحات':'صفحة'}</p><div class="row"><button class="btn main" data-fpdfshare><i data-lucide="share-2"></i>مشاركة (واتساب)</button><button class="btn" data-fpdfx>إغلاق</button></div></div>`:''}
- <h3 style="margin-top:14px">السجل</h3><div class="fhist">${(f.hist||[]).slice().reverse().map(h=>`<div class="fh"><b>${h.k==='st'?(h.from?`${FSN[h.from]||h.from} ← `:'')+(FSN[h.to]||h.to):h.k==='collected'?'تم تحصيل المبلغ':h.k==='pay'?(h.to==='got'?'تسجيل المبلغ المحصّل':h.to==='recv'?'استلام المبلغ من العامل':'الدفع: '+(FPAYN[h.to]||'')):h.k==='problem'?'مشكلة':h.k==='postpone'?'طلب تأجيل':h.k==='worker'?'تغيير العامل: '+esc(wName(h.to)||'—'):'ملاحظة'}</b>${h.note?`<span>${esc(h.note)}</span>`:''}${(h.media||[]).length?`<span><i data-lucide="paperclip"></i> ${h.media.length}</span>`:''}<small>${esc(h.name||'')} · ${fmtDay(h.at)} ${h.at?new Date(h.at).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):''}${h.pend?' · بانتظار المزامنة':''}</small></div>`).join('')||'<p class="note">لا يوجد سجل بعد.</p>'}</div>`}
+ ${M?`<h3 style="margin-top:14px">السجل</h3><div class="fhist">${(f.hist||[]).slice().reverse().map(h=>`<div class="fh"><b>${h.k==='st'?(h.from?`${FSN[h.from]||h.from} ← `:'')+(FSN[h.to]||h.to):h.k==='collected'?'تم تحصيل المبلغ':h.k==='pay'?(h.to==='got'?'تسجيل المبلغ المحصّل':h.to==='recv'?'استلام المبلغ من العامل':'الدفع: '+(FPAYN[h.to]||'')):h.k==='problem'?'مشكلة':h.k==='postpone'?'طلب تأجيل':h.k==='worker'?'تغيير العامل: '+esc(wName(h.to)||'—'):'ملاحظة'}</b>${h.note?`<span>${esc(h.note)}</span>`:''}${(h.media||[]).length?`<span><i data-lucide="paperclip"></i> ${h.media.length}</span>`:''}<small>${esc(h.name||'')} · ${fmtDay(h.at)} ${h.at?new Date(h.at).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):''}${h.pend?' · بانتظار المزامنة':''}</small></div>`).join('')||'<p class="note">لا يوجد سجل بعد.</p>'}</div>`:''}
+ <div class="fbot"><div class="row"><button class="btn" data-fm="pdf"><i data-lucide="file-text"></i>ورقة المتابعة</button>${M&&f.status!=='canceled'&&!f.deleted?`<button class="btn fcx" data-fswc="${f.id}"><i data-lucide="ban"></i>إلغاء المتابعة</button>`:''}</div></div>`}
 
 /* fee to collect before delivery: the delivery person sees the amount; the manager sets the payment */
 function fFeeBox(f){const x=fFee(f);if(!x||f.deleted)return'';const dh=v=>`${esc(v)} درهم`,amt=+x.amount||0,got=+x.got||0,left=fLeft(x);
@@ -1381,7 +1379,7 @@ function fePlanSvg(it,sel){const{d,L,F}=frames(it),at=(k,p,q)=>{const f=F[k];ret
  const all=[...Q,...H.flat()].flat();if(!all.length)return'';const x0=Math.min(...all.map(p=>p[0])),x1=Math.max(...all.map(p=>p[0])),y0=Math.min(...all.map(p=>p[1])),y1=Math.max(...all.map(p=>p[1])),W=320,s=Math.min((W-20)/((x1-x0)||1),220/((y1-y0)||1)),Hh=(y1-y0)*s+20,T=p=>`${(10+(p[0]-x0)*s).toFixed(1)},${(10+(p[1]-y0)*s).toFixed(1)}`;
  return `<svg class="fepl" viewBox="0 0 ${W} ${Hh.toFixed(0)}" width="100%">${Q.map(q=>`<polygon points="${q.map(T).join(' ')}" fill="#e6e2d8"/>`).join('')}${H.map((qs,i)=>qs.map(q=>`<polygon data-fepc="${i}" points="${q.map(T).join(' ')}" fill="${PS[i].name===sel?'#0A4040':'#c9d3d1'}" stroke="#fff" stroke-width="1.5"/>`).join('')).join('')}</svg>`}
 function feItemOf(f){const o=orders.find(x=>x.id===f.order)||trash.o.find(x=>x.id===f.order);if(o&&f.item){const it=o.items.find(it=>itemUid(it)===f.item);if(it)return it}return f.snap&&f.snap.item||null}
-function fEdit(f){FE={isNew:false,rev:f.rev||0,f:JSON.parse(JSON.stringify(f)),fin:{...(ffin[f.id]||{paid:false,amount:''})},files:[],more:true};view='fedit';render()}
+function fEdit(f){FE={isNew:false,rev:f.rev||0,f:JSON.parse(JSON.stringify(f)),fin:{...(ffin[f.id]||{paid:false,amount:''})},files:[],more:false};view='fedit';render()}
 function vFEdit(){if(!FE)return `<div class="empty">لا يوجد ما يُعدَّل.</div>`;const f=FE.f,M=fMgr(),o=orders.find(x=>x.id===f.order),t=FTM[f.type],sh=f.type&&(FE.more||M);
  const C=f.type==='collect',inp=(k,l,o2={})=>`<label class="lbl" for="fe_${k}">${l}</label><input id="fe_${k}" data-fe="${k}" data-ffree value="${esc(f[k]==null?'':f[k])}"${o2.num?' inputmode="numeric" dir="ltr"':''}${o2.type?` type="${o2.type}"`:''}${o2.ph?` placeholder="${o2.ph}"`:''}>`;
  const chk=(k,l)=>`<label class="aopt"><input type="checkbox" data-fe="${k}" data-ffree ${f[k]?'checked':''}><span><b>${l}</b></span></label>`;
@@ -1552,6 +1550,13 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-fsetpick]'
 
 /* 12/12: changing the product re-draws «أين القطعة؟» */
 document.addEventListener('change',e=>{if(e.target.closest('[data-feitem]')&&FE){feRead();FE.f.piece='';FE.f.preg=null;render(true)}});
+/* 21/12: «موافقة» — the manager accepts a follow-up a worker recorded, as it is (the same save as «مراجعة واعتماد»);
+   it goes to «انتظار التنفيذ» and the worker is told */
+function fApprove(f){if(!fMgr()||!f||!f.proposed)return;const keep=['order','item','iidx','iname','type','title','desc','qty','specs','dept','worker','deliver','due','urgent','make','deliverNeed','retNeed','status','share','piece','preg','pname','snap','client','cid'],data={dev:DEV};
+ keep.forEach(k=>{if(f[k]!==undefined)data[k]=f[k]});data.proposed=false;if(data.status==='new')data.status='wait';const fin=ffin[f.id]||{};
+ fCall('follow_save',{p_id:f.id,p_data:data,p_fin:{paid:!!fin.paid,amount:fin.paid?String(fin.amount==null?'':fin.amount):'',pstat:fin.paid?(fin.pstat||'unpaid'):''},p_rev:f.rev||0},f.id,{...f,...data,updated:Date.now()});
+ render(true);toast('تمت الموافقة')}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-fapprove]');if(!b||!b.closest('#app'))return;e.stopPropagation();fApprove(follows.find(x=>x.id===curFollow))},true);
 /* ---------- the centre + (12/12, options د + هـ) ----------
    The + of the tab bar asks «طلبية جديدة» or «متابعة جديدة». A new follow-up starts from the client (search by name or phone);
    a client with one open order goes straight to the follow-up form, with several the orders are listed first. */
