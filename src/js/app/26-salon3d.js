@@ -507,7 +507,9 @@ let S3D=null;
    Never deleted with a product: a copied order or a restored backup may still use the same photo */
 const S3IMG={};let s3q=load('asalat-s3up',[]);
 function s3put(id,oid,u){S3IMG[id]=u;s3q.push({id,oid});store('asalat-s3up',s3q);IDB.put('s3'+id,u).catch(()=>{}).then(s3flush)}
-async function s3flush(){if(s3flush.on||!s3q.length||!DB||!navigator.onLine||!CANW())return;s3flush.on=1;try{for(const q of s3q.slice()){const u=S3IMG[q.id]||await IDB.get('s3'+q.id);if(u)await DB.doc('s3ph/'+q.id).set({id:q.id,oid:q.oid,u,at:Date.now()});s3q=s3q.filter(x=>x.id!==q.id);store('asalat-s3up',s3q)}}catch(e){}finally{s3flush.on=0}}
+/* 21/12: a light copy for the client's page (half the size, about a tenth of the weight); w × h of the photo, so that the crops still fit */
+async function s3small(u){try{const im=new Image();im.src=u;await im.decode();const w=im.naturalWidth,h=im.naturalHeight,z=Math.min(1,460/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.round(w*z);c.height=Math.round(h*z);c.getContext('2d').drawImage(im,0,0,c.width,c.height);return{u:c.toDataURL('image/jpeg',.72),w,h}}catch(e){return null}}
+async function s3flush(){if(s3flush.on||!s3q.length||!DB||!navigator.onLine||!CANW())return;s3flush.on=1;try{for(const q of s3q.slice()){const u=S3IMG[q.id]||await IDB.get('s3'+q.id);if(u){await DB.doc('s3ph/'+q.id).set({id:q.id,oid:q.oid,u,at:Date.now()});const m=await s3small(u);if(m)await DB.doc('s3ph/'+q.id+'.s').set({id:q.id+'.s',oid:q.oid,...m,at:Date.now()})}s3q=s3q.filter(x=>x.id!==q.id);store('asalat-s3up',s3q)}}catch(e){}finally{s3flush.on=0}}
 async function s3get(id){if(S3IMG[id])return S3IMG[id];let u=await IDB.get('s3'+id);if(!u&&DB&&navigator.onLine)try{const s=await DB.doc('s3ph/'+id).get();u=s.exists&&s.data().u;if(u)IDB.put('s3'+id,u).catch(()=>{})}catch(e){}if(u)S3IMG[id]=u;return u||''}
 addEventListener('online',()=>s3flush());setInterval(()=>{try{s3flush()}catch(e){}},20000);
 const s3dOk=it=>it.type==='salon'&&['I','L','U','O','P'].includes(it.shape);

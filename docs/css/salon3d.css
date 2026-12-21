@@ -37,3 +37,9 @@ body.s3open{overflow:hidden}
 .wdlib{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:12px}.wdlib button{border:1px solid var(--line);border-radius:12px;background:var(--card,transparent);color:inherit;font:inherit;font-size:14px;padding:8px 2px 6px;min-height:76px;cursor:pointer}.wdlib i{display:block;width:44px;height:34px;border-radius:8px;margin:0 auto 5px;border:1px solid #0003}.wdlib [aria-pressed=true]{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold);font-weight:700}
 .wdrow{display:grid;grid-template-columns:52px 1fr 48px;gap:10px;align-items:center;padding:8px 0}.wdrow input[type=color]{width:52px;height:46px;padding:3px;border-radius:10px}
 #s3d .s3wd{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}#s3d .s3wd button{border:1px solid #e3dfd4;border-radius:12px;background:#fff;padding:6px 2px;font-size:13px;line-height:1.2}.s3wd i{display:block;width:40px;height:28px;border-radius:7px;margin:0 auto 4px;border:1px solid #0003}#s3d .s3wd [aria-pressed=true]{border-color:#0A4040;box-shadow:0 0 0 2px #0A4040;font-weight:700}
+/* 21/12: the realistic picture — here, so that the client's page (which has this file only) shows it too */
+.s3shot{position:absolute;inset:0;z-index:9;background:#111d;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px;gap:8px}
+.s3shot img{max-width:100%;max-height:78%;border-radius:10px;box-shadow:0 6px 30px #000a}
+.s3shot p{color:#fff;font-size:13px;margin:0}.s3shb{display:flex;justify-content:space-between;align-items:center;width:100%;color:#fff}
+.s3shb button{min-height:36px;padding:0 14px;border-radius:10px;border:0;background:#fff!important;color:#16302b!important;font:inherit}
+.s3shot[hidden]{display:none!important}

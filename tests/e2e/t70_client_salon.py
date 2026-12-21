@@ -38,7 +38,10 @@ with sync_playwright() as p:
     E(A, "(()=>{const o=JSON.parse(JSON.stringify(orders.find(x=>x.id==='%s')));o.items[0].s3f={A:{id:'ptest1',c:[0,0,60,60],w:20,mode:'s',rot:0,cen:1},W:{id:'missing',c:[0,0,9,9],w:9,mode:'s',rot:0,cen:1},Z:{id:'ptest1'}};s3put('ptest1',o.id,%s);upsertLocal(o);writeDoc('orders',o,true);return 1})()" % (U, json.dumps(PX))); wait(A, "window.__ev('!s3q.length')", 10000); A.wait_for_timeout(300); synced()
     ok('the wood colour of the order reaches his page', json.loads(cv(U))['items'][0]['g']['color'] == 'بني جوزي')
     print('— what the server gives')
-    f = json.loads(cv(U))['items'][0]['g']['s3f']; ok('the fabric photo comes with its settings, nothing else', list(f) == ['A'] and f['A']['u'] == PX and set(f['A']) == {'id','c','w','mode','rot','cen','u'}, str(f)[:200])
+    f = json.loads(cv(U))['items'][0]['g']['s3f']; ok('the fabric photo: its settings only, the photo itself asked for apart (21/12)', list(f) == ['A'] and set(f['A']) == {'id','c','w','mode','rot','cen'}, str(f)[:200])
+    ph = lambda o, i: fs.sql("select public.client_photo('%s','%s')" % (toks[o], i), role='anon')[0]
+    ok('client_photo gives that photo, its light copy with the size of the photo', (lambda r: r['u'].startswith('data:image/jpeg') and r.get('w') == 60)(json.loads(ph(U, f['A']['id']))))
+    ok('…and no other one', ph(U, 'zz') in ('', None, 'null') and ph(U, '../x') in ('', None, 'null'))
     v = cv(U); ok('the fields to draw the salon', '"g"' in v and '"s3c"' in v and '"front"' in v and '"fgap"' in v and '"eshape": {"Be": "slant", "Cs": "curve"}' in v); ok('no notes, media, fabric numbers, table or back notes, names', not any(x in v for x in ('SECRET', 'منصور', '0522', 'tsmall', '"uid"', '"note"', '"media"')), v[:600])
     print('— the client')
     C = client(toks[U]); ok('card with a picture of his salon', C.locator('.v3 img').count() == 1 and C.evaluate("document.querySelector('.v3 img').naturalWidth") > 300 and 'شاهد صالونك 3D' in C.inner_text('.v3') and 'للتوضيح' in C.inner_text('main'), C.errs)
@@ -48,6 +51,9 @@ with sync_playwright() as p:
     C.click('.v3'); C.wait_for_timeout(900)
     ok('opens full screen, no colours button, no save, no sizes', C.locator('#s3d').count() == 1 and C.locator('[data-s3="pal"]').count() == 0 and not C.is_visible('.s3save') and not any(x.is_visible() for x in C.query_selector_all('.s3lb')) and not C.is_visible('.s3tag'))
     if SHOT: C.screenshot(path=f'{SHOT}/c2.png')
+    ok('realistic picture button on the client page (21/12)', C.locator('[data-s3="shot"]').count() == 1 and not C.is_visible('#s3d .s3shot'))
+    C.click('[data-s3="shot"]'); C.wait_for_timeout(5000); ok('…makes the picture, shown over the salon', C.is_visible('#s3d .s3shot img') and C.evaluate("document.querySelector('#s3d .s3shot img').naturalWidth") > 600)
+    C.click('[data-s3="shx"]'); C.wait_for_timeout(200); ok('…and closes', not C.is_visible('#s3d .s3shot'))
     bx = C.locator('#s3d canvas').bounding_box()
     for fx, fy in ((.3, .4), (.5, .45), (.6, .5), (.7, .55), (.2, .5)): C.mouse.click(bx['x'] + bx['width'] * fx, bx['y'] + bx['height'] * fy)
     ok('touching changes nothing', not C.is_visible('.s3sheet')); C.keyboard.press('Escape'); C.wait_for_timeout(200); ok('closes', C.locator('#s3d').count() == 0)
@@ -62,6 +68,21 @@ with sync_playwright() as p:
         ok(f'{nm}: same cushions and fabric pieces as in the app', D.evaluate("g=>JSON.stringify(SALON3D._pieces(g))", g) == E(A, same % f"JSON.parse(JSON.stringify(orders.find(o=>o.id==='{o}').items[0]))"))
         if SHOT and o != U: D.click('.v3'); D.wait_for_timeout(700); D.screenshot(path=f'{SHOT}/cl-{nm}.png'); D.keyboard.press('Escape')
         ok(f'{nm}: drawn, no page errors', D.locator('.v3 img').count() == 1 and not D.errs, D.errs[:2])
+    print('— the real page, without the test stand-in (21/12): direct calls, tries again, then a button')
+    def plain(tok, fail=0):
+        cc = b.new_context(viewport={'width': 390, 'height': 844}); block_cdn(cc); n = {'c': 0, 'p': 0}
+        def rt(route):
+            fn = route.request.url.split('/rpc/')[1]; body = json.loads(route.request.post_data or '{}')
+            if fn == 'client_view':
+                n['c'] += 1
+                if n['c'] <= fail: return route.abort()
+                return route.fulfill(status=200, content_type='application/json', body=fs.sql("select public.client_view('%s')" % body['p_token'], role='anon')[0])
+            n['p'] += 1; return route.fulfill(status=200, content_type='application/json', body=fs.sql("select coalesce(public.client_photo('%s','%s')::text,'null')" % (body['p_token'], body['p_id']), role='anon')[0])
+        cc.route('**/rest/v1/rpc/**', rt); P = cc.new_page(); P.errs = []; P.on('pageerror', lambda e: P.errs.append(str(e))); P.goto(f'http://127.0.0.1:{PORT}/t/#{tok}'); return P, n
+    P, n = plain(toks[U], fail=1); wait(P, "!!document.querySelector('.v3 img')", 25000)
+    ok('one failed call: tried again, page and salon shown, photo asked for apart', n['c'] == 2 and n['p'] >= 1 and not P.errs, (n, P.errs[:2])); P.context.close()
+    P, n = plain(toks[U], fail=9); wait(P, "!!document.querySelector('.retry')", 60000)
+    ok('no connection: a button to try again', n['c'] == 3 and P.is_visible('.retry')); P.context.close()
     page(U); A.click('[data-cl3d]'); synced(); ok('switched off: gone from the link', '"g"' not in cv(U))
     ok('no page errors (manager)', not A.errs, A.errs[:2]); b.close()
 summary()

@@ -20,9 +20,3 @@
 /* small cushions (21/12) */
 .s3sh.sc3{grid-template-columns:repeat(3,minmax(0,1fr))}.scic{display:block;position:relative;width:62px;height:36px;border-radius:8px;border:1px solid #0003;margin:0 auto 5px;overflow:hidden}.scic i{position:absolute;inset:0 0 auto}.scic u{position:absolute;left:0;right:0;height:5px;background:#cfb27e}
 .scz{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}.scz button{min-height:46px;border:2px solid #e3dfd4!important;border-radius:12px;background:#fff;padding:4px}.scz i{display:block;width:28px;height:28px;border-radius:50%;border:1px solid #0003;margin:auto}#s3d .scz [aria-pressed=true]{border-color:#0A4040!important;box-shadow:0 0 0 2px #0a404033}
-
-/* 21/12: realistic 3D (manager and client) */
-.s3shot{position:absolute;inset:0;z-index:9;background:#111d;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px;gap:8px}
-.s3shot img{max-width:100%;max-height:78%;border-radius:10px;box-shadow:0 6px 30px #000a}
-.s3shot p{color:#fff;font-size:13px;margin:0}.s3shb{display:flex;justify-content:space-between;align-items:center;width:100%;color:#fff}
-.s3shb button{min-height:36px;padding:0 14px;border-radius:10px;border:0;background:#fff!important;color:#16302b!important;font:inherit}

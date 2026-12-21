@@ -87,7 +87,8 @@ begin
         'wood', it->'wood', 'corners', it->'corners', 'ends', it->'ends', 'etype', it->'etype', 'eshape', it->'eshape', 'dafter', it->'dafter', 'dlen', it->'dlen',
         'mids', it->'mids', 'cush', it->'cush', 'color', it->'color', 'wcol', it->'wcol', 's3c', it->'s3c',
         -- 19/12: the photos of the fabrics (A, B, C; 20/12: D, the second accessory) and of the wooden front (W) and the rug (R), from s3ph/<id>
-        's3f', (select jsonb_object_agg(f.key, jsonb_build_object('id', f.value->'id', 'c', f.value->'c', 'w', f.value->'w', 'mode', f.value->'mode', 'rot', f.value->'rot', 'cen', f.value->'cen', 'p', f.value->'p', 'u', p.data->'u'))
+        -- 21/12: without the photos themselves (they made the page about 1 MB): the page asks for each one with client_photo once it is shown
+        's3f', (select jsonb_object_agg(f.key, jsonb_build_object('id', f.value->'id', 'c', f.value->'c', 'w', f.value->'w', 'mode', f.value->'mode', 'rot', f.value->'rot', 'cen', f.value->'cen', 'p', f.value->'p'))
                 from jsonb_each(case when jsonb_typeof(it->'s3f') = 'object' then it->'s3f' else '{}'::jsonb end) f
                 join public.docs p on p.path = 's3ph/' || (f.value->>'id')
                 where f.key in ('A','B','C','D','W','R') and (p.data->>'u') like 'data:image/jpeg;base64,%'),
@@ -121,6 +122,29 @@ begin
     'company', coalesce(s->>'company',''), 'phone', coalesce(s->>'cPhone',''),
     'nopre', coalesce(s->>'numPrefix',''), 'nopad', coalesce(s->>'numPad','3'), 'at', public.fnow());
 end $$;
+
+-- 21/12: one photo of the client's salon (a fabric, the wooden front or the rug), only one the order's 3D view uses, and only
+-- while the link is valid and the 3D view is switched on. The light copy (s3ph/<id>.s, about a fifth of the size) when there is one:
+-- {u, w, h}, w × h the size of the photo it was made from, so that the crops written in the order still fit
+create or replace function public.client_photo(p_token text, p_id text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare l public.client_links; o jsonb; d jsonb;
+begin
+  if p_token is null or length(p_token) < 40 or coalesce(p_id,'') = '' or p_id !~ '^[A-Za-z0-9_-]+$' then return null; end if;
+  select * into l from public.client_links where token = p_token;
+  if l.order_id is null then return null; end if;
+  select data into o from public.docs where path = 'orders/' || l.order_id;
+  if o is null or coalesce(o->>'c3d','') <> '1' or coalesce(o->>'status','') <> 'saved' then return null; end if;
+  if not exists (select 1 from jsonb_array_elements(coalesce(o->'items','[]'::jsonb)) it, jsonb_each(case when jsonb_typeof(it->'s3f') = 'object' then it->'s3f' else '{}'::jsonb end) f
+                 where it->>'type' = 'salon' and f.key in ('A','B','C','D','W','R') and f.value->>'id' = p_id) then return null; end if;
+  select data into d from public.docs where path = 's3ph/' || p_id || '.s';
+  if d is not null and (d->>'u') like 'data:image/jpeg;base64,%' then return jsonb_build_object('u', d->'u', 'w', d->'w', 'h', d->'h'); end if;
+  select data into d from public.docs where path = 's3ph/' || p_id;
+  if d is not null and (d->>'u') like 'data:image/jpeg;base64,%' then return jsonb_build_object('u', d->'u'); end if;
+  return null;
+end $$;
+revoke all on function public.client_photo(text, text) from public;
+grant execute on function public.client_photo(text, text) to anon, authenticated;
 
 revoke all on function public.admin_client_link(text, boolean), public.admin_client_link_info(text), public.admin_client_unlink(text),
   public.client_view(text) from public, anon;

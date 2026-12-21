@@ -10,7 +10,7 @@
 <link rel="icon" href="../icons/favicon-32.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../css/salon3d.css?v=20261221131053">
+<link rel="stylesheet" href="../css/salon3d.css?v=20261221140530">
 <!-- Asalat Orders — the client's tracking page (decision of 13/12). Public, no account: it reads ONE order
      through client_view(token) (supabase/client_link.sql). What it shows is decided in that function. -->
 <style>
@@ -36,14 +36,14 @@ main{max-width:520px;margin:0 auto;padding:14px 14px calc(24px + env(safe-area-i
 .wa{display:flex;align-items:center;justify-content:center;gap:8px;background:#25d366;color:#fff;border-radius:14px;padding:13px;font-weight:700;text-decoration:none;font-size:16px;min-height:48px}
 .v3{position:relative;display:block;width:100%;aspect-ratio:4/3;border:0;padding:0;border-radius:14px;overflow:hidden;background:#dbd4c7;cursor:pointer;font:inherit}.v3 img{width:100%;height:100%;object-fit:cover;display:block}.v3 span{position:absolute;inset-inline:0;bottom:14px;margin:auto;width:fit-content;background:var(--g);color:#fff;border-radius:22px;padding:9px 22px;font-weight:700}.v3:focus-visible{outline:3px solid var(--gold)}.dis{font-size:13px;color:var(--mut);margin:8px 0 0}
 .ft{text-align:center;font-size:12px;color:#999;margin-top:14px}
-.msg{text-align:center;padding:40px 18px;color:var(--mut)}.msg b{display:block;color:var(--ink);font-size:18px;margin-bottom:6px}
+.msg{text-align:center;padding:40px 18px;color:var(--mut)}.retry{margin-top:14px;min-height:46px;padding:0 22px;border:0;border-radius:14px;background:var(--g);color:#fff;font:inherit;font-weight:700}
+.msg b{display:block;color:var(--ink);font-size:18px;margin-bottom:6px}
 .load{height:120px;border-radius:16px;background:linear-gradient(90deg,#eee8dc,#f6f2ea,#eee8dc);background-size:200% 100%;animation:sh 1.2s infinite}@keyframes sh{to{background-position:-200% 0}}
 </style>
 </head>
 <body>
 <header class="top"><div class="lg"><img src="../icons/icon-192.png" alt=""></div><b id="co">أصالة مكناس للأثاث</b><small>متابعة طلبيتك</small></header>
 <main id="m" aria-live="polite"><div class="load" aria-label="جارٍ التحميل"></div></main>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="../js/config.js"></script>
 <script>
 (async () => {
@@ -52,12 +52,25 @@ main{max-width:520px;margin:0 auto;padding:14px 14px calc(24px + env(safe-area-i
   const fail = (t, s) => { m.innerHTML = `<div class="msg"><b>${t}</b>${s || ''}</div>`; };
   const tk = decodeURIComponent((location.hash || '').slice(1)).trim();
   if (!tk) return fail('الرابط غير مكتمل', 'افتح الرابط كما وصلك في واتساب.');
+  /* 21/12: a direct call (no library to download first), up to 3 tries with a time limit, then a button to try again */
+  /* (the browser tests put a stand-in supabase client on the page: it is used when present) */
+  const SB = window.supabase && supabase.createClient(ASALAT_CFG.url, ASALAT_CFG.key, { auth: { persistSession: false, autoRefreshToken: false } });
+  const rpc = async (fn, body, ms) => {
+    if (SB) { const r = await SB.rpc(fn, body); if (r.error) throw r.error; return r.data; }
+    const c = new AbortController(), t = setTimeout(() => c.abort(), ms || 15000);
+    try {
+      const r = await fetch(ASALAT_CFG.url + '/rest/v1/rpc/' + fn, { method: 'POST', signal: c.signal, cache: 'no-store',
+        headers: { 'Content-Type': 'application/json', apikey: ASALAT_CFG.key, Authorization: 'Bearer ' + ASALAT_CFG.key }, body: JSON.stringify(body) });
+      if (!r.ok) throw new Error('http ' + r.status);
+      return await r.json();
+    } finally { clearTimeout(t); }
+  };
   let j = null;
-  try {
-    const sb = supabase.createClient(ASALAT_CFG.url, ASALAT_CFG.key, { auth: { persistSession: false, autoRefreshToken: false } });
-    const r = await sb.rpc('client_view', { p_token: tk });
-    if (r.error) throw r.error; j = r.data;
-  } catch (e) { return fail('تعذّر التحميل الآن', 'تحقّق من الاتصال بالإنترنت ثم أعد فتح الرابط.'); }
+  for (let n = 0; n < 3 && !j; n++) {
+    try { j = await rpc('client_view', { p_token: tk }, 12000 + n * 6000); if (!j) j = { ok: false }; }
+    catch (e) { j = null; if (n < 2) await new Promise(r => setTimeout(r, 1200 * (n + 1))); }
+  }
+  if (!j) { fail('تعذّر التحميل الآن', 'تحقّق من الاتصال بالإنترنت ثم حاول مرة أخرى.<br><button class="retry" type="button" onclick="location.reload()">إعادة المحاولة</button>'); return; }
   if (!j || !j.ok) return fail(j && j.expired ? 'انتهت صلاحية هذا الرابط' : 'هذا الرابط غير صالح', 'للاستفسار تواصل معنا مباشرة.');
   if (j.company) document.getElementById('co').textContent = j.company;
   const STEPS = ['مؤكدة', 'قيد التنفيذ', 'جاهزة', 'مُسلّمة'], IDX = { new: 0, work: 1, ready: 2, done: 3 };
@@ -81,9 +94,9 @@ main{max-width:520px;margin:0 auto;padding:14px 14px calc(24px + env(safe-area-i
      a phone that cannot draw it simply has no card */
   const gs = (j.items || []).filter(it => it.g);
   if (gs.length) {
-    const js = document.createElement('script'); js.src = '../js/salon3d.js?v=20261221131053';
+    const js = document.createElement('script'); js.src = '../js/salon3d.js?v=20261221140530';
     js.onload = () => setTimeout(async () => { for (let n = 0; n < gs.length; n++) {
-      const it = gs[n], im = await SALON3D.photos(it.g);
+      const it = gs[n], im = await SALON3D.photos(it.g, id => rpc('client_photo', { p_token: tk, p_id: id }, 20000).catch(() => null));
       let url = ''; try { url = SALON3D.shot(it.g, 480, 360, im); } catch (e) { console.warn(e); }
       if (!url) continue;
       const c = document.createElement('section'); c.className = 'cd';
