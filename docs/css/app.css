@@ -673,6 +673,14 @@ body.ro.nocli .tabbar{grid-template-columns:repeat(3,minmax(0,1fr))}
 .cltile svg{width:20px;height:20px}.cltile.wa{background:#1f8f4e;border-color:#1f8f4e;color:#fff}.cltile.red{color:#b3261e}
 .clk .grow{flex:1;min-width:0}
 
+/* 21/12: archiving delivered orders */
+.ocard .arcb{flex:none;align-self:center;display:flex;flex-direction:column;align-items:center;gap:3px;border:1.5px solid var(--line);background:var(--card,#fff);border-radius:14px;padding:9px 10px;font:inherit;font-size:12px;color:#6b5b3e}
+.ocard .arcb svg{width:22px;height:22px}
+.stc.arc{background:#ece9e2;color:#6b5b3e}
+.arcbar{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#f3efe6;border:1px solid #e2d8c3;border-radius:14px;padding:8px 12px;margin-top:10px}
+.arcbar span{display:flex;align-items:center;gap:6px;font-size:14px}.arcbar svg{width:18px;height:18px}.arcbar .btn{flex:none;min-height:40px}
+.arcundo{background:none;border:0;color:#9fe0bf;font:inherit;font-weight:700;margin-inline-start:8px;pointer-events:auto}
+
 /* cushion designs (16/12) */
 .cdsvg{display:block;width:100%;height:auto}
 .cdc{display:inline-block;background:#3E5C55;color:#fff;border-radius:6px;font-size:.75rem;padding:0 6px;line-height:1.5;font-weight:700}

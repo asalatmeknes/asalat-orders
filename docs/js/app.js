@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261221200821 from src/js/app (51 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261221200832 from src/js/app (52 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -1951,12 +1951,12 @@ function drawMinis(){document.querySelectorAll('svg[data-mini]').forEach(sv=>{co
 function homeCard(o){const fresh=lastEdit.id===o.id&&Date.now()-lastEdit.t<90000,cx=o.status==='canceled';
  return `<div class="sw ${cx?'cx':''}" data-sw="${o.id}"><div class="acts">${cx?`<button class="a-res" data-restore="${o.id}"><i data-lucide="rotate-ccw"></i>استرجاع</button>`:`<button class="a-can" data-cancelo="${o.id}"><i data-lucide="ban"></i>إلغاء</button>`}<button class="a-del" data-askdel="${o.id}"><i data-lucide="trash-2"></i>حذف</button></div>
  <div class="item ocard hcard${fresh?' fresh':''}" data-open="${o.id}" role="button" tabindex="0" aria-label="فتح طلبية ${esc(dn(o.client))}"><span class="opw">${orderPics(o)}<span class="ono">${oNo(o)?esc(oNo(o)):'<small>رقم مؤقت</small>'}</span></span>
- <div class="grow"><b>${esc(dn(o.client))}</b><span class="meta pk">${esc(prodKinds(o))}</span>${stChip(o)}${fOpenOf(o)?`<span class="stc fo"><i data-lucide="list-checks"></i>${fOpenOf(o)} متابعة</span>`:''}${fMgr()&&fMoneyOf(o)?'<span class="stc hot">مبلغ للتحصيل</span>':''}${fresh?'<span class="stc fr">تم التعديل الآن</span>':''}</div></div></div>`}
+ <div class="grow"><b>${esc(dn(o.client))}</b><span class="meta pk">${esc(prodKinds(o))}</span>${stChip(o)}${fOpenOf(o)?`<span class="stc fo"><i data-lucide="list-checks"></i>${fOpenOf(o)} متابعة</span>`:''}${fMgr()&&fMoneyOf(o)?'<span class="stc hot">مبلغ للتحصيل</span>':''}${fresh?'<span class="stc fr">تم التعديل الآن</span>':''}${oArc(o)?'<span class="stc arc">مؤرشفة</span>':''}</div>${arcBtn(o)}</div></div>`}
 /* 18/12: the search bar no longer takes a line of the home page — a magnifier beside the bell opens it (and closes it,
    clearing the search); the keyboard does not come up by itself. The green head is lower (medium). */
 let HSO=false;
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-hsopen]');if(!b)return;HSO=!HSO;const l=document.querySelector('.hsearch'),i=document.querySelector('[data-hsearch]');b.setAttribute('aria-expanded',HSO?'true':'false');if(l)l.hidden=!HSO;if(!HSO&&i){i.value='';homeSearch('')}});
-function vHome(){const last=orders.slice().sort((a,b)=>(b.ts||0)-(a.ts||0)).slice(0,5);
+function vHome(){const last=orders.filter(o=>!oArc(o)).sort((a,b)=>(b.ts||0)-(a.ts||0)).slice(0,5);
  return `<div class="hero hmid"><div class="top"><div class="hside">${bellBtn()}<button class="ib" data-hsopen aria-label="بحث" aria-expanded="${HSO?'true':'false'}"><i data-lucide="search"></i></button></div><div class="logo"><img src="${logoHero()}" alt="${esc(settings.company||'أصالة مكناس')}"></div><div class="hside end"><button class="ib" data-view="account" aria-label="الحساب"><i data-lucide="user-round"></i></button></div></div>
  <label class="hsearch" ${HSO?'':'hidden'}><span class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">بحث سريع</span><i data-lucide="search"></i><input data-hsearch type="search" placeholder="اسم، هاتف، رقم طلبية" aria-label="بحث بالاسم أو الهاتف أو رقم الطلبية" autocomplete="off" enterkeyhint="search"><button class="hclear" data-hclear aria-label="مسح البحث" hidden><i data-lucide="x"></i></button></label></div>
  <div id="ualert">${unsyncAlert()}</div><div id="hres"></div>
@@ -2485,9 +2485,9 @@ const stChip=o=>{const k=ostOf(o);return `<span class="stc st-${k}"><span>${esc(
 let OF={grp:'all',q:'',per:'all',from:'',to:'',type:'all',menu:null};
 const TYPES=[['all','كل المنتجات'],['salon','صالونات'],['curtain','ستائر'],['tbig','طاولات كبيرة'],['tsmall','طاولات صغيرة'],['box','بوكسات زاوية'],['arm','مساند خشبية'],['other','منتجات أخرى']];
 const OFST=[['all','كل الطلبيات'],['draft','مسودة'],...OSTS];
-const OGRP=[['all','الكل',null],['open','مفتوحة',['draft','new','work','paused']],['end','منتهية',['ready','done']],['cx','ملغية',['canceled']]];
+const OGRP=[['all','الكل',null],['open','مفتوحة',['draft','new','work','paused']],['end','منتهية',['ready','done']],['cx','ملغية',['canceled']],['arc','الأرشيف',null]];
 const ofGrp=()=>{if(ofilt&&ofilt!=='all'){const g=OGRP.find(x=>x[2]&&x[2].includes(ofilt));if(g)return g[0]}return OF.grp||'all'};
-const ofMatch=o=>{if(ofilt&&ofilt!=='all'){if(ostOf(o)!==ofilt)return false}else{const g=OGRP.find(x=>x[0]===ofGrp());if(g&&g[2]&&!g[2].includes(ostOf(o)))return false}if(OF.type!=='all'&&!(o.items||[]).some(it=>it.type===OF.type))return false;
+const ofMatch=o=>{/* 21/12: archived orders only under «الأرشيف» */if((ofGrp()==='arc')!==oArc(o))return false;if(ofilt&&ofilt!=='all'){if(ostOf(o)!==ofilt)return false}else{const g=OGRP.find(x=>x[0]===ofGrp());if(g&&g[2]&&!g[2].includes(ostOf(o)))return false}if(OF.type!=='all'&&!(o.items||[]).some(it=>it.type===OF.type))return false;
  if(OF.per!=='all'){const[a,b]=perRange(OF.per,OF.from,OF.to);if(!inRange(o,[a,b]))return false}return!OF.q.trim()||hMatch(o,OF.q)||cMatch(o.client||{},OF.q)};
 const ofLabel=()=>OF.per==='custom'?`${OF.from||'…'} ← ${OF.to||'…'}`:PERS.find(x=>x[0]===OF.per)[1];
 function ordersList(){const L=orders.filter(ofMatch).sort((a,b)=>(b.ts||0)-(a.ts||0));return L.map(homeCard).join('')||`<div class="empty">${orders.length?'لا توجد طلبيات بهذه الشروط.':'لا توجد طلبيات محفوظة بعد.'}</div>`}
@@ -2499,7 +2499,7 @@ function vOrders(){if(ofilt==='active')ofilt='all';const st=OFST.find(x=>x[0]===
   <span class="lbl" style="margin:6px 10px 2px">الفترة</span>${PERS.map(([k,n])=>`<button data-ofper="${k}" aria-pressed="${OF.per===k}">${n}</button>`).join('')}${OF.per==='custom'||OF.cust?`<div class="cust"><label><small>من</small><input type="date" data-offrom value="${esc(OF.from)}"></label><label><small>إلى</small><input type="date" data-ofto value="${esc(OF.to)}"></label><button class="btn main" data-ofcust>تطبيق</button></div>`:''}
   <span class="lbl" style="margin:10px 10px 2px">المنتجات</span>${TYPES.map(([k,n])=>`<button data-oftype="${k}" aria-pressed="${OF.type===k}">${n}</button>`).join('')}
   ${fOn?`<button data-ofreset style="color:var(--bad)">إلغاء كل التصفية</button>`:''}</div>`:''}</div></div>
- <div class="tabs" role="tablist" style="grid-template-columns:repeat(4,minmax(0,1fr));margin-top:10px">${OGRP.map(([k,n])=>`<button role="tab" data-ogrp="${k}" aria-selected="${gr===k}">${n}</button>`).join('')}</div>
+ <div class="tabs" role="tablist" style="grid-template-columns:repeat(${OGRP.length},minmax(0,1fr));margin-top:10px">${OGRP.map(([k,n])=>`<button role="tab" data-ogrp="${k}" aria-selected="${gr===k}">${n}${k==='arc'&&orders.some(oArc)?` <small>(${orders.filter(oArc).length})</small>`:''}</button>`).join('')}</div>
  ${G&&G[2]&&G[2].length>1?`<div class="filt" style="margin-top:8px">${G[2].map(k=>`<button class="pill${ofilt===k?' on':''}" data-ofst="${ofilt===k?'all':k}">${esc(k==='draft'?'مسودة':ostName(k))} <small>(${ocnt(k)})</small></button>`).join('')}</div>`:''}
  ${fOn?`<p class="note" style="margin-top:6px">${sum}</p>`:''}
  <p class="note">${DB?'تُحفظ تلقائياً وتظهر في كل أجهزتك.':'محفوظة في هذا الجهاز فقط.'} الأحدث تعديلاً أولاً. اضغط على الحالة لتغييرها.</p><div id="olist">${ordersList()}</div>${trashLink('o')}`}
@@ -2634,6 +2634,7 @@ function vOrderView(){const o=orders.find(x=>x.id===curOrder);if(!o)return `<div
  <div class="dtst">${o.status==='canceled'?stChip(o):saved?'':`<span class="stc dr">مسودة</span>`}${dtSync(o)}</div>
  ${saved||o.status==='canceled'?`<div class="dtbar2"><button class="btn chatb" data-chat="${o.id}"><i data-lucide="message-circle"></i><span>المحادثة</span>${chUnread(o.id)?`<span class="ccnt">${chUnread(o.id)}</span>`:''}</button>${typeof clCard==='function'&&CANW()&&saved?`<button class="btn" data-dtcl aria-expanded="${!!DT.cl}"><i data-lucide="link"></i><span>${CL[o.id]&&CL[o.id].token?'رابط الزبون':'إنشاء رابط الزبون'}</span></button>`:''}</div>`:''}
  ${DT.cl&&typeof clCard==='function'?clCard(o):''}
+ ${typeof arcBar==='function'?arcBar(o):''}
  ${saved&&o.status!=='canceled'&&CANW()?`<label class="dtpz${o.stage==='paused'?' on':''}"><span><i data-lucide="pause"></i>إيقاف الطلبية مؤقتاً${o.stage==='paused'?`<small>موقوفة · عند الإطفاء ترجع إلى «${esc(ostName(o.prevStage||'new'))}»</small>`:'<small>تتوقف كل منتجاتها، وعند الإطفاء ترجع كما كانت</small>'}</span><button class="tgl" role="switch" data-dtpz="${o.id}" aria-checked="${o.stage==='paused'}" aria-label="إيقاف الطلبية مؤقتاً"></button></label>`:''}
  ${saved&&act.length?`<small class="dtprog" role="progressbar" aria-valuemin="0" aria-valuemax="${act.length}" aria-valuenow="${done}"><b>${done}</b> <span>من</span> <b>${act.length}</b> <span>منتجات تم تنفيذها أو تسليمها</span></small>`:''}
 </div>
@@ -2880,6 +2881,28 @@ async function clOffer(oid){const o0=orders.find(x=>x.id===oid);if(!o0||!CANW()|
   html:`<a class="btn wa clsendnow" href="${esc(clWaHref(o,r.data.token))}" target="_blank" rel="noopener"><i data-lucide="send"></i>إرسال بواتساب</a>`,ok:'لاحقاً',cancel:''});
  const a=document.querySelector('#v6dlg .clsendnow'),k0=document.querySelector('#v6dlg [data-v6ok]');if(k0)k0.className='btn';if(window.lucide)try{lucide.createIcons()}catch(e){}
  if(a)a.addEventListener('click',()=>setTimeout(()=>{const k=document.querySelector('#v6dlg [data-v6ok]');if(k)k.click()},50));await p}
+/* =====================================================================
+   21/12 (chosen): archiving a delivered order. A button «أرشفة» on the card of every delivered order and on its page
+   (and in its ⋮ menu), with a confirmation and «تراجع». An archived order leaves the home page and the orders list
+   (tab «الأرشيف»); it stays in the search and the client file, follow-ups may still be added, the client link keeps working.
+   Stored on the order: o.arc = time it was archived. Manager only.
+   ===================================================================== */
+const oArc=o=>!!(o&&o.arc);
+const arcCan=o=>!!o&&CANW()&&o.status==='saved'&&stageOf(o)==='done';
+const arcBtn=o=>arcCan(o)&&!oArc(o)?`<button class="arcb" data-arcask="${esc(o.id)}" aria-label="أرشفة الطلبية"><i data-lucide="archive"></i><span>أرشفة</span></button>`:'';
+function arcBar(o){if(!CANW()||!o)return'';
+ if(oArc(o))return `<div class="arcbar"><span><i data-lucide="archive"></i>مؤرشفة · ${dtDay(o.arc)}</span><button class="btn" data-arcun="${esc(o.id)}">إلغاء الأرشفة</button></div>`;
+ return arcCan(o)?`<div class="arcbar"><span><i data-lucide="package-check"></i>تم تسليم الطلبية</span><button class="btn" data-arcask="${esc(o.id)}"><i data-lucide="archive"></i>أرشفة</button></div>`:''}
+function arcSet(id,on){const o0=orders.find(x=>x.id===id);if(!o0)return;const c=JSON.parse(JSON.stringify(o0));if(on)c.arc=Date.now();else delete c.arc;saveOrderObj(c)}
+async function arcAsk(id){const o=orders.find(x=>x.id===id);if(!arcCan(o)||oArc(o))return;
+ const y=await askDlg({title:`أرشفة الطلبية ${oNo(o)||''}؟`,msg:`${dn(o.client)} · ${prodKinds(o)}\nتختفي من الرئيسية وقائمة الطلبيات، وتجدها في «الأرشيف» والبحث وملف الزبون. رابط الزبون يبقى يعمل.`,ok:'أرشفة'});if(!y)return;
+ arcSet(id,true);if(view==='order'&&curOrder===id){view='orders';OF.grp=OF.grp==='arc'?'all':OF.grp}render(true);
+ arcToast(id)}
+function arcToast(id){const t=$('#toast');if(!t)return;toast('أُرشفت الطلبية');t.insertAdjacentHTML('beforeend',` <button class="arcundo" data-arcundo="${esc(id)}">تراجع</button>`);clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),4500)}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-arcask],[data-arcun],[data-arcundo]');if(!b)return;e.stopPropagation();e.preventDefault();const d=b.dataset;
+ if(d.arcask){arcAsk(d.arcask);return}
+ if(d.arcun){arcSet(d.arcun,false);render(true);toast('أُلغيت الأرشفة');return}
+ if(d.arcundo){arcSet(d.arcundo,false);render(true);toast('أُلغيت الأرشفة')}},true);
 /* ======================================================================
    V7 · stage 4 — clients (CL01–CL32). Rejected: CL03, CL04, CL06, CL10, CL21, CL29.
    ====================================================================== */
@@ -4941,7 +4964,7 @@ $('#app').addEventListener('click',async e=>{const row=e.target.closest('.crow')
  else if(d.editorder){const o=orders.find(x=>x.id===d.editorder);if(o){if(order.id!==o.id&&hasContent(order))persist(order,true);order=JSON.parse(JSON.stringify(o));edit=null;step=1;view='new';store('asalat-draft',order);render();toast('وضع التعديل')}}
  else if(d.delorder){trashIt('o',d.delorder);view='orders';render();toast('نُقلت الطلبية إلى سلة المحذوفات')}});
 let delId=null,delKind='o',menuId=null;
-function openMenu(id){menuId=id;const o=orders.find(x=>x.id===id);$('#osht').textContent='خيارات الطلبية'+(o&&o.no?' '+oNo(o):'');$('#osheet').hidden=false;icons();setTimeout(()=>{const b=document.querySelector('#osheet .opt');b&&b.focus()},30)}
+function openMenu(id){menuId=id;const o=orders.find(x=>x.id===id);$('#osht').textContent='خيارات الطلبية'+(o&&o.no?' '+oNo(o):'');{const ar=$('#osheet [data-om=arc]'),un=$('#osheet [data-om=unarc]');if(ar)ar.hidden=!(typeof arcCan==='function'&&arcCan(o)&&!oArc(o));if(un)un.hidden=!(o&&oArc(o)&&CANW())}$('#osheet').hidden=false;icons();setTimeout(()=>{const b=document.querySelector('#osheet .opt');b&&b.focus()},30)}
 function closeMenu(){$('#osheet').hidden=true}
 function editOrder(id){const o=orders.find(x=>x.id===id);if(!o)return;ntSnap(o);if(order.id!==o.id&&hasContent(order))persist(order,true);order=JSON.parse(JSON.stringify(o));edit=null;step=1;view='new';store('asalat-draft',order);render();FIX||toast('وضع التعديل')}
 async function shareOrder(id){const o=orders.find(x=>x.id===id);if(!o)return;const t=(o.no?'رقم '+oNo(o)+'\n':'')+text(o);
@@ -4951,7 +4974,7 @@ function resumeLast(){const d=orders.filter(isDraft).sort((a,b)=>(b.ts||0)-(a.ts
  const r=order.resume||{};step=Math.min(2,Math.max(0,+r.step||0));edit=r.edit!=null&&order.items[r.edit]?+r.edit:null;sstep=edit!=null?(r.sv===5?(+r.sstep||0):(v4=>v4>=9?v4+1:v4)(r.sv===4?(+r.sstep||0):(v3=>v3>=2?v3+1:v3)(r.sv===3?(+r.sstep||0):r.sv===2?((+r.sstep||0)>=6?(+r.sstep)+1:(+r.sstep||0)):(+r.sstep===4?9:+r.sstep===3?({wood:3,corners:4,arms:5,mat:7}[r.tab]||3):(+r.sstep||0))))):0;tab=r.tab||'wood';view='new';store('asalat-draft',order);render()}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#osheet').hidden)closeMenu();if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('.ocard[data-open]')){e.preventDefault();e.target.click()}});
 document.addEventListener('click',e=>{const t=e.target;
- const om=t.closest('[data-om]');if(om){const a=om.dataset.om,id=menuId;closeMenu();if(a==='edit')editOrder(id);else if(a==='share')shareOrder(id);else if(a==='del'){const o=orders.find(x=>x.id===id);delId=id;delKind='ot';$('#dlg2t').textContent='حذف الطلبية؟';$('#dlg2m').textContent=`طلبية ${o?dn(o.client):''} ستنتقل إلى سلة المحذوفات، ويمكن استرجاعها من هناك.`;$('#dlg2').hidden=false}return}
+ const om=t.closest('[data-om]');if(om){const a=om.dataset.om,id=menuId;closeMenu();if(a==='arc'){arcAsk(id);return}if(a==='unarc'){arcSet(id,false);render(true);toast('أُلغيت الأرشفة');return}if(a==='edit')editOrder(id);else if(a==='share')shareOrder(id);else if(a==='del'){const o=orders.find(x=>x.id===id);delId=id;delKind='ot';$('#dlg2t').textContent='حذف الطلبية؟';$('#dlg2m').textContent=`طلبية ${o?dn(o.client):''} ستنتقل إلى سلة المحذوفات، ويمكن استرجاعها من هناك.`;$('#dlg2').hidden=false}return}
  if(t.id==='osheet'){closeMenu();return}
  const km=t.closest('[data-omenu]');if(km){e.stopPropagation();openMenu(km.dataset.omenu);return}
  const card=t.closest('.ocard[data-open]');if(card&&!t.closest('button:not(.ocard)')){const a=document.activeElement;if(a&&a.blur)a.blur();goOrder(card.dataset.open);return}

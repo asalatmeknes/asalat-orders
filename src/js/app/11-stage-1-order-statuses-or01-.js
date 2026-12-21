@@ -47,9 +47,9 @@ const stChip=o=>{const k=ostOf(o);return `<span class="stc st-${k}"><span>${esc(
 let OF={grp:'all',q:'',per:'all',from:'',to:'',type:'all',menu:null};
 const TYPES=[['all','كل المنتجات'],['salon','صالونات'],['curtain','ستائر'],['tbig','طاولات كبيرة'],['tsmall','طاولات صغيرة'],['box','بوكسات زاوية'],['arm','مساند خشبية'],['other','منتجات أخرى']];
 const OFST=[['all','كل الطلبيات'],['draft','مسودة'],...OSTS];
-const OGRP=[['all','الكل',null],['open','مفتوحة',['draft','new','work','paused']],['end','منتهية',['ready','done']],['cx','ملغية',['canceled']]];
+const OGRP=[['all','الكل',null],['open','مفتوحة',['draft','new','work','paused']],['end','منتهية',['ready','done']],['cx','ملغية',['canceled']],['arc','الأرشيف',null]];
 const ofGrp=()=>{if(ofilt&&ofilt!=='all'){const g=OGRP.find(x=>x[2]&&x[2].includes(ofilt));if(g)return g[0]}return OF.grp||'all'};
-const ofMatch=o=>{if(ofilt&&ofilt!=='all'){if(ostOf(o)!==ofilt)return false}else{const g=OGRP.find(x=>x[0]===ofGrp());if(g&&g[2]&&!g[2].includes(ostOf(o)))return false}if(OF.type!=='all'&&!(o.items||[]).some(it=>it.type===OF.type))return false;
+const ofMatch=o=>{/* 21/12: archived orders only under «الأرشيف» */if((ofGrp()==='arc')!==oArc(o))return false;if(ofilt&&ofilt!=='all'){if(ostOf(o)!==ofilt)return false}else{const g=OGRP.find(x=>x[0]===ofGrp());if(g&&g[2]&&!g[2].includes(ostOf(o)))return false}if(OF.type!=='all'&&!(o.items||[]).some(it=>it.type===OF.type))return false;
  if(OF.per!=='all'){const[a,b]=perRange(OF.per,OF.from,OF.to);if(!inRange(o,[a,b]))return false}return!OF.q.trim()||hMatch(o,OF.q)||cMatch(o.client||{},OF.q)};
 const ofLabel=()=>OF.per==='custom'?`${OF.from||'…'} ← ${OF.to||'…'}`:PERS.find(x=>x[0]===OF.per)[1];
 function ordersList(){const L=orders.filter(ofMatch).sort((a,b)=>(b.ts||0)-(a.ts||0));return L.map(homeCard).join('')||`<div class="empty">${orders.length?'لا توجد طلبيات بهذه الشروط.':'لا توجد طلبيات محفوظة بعد.'}</div>`}
@@ -61,7 +61,7 @@ function vOrders(){if(ofilt==='active')ofilt='all';const st=OFST.find(x=>x[0]===
   <span class="lbl" style="margin:6px 10px 2px">الفترة</span>${PERS.map(([k,n])=>`<button data-ofper="${k}" aria-pressed="${OF.per===k}">${n}</button>`).join('')}${OF.per==='custom'||OF.cust?`<div class="cust"><label><small>من</small><input type="date" data-offrom value="${esc(OF.from)}"></label><label><small>إلى</small><input type="date" data-ofto value="${esc(OF.to)}"></label><button class="btn main" data-ofcust>تطبيق</button></div>`:''}
   <span class="lbl" style="margin:10px 10px 2px">المنتجات</span>${TYPES.map(([k,n])=>`<button data-oftype="${k}" aria-pressed="${OF.type===k}">${n}</button>`).join('')}
   ${fOn?`<button data-ofreset style="color:var(--bad)">إلغاء كل التصفية</button>`:''}</div>`:''}</div></div>
- <div class="tabs" role="tablist" style="grid-template-columns:repeat(4,minmax(0,1fr));margin-top:10px">${OGRP.map(([k,n])=>`<button role="tab" data-ogrp="${k}" aria-selected="${gr===k}">${n}</button>`).join('')}</div>
+ <div class="tabs" role="tablist" style="grid-template-columns:repeat(${OGRP.length},minmax(0,1fr));margin-top:10px">${OGRP.map(([k,n])=>`<button role="tab" data-ogrp="${k}" aria-selected="${gr===k}">${n}${k==='arc'&&orders.some(oArc)?` <small>(${orders.filter(oArc).length})</small>`:''}</button>`).join('')}</div>
  ${G&&G[2]&&G[2].length>1?`<div class="filt" style="margin-top:8px">${G[2].map(k=>`<button class="pill${ofilt===k?' on':''}" data-ofst="${ofilt===k?'all':k}">${esc(k==='draft'?'مسودة':ostName(k))} <small>(${ocnt(k)})</small></button>`).join('')}</div>`:''}
  ${fOn?`<p class="note" style="margin-top:6px">${sum}</p>`:''}
  <p class="note">${DB?'تُحفظ تلقائياً وتظهر في كل أجهزتك.':'محفوظة في هذا الجهاز فقط.'} الأحدث تعديلاً أولاً. اضغط على الحالة لتغييرها.</p><div id="olist">${ordersList()}</div>${trashLink('o')}`}
