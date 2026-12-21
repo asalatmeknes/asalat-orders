@@ -28,7 +28,7 @@ const cnTime=at=>at?(new Date(at).toDateString()===new Date().toDateString()?'':
 function cnHtml(){const L=cnLive();if(!L.length)return '';const tot=L.filter(n=>!NT_PEND.has(n.id)).reduce((a,n)=>a+(+n.cnt||1),0);
  return `<div class="ntsec">المحادثات <span>(${tot} غير مقروءة)</span></div>${L.map(n=>NT_PEND.has(n.id)?`<div class="ntghost" role="status"><span>مُسح الإشعار</span><button class="btn" data-ntundo="${esc(n.id)}">تراجع</button></div>`
   :`${CANW()?`<div class="ntsw" data-ntsw="${esc(n.id)}"><div class="ntswbg" aria-hidden="true"><i data-lucide="trash-2"></i>مسح</div>`:''}<button class="item ntrow unread cnrow" data-cnopen="${esc(n.oid)}" data-cnid="${esc(n.id)}"${CANW()?' aria-describedby="ntswhelp"':''}><span class="cnav">${esc(String(n.from||'؟').trim().charAt(0))}</span><span class="grow"><b>${esc(cnName(n))}</b><small>${esc(cnLast(n))}</small></span><span class="cnend"><small>${cnTime(n.at)}</small><em class="cncnt">${+n.cnt||1}</em></span></button>${CANW()?'</div>':''}`).join('')}<div class="ntsec">إشعارات أخرى</div>`}
-const ntWhat=n=>n.fid?`${fNo(n)}${n.title?' · '+n.title:''}`:n.oid?`${n.dept?n.dept+(n.step?': '+n.step:'')+' · ':''}${n.ono?'طلبية #'+String(n.ono).padStart(3,'0'):'طلبية'}${n.title?' · '+n.title:''}`:(n.title||'');
+const ntWhat=n=>(n.k==='cfeex'&&n.why?`${({price:'السعر مرتفع',noneed:'لم يعد بحاجة للخدمة',self:'سيصلحها بنفسه',other:'سبب آخر'})[n.why]||''}${n.wnote?' · '+n.wnote:''}${n.open?' · بانتظار عرضك':''} · `:'')+(n.fid?`${fNo(n)}${n.title?' · '+n.title:''}`:n.oid?`${n.dept?n.dept+(n.step?': '+n.step:'')+' · ':''}${n.ono?'طلبية #'+String(n.ono).padStart(3,'0'):'طلبية'}${n.title?' · '+n.title:''}`:(n.title||''));
 let NT={busy:false,dev:null};
 
 /* ---------- reading ---------- */

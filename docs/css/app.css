@@ -970,3 +970,5 @@ body.s3open{overflow:hidden}
 .crerr{color:var(--bad);min-height:20px;margin:8px 0 0;font-size:calc(15px*var(--fs,1))}
 .crdet + .card,.card + .card{margin-top:12px}
 .crtell{width:100%;min-height:48px;justify-content:center}.crtold{text-align:center;margin:8px 0 0;color:var(--good)}
+/* 22/12: refused fee, second offer, cancel reason */
+.crwhy{color:var(--draft)}.crold s{color:var(--mut)}.crold b{font-weight:500;color:var(--mut)}.crcx{color:var(--bad);margin-top:8px}

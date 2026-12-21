@@ -10,6 +10,9 @@
 --   files             media bucket, under c/<sha256 of the token>/<name>, written by the client page
 -- Statuses: new (مستلم) → fee (بانتظار موافقة الزبون, only when the manager set a fee) → work (قيد المعالجة)
 --           → done (تم); no (ملغى: the client refused the fee, or the manager cancelled); ask: new → ans (تم الرد)
+-- 22/12: refusing the fee asks a reason (why: price | noneed | self | other + note). «السعر مرتفع» on the first offer keeps the request
+--        open (feeno «رفض الرسوم») for one second offer (creq_offer); any other reason, or refusing the second offer, cancels it.
+--        Two offers in all. The client always sees why it was cancelled (cx: fee = he refused, mgr = the manager, with cxWhy).
 -- The fee is shown to the client only once the manager has set it; nothing is paid through the app.
 -- The manager is told (fnotes, push) of each new request, and of the client's answer to a fee.
 -- =====================================================================
@@ -56,7 +59,8 @@ language sql immutable as $$
     'vid', (select count(*) from jsonb_array_elements(coalesce(d->'media','[]'::jsonb)) m where m->>'kind' = 'video'),
     'reply', case when d->>'status' <> 'new' then d->'reply' end,
     'fee', case when d->>'status' <> 'new' and coalesce((d->>'fee')::numeric, 0) > 0 then d->'fee' end,
-    'feeOk', d->'feeOk'))
+    'feeOk', d->'feeOk', 'offer', d->'offer', 'why', d->'why', 'note', d->'note', 'cx', d->'cx', 'cxWhy', d->'cxWhy',
+    'offers', (select jsonb_agg(jsonb_strip_nulls(jsonb_build_object('fee', x->'fee', 'why', x->'why', 'note', x->'note'))) from jsonb_array_elements(coalesce(d->'offers','[]'::jsonb)) x)))
 $$;
 -- the requests of one order, newest first (for client_view)
 create or replace function public.creq_of_order(p_order text) returns jsonb
@@ -66,14 +70,15 @@ language sql stable security definer set search_path = public as $$
 $$;
 revoke all on function public.creq_of_order(text) from public, anon, authenticated;
 
-create or replace function public.creq_notify(d jsonb, p_kind text) returns void
+drop function if exists public.creq_notify(jsonb, text);
+create or replace function public.creq_notify(d jsonb, p_kind text, p_extra jsonb default '{}'::jsonb) returns void
 language sql security definer set search_path = public as $$
-  select public.fput('fnotes/n' || replace(gen_random_uuid()::text,'-',''), jsonb_build_object(
+  select public.fput('fnotes/n' || replace(gen_random_uuid()::text,'-',''), coalesce(p_extra,'{}'::jsonb) || jsonb_build_object(
     'k', p_kind, 'to', 'mgr', 'crid', d->>'id', 'oid', d->>'order', 'ono', d->'ono',
     'title', coalesce(nullif(d->'oclient'->>'nick',''), nullif(d->'oclient'->>'name',''), ''),
     'from', coalesce(nullif(d->'oclient'->>'nick',''), nullif(d->'oclient'->>'name',''), ''), 'at', public.fnow()))
 $$;
-revoke all on function public.creq_notify(jsonb, text) from public, anon, authenticated;
+revoke all on function public.creq_notify(jsonb, text, jsonb) from public, anon, authenticated;
 
 -- ------------------------------------------------------------ the client
 -- p_id: made by the page, so a request sent twice (bad connection) is kept once
@@ -118,29 +123,41 @@ begin
   return jsonb_build_object('ok', true, 'req', public.creq_pub(d));
 end $$;
 
--- the client accepts (p_ok) or refuses the fee the manager set
-create or replace function public.client_req_fee(p_token text, p_id text, p_ok boolean)
+-- the client accepts (p_ok) or refuses the fee the manager set; a refusal gives its reason (22/12)
+drop function if exists public.client_req_fee(text, text, boolean);
+create or replace function public.client_req_fee(p_token text, p_id text, p_ok boolean, p_why text default null, p_note text default null)
 returns jsonb language plpgsql security definer set search_path = public as $$
-declare oid text := public.creq_order_of(p_token); d jsonb;
+declare oid text := public.creq_order_of(p_token); d jsonb; n int; keep boolean; t text := left(btrim(coalesce(p_note,'')), 300);
 begin
   if oid is null then raise exception 'bad_link'; end if;
   select data into d from public.docs where path = 'creqs/' || p_id for update;
   if d is null or d->>'order' <> oid or d->>'deleted' is not null then raise exception 'not_found'; end if;
   if d->>'status' <> 'fee' then
-    if (p_ok and d->>'status' in ('work','done')) or (not p_ok and d->>'status' = 'no') then return jsonb_build_object('ok', true, 'req', public.creq_pub(d)); end if;
+    if (p_ok and d->>'status' in ('work','done')) or (not p_ok and d->>'status' in ('no','feeno')) then return jsonb_build_object('ok', true, 'req', public.creq_pub(d)); end if;
     raise exception 'bad_step';
   end if;
-  d := d || jsonb_build_object('status', case when p_ok then 'work' else 'no' end, 'feeOk', p_ok, 'feeAt', public.fnow(),
-                               'updated', public.fnow(), 'rev', coalesce((d->>'rev')::int,0) + 1);
-  d := jsonb_set(d, '{hist}', coalesce(d->'hist','[]'::jsonb) || jsonb_build_array(jsonb_build_object('k', case when p_ok then 'feeok' else 'feeno' end, 'at', public.fnow())));
+  if p_ok then
+    d := d || jsonb_build_object('status', 'work', 'feeOk', true, 'feeAt', public.fnow());
+  else
+    if p_why is not null and p_why not in ('price','noneed','self','other') then raise exception 'bad_why'; end if;
+    if p_why = 'other' and t = '' then raise exception 'need_note'; end if;
+    n := coalesce((d->>'offer')::int, 1);
+    keep := p_why = 'price' and n < 2;
+    d := (d - 'note') || jsonb_build_object('status', case when keep then 'feeno' else 'no' end, 'feeOk', false, 'feeAt', public.fnow(), 'why', p_why)
+         || case when t <> '' then jsonb_build_object('note', t) else '{}'::jsonb end
+         || case when keep then '{}'::jsonb else jsonb_build_object('cx', 'fee') end;
+    d := jsonb_set(d, '{offers}', coalesce(d->'offers','[]'::jsonb) || jsonb_build_array(jsonb_strip_nulls(jsonb_build_object('fee', d->'fee', 'why', p_why, 'note', nullif(t,''), 'at', public.fnow()))));
+  end if;
+  d := d || jsonb_build_object('updated', public.fnow(), 'rev', coalesce((d->>'rev')::int,0) + 1);
+  d := jsonb_set(d, '{hist}', coalesce(d->'hist','[]'::jsonb) || jsonb_build_array(jsonb_build_object('k', case when p_ok then 'feeok' else 'feeno' end, 'why', p_why, 'at', public.fnow())));
   perform public.fput('creqs/' || p_id, d);
-  perform public.creq_notify(d, case when p_ok then 'cfee' else 'cfeex' end);
+  perform public.creq_notify(d, case when p_ok then 'cfee' else 'cfeex' end, case when p_ok then '{}'::jsonb else jsonb_strip_nulls(jsonb_build_object('why', p_why, 'wnote', nullif(t,''), 'open', d->>'status' = 'feeno')) end);
   return jsonb_build_object('ok', true, 'req', public.creq_pub(d));
 end $$;
 
 revoke all on function public.creq_folder(text), public.creq_order_of(text), public.creq_pub(jsonb) from public, anon, authenticated;
-revoke all on function public.client_req_send(text,text,text,text,jsonb), public.client_req_fee(text,text,boolean) from public;
-grant execute on function public.client_req_send(text,text,text,text,jsonb), public.client_req_fee(text,text,boolean) to anon, authenticated;
+revoke all on function public.client_req_send(text,text,text,text,jsonb), public.client_req_fee(text,text,boolean,text,text) from public;
+grant execute on function public.client_req_send(text,text,text,text,jsonb), public.client_req_fee(text,text,boolean,text,text) to anon, authenticated;
 
 -- ------------------------------------------------------------ the manager
 -- the reply: a fee (> 0) waits for the client's approval; none: the work starts; an «استفسار» is then answered (closed)
@@ -166,7 +183,9 @@ end $$;
 -- p_act: done (the work is finished) | cancel | fid (p_fid: the follow-up made from this request)
 --        told (21/12: the manager pressed «إبلاغ الزبون عبر واتساب»: the time, kept for the current status)
 --        delete (21/12, swipe: to «سلة المحذوفات», hidden from the client, files kept) | restore | purge (for good: the files are given back to remove)
-create or replace function public.creq_set(p_id text, p_act text, p_fid text default null) returns jsonb
+--        cancel (22/12): p_note = the reason, shown to the client
+drop function if exists public.creq_set(text, text, text);
+create or replace function public.creq_set(p_id text, p_act text, p_fid text default null, p_note text default null) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare d jsonb; st text;
 begin
@@ -189,8 +208,9 @@ begin
     if st <> 'work' then raise exception 'bad_step'; end if;
     d := d || jsonb_build_object('status', 'done', 'doneAt', public.fnow());
   elsif p_act = 'cancel' then
-    if st not in ('new','fee','work') then raise exception 'bad_step'; end if;
-    d := d || jsonb_build_object('status', 'no');
+    if st not in ('new','fee','feeno','work') then raise exception 'bad_step'; end if;
+    if btrim(coalesce(p_note,'')) = '' then raise exception 'empty'; end if;
+    d := d || jsonb_build_object('status', 'no', 'cx', 'mgr', 'cxWhy', left(btrim(p_note), 300));
   elsif p_act = 'told' then
     d := d || jsonb_build_object('told', coalesce(d->'told','{}'::jsonb) || jsonb_build_object(st, public.fnow()));
   elsif p_act = 'fid' then
@@ -203,8 +223,24 @@ begin
   perform public.fput('creqs/' || p_id, d);
   return jsonb_build_object('ok', true, 'data', d);
 end $$;
-revoke all on function public.creq_answer(text,text,numeric), public.creq_set(text,text,text) from public, anon;
-grant execute on function public.creq_answer(text,text,numeric), public.creq_set(text,text,text) to authenticated;
+-- 22/12: the second and last offer, after the client refused the first one as too expensive
+create or replace function public.creq_offer(p_id text, p_fee numeric) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare d jsonb;
+begin
+  if not public.is_manager() then raise exception 'forbidden'; end if;
+  select data into d from public.docs where path = 'creqs/' || p_id for update;
+  if d is null then raise exception 'not_found'; end if;
+  if d->>'deleted' is not null then raise exception 'deleted'; end if;
+  if d->>'status' <> 'feeno' or coalesce((d->>'offer')::int, 1) >= 2 then raise exception 'bad_step'; end if;
+  if coalesce(p_fee, 0) <= 0 then raise exception 'bad_amount'; end if;
+  d := (d - 'feeOk' - 'why' - 'note') || jsonb_build_object('status', 'fee', 'fee', round(p_fee, 2)::float8, 'offer', 2, 'updated', public.fnow(), 'rev', coalesce((d->>'rev')::int,0) + 1);
+  d := jsonb_set(d, '{hist}', coalesce(d->'hist','[]'::jsonb) || jsonb_build_array(jsonb_build_object('k', 'offer', 'fee', round(p_fee, 2)::float8, 'at', public.fnow())));
+  perform public.fput('creqs/' || p_id, d);
+  return jsonb_build_object('ok', true, 'data', d);
+end $$;
+revoke all on function public.creq_answer(text,text,numeric), public.creq_set(text,text,text,text), public.creq_offer(text,numeric) from public, anon;
+grant execute on function public.creq_answer(text,text,numeric), public.creq_set(text,text,text,text), public.creq_offer(text,numeric) to authenticated;
 
 -- ------------------------------------------------------------ docs: the requests are read by the manager only, written only by the functions
 -- (replaces the read policy of drafts.sql — the same, plus creqs; drafts.sql carries the same text)

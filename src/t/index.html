@@ -58,6 +58,13 @@ main{max-width:520px;margin:0 auto;padding:14px 14px calc(24px + env(safe-area-i
 .chip.fee{background:var(--wkbg);color:var(--wk)}.chip.no{background:#fbe3e3;color:#a33}.chip.ans{background:var(--okbg);color:var(--ok)}
 .rp{background:#f4f1ea;border-radius:12px;padding:8px 12px;margin-top:8px;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}.rp small{display:block}
 .fee{background:var(--wkbg);color:var(--wk);border-radius:12px;padding:9px 12px;margin-top:6px;font-size:14px;font-weight:500}
+.chip.feeno{background:var(--wkbg);color:var(--wk)}
+.old{margin-top:6px;font-size:13px;color:var(--mut)}.old s{display:block}.old small{display:block}
+.cxb{background:#fbe3e3;color:#a33;border-radius:12px;padding:9px 12px;margin-top:6px;font-size:14px;font-weight:500;overflow-wrap:anywhere}
+.fee .sm{font-size:13px;font-weight:400}
+.rf{margin-top:10px}.rf>b{display:block;font-size:15px;margin-bottom:2px}.rf .rs{display:block;width:100%;text-align:start;margin-top:6px;min-height:44px;padding:8px 12px;border-radius:12px;border:1.5px solid var(--line);background:#fff;color:var(--ink);font:inherit;cursor:pointer}
+.rf .rs[aria-pressed=true]{border-color:var(--g);background:var(--okbg);font-weight:700}.rf label{display:block;font-size:14px;margin-top:10px}.rf input{width:100%;box-sizing:border-box;margin-top:4px;min-height:44px;border:1.5px solid var(--line);border-radius:12px;padding:8px 10px;font:inherit}
+.fbtn button.dg{flex:2;background:#b3261e;color:#fff;border-color:#b3261e}
 .fbtn{display:flex;gap:8px;margin-top:8px}.fbtn button{flex:1;min-height:46px;border-radius:14px;font:inherit;font-weight:700;border:1.5px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}.fbtn button.pr{flex:2;background:var(--g);color:#fff;border-color:var(--g)}
 .dlg{position:fixed;inset:0;background:rgba(10,30,30,.45);z-index:50;display:flex;align-items:flex-end;justify-content:center}
 .dlg .bx{background:#F7F5F0;width:100%;max-width:520px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:16px 14px calc(16px + env(safe-area-inset-bottom))}
@@ -125,16 +132,38 @@ main{max-width:520px;margin:0 auto;padding:14px 14px calc(24px + env(safe-area-i
      A fee is shown only once the manager has set it; the work starts when the client accepts it. */
   const RQ = { reqs: j.reqs || [] }, MAXB = 50 * 1024 * 1024;
   const KN = { repair: 'إصلاح أو صيانة', edit: 'تعديل', add: 'إضافة قطع', ask: 'استفسار' };
-  const SN = { new: 'مستلم', fee: 'بانتظار موافقتك', work: 'قيد المعالجة', done: 'تم', no: 'ملغى', ans: 'تم الرد' };
+  const SN = { new: 'مستلم', fee: 'بانتظار موافقتك', feeno: 'بانتظار عرض جديد', work: 'قيد المعالجة', done: 'تم', no: 'ملغى', ans: 'تم الرد' };
+  /* 22/12: refusing the fee asks why; «السعر مرتفع» on the first offer waits for a second (last) offer; the reason of a cancel is always shown */
+  const WHY = [['price', 'السعر مرتفع'], ['noneed', 'لم أعد بحاجة للخدمة'], ['self', 'سأصلحها بنفسي'], ['other', 'سبب آخر']];
+  const whyN = k => (WHY.find(w => w[0] === k) || [, ''])[1];
+  const whyT = (w, n) => [whyN(w), n].filter(Boolean).map(esc).join(' · ');
+  let RF = null;
   const SVG = d => `<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const IC = { svc: SVG('<path d="M3 11a9 9 0 0 1 18 0v5a2 2 0 0 1-2 2h-1v-6h3M3 11v5a2 2 0 0 0 2 2h1v-6H3"/>'), ask: SVG('<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17h.01"/>') };
   const dh = v => (+v).toLocaleString('en-US', { maximumFractionDigits: 2 }) + ' درهم';
   const rqCard = r => `<div class="rq" data-r="${esc(r.id)}"><div class="h"><b>${KN[r.kind] || ''}</b><span class="chip ${esc(r.status)}">${SN[r.status] || ''}</span></div>
     ${r.text ? `<p>${esc(r.text)}</p>` : ''}${r.img || r.vid ? `<small>${[r.img ? r.img + ' صور' : '', r.vid ? r.vid + ' فيديو' : ''].filter(Boolean).join(' · ')}</small>` : ''}
     ${r.reply ? `<div class="rp"><small>رد ${esc(j.company || 'أصالة مكناس')}</small>${esc(r.reply)}</div>` : ''}
-    ${r.fee ? `<div class="fee">هذه الخدمة مقابل رسوم: ${dh(r.fee)}${r.feeOk ? ' · وافقتَ عليها' : r.feeOk === false ? ' · لم توافق عليها' : ''}</div>` : ''}
-    ${r.status === 'fee' ? `<div class="fbtn"><button type="button" data-fno="${esc(r.id)}">لا أوافق</button><button type="button" class="pr" data-fok="${esc(r.id)}">موافق على الرسوم</button></div><p class="er" data-fer="${esc(r.id)}" aria-live="polite"></p>` : ''}
+    ${feeHtml(r)}
     ${r.kind === 'ask' && r.status === 'ans' ? '<small>لسؤال آخر، أرسل استفساراً جديداً</small>' : ''}</div>`;
+  function feeHtml(r) {
+    const of = r.offers || [], st = r.status, last = (r.offer || 1) >= 2;
+    const old = L => L.map((o, i) => `<div class="old"><s>العرض ${i + 1}: ${dh(o.fee)}</s><small>رفضتَه${o.why ? ' · ' + whyT(o.why, o.note) : ''}</small></div>`).join('');
+    if (st === 'no' && r.cx === 'mgr') return `<div class="cxb">أُلغي الطلب من ${esc(j.company || 'أصالة مكناس')}${r.cxWhy ? '<br>السبب: ' + esc(r.cxWhy) : ''}</div>`;
+    if (st === 'no' && r.cx === 'fee') return old(of.slice(0, -1)) + `<div class="cxb">${of.length > 1 ? 'أُغلق الطلب بعد رفض العرض الثاني' : 'أُلغي الطلب · رفضتَ الرسوم'} (${dh(r.fee)})${r.why ? '<br>السبب: ' + whyT(r.why, r.note) : ''}</div>`;
+    if (st === 'feeno') return `<div class="fee">رفضتَ الرسوم (${dh(r.fee)}) · ${whyT(r.why, r.note)}<br><span class="sm">سنرسل لك عرضاً جديداً قريباً.</span></div>`;
+    if (!r.fee) return '';
+    let h = old(st === 'fee' || st === 'work' || st === 'done' ? of : []) + `<div class="fee">${st === 'fee' && last ? '<b>عرض جديد</b> · ' : ''}هذه الخدمة مقابل رسوم: ${dh(r.fee)}${r.feeOk ? ' · وافقتَ عليها' : r.feeOk === false ? ' · لم توافق عليها' : ''}${st === 'fee' && last ? '<br><span class="sm">هذا آخر عرض</span>' : ''}</div>`;
+    if (st !== 'fee') return h;
+    if (RF && RF.id === r.id) {
+      const keep = RF.why === 'price' && !last;
+      h += `<div class="rf"><b>لماذا لا توافق؟</b>${WHY.map(([k, t]) => `<button type="button" class="rs" data-fwhy="${k}" aria-pressed="${RF.why === k}">${t}</button>`).join('')}
+        ${RF.why ? `<label for="rfn">${RF.why === 'other' ? 'اكتب السبب' : 'ملاحظة (اختياري)'}</label><input id="rfn" data-fnote maxlength="300" value="${esc(RF.note)}">` : ''}
+        <p class="er" aria-live="polite">${esc(RF.err || '')}</p>
+        <div class="fbtn"><button type="button" data-fback>رجوع</button><button type="button" class="dg" data-fsend="${esc(r.id)}"${RF.busy ? ' disabled' : ''}>${!RF.why || keep ? 'إرسال الرفض' : 'رفض وإلغاء الطلب'}</button></div></div>`;
+    } else h += `<div class="fbtn"><button type="button" data-fno="${esc(r.id)}">لا أوافق</button><button type="button" class="pr" data-fok="${esc(r.id)}">موافق على الرسوم</button></div><p class="er" data-fer="${esc(r.id)}" aria-live="polite"></p>`;
+    return h;
+  }
   const rqDraw = () => {
     const box = document.getElementById('rq'); if (!box) return;
     const sv = RQ.reqs.filter(r => r.kind !== 'ask'), qs = RQ.reqs.filter(r => r.kind === 'ask');
@@ -193,22 +222,34 @@ main{max-width:520px;margin:0 auto;padding:14px 14px calc(24px + env(safe-area-i
     } catch (e) { console.warn(e); F.busy = false; F.pg = ''; F.err = errOf(e); fDraw(); }
   };
   document.addEventListener('click', async e => {
-    const b = e.target.closest('[data-rqn],[data-k],[data-add],[data-rm],[data-x],[data-send],[data-fok],[data-fno]'); if (!b) return;
+    const b = e.target.closest('[data-rqn],[data-k],[data-add],[data-rm],[data-x],[data-send],[data-fok],[data-fno],[data-fwhy],[data-fback],[data-fsend]'); if (!b) return;
     const d = b.dataset;
     if (d.rqn) return fOpen(d.rqn);
-    if (!F && !d.fok && !d.fno) return;
+    if (d.fno) { RF = { id: d.fno, why: '', note: '', err: '' }; rqDraw(); const x = document.querySelector('.rf'); if (x) x.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
+    if (d.fwhy) { if (!RF) return; RF.why = d.fwhy; RF.err = ''; rqDraw(); const x = document.getElementById('rfn'); if (x && d.fwhy === 'other') x.focus(); return; }
+    if (d.fback != null) { RF = null; return rqDraw(); }
+    if (d.fsend) {
+      if (!RF || RF.busy) return; if (!RF.why) { RF.err = 'اختر سبباً أولاً'; return rqDraw(); }
+      if (RF.why === 'other' && !RF.note.trim()) { RF.err = 'اكتب السبب أولاً'; return rqDraw(); }
+      RF.busy = true; RF.err = ''; rqDraw();
+      try { const r = await rpc('client_req_fee', { p_token: tk, p_id: d.fsend, p_ok: false, p_why: RF.why, p_note: RF.note.trim() || null }, 20000); if (!r || !r.ok) throw new Error('fee'); RQ.reqs = RQ.reqs.map(x => x.id === d.fsend ? r.req : x); RF = null; rqDraw(); }
+      catch (er) { RF.busy = false; RF.err = errOf(er); rqDraw(); }
+      return;
+    }
+    if (!F && !d.fok) return;
     if (d.k) { F.kind = d.k; F.err = ''; return fDraw(); }
     if (d.add) return fPick(d.add);
     if (d.rm != null) { const x = F.files.splice(+d.rm, 1)[0]; if (x) URL.revokeObjectURL(x.url); return fDraw(); }
     if (d.x != null) return fClose();
     if (d.send != null) return fSend();
-    const id = d.fok || d.fno, ok = !!d.fok, r0 = RQ.reqs.find(x => x.id === id); if (!r0 || b.disabled) return;
-    if (!confirm(ok ? `الموافقة على الرسوم (${dh(r0.fee)}) وبدء الخدمة؟` : 'عدم الموافقة على الرسوم يلغي هذا الطلب. متأكد؟')) return;
+    const id = d.fok, ok = true, r0 = RQ.reqs.find(x => x.id === id); if (!r0 || b.disabled) return;
+    if (!confirm(`الموافقة على الرسوم (${dh(r0.fee)}) وبدء الخدمة؟`)) return;
     b.disabled = true;
     try { const r = await rpc('client_req_fee', { p_token: tk, p_id: id, p_ok: ok }, 20000); if (!r || !r.ok) throw new Error('fee'); RQ.reqs = RQ.reqs.map(x => x.id === id ? r.req : x); rqDraw(); }
     catch (er) { b.disabled = false; const p = document.querySelector(`[data-fer="${CSS.escape(id)}"]`); if (p) p.textContent = errOf(er); }
   });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && F) fClose(); });
+  document.addEventListener('input', e => { if (e.target.matches && e.target.matches('[data-fnote]') && RF) RF.note = e.target.value; });
   rqDraw();
   /* 19/12: the client's salon in 3D, to look at only. The drawing code is loaded after the page, and only when there is a salon to show;
      a phone that cannot draw it simply has no card */
