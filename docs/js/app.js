@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261221164028 from src/js/app (50 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261221164334 from src/js/app (50 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -2505,6 +2505,7 @@ function vOrderView(){const o=orders.find(x=>x.id===curOrder);if(!o)return `<div
  <div class="dtst">${o.status==='canceled'?stChip(o):saved?'':`<span class="stc dr">مسودة</span>`}${dtSync(o)}</div>
  ${saved||o.status==='canceled'?`<div class="dtbar2"><button class="btn chatb" data-chat="${o.id}"><i data-lucide="message-circle"></i><span>المحادثة</span>${chUnread(o.id)?`<span class="ccnt">${chUnread(o.id)}</span>`:''}</button>${typeof clCard==='function'&&CANW()&&saved?`<button class="btn" data-dtcl aria-expanded="${!!DT.cl}"><i data-lucide="link"></i><span>رابط الزبون</span></button>`:''}</div>`:''}
  ${DT.cl&&typeof clCard==='function'?clCard(o):''}
+ ${saved&&o.status!=='canceled'&&CANW()?`<label class="dtpz${o.stage==='paused'?' on':''}"><span><i data-lucide="pause"></i>إيقاف الطلبية مؤقتاً${o.stage==='paused'?`<small>موقوفة · عند الإطفاء ترجع إلى «${esc(ostName(o.prevStage||'new'))}»</small>`:'<small>تتوقف كل منتجاتها، وعند الإطفاء ترجع كما كانت</small>'}</span><button class="tgl" role="switch" data-dtpz="${o.id}" aria-checked="${o.stage==='paused'}" aria-label="إيقاف الطلبية مؤقتاً"></button></label>`:''}
  ${saved&&act.length?`<small class="dtprog" role="progressbar" aria-valuemin="0" aria-valuemax="${act.length}" aria-valuenow="${done}"><b>${done}</b> <span>من</span> <b>${act.length}</b> <span>منتجات تم تنفيذها أو تسليمها</span></small>`:''}
 </div>
  <div class="dttabs" role="tablist">${tabs.map(([k,n,c])=>`<button role="tab" data-dttab="${k}" aria-selected="${DT.tab===k}">${n}${c!==''?` <span class="cnt">${c}</span>`:''}</button>`).join('')}</div>
@@ -2590,6 +2591,9 @@ document.addEventListener('toggle',e=>{const t=e.target;if(t&&t.dataset&&t.datas
 document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.dtmt!=null){DT.mt=t.value;render(true)}});
 
 /* V7 stage 4 */
+
+/* 21/12 (chosen on the models): the order's pause is a switch on its page (the status itself changes only with the product buttons) */
+window.addEventListener('click',e=>{const b=e.target.closest('[data-dtpz]');if(!b||!b.closest('#app'))return;e.preventDefault();e.stopPropagation();const o=orders.find(x=>x.id===b.dataset.dtpz);if(!o)return;setOrderStatus(o.id,o.stage==='paused'?'resume':'paused')},true);
 /* =====================================================================
    Department work steps on a product (supabase/isteps.sql) — decision of 13/12, model ج:
    each department has GROUPS of steps per product kind; the groups follow each other,

@@ -6,3 +6,10 @@
 .festeps{display:flex;gap:4px;margin:4px 0 6px}.festeps span{flex:1;height:5px;border-radius:3px;background:var(--line)}.festeps span.on{background:var(--pri)}
 .fesn{margin:4px 0 2px}.req{color:#c0392b}
 .fenav{margin-top:16px}.fenav .btn{flex:1}
+
+/* 21/12: the order's pause switch */
+.dtpz{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;margin:10px 0}
+.dtpz>span{display:flex;flex-direction:column;gap:2px;font-weight:600}.dtpz>span i{display:none}.dtpz small{font-weight:400;color:var(--mut);font-size:.8rem}
+.dtpz.on{background:#ececec;border-color:#bdbdbd}
+.tgl{flex:none;width:50px;height:30px;min-height:0;border-radius:15px;border:0;padding:0;background:#d8d4cb;position:relative}.tgl:after{content:'';position:absolute;top:3px;inset-inline-start:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.2s}
+.tgl[aria-checked=true]{background:#6b7774}.tgl[aria-checked=true]:after{inset-inline-start:23px}
