@@ -1,0 +1,22 @@
+from base import *
+build(); srv = serve(); fs = FakeSupa()
+MK = open(os.path.join(os.path.dirname(__file__), 't73_small_cushions.py'), encoding='utf-8').read().split('MK = """', 1)[1].split('"""', 1)[0]
+MK = MK.replace('%%', '%')
+with sync_playwright() as p:
+    b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox']); ca, A = device(b, fs); register(A, 'المدير', '0501111111', 'secret1'); home(A)
+    op = lambda P, i: (E(P, "(()=>{s3dOpen('%s',0);return 1})()" % i), P.wait_for_timeout(1200))
+    def close(P): P.click('[data-s3="close"]'); P.wait_for_timeout(250)
+    O = E(A, MK.replace('%s', 'L', 1).replace('%s', '400,400', 1).replace('%s', 'tri', 1)); op(A, O)
+    ok('manager: «واقعي» by default', A.get_attribute('[data-s3="rq:1"]', 'aria-pressed') == 'true' and A.locator('[data-s3="shot"]').count() == 1)
+    A.click('[data-s3="rq:0"]'); A.wait_for_timeout(500); ok('switch to the plain view, remembered', E(A, "localStorage.getItem('asalat-s3rq')") == '0'); close(A); op(A, O)
+    ok('opened again: still plain', A.get_attribute('[data-s3="rq:0"]', 'aria-pressed') == 'true'); A.click('[data-s3="rq:1"]'); A.wait_for_timeout(500)
+    A.click('[data-s3="shot"]'); A.wait_for_timeout(8000); wh = E(A, "(()=>{const i=document.querySelector('#s3d .s3shot img');return i?[i.naturalWidth,i.naturalHeight].join('x'):''})()")
+    ok('realistic picture made', bool(wh) and int(wh.split('x')[0]) > 700, wh); A.click('[data-s3="shx"]'); A.wait_for_timeout(200); ok('closed', A.locator('#s3d .s3shot img').count() == 0)
+    ok('no page errors (manager)', not A.errs, A.errs[:3]); close(A)
+    E(A, "(()=>{staff={depts:[{id:'d1',name:'الخياطة',cinfo:{name:true}}],workers:[{id:'w1',name:'حميد',dept:'d1'}]};saveStaff();return 1})()")
+    E(A, "(async()=>{await AUTH.createWorker({name:'حميد',phone:'0502222222',pw:'temp123'});return 1})()"); fs.sql("update profiles set worker_id='w1' where name='حميد'"); wait(A, "window.__ev('!Object.keys(dirty).length')", 10000)
+    cw, W = device(b, fs); login(W, '0502222222', 'temp123'); home(W); wait(W, "window.__ev('orders.length>0')", 10000)
+    op(W, O); ok('worker: plain view, no buttons', W.locator('[data-s3="rq:1"]').count() == 0 and W.locator('[data-s3="shot"]').count() == 0); close(W)
+    ok('no page errors (worker)', not W.errs, W.errs[:3])
+    b.close()
+summary()

@@ -1,4 +1,4 @@
-/* Asalat Orders — the 3D salon for the client page, built 20261221011029 by build.py from src/js/app. Do not edit. */
+/* Asalat Orders — the 3D salon for the client page, built 20261221113656 by build.py from src/js/app. Do not edit. */
 (()=>{
 const settings={},load=(k,d)=>d,store=()=>{},itemUid=()=>"",itemTitle=()=>"",askDlg=async()=>false;let S3D=null;const s3get=async()=>"",s3put=()=>{};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -176,10 +176,11 @@ const fbHex=h=>/^#[0-9a-f]{6}$/i.test(h||'')?h:'#d6d2c8';
 function s3dRun(o0,idx,ro,opt={}){const oid=o0.id,src=o0.items[idx],uid=itemUid(src);/* the server gives a saved product back with its keys in another order: compared without it */
 const canon=x=>JSON.stringify(x,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(q=>[q,v[q]])):v);let sig=canon(src);const it=JSON.parse(JSON.stringify(src));it.ends=it.ends||{};it.etype=it.etype||{};it.mids=it.mids||{};it.cush=it.cush||{};it.corners=it.corners||[];cdState(it);const base=JSON.parse(JSON.stringify(it.cdes)),TAG='المس القطعة التي تريد تغييرها، أو اضغط «تعديل»';
 const el=document.createElement('div');el.id='s3d';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','عرض 3D');
-el.innerHTML=`<div class="s3top"><button data-s3="close">إغلاق</button><b>${esc(opt.client?'صالونك':itemTitle(src))}</b>${opt.client?'<span class="s3sp"></span>':`<button data-s3="pal">${ro?'الألوان':'تعديل'}</button>`}</div><div class="s3stage" data-i="stage"><canvas data-i="c" aria-label="الصالون ثلاثي الأبعاد، اسحب للتدوير"></canvas><div class="s3tag" data-i="tag">${TAG}</div><div class="s3hint" data-i="hint" hidden>إصبع للتدوير · إصبعان للتحريك والتكبير</div><div class="s3cams" data-i="cams"><button data-s3="cam:f">زاوية</button><button data-s3="cam:s">أمام</button><button data-s3="cam:t">من فوق</button></div></div>
+el.innerHTML=`<div class="s3top"><button data-s3="close">إغلاق</button><b>${esc(opt.client?'صالونك':itemTitle(src))}</b>${opt.client?'<span class="s3sp"></span>':`<button data-s3="pal">${ro?'الألوان':'تعديل'}</button>`}</div><div class="s3stage" data-i="stage"><canvas data-i="c" aria-label="الصالون ثلاثي الأبعاد، اسحب للتدوير"></canvas><div class="s3tag" data-i="tag">${TAG}</div><div class="s3hint" data-i="hint" hidden>إصبع للتدوير · إصبعان للتحريك والتكبير</div><div class="s3cams" data-i="cams"><button data-s3="cam:f">زاوية</button><button data-s3="cam:s">أمام</button><button data-s3="cam:t">من فوق</button></div>${ro&&!opt.client?'':'<div class="s3rq"><button data-s3="rq:0">الحالي</button><button data-s3="rq:1">واقعي</button><button data-s3="shot">📷 صورة واقعية</button></div><div class="s3shot" data-i="shot" hidden></div>'}</div>
  <div class="s3sheet" data-i="sel" hidden></div><div class="s3save" data-i="save" hidden><button class="btn" data-s3="undo">تراجع</button><button class="btn main" data-s3="save">حفظ في الطلبية</button></div>`;
 document.body.append(el);if(opt.shot)Object.assign(el.style,{inset:'auto',left:'-9999px',top:'0',width:opt.shot[0]+'px',height:opt.shot[1]+'px'});else document.body.classList.add('s3open');if(opt.shot)el.querySelector('.s3top').hidden=true;
-const $=i=>el.querySelector(`[data-i="${i}"]`),cv=$('c'),gl=cv.getContext('webgl2',{antialias:true,alpha:false});
+/* 21/12 (chosen on the trial): «واقعي» by default for the manager and the client, each phone keeps its choice; the workers keep the plain view, without the buttons */
+let RQ=ro&&!opt.client?0:(()=>{try{return localStorage.getItem('asalat-s3rq')==='0'?0:1}catch(e){return 1}})();el.querySelectorAll('[data-s3^="rq:"]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s3==='rq:'+RQ));const $=i=>el.querySelector(`[data-i="${i}"]`),cv=$('c'),gl=cv.getContext('webgl2',{antialias:true,alpha:false});
 
 const PAL={A:[['زمردي وذهبي','#0f5a4c','#d8b878'],['كحلي وذهبي','#1d2f5c','#cfb27a'],['عنابي وبيج','#6d1a2d','#dcb98a'],['بيج وبني','#d8c8a8','#8a6a43'],['رمادي وفضي','#59626a','#e4e2dc']],
  B:[['ذهبي','#b08a4a','#f0deb4'],['زمردي فاتح','#3f8a78','#d9ecdf'],['وردي ترابي','#a8645c','#f0d5c8'],['أزرق رمادي','#5b7390','#dfe6ee'],['بني','#5f4330','#d3b48c']],
@@ -273,11 +274,11 @@ function small(key,o,nx){const k=scKind(key),[w,h,t]=SC_M[k],L=scLook(key),ux=cr
 const blOf=(pick,P)=>!swBl(it)||!pick?'':pick.t==='cu'||pick.t==='co'?'fC':pick.t==='sc'&&pick.key[0]==='m'?'f'+(P[0].f[0]==='z'||P[0].f==='C'?P[0].f:'C'):'';
 /* 21/12 (asked): stuffed, a بليزة cushion loses about 2–3 cm of length and its face swells between the flat ends: a small gap shows between the cushions */
 function pillow(P,o,ux,nx,w,h,t,lean,pick,ml=0,mr=0){const BL=blOf(pick,P),KB=BL?Math.min(1,swG(it)/t):0;if(BL)w-=2.5;
- const c=Math.cos(lean),s=Math.sin(lean),up=[-nx[0]*s,c,-nx[2]*s],fr=[nx[0]*c,s,nx[2]*c],N=14,tot=P.reduce((a,p)=>a+p.net,0);OB.push({o,ux,up,fr,w,h,t});
+ const c=Math.cos(lean),s=Math.sin(lean),up=[-nx[0]*s,c,-nx[2]*s],fr=[nx[0]*c,s,nx[2]*c],WK=RQ&&!(pick&&pick.t==='sc')?1:0,N=WK?24:14,sd=(o[0]*.013+o[2]*.017)%6.283,tot=P.reduce((a,p)=>a+p.net,0);OB.push({o,ux,up,fr,w,h,t});
  const cutU=[];let acc=0;P.slice(0,-1).forEach(p=>{acc+=p.net;cutU.push(acc/tot*2-1)});
- const us=[...Array(N+1)].map((_,i)=>i/N*2-1).filter(u=>!cutU.some(q=>Math.abs(q-u)<.06&&Math.abs(u)<1));cutU.forEach(q=>us.push(q-.016,q,q+.016));us.sort((a,b)=>a-b);
+ const us=[...Array((WK?22:14)+1)].map((_,i,A)=>i/(A.length-1)*2-1).filter(u=>!cutU.some(q=>Math.abs(q-u)<.06&&Math.abs(u)<1));cutU.forEach(q=>us.push(q-.016,q,q+.016));us.sort((a,b)=>a-b);
  const pt=(u,v,g)=>{const U=u<0&&ml||u>0&&mr?0:Math.abs(u),e=BL?Math.pow(Math.max(0,1-Math.pow(Math.abs(v),3.2)),.42)*(KB+(1-KB)*Math.pow(Math.max(0,1-Math.pow(U,3.2)),.42)):Math.pow(Math.max(0,(1-Math.pow(U,3.2))*(1-Math.pow(Math.abs(v),3.2))),.42),q=cutU.reduce((m,x)=>Math.min(m,Math.abs(x-u)),9)<.004?.94:1;
-  let a=u*w/2*(Math.abs(u)>.6&&!(u<0?ml:mr)&&!BL?1-.045*(1-v*v)*(Math.abs(u)-.6)/.4:1),b=h/2+v*h/2*(Math.abs(v)>.6?1-.05*(1-u*u)*(Math.abs(v)-.6)/.4:1),d=g*t/2*e*q;if(ml&&u<0)a-=(d*c-b*s)*ml*u;if(mr&&u>0)a-=(d*c-b*s)*mr*u;
+  let a=u*w/2*(Math.abs(u)>.6&&!(u<0?ml:mr)&&!BL?1-.045*(1-v*v)*(Math.abs(u)-.6)/.4:1),b=h/2+v*h/2*(Math.abs(v)>.6?1-.05*(1-u*u)*(Math.abs(v)-.6)/.4:1),d=g*t/2*e*q*(1+WK*(.16*Math.sin(v*8.5+u*2.6+sd)*Math.pow(Math.abs(u),3)*(1-.5*v*v)+.03*Math.sin(u*9.+v*3.1+sd*2.)*(1-v*v)+.02*Math.sin(v*5.3-u*4.7+sd)));if(ml&&u<0)a-=(d*c-b*s)*ml*u;if(mr&&u>0)a-=(d*c-b*s)*mr*u;
   return{p:[0,1,2].map(k=>o[k]+ux[k]*a+up[k]*b+fr[k]*d),a,b,e,q}};
  for(const[m,u]of[[ml,-1],[mr,1]])if(m||BL)for(let j=0;j<N;j++){const A=(v,g)=>{const q=pt(u,v,g);return[...q.p,ux[0]*u,0,ux[2]*u,q.d||0,q.b,.8]},v0=j/N*2-1,v1=(j+1)/N*2-1;quad(BL||'f'+P[u<0?0:P.length-1].f,A(v0,-1),A(v0,1),A(v1,1),A(v1,-1))}
  if(BL){const cw=Math.max(.5,num(swOf(it).cord)||1)/2;for(const u of[-1,1])for(const g of[1,-1])for(let j=0;j<N;j++){const v0=j/N*2-1,v1=(j+1)/N*2-1,P0=pt(u,v0,g).p,P1=pt(u,v1,g).p,n=fr.map(x=>x*g),C=(p,s)=>[...p.map((x,k)=>x+ux[k]*u*s*cw+n[k]*cw*.6),...n,0,0,1];quad('fgold',C(P0,-1),C(P1,-1),C(P1,1),C(P0,1))}}
@@ -428,33 +429,56 @@ const VS=`#version 300 es
 layout(location=0)in vec3 p;layout(location=1)in vec3 n;layout(location=2)in vec2 u;layout(location=3)in float o;uniform mat4 M,L;out vec3 P,N;out vec2 U;out float O;out vec4 Z;
 void main(){P=p;N=n;U=u;O=o;Z=L*vec4(p+n*1.2,1);gl_Position=M*vec4(p,1);}`;
 const FS=`#version 300 es
-precision highp float;precision highp sampler2DShadow;in vec3 P,N;in vec2 U;in float O;in vec4 Z;uniform vec3 E,D,c1,c2;uniform vec4 k;uniform vec2 of;uniform float mid,sheen,gloss;uniform int ty;uniform sampler2D T;uniform sampler2DShadow S;out vec4 f;
+precision highp float;precision highp sampler2DShadow;in vec3 P,N;in vec2 U;in float O;in vec4 Z;uniform vec3 E,D,c1,c2;uniform vec4 k;uniform vec2 of;uniform float mid,sheen,gloss,rq,st;uniform int ty;uniform sampler2D T;uniform sampler2DShadow S;uniform highp sampler2DArrayShadow SA;uniform mat4 LA[6];uniform vec3 DA[6];uniform vec2 RS,WC,WS;out vec4 f;
 float h(vec2 v){return fract(sin(dot(v,vec2(127.1,311.7)))*43758.5453);}
 float ns(vec2 v){vec2 i=floor(v),g=fract(v);g=g*g*(3.-2.*g);return mix(mix(h(i),h(i+vec2(1,0)),g.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),g.x),g.y);}
 void main(){vec3 n=normalize(N),V=normalize(E-P),a=c1;float spec=gloss,ao=O;
  vec2 q=U/vec2(k.x,k.y>0.?k.y:k.x)+of;
- if(ty==1||ty==4){float m=texture(T,q).r;if(mid>0.&&abs(U.x)>mid)m=0.;a=mix(c1,c2,m*k.z);if(mid>0.)a*=1.-.45*smoothstep(.5,.0,abs(abs(U.x)-mid));if(ty==1||ty==8)a*=.93+.07*sin(U.x*9.)*sin(U.y*9.);spec+=m*.12;}
+ if(ty==1||ty==4){float m=texture(T,q).r;if(mid>0.&&abs(U.x)>mid)m=0.;a=mix(c1,c2,m*k.z);if(mid>0.)a*=1.-.45*smoothstep(.5,.0,abs(abs(U.x)-mid));if(ty==1||ty==8)a*=.93+.07*sin(U.x*9.)*sin(U.y*9.);spec+=m*(rq>0.?.55:.12);}
  if(ty==6){a=pow(texture(T,q).rgb,vec3(2.2));/* the photo of the front keeps its carving and takes the colour of the wood */if(k.z>0.)a=c1*clamp(dot(a,vec3(.3,.6,.1))/k.w,.12,2.4);}
  if(ty==7){a=c1*2.;}
  if(ty==2){vec3 dx=dFdx(P),dy=dFdy(P);vec2 ux=dFdx(U),uy=dFdy(U);float dt=ux.x*uy.y-ux.y*uy.x;float e=.35;float h0=texture(T,q).r,hx=texture(T,(U+vec2(e,0))/k.x).r-h0,hy=texture(T,(U+vec2(0,e))/k.x).r-h0;if(abs(dt)>1e-9){vec3 t=normalize((dx*uy.y-dy*ux.y)/dt),b=normalize((dy*ux.x-dx*uy.x)/dt);n=normalize(n-(t*hx+b*hy)*1.5);}a=c1*mix(k.w,1.12,h0);}
- if(ty==3){float g=ns(vec2(U.x*.05,U.y*.9))*.6+ns(vec2(U.x*.16,U.y*3.))*.4;a=c1*(.84+.3*g);}
+ if(ty==3){float g=ns(vec2(U.x*.05,U.y*.9))*.6+ns(vec2(U.x*.16,U.y*3.))*.4;a=c1*(.84+.3*g);if(rq>0.){float gr=ns(vec2(U.x*.02+ns(U*.05)*2.,U.y*1.6));a*=.86+.26*smoothstep(.3,.7,gr);spec+=.12;}}
  if(ty==5){vec2 t=abs(fract(U/60.)-.5);float l=smoothstep(.492,.498,max(t.x,t.y));a=c1*(.96+.07*ns(U*.03)+.03*h(floor(U/60.)));a=mix(a,c1*.8,l);}
- float nl=max(dot(n,D),0.);vec3 s=Z.xyz/Z.w*.5+.5;float sh=0.;if(s.x>0.&&s.x<1.&&s.y>0.&&s.y<1.){float r=h(gl_FragCoord.xy)*6.283;for(int i=0;i<16;i++){float t=r+float(i)*2.4,d=sqrt((float(i)+.5)/16.)*.0034;sh+=texture(S,vec3(s.xy+vec2(cos(t),sin(t))*d,s.z-.0012));}sh/=16.;}else sh=1.;
+ float nl=max(dot(n,D),0.);vec3 s=Z.xyz/Z.w*.5+.5;float sh=0.;if(s.x>0.&&s.x<1.&&s.y>0.&&s.y<1.){float r=h(gl_FragCoord.xy)*6.283;for(int i=0;i<16;i++){float t=r+float(i)*2.4,d=sqrt((float(i)+.5)/16.)*(rq>0.?.0062:.0034);sh+=texture(S,vec3(s.xy+vec2(cos(t),sin(t))*d,s.z-.0012));}sh/=16.;}else sh=1.;
  vec3 am=mix(vec3(.40,.36,.32),vec3(.74,.77,.80),n.y*.5+.5);vec3 H=normalize(D+V);float fr=pow(1.-max(dot(n,V),0.),3.);
  float fill=max(dot(n,normalize(vec3(.35,.25,.9))),0.)*.28;
- vec3 c=a*(am*.62*ao+fill*ao+vec3(1.,.95,.87)*1.75*nl*sh)+spec*pow(max(dot(n,H),0.),38.)*sh*nl*vec3(1.,.95,.85)+a*sheen*fr*1.4*ao;
- c*=.56;c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);f=vec4(pow(clamp(c,0.,1.),vec3(1./2.2)),1);}`;
+ vec3 c;
+ if(rq>0.){
+  /* light from the sky that the salon itself hides: six soft shadow maps from above */
+  float sk=0.,sw=0.,r=h(gl_FragCoord.yx)*6.283;int NT=st>1.?10:4;
+  for(int j=0;j<6;j++){vec4 z=LA[j]*vec4(P+n*.8,1.);vec3 q=z.xyz/z.w*.5+.5;float w=.35+max(dot(n,DA[j]),0.),v=0.;
+   for(int i=0;i<10;i++){if(i>=NT)break;float t=r+float(i)*2.4,d=sqrt((float(i)+.5)/float(NT))*.012;v+=texture(SA,vec4(q.xy+vec2(cos(t),sin(t))*d,float(j),q.z-.0004));}
+   sk+=w*v/float(NT);sw+=w;}
+  sk=sk/sw;float occ=mix(.22,1.,pow(sk,1.6))*ao;
+  if(ty==1||ty==4||ty==8){float wv=sin(U.x*3.1)*sin(U.y*3.1);n=normalize(n+.05*vec3(wv,0.,-wv));a*=.97+.03*wv;}
+  vec3 bounce=vec3(.30,.25,.19)*max(-n.y,0.)*.5+vec3(.18,.15,.12)*(1.-abs(n.y))*.35;
+  float vel=(ty==1||ty==4||ty==8)?1.:0.;
+  float wd=(ty==2||ty==3||ty==6)?1.:0.;
+  /* the floor: sun through a window, a soft bright patch */
+  float win=0.;if(P.y<3.){vec2 wp=P.xz-vec2(RS.x*0.,0.);vec2 cen=WC;vec2 dd=abs(wp-cen)/WS;win=(1.-smoothstep(.75,1.,max(dd.x,dd.y)))*(.55+.45*smoothstep(.0,.2,abs(fract((wp.x-cen.x)/WS.x*1.5+.5)-.5)));}
+  /* the walls darken a little toward the floor and the top */
+  if(ty==0)a*=.82+.18*smoothstep(0.,120.,P.y)-.08*smoothstep(160.,260.,P.y);
+  c=a*(am*.95*occ+bounce*occ+fill*.8*occ+vec3(1.,.93,.82)*1.55*nl*sh*mix(.55,1.,occ)+vec3(1.,.88,.68)*win*1.6*sh)+spec*pow(max(dot(n,H),0.),48.)*sh*nl*vec3(1.,.94,.84)+wd*(.06+.5*fr)*am*occ*.35+wd*.25*pow(max(dot(n,H),0.),90.)*sh*nl+a*(sheen*1.2+vel*.55)*fr*occ*(.6+.4*sh);
+  vec2 g=gl_FragCoord.xy/RS-.5;c*=1.-.32*dot(g,g)*1.6;c*=.6;
+ }else c=a*(am*.62*ao+fill*ao+vec3(1.,.95,.87)*1.75*nl*sh)+spec*pow(max(dot(n,H),0.),38.)*sh*nl*vec3(1.,.95,.85)+a*sheen*fr*1.4*ao;
+ if(rq<=0.)c*=.56;c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);f=vec4(pow(clamp(c,0.,1.),vec3(1./2.2)),1);}`;
 const mkp=(v,f)=>{const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]]){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(o));gl.attachShader(p,o)}gl.linkProgram(p);return p};
-let pr,ps,TD,TS,TT,fb,dt,G={},dirty=1,sdirty=1;const un={},SM=2048;
+let pr,ps,TD,TS,TT,fb,dt,G={},dirty=1,sdirty=1,ST=1,adt,afb=[],adirty=1,LAm=[];const un={},SM=2048,SMA=1024;
+/* six directions of the sky (light that is hidden in the creases) */
+const DA=[[0,1,0],...[0,1,2,3,4].map(i=>{const a=i/5*6.283+.4;return nrm([Math.cos(a),.62,Math.sin(a)])})];
 const U=n=>un[n]??(un[n]=gl.getUniformLocation(pr,n));
 function setup(){pr=mkp(VS,FS);ps=mkp(`#version 300 es
 layout(location=0)in vec3 p;uniform mat4 L;void main(){gl_Position=L*vec4(p,1);}`,`#version 300 es
 precision mediump float;void main(){}`);
  TD=tex(1024,damask);TS=tex(512,star);TT=tex(512,trellis);dt=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,dt);gl.texStorage2D(gl.TEXTURE_2D,1,gl.DEPTH_COMPONENT24,SM,SM);
  for(const[a,b]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,a,b);
+ adt=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D_ARRAY,adt);gl.texStorage3D(gl.TEXTURE_2D_ARRAY,1,gl.DEPTH_COMPONENT24,SMA,SMA,6);
+ for(const[a,b]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D_ARRAY,a,b);
+ for(let j=0;j<6;j++){const f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTextureLayer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,adt,0,j);gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);afb.push(f)}
  fb=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,dt,0);gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE)}
 function upload(){for(const m in G){gl.deleteBuffer(G[m].b);gl.deleteVertexArray(G[m].v)}G={};
- for(const m in B){const v=gl.createVertexArray(),b=gl.createBuffer();gl.bindVertexArray(v);gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(B[m]),gl.STATIC_DRAW);[[3,0],[3,12],[2,24],[1,32]].forEach(([n,o],i)=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,36,o)});G[m]={v,b,n:B[m].length/9}}sdirty=1}
+ for(const m in B){const v=gl.createVertexArray(),b=gl.createBuffer();gl.bindVertexArray(v);gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(B[m]),gl.STATIC_DRAW);[[3,0],[3,12],[2,24],[1,32]].forEach(([n,o],i)=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,36,o)});G[m]={v,b,n:B[m].length/9}}sdirty=1;adirty=1}
 const cam={y:.62,p:.5,d:900,t:[247,40,220]},LD=nrm([-.42,1,.62]);let VP,eye;
 function mats(){const a=cv.clientWidth/Math.max(1,cv.clientHeight),c=Math.cos(cam.p);eye=[cam.t[0]+cam.d*c*Math.sin(cam.y),cam.t[1]+cam.d*Math.sin(cam.p),cam.t[2]+cam.d*c*Math.cos(cam.y)];VP=mul(persp(.62,a,20,6000),look(eye,cam.t,[0,1,0]))}
 const proj=p=>{const w=VP[3]*p[0]+VP[7]*p[1]+VP[11]*p[2]+VP[15];return[(VP[0]*p[0]+VP[4]*p[1]+VP[8]*p[2]+VP[12])/w,(VP[1]*p[0]+VP[5]*p[1]+VP[9]*p[2]+VP[13])/w]};
@@ -463,13 +487,14 @@ const VW={f:[-.5,.5],s:[0,.36],t:[0,1.5]};
 function go(k){[cam.y,cam.p]=VW[k];/* a closed salon is looked at from where one walks in, and from higher */if(GN){const y=Math.atan2(BBX.ent[0]-BBX.cx,BBX.ent[1]-BBX.cz);[cam.y,cam.p]=k==='t'?[y,1.5]:k==='s'?[y,.62]:[y-.42,.72]}cam.own=0;fit()}
 const LB=[];let LP=[];function labels(){const y=DY+7,w=it.wood;LP=GN?sidesOf(it).map(k=>{const p=at(k,FR[k].w/2,-6);return{p:[p[0],y,p[1]],t:FR[k].arc?`${w[k]} cm`:`${k}  ${w[k]} cm`}}):[[W0/2,y,4],Cc.B?[W0-4,y,num(w.B)*.6]:null,Cc.C?[4,y,num(w.C)*.6]:null].map((p,i)=>p&&{p,t:`${'ABC'[i]}  ${w['ABC'[i]]} cm`});
  while(LB.length<LP.length){const e=document.createElement('span');e.className='s3lb';$('stage').append(e);LB.push(e)}LB.forEach((e,i)=>{const q=LP[i];e.hidden=!S.dim||!q;if(q)e.textContent=q.t})}
-function draw(){if(!alive)return;requestAnimationFrame(draw);const r=Math.min(2,devicePixelRatio||1),w=Math.round(cv.clientWidth*r),h=Math.round(cv.clientHeight*r);if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;if(cam.own)dirty=1;else fit()}
+let SHOT=0;function draw(){if(!alive)return;if(SHOT!==2)requestAnimationFrame(draw);if(SHOT===1)return;const r=Math.min(2,devicePixelRatio||1),w=SHOT===2?cv.width:Math.round(cv.clientWidth*r),h=SHOT===2?cv.height:Math.round(cv.clientHeight*r);if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;if(cam.own)dirty=1;else fit()}
  if(!dirty||!w||!h)return;dirty=0;mats();
  const c=[W0/2,40,ZM/2],R=Math.hypot(W0,ZM)/2+80,L=mul(ortho(R,R,10,2400),look(c.map((v,i)=>v+LD[i]*1200),c,[0,0,-1]));
  gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);
  if(sdirty){sdirty=0;gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.viewport(0,0,SM,SM);gl.clear(gl.DEPTH_BUFFER_BIT);gl.useProgram(ps);gl.uniformMatrix4fv(gl.getUniformLocation(ps,'L'),false,L);for(const m in G)if(!/floor|wall|rug|ink|sel/.test(m)){gl.bindVertexArray(G[m].v);gl.drawArrays(gl.TRIANGLES,0,G[m].n)}}
+ if(RQ&&adirty){adirty=0;gl.useProgram(ps);LAm=DA.map((d,j)=>{const m=mul(ortho(R,R,10,2400),look(c.map((v,i)=>v+d[i]*1200),c,Math.abs(d[1])>.99?[0,0,-1]:[0,1,0]));gl.bindFramebuffer(gl.FRAMEBUFFER,afb[j]);gl.viewport(0,0,SMA,SMA);gl.clear(gl.DEPTH_BUFFER_BIT);gl.uniformMatrix4fv(gl.getUniformLocation(ps,'L'),false,m);for(const k in G)if(!/floor|wall|rug|ink|sel/.test(k)){gl.bindVertexArray(G[k].v);gl.drawArrays(gl.TRIANGLES,0,G[k].n)}return m})}
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h);gl.clearColor(.86,.83,.78,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(pr);
- gl.uniformMatrix4fv(U('M'),false,VP);gl.uniformMatrix4fv(U('L'),false,L);gl.uniform3fv(U('E'),eye);gl.uniform3fv(U('D'),LD);gl.uniform1i(U('T'),0);gl.uniform1i(U('S'),1);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,dt);gl.activeTexture(gl.TEXTURE0);
+ gl.uniformMatrix4fv(U('M'),false,VP);gl.uniformMatrix4fv(U('L'),false,L);gl.uniform3fv(U('E'),eye);gl.uniform3fv(U('D'),LD);gl.uniform1i(U('T'),0);gl.uniform1i(U('S'),1);gl.uniform1i(U('SA'),2);gl.uniform1f(U('rq'),RQ);gl.uniform1f(U('st'),ST);gl.uniform2f(U('RS'),w,h);gl.uniform2f(U('WC'),W0*.68,ZM*.9);gl.uniform2f(U('WS'),Math.max(80,W0*.2),Math.max(60,ZM*.16));if(LAm.length){LAm.forEach((m,j)=>gl.uniformMatrix4fv(U('LA['+j+']'),false,m));DA.forEach((d,j)=>gl.uniform3fv(U('DA['+j+']'),d))}gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D_ARRAY,adt);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,dt);gl.activeTexture(gl.TEXTURE0);
  const W0c=woodC(),fm=k=>{const p=palOf(k);return ph[k]?[6,[1,1,1],[1,1,1],0,0,0,k==='W'?0:.35,k==='W'?.12:.03,phk(k)]:[k==='C'?8:1,hex(p[1]),hex(p[2]||p[1]),k==='B'||k==='D'?34:46,k==='C'?0:.9,0,.5,.04,k==='B'||k==='D'?TT:TD]},f=hex(palOf('A')[1]),g=hex(palOf('A')[2]||'#eadfc8'),dk=f.map(v=>v*.55);
  const M={wood:[3,W0c,W0c,30,0,0,0,.14],dark:[0,W0c.map(v=>v*.18),W0c,30,0,0,0,0],carve:[2,W0c,W0c,17,0,0,0,.18,TS],cfr:[2,W0c,W0c,[17,26,24][S.fr]||17,0,0,0,.18,[TS,TT,TD][S.fr]||TS],cfp:ph.W?(q=>{q=q.slice();q[1]=W0c;q[4]=1;return q})(fm('W')):0,fA:fm('A'),fB:fm('B'),fD:fm('D'),fC:fm('C'),...Object.fromEntries(SC_Z.map((z,i)=>['fz'+i,[8,hex(z[1]),hex(z[1]),46,0,0,.5,.05,TD]])),fgold:[8,hex('#cfb27e'),hex('#cfb27e'),46,0,0,.4,.1,TD],sel:[7,hex('#e8602c'),f,60,0,0,0,0],floor:[5,hex('#d9d0c1'),f,60,0,0,0,.1],wall:[0,hex('#c7b08c'),f,60,0,0,0,0],rugb:[0,hex(rugCol()[1]),g,60,0,0,.2,0],rug:G.rug?[6,[1,1,1],g,0,0,0,.1,0,rugTx()]:0,ink:[0,[.01,.04,.04],f,60,0,0,0,0]};
  for(const m in G){const[ty,a,b,k,z,mid,sh,gs,tx]=M[m];gl.uniform1i(U('ty'),ty);gl.uniform3fv(U('c1'),a);gl.uniform3fv(U('c2'),b);gl.uniform4f(U('k'),ty===6?tx.w:k,ty===6?tx.h:0,z,ty===6?tx.lum||1:.74);gl.uniform2f(U('of'),ty===6?tx.ox:0,ty===6?tx.oy:0);gl.uniform1f(U('mid'),mid);gl.uniform1f(U('sheen'),sh);gl.uniform1f(U('gloss'),gs);gl.bindTexture(gl.TEXTURE_2D,ty===6?tx.t:tx||TD);
@@ -557,6 +582,11 @@ const fabHtml=()=>{const s=it.fsel,L=fbAll();if(ro?!s:!s&&!L.length)return ownHt
  return (ro?`<p class="note">${nm?'المجموعة: <b>'+nm+'</b> · ':''}${okd?'الأقمشة معتمدة':'الأقمشة غير معتمدة بعد'}</p>`:fsAll().length?`<div class="s3fs">${fsAll().map(q=>bt('fs:'+esc(q.id),fbStrip(q)+esc(q.n)+(s&&s.set===q.id&&fsMod(it)?' (معدّلة)':''),!!s&&s.set===q.id)).join('')}</div>`:'<p class="note">لا توجد مجموعات بعد. تضيفها من الإعدادات، أو اختر كل قماش من المكتبة.</p>')
  +N.map(k=>{const x=f[k];return `<div class="fbrow"><i class="fbd${x?'':' none'}" style="${x?'background:'+bg(k):''}"></i><span class="grow"><b>${cdFN(k,two)}</b><small>${x?fbInfo(x):'لم يُختر من المكتبة'}</small></span>${ro?'':(x&&ph[k]?bt('ed:'+k,'التكرار'):'')+bt('fk:'+k,x?'تغيير':'اختيار',fbk===k)}</div>${!ro&&fbk===k?fbPicks(k,(x||{}).id,v=>`data-s3="fb:${v}"`):''}`}).join('')
  +(ro?'':`${fber?`<p class="note fberr" role="alert">${esc(fber)}</p>`:''}<button class="s3ok${okd?' done':''}" data-s3="fok">${okd?'الأقمشة معتمدة نهائياً · اضغط للتعديل':'اعتماد الأقمشة النهائية وحفظها'}</button><div class="s3tg">${bt('xt','ألوان أو صورة لهذه الطلبية فقط',xt)}</div>${xt?ownHtml():''}`)};
+/* 21/12: a realistic still, drawn once at about 3× the screen with more samples */
+function shot(){const w0=cv.clientWidth,h0=cv.clientHeight,k=Math.min(3,2600/Math.max(w0,h0));SHOT=1;const rq0=RQ;RQ=1;ST=2;if(!rq0)build();cv.style.width=w0+'px';cv.style.height=h0+'px';cv.width=Math.round(w0*k);cv.height=Math.round(h0*k);dirty=1;
+ const go=()=>{SHOT=2;draw();const W=cv.width,Hh=cv.height,cc=document.createElement('canvas');cc.width=W;cc.height=Hh;const x=cc.getContext('2d');x.drawImage(cv,0,0);const bl=document.createElement('canvas');bl.width=W;bl.height=Hh;const y=bl.getContext('2d');y.filter=`blur(${Math.round(W/260)}px)`;y.drawImage(cv,0,0);y.filter='none';y.globalCompositeOperation='destination-in';const gd=y.createLinearGradient(0,0,0,Hh);gd.addColorStop(0,'#000');gd.addColorStop(.22,'#0000');gd.addColorStop(.72,'#0000');gd.addColorStop(1,'#000');y.fillStyle=gd;y.fillRect(0,0,W,Hh);x.drawImage(bl,0,0);const u=cc.toDataURL('image/jpeg',.92);ST=1;RQ=rq0;if(!rq0)build();cv.style.width=cv.style.height='';SHOT=0;dirty=1;sdirty=1;adirty=1;
+  const b=$('shot');b.hidden=false;b.innerHTML=`<div class="s3shb"><b>صورة واقعية</b><button data-s3="shx">إغلاق</button></div><img src="${u}" alt="صورة واقعية للصالون"><p>اضغط على الصورة مطوّلًا لحفظها أو مشاركتها</p>`};
+ setTimeout(go,60)}
 /* 21/12: the sewing set of this salon (a copy kept in the order) */
 const sewHtml=()=>{const w=swOf(it),on=q=>it.sew?it.sew.id===q.id:q.k==='n'&&q.id===(swAll().find(x=>x.k==='n')||{}).id;return ro?`<p class="note">الخياطة: <b>${esc(w.n)}</b></p>`:`<span class="s3l">الخياطة</span><div class="s3fs">${swAll().map(q=>bt('sw:'+esc(q.id),esc(q.n),on(q))).join('')}</div><p class="note">${esc(swDesc(w))}</p>`};
 /* free floor between the two sides (or along the only one); a wider rug would lie under the seats */
@@ -617,6 +647,9 @@ el.addEventListener('click',e=>{const b=e.target.closest('[data-s3]');if(!b)retu
   else if(c==='fb'){const x=fbGet(v);if(!x||!fbk)return;putF(fbk,x);fbk='';ch=1;loadPh()}
   else if(fsOk(it)){delete it.fsel.ok;ch=1}
   else{const m=fsNeed(it).filter(k=>!((it.fsel||{}).f||{})[k]);if(m.length){fbk=m[0];fber='اختر قماش '+cdFN(m[0],fsNeed(it).includes('D'))+' قبل الاعتماد'}else{it.fsel.ok=Date.now();dirtyO=true;if(!save3())delete it.fsel.ok;dirtyO=isDirty()}}}
+ else if(c==='rq'){RQ=+v;try{localStorage.setItem('asalat-s3rq',v)}catch(e){}ST=1;build();dirty=1;adirty=1;el.querySelectorAll('[data-s3^="rq:"]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s3==='rq:'+v));return}
+ else if(c==='shot'){shot();return}
+ else if(c==='shx'){$('shot').hidden=true;$('shot').innerHTML='';return}
  else if(c==='sw'){if(ro)return;const q=swAll().find(x=>x.id===v);if(!q)return;it.sew=swCopy(q);ch=1}
  else if(c==='phx'){if('ABCD'.includes(v)&&((it.fsel||{}).f||{})[v])putF(v,null);dropPh(v);if(it.s3f){delete it.s3f[v];if(!Object.keys(it.s3f).length)delete it.s3f}ch=1}
  else if(/^ed./.test(c)){const q=ED[edk];if(c==='edf'){q.c=v==='1'?q.auto.slice():[0,0,q.im.width,q.im.height];q.vz=null}if(c==='edz'){q.zoom=!q.zoom;q.vz=null}if(c==='edr'){if(edk==='R')q.p.push(q.p.shift());else q.rot=(q.rot+1)%4}if(c==='edm')q.mode=v;if(c==='edc')q.cen=!q.cen;if(c==='edw')q.w=Math.min(300,Math.max(2,Math.round(q.w)+ +v));if(c!=='edz'){bake(edk);keepPh(edk)}ui();return}
