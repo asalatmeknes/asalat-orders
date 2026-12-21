@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261221150501 from src/js/app (50 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261221150636 from src/js/app (50 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -2336,7 +2336,7 @@ let stMenuId=null;
 function openStMenu(id){const o=orders.find(x=>x.id===id);if(!o)return;stMenuId=id;const cur=ostOf(o);
  const opts=cur==='draft'?[]:cur==='canceled'?[['reactivate','إعادة تفعيل الطلبية']]:cur==='paused'?[['resume','استئناف ('+ostName(o.prevStage||'new')+')'],['canceled','ملغية']]:OSTS.filter(x=>x[0]!==cur);
  $('#stbox').innerHTML=`<h3 id="stt">حالة الطلبية · <span>${esc(ostName(cur))}</span></h3>${opts.map(([k,n])=>`<button class="opt" data-stto="${k}">${esc(n)}</button>`).join('')||'<p class="note" style="padding:0 16px">المسودة تُعتمد من شاشة تسجيل الطلبية.</p>'}<button class="btn cancel" data-stx>إلغاء</button>`;$('#stsheet').hidden=false}
-const stChip=o=>{const k=ostOf(o);return `<button class="stc st-${k}" data-ost="${o.id}" aria-label="تغيير حالة الطلبية"><span>${esc(ostName(k))}</span>${k==='draft'?'':'<i data-lucide="chevron-down"></i>'}</button>`};
+const stChip=o=>{const k=ostOf(o);return `<button class="stc st-${k}" data-ost="${o.id}" aria-label="تغيير حالة الطلبية"><span>${esc(ostName(k))}</span></button>`};/* 21/12 (asked): no arrow; a tap still changes the status */
 /* orders page: search + status + period + product type, newest edit first (OR01–OR07) */
 let OF={grp:'all',q:'',per:'all',from:'',to:'',type:'all',menu:null};
 const TYPES=[['all','كل المنتجات'],['salon','صالونات'],['curtain','ستائر'],['tbig','طاولات كبيرة'],['tsmall','طاولات صغيرة'],['box','بوكسات زاوية'],['arm','مساند خشبية'],['other','منتجات أخرى']];
