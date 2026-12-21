@@ -50,7 +50,8 @@ main{max-width:520px;margin:0 auto;padding:14px 14px calc(24px + env(safe-area-i
   const m = document.getElementById('m');
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const fail = (t, s) => { m.innerHTML = `<div class="msg"><b>${t}</b>${s || ''}</div>`; };
-  const tk = decodeURIComponent((location.hash || '').slice(1)).trim();
+  const h0 = decodeURIComponent((location.hash || '').slice(1)).trim(), pv = /&pv$/.test(h0), tk = h0.replace(/&pv$/, '');
+  /* 21/12: «&pv» = the manager's «معاينة» from the app: not counted */
   if (!tk) return fail('الرابط غير مكتمل', 'افتح الرابط كما وصلك في واتساب.');
   /* 21/12: a direct call (no library to download first), up to 3 tries with a time limit, then a button to try again */
   /* (the browser tests put a stand-in supabase client on the page: it is used when present) */
@@ -67,7 +68,7 @@ main{max-width:520px;margin:0 auto;padding:14px 14px calc(24px + env(safe-area-i
   };
   let j = null;
   for (let n = 0; n < 3 && !j; n++) {
-    try { j = await rpc('client_view', { p_token: tk }, 12000 + n * 6000); if (!j) j = { ok: false }; }
+    try { j = await rpc('client_view', pv ? { p_token: tk, p_pv: true } : { p_token: tk }, 12000 + n * 6000); if (!j) j = { ok: false }; }
     catch (e) { j = null; if (n < 2) await new Promise(r => setTimeout(r, 1200 * (n + 1))); }
   }
   if (!j) { fail('تعذّر التحميل الآن', 'تحقّق من الاتصال بالإنترنت ثم حاول مرة أخرى.<br><button class="retry" type="button" onclick="location.reload()">إعادة المحاولة</button>'); return; }
@@ -96,6 +97,7 @@ main{max-width:520px;margin:0 auto;padding:14px 14px calc(24px + env(safe-area-i
   if (gs.length) {
     const js = document.createElement('script'); js.src = '../js/salon3d.js?v=__BUILD__';
     js.onload = () => setTimeout(async () => { for (let n = 0; n < gs.length; n++) {
+      if (SALON3D.miss && SALON3D.miss(gs[n].g)) continue;  /* 21/12: shown always, so a salon with missing measurements is left out */
       const it = gs[n], im = await SALON3D.photos(it.g, id => rpc('client_photo', { p_token: tk, p_id: id }, 20000).catch(() => null));
       let url = ''; try { url = SALON3D.shot(it.g, 480, 360, im); } catch (e) { console.warn(e); }
       if (!url) continue;

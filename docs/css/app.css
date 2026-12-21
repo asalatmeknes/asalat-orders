@@ -666,6 +666,13 @@ body.ro.nocli .tabbar{grid-template-columns:repeat(3,minmax(0,1fr))}
 /* 21/12 (asked): the order number under the picture, no date on the order cards (room saved) */
 .opw{display:flex;flex-direction:column;align-items:center;gap:4px;flex:none}.opw .ono{font-weight:800;color:var(--pri);font-size:.95rem;direction:ltr}.opw .ono small{font-size:.7rem;font-weight:500;color:var(--mut)}
 
+/* 21/12 (model هـ) */
+.clst{display:flex;gap:8px;flex:1 0 100%}.clst div{flex:1;background:var(--soft);border-radius:12px;padding:8px;text-align:center}.clst b{display:block;font-size:20px}.clst small{font-size:12px}
+.cltl{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;flex:1 0 100%}
+.cltile{border:1.5px solid var(--line);border-radius:12px;background:var(--card,#fff);padding:9px 2px;display:flex;flex-direction:column;align-items:center;gap:4px;font:inherit;font-size:13px;color:inherit;text-decoration:none}
+.cltile svg{width:20px;height:20px}.cltile.wa{background:#1f8f4e;border-color:#1f8f4e;color:#fff}.cltile.red{color:#b3261e}
+.clk .grow{flex:1;min-width:0}
+
 /* cushion designs (16/12) */
 .cdsvg{display:block;width:100%;height:auto}
 .cdc{display:inline-block;background:#3E5C55;color:#fff;border-radius:6px;font-size:.75rem;padding:0 6px;line-height:1.5;font-weight:700}

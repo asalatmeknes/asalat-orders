@@ -17,11 +17,11 @@ with sync_playwright() as p:
         cc = b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2); block_cdn(cc); cc.expose_binding('__sb', lambda s, r: fs.handle(s, r)); cc.add_init_script(SUPA_JS)
         C = cc.new_page(); C.errs = []; C.reqs = []; C.on('pageerror', lambda e: C.errs.append(str(e))); C.on('request', lambda r: C.reqs.append(r.url)); C.goto(f'http://127.0.0.1:{PORT}/t/#{tok}'); wait(C, "!!document.querySelector('.tl')", 10000); C.wait_for_timeout(2500); return C
     cv = lambda o: fs.sql("select public.client_view('%s')" % toks[o], role='anon')[0]
-    print('— off until the manager switches it on')
-    C = client(toks[U]); ok('client page as before, no salon, no drawing code loaded', C.locator('.v3').count() == 0 and not any('salon3d.js' in r for r in C.reqs) and '"g"' not in cv(U) and not C.errs, C.errs); C.context.close()
-    page(U); ok('switch in the client link card, off', A.get_attribute('[data-cl3d]', 'aria-checked') == 'false' and 'مخفي' in A.inner_text('.cl3d'))
+    print('— 21/12: shown always, no switch')
+    ok('21/12: the salon is in the link from the start (no switch)', '"g"' in cv(U))
+    page(U); ok('…no 3D switch in the link card', A.locator('[data-cl3d]').count() == 0 and A.locator('.clk .cltile').count() == 4)
     if SHOT: A.screenshot(path=f'{SHOT}/c0.png')
-    page(M); A.click('[data-cl3d]'); A.wait_for_timeout(200); ok('missing wall: refuses to show it', A.get_attribute('[data-cl3d]', 'aria-checked') == 'false' and 'أكمل' in A.inner_text('#toast'))
+    toks[M] = E(A, "(async()=>(await AUTH.sb.rpc('admin_client_link',{p_order:'%s'})).data.token)()" % M); C = client(toks[M]); ok('missing wall: left out of the client page, no errors', C.locator('.v3').count() == 0 and not C.errs, C.errs[:2]); C.context.close()
     print('— the manager picks the colours, then shows it')
     page(U); n0 = len(fs.j("select data from docs where col='fnotes'")[0] or [])
     E(A, "(()=>{window.__nt=0;const f=ntOrder;window.__calls=[];return 1})()")
@@ -31,8 +31,7 @@ with sync_playwright() as p:
     ok('colours kept with the product', json.loads(E(A, "JSON.stringify(orders.find(o=>o.id==='%s').items[0].s3c)" % U)) == {'pA': 2, 'pB': 0, 'pC': 3, 'fr': 0, 'rug': {'on': 1, 'd': 3, 'c': 5, 's': 0, 'w': 0, 'l': 0}} and A.locator('#s3d').count() == 0)
     ok('display colours alone do not notify the workers', E(A, "ntItemSig(orders.find(o=>o.id==='%s').items[0])" % U) == sg)
     A.click('[data-s3d]'); A.wait_for_timeout(400); A.click('[data-s3="pal"]'); ok('opened again: the saved colours', A.get_attribute('[data-s3="pA:2"]', 'aria-pressed') == 'true'); A.click('[data-s3="x"]'); A.click('[data-s3="close"]'); A.wait_for_timeout(200)
-    page(U); A.click('[data-cl3d]'); A.wait_for_timeout(300); ok('switched on', A.get_attribute('[data-cl3d]', 'aria-checked') == 'true' and 'يراه الزبون' in A.inner_text('.cl3d')); synced()
-    for o in (L, I): page(o); A.click('[data-cl3d]'); A.wait_for_timeout(200)
+    synced()
     synced()
     PX = E(A, "(()=>{const c=document.createElement('canvas');c.width=c.height=60;const g=c.getContext('2d');g.fillStyle='#ff0000';g.fillRect(0,0,60,60);return c.toDataURL('image/jpeg')})()")
     E(A, "(()=>{const o=JSON.parse(JSON.stringify(orders.find(x=>x.id==='%s')));o.items[0].s3f={A:{id:'ptest1',c:[0,0,60,60],w:20,mode:'s',rot:0,cen:1},W:{id:'missing',c:[0,0,9,9],w:9,mode:'s',rot:0,cen:1},Z:{id:'ptest1'}};s3put('ptest1',o.id,%s);upsertLocal(o);writeDoc('orders',o,true);return 1})()" % (U, json.dumps(PX))); wait(A, "window.__ev('!s3q.length')", 10000); A.wait_for_timeout(300); synced()
@@ -60,7 +59,7 @@ with sync_playwright() as p:
     same = "(()=>{const it=%s;const n=it=>JSON.stringify([cdList(it,calc(it)),cdExt(it,calc(it)),cdMads(it,calc(it)),cdCorners(it)]);return n(it)})()"
     P6 = mk('P', {k: '250' for k in 'ABCDE'}, n='مضلع', pn=6); GL = mk('O', {'A': '520', 'B': '480', 'C': '360', 'D': '480'}, n='صالة', cj='D', ct='tri')
     synced()
-    for o in (P6, GL): toks[o] = E(A, "(async()=>(await AUTH.sb.rpc('admin_client_link',{p_order:'%s'})).data.token)()" % o); page(o); A.click('[data-cl3d]'); A.wait_for_timeout(200)
+    for o in (P6, GL): toks[o] = E(A, "(async()=>(await AUTH.sb.rpc('admin_client_link',{p_order:'%s'})).data.token)()" % o)
     E(A, "(()=>{abSeed();const m=settings.tmodels.find(m=>m.id==='slant');m.h='61';saveCompany();return 1})()"); A.wait_for_timeout(800); synced()
     ok('the heights of the models come too', json.loads(cv(U))['items'][0]['g']['mh'].get('slant') == '61', cv(U)[:100])
     for o, nm in ((U, 'U'), (L, 'L'), (I, 'straight'), (P6, 'polygon'), (GL, 'G')):
@@ -85,6 +84,5 @@ with sync_playwright() as p:
     ok('no connection: a button to try again', n['c'] == 3 and P.is_visible('.retry')); P.context.close()
     fs.sql("delete from docs where path='s3ph/ptest1.s'"); E(A, "(async()=>{localStorage.removeItem('asalat-s3lite');await s3lite();return 1})()"); A.wait_for_timeout(500)
     ok('older photos get their light copy on the manager phone, once', fs.sql("select (data->>'w')||'x'||(data->>'h') from docs where path='s3ph/ptest1.s'")[0] == '60x60' and 'ptest1' in E(A, "localStorage.getItem('asalat-s3lite')"))
-    page(U); A.click('[data-cl3d]'); synced(); ok('switched off: gone from the link', '"g"' not in cv(U))
     ok('no page errors (manager)', not A.errs, A.errs[:2]); b.close()
 summary()

@@ -61,7 +61,10 @@ begin
 end $$;
 
 -- the client's page: only what the client may see
-create or replace function public.client_view(p_token text) returns jsonb
+-- 21/12: p_pv = the manager's «معاينة» (not counted, no notice)
+drop function if exists public.client_view(text);
+drop function if exists public.client_view(text, boolean);
+create or replace function public.client_view(p_token text, p_pv boolean default false) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare l public.client_links; o jsonb; s jsonb; it jsonb; g jsonb; items jsonb := '[]'::jsonb; st text; ost text; del bigint; nm text;
 begin
@@ -82,7 +85,8 @@ begin
     -- 19/12: the salon in 3D, only when the manager switched it on for this order (o.c3d): the fields needed to draw it,
     -- one by one — never notes, media, supplier fabric numbers or anything else of the product
     g := null;
-    if coalesce(o->>'c3d','') = '1' and ost <> 'canceled' and it->>'type' = 'salon' and it->>'shape' in ('I','L','U','O','P') then
+    -- 21/12: always shown (the switch is gone)
+    if ost <> 'canceled' and it->>'type' = 'salon' and it->>'shape' in ('I','L','U','O','P') then
       g := jsonb_strip_nulls(jsonb_build_object('type', 'salon', 'shape', it->'shape', 'pn', it->'pn', 'cjoin', it->'cjoin', 'bstyle', it->'bstyle', 'depth', it->'depth', 'height', it->'height', 'front', it->'front', 'fgap', it->'fgap',
         'wood', it->'wood', 'corners', it->'corners', 'ends', it->'ends', 'etype', it->'etype', 'eshape', it->'eshape', 'dafter', it->'dafter', 'dlen', it->'dlen',
         'mids', it->'mids', 'cush', it->'cush', 'color', it->'color', 'wcol', it->'wcol', 's3c', it->'s3c',
@@ -110,7 +114,7 @@ begin
   nm := coalesce(nullif(btrim((select data->>'name' from public.docs where path = 'clients/' || coalesce(o->>'clientId',''))), ''),
                  nullif(btrim(o->'client'->>'name'), ''), 'زبوننا العزيز');
   -- counted, and the manager told (not when the manager opens it himself, at most once in 30 minutes)
-  if not public.is_manager() then
+  if not public.is_manager() and not coalesce(p_pv, false) then
     update public.client_links set opens = opens + 1, last_open = now() where order_id = l.order_id;
     if l.told_at is null or l.told_at < now() - interval '30 minutes' then
       update public.client_links set told_at = now() where order_id = l.order_id;
@@ -134,7 +138,7 @@ begin
   select * into l from public.client_links where token = p_token;
   if l.order_id is null then return null; end if;
   select data into o from public.docs where path = 'orders/' || l.order_id;
-  if o is null or coalesce(o->>'c3d','') <> '1' or coalesce(o->>'status','') <> 'saved' then return null; end if;
+  if o is null or coalesce(o->>'status','') <> 'saved' then return null; end if;
   if not exists (select 1 from jsonb_array_elements(coalesce(o->'items','[]'::jsonb)) it, jsonb_each(case when jsonb_typeof(it->'s3f') = 'object' then it->'s3f' else '{}'::jsonb end) f
                  where it->>'type' = 'salon' and f.key in ('A','B','C','D','W','R') and f.value->>'id' = p_id) then return null; end if;
   select data into d from public.docs where path = 's3ph/' || p_id || '.s';
@@ -147,6 +151,6 @@ revoke all on function public.client_photo(text, text) from public;
 grant execute on function public.client_photo(text, text) to anon, authenticated;
 
 revoke all on function public.admin_client_link(text, boolean), public.admin_client_link_info(text), public.admin_client_unlink(text),
-  public.client_view(text) from public, anon;
+  public.client_view(text, boolean) from public, anon;
 grant execute on function public.admin_client_link(text, boolean), public.admin_client_link_info(text), public.admin_client_unlink(text) to authenticated;
-grant execute on function public.client_view(text) to anon, authenticated;
+grant execute on function public.client_view(text, boolean) to anon, authenticated;
