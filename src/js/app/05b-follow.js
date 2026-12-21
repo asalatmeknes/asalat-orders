@@ -285,7 +285,7 @@ function vFEdit(){if(!FE)return `<div class="empty">لا يوجد ما يُعد�
  ${G[i].map(k=>R[k]()).join('')}${last&&!C?(FE.more?more():'<button class="btn" data-femore style="width:100%;margin-top:12px">حقول إضافية</button>'):''}
  <div class="row fenav">${i?'<button class="btn" data-festep="-1"><i data-lucide="chevron-right"></i>السابق</button>':''}${last?'<button class="btn main" data-fesave><i data-lucide="check"></i>حفظ المتابعة</button>':'<button class="btn main" data-festep="1">التالي<i data-lucide="chevron-left"></i></button>'}</div>`}
 /* the fields of each type (21/12, the manager's choice) and their steps; workers do not choose the department */
-const FT_FIELDS={forgot:['title','where','dept','media','note'],missing:['title','where','dept','media','note'],addon:['title','media','note'],
+const FT_FIELDS={forgot:['title','dept','media','note'],missing:['title','dept','media','note'],addon:['title','media','note'],
  broken:['title','dept','media','note'],dims:['title','dept','media','note'],color:['title','dept','media','note'],repair:['title','dept','media','note'],
  replace:['title','dept','media','note'],install:['title','dept','media','note'],return:['title','dept','media','note'],modify:['title','dept','media','note'],
  other:['title','dept','media','note'],collect:['title','fee','collector','pstat','note']},FT_FREE=['install','return'];
