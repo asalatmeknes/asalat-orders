@@ -88,7 +88,7 @@ with sync_playwright() as p:
     ok('worker opens the follow-up, no money shown', E(W, "view") == 'follow' and 'الدفع' not in W.inner_text('#app') and 'درهم' not in W.inner_text('#app'))
     ok('21/12: the worker has no «بدء التنفيذ», «تم التنفيذ» at once; no note area; no history', W.query_selector(f'[data-fact="{fid}:start"]') is None and W.query_selector(f'[data-fact="{fid}:done"]') is not None and W.query_selector('[data-fnote]') is None and 'السجل' not in W.inner_text('#app'))
     ok('21/12: «ورقة المتابعة» at the bottom, no «إلغاء» for the worker', W.query_selector('.fbot [data-fm=pdf]') is not None and W.query_selector('.fbot [data-fswc]') is None)
-    E(W, "(()=>{view='follows';render();return 1})()"); W.wait_for_timeout(200); ok('21/12: no buttons on the cards', W.query_selector('.fcard [data-fact]') is None); W.click(f'[data-fopen="{fid}"].fcard'); W.wait_for_timeout(300)
+    E(W, "(()=>{view='follows';render();return 1})()"); W.wait_for_timeout(200); ok('21/12: no buttons on the cards; model أ: type icon, state, number · order · client, no note / worker line', W.query_selector('.fcard [data-fact]') is None and W.query_selector('.fcard .fcaic') is not None and W.query_selector('.fcard .fcah .stc') is not None and W.query_selector('.fcard .meta') is None); W.click(f'[data-fopen="{fid}"].fcard'); W.wait_for_timeout(300)
     E(A, f"(()=>{{fCall('follow_act',{{p_id:'{fid}',p_act:'start',p_to:null,p_note:'',p_media:null}},'{fid}');return 1}})()"); flushed(A)
     ok('QA12 the manager starts', fs.j(f"select data->>'status' s from docs where path='follows/{fid}'")[0][0]['s'] == 'doing')
     for k, t in (('note', 'القماش جاهز'), ('problem', 'نقص في الحشو'), ('postpone', 'نحتاج يومين')):

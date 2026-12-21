@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261221191332 from src/js/app (50 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261221193332 from src/js/app (50 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -1274,13 +1274,13 @@ function fCard(f,opt={}){const c=fCardIn(f,opt);if(!fMgr()||f.deleted||opt.noSwi
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-fswc],[data-fswd]');if(!b)return;e.stopPropagation();const id=b.dataset.fswc||b.dataset.fswd,f=follows.find(x=>x.id===id);if(!f)return;
  if(b.dataset.fswc){if(await askDlg({title:'إلغاء المتابعة؟',msg:`${fNo(f)} · ${f.title||''}`,ok:'إلغاء المتابعة',danger:1}))fCall('follow_act',{p_id:f.id,p_act:'cancel',p_to:null,p_note:'',p_media:null},f.id);return}
  if(await askDlg({title:'حذف المتابعة؟',msg:'تنتقل إلى سلة المحذوفات ويمكن استرجاعها.',ok:'حذف',danger:1}))fCall('follow_delete',{p_id:f.id},f.id)},true);
-function fCardIn(f,opt={}){const late=fLate(f),mc=(f.media||[]).length,steps=fSteps(f);
- return `<div class="item fcard${late?' late':''}${f.urgent?' urg':''}" data-fopen="${f.id}" role="button" tabindex="0">${fThumb(f)}<div class="grow">
- <span class="ono">${fNo(f)}${opt.noOrder?'':` · ${esc(fONo(f))} ${esc(fClient(f))}`}</span><b>${esc(f.title||(FTM[f.type]||FTM.other)[1])}</b>
- <span class="meta">${(()=>{const tn=(FTM[f.type]||FTM.other)[1],d1=String(f.desc||'').split('\n')[0].trim();return [(!f.title||f.title===tn)?esc(d1.length>60?d1.slice(0,60)+'…':d1):tn,fItemName(f)?esc(fItemName(f)):'',f.qty>1?'× '+esc(f.qty):''].filter(Boolean).join(' · ')})()}</span>
- ${f.dept||f.worker||f.deliver?`<span class="meta">${[dName(f.dept),wName(f.worker)].filter(Boolean).map(esc).join(' · ')}${f.deliver?' · التوصيل: '+esc(wName(f.deliver)):''}</span>`:''}
- <span class="ftags">${fStChip(f)}${f.urgent?'<span class="stc hot">مستعجلة</span>':''}${late?'<span class="stc late">متأخرة</span>':''}${f.due?`<span class="stc cx"><i data-lucide="calendar"></i>${fmtDay(fDue(f))}</span>`:''}${mc?`<span class="stc cx"><i data-lucide="paperclip"></i>${mc}</span>`:''}${fFeeOpen(f)&&(fMgr()||fCollector(f))?'<span class="stc hot">مبلغ للتحصيل</span>':''}${fDebt(f)&&(fMgr()||fCollector(f))?'<span class="stc hot">دين</span>':''}${f.proposed?'<span class="stc dr">بانتظار مراجعة المدير</span>':''}${f._pend?'<span class="stc cx"><i data-lucide="cloud-upload"></i></span>':''}</span>
- </div></div>`}
+/* 21/12 (model أ): the type's icon, the type (or the title of «أخرى» / an older follow-up) with the state beside it,
+   the number · order · client under it, and the amount for the manager */
+function fCardIn(f,opt={}){const t=FTM[f.type]||FTM.other,fin=ffin[f.id],amt=fMgr()&&fin&&fin.paid&&+fin.amount>0?+fin.amount:0;
+ return `<div class="item fcard fca${fLate(f)?' late':''}${f.urgent?' urg':''}" data-fopen="${f.id}" role="button" tabindex="0"><span class="fcaic"><i data-lucide="${t[2]}"></i></span><div class="grow">
+ <div class="fcah"><b>${esc(f.title||t[1])}</b>${fStChip(f)}</div>
+ <span class="ono">${[fNo(f),opt.noOrder?'':[fONo(f),fClient(f)].filter(Boolean).map(esc).join(' ')].filter(Boolean).join(' · ')}</span>
+ ${amt?`<span class="ftags"><span class="stc cx"><i data-lucide="banknote"></i>${amt} درهم${fFeeOpen(f)?' · لم يُدفع':''}</span></span>`:''}</div></div>`}
 
 /* home: a short line, only when something is open (MG18) */
 function fMoneyLeft(){return follows.filter(f=>!f.deleted&&f.status!=='canceled'&&(fFeeOpen(f)||fDebt(f))).reduce((s,f)=>s+fLeft(fFee(f)),0)}

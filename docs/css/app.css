@@ -935,3 +935,8 @@ body.s3open{overflow:hidden}
 .fapbox{border:1.5px solid #bfe0cc;background:#f3faf5;border-radius:16px;padding:12px;margin:8px 0}.fapbox>b{display:block;margin-bottom:8px}
 .fapbox .fapr{width:100%;margin-top:10px}.fapbox .fapr:disabled{opacity:.45}
 .fapq{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.fapq button{border:1px solid var(--line);background:var(--card,#fff);border-radius:99px;padding:6px 11px;font:inherit;font-size:13px}
+/* 21/12 (model أ): the follow-up card */
+.fcard.fca{display:flex;gap:12px;align-items:flex-start}
+.fcaic{width:48px;height:48px;border-radius:14px;background:var(--soft);display:grid;place-items:center;flex:none;color:var(--pri)}.fcaic svg{width:22px;height:22px}
+.fcah{display:flex;justify-content:space-between;align-items:center;gap:8px}.fcah b{font-size:17px;min-width:0}.fcah .stc{flex:none}
+.fca .ono{display:block;margin-top:3px}.fca .ftags{margin-top:6px}
