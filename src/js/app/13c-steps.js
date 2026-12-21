@@ -25,11 +25,11 @@ function stepState(o,it,dep){const G0=deptSteps(dep,SKIND(it.type)),rec=irepOf(o
  const all=G.flat(),done=legacy||(all.length>0&&all.every(x=>s[x.i]));return {G,s,done,legacy}}
 
 /* the product card: a table for the manager, the worker's own steps for a worker */
-function dtSteps(o,it){if(itStage(o,it)==='canceled')return'';const ds=stDepts(it);if(!ds.length)return'';const u=itemUid(it);
+function dtSteps(o,it){if(itStage(o,it)==='canceled')return'';const ds=stDepts(it);if(!ds.length)return'';const u=itemUid(it),lk=itLocked(o,it);
  if(!CANW())return stWorker(o,it,u);
- return `<span class="lbl">تقدم الأقسام</span><div class="stgrid">${ds.map(d=>{const S=stepState(o,it,d.id);
+ return `<span class="lbl">تقدم الأقسام${lk?' · للعرض فقط':''}</span><div class="stgrid">${ds.map(d=>{const S=stepState(o,it,d.id);
   return `<div class="stgr"><b>${esc(d.name)}</b><div class="stcells">${S.G.map(g=>g.map(x=>{const r=S.s[x.i],ok=S.legacy||!!r;
-   const act=S.legacy?`data-irepx="${o.id}:${u}:${d.id}"`:r?`data-stx="${o.id}:${u}:${d.id}:${x.i}"`:'disabled';
+   const act=lk?'disabled':S.legacy?`data-irepx="${o.id}:${u}:${d.id}"`:r?`data-stx="${o.id}:${u}:${d.id}:${x.i}"`:'disabled';
    return `<button class="stc2${ok?' ok':''}${g.length>1?' grp':''}" ${act}${r&&r.name?` title="${esc(r.name+' · '+stWhen(r.at))}"`:''}>${ok?'✓ ':''}${esc(x.name)}</button>`}).join('')).join('')}</div></div>`}).join('')}</div>`}
 function stWorker(o,it,u){const my=myDept();if(!my||!stDepts(it).some(d=>d.id===my))return'';const S=stepState(o,it,my),lk=stLocked(o,it);let open=!lk;
  const rows=S.G.map(g=>{const can=open;const body=g.map(x=>{const r=S.s[x.i],ok=S.legacy||!!r;
@@ -38,7 +38,7 @@ function stWorker(o,it,u){const my=myDept();if(!my||!stDepts(it).some(d=>d.id===
  return `<span class="lbl">مراحل عملك</span>${lk?`<p class="note">${o.stage==='paused'?'الطلبية موقوفة مؤقتاً':o.status==='canceled'||it.stage==='canceled'?'المنتج ملغى':'تم تسليم المنتج'}: المراحل مقفلة.</p>`:''}<div class="sjlist">${rows}</div>${S.done?'<div class="irdone"><i data-lucide="check"></i>أنهيت كل مراحل عملك على هذا المنتج</div>':''}`}
 
 window.addEventListener('click',async e=>{const b=e.target.closest('[data-sto],[data-stu],[data-stx]');if(!b)return;e.stopPropagation();const d=b.dataset;
- const[id,u,a3,a4]=(d.sto||d.stu||d.stx).split(':'),o=orders.find(x=>x.id===id),it=o&&o.items.find(x=>itemUid(x)===u);if(!it)return;
+ const[id,u,a3,a4]=(d.sto||d.stu||d.stx).split(':'),o=orders.find(x=>x.id===id),it=o&&o.items.find(x=>itemUid(x)===u);if(!it)return;if(d.stx&&itLocked(o,it))return lkSay();
  if(d.sto){fCall('item_step',{p_order:id,p_item:u,p_idx:+a3,p_eid:null},null,null);render(true);toast('وصل للمدير');return}
  const dep=d.stx?a3:myDept(),idx=+(d.stx?a4:a3),S=stepState(o,it,dep),gi=S.G.findIndex(g=>g.some(x=>x.i===idx)),name=(S.G[gi]||[]).find(x=>x.i===idx).name,
   later=S.G.slice(gi+1).flat().filter(x=>S.s[x.i]).length,dn0=((staff.depts||[]).find(x=>x.id===dep)||{}).name||'',r=S.s[idx]||{};

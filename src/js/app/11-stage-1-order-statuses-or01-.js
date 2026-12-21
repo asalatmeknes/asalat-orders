@@ -17,7 +17,7 @@ function applyStatus(o,to){const now=Date.now();o.dates=Object.assign({},o.dates
  else if(to==='paused'){if(stageOf(o)!=='paused')o.prevStage=stageOf(o);o.stage='paused';o.dates.paused=now}
  else{o.stage=to;if(DKEY[to])o.dates[DKEY[to]]=now;delete o.prevStage}
  o.ts=now}
-async function setOrderStatus(id,to){const o=orders.find(x=>x.id===id);if(!o)return;if(isDraft(o)){toast('المسودة تصبح «في انتظار التنفيذ» عند اعتمادها');return}if(!(await canStatus()))return;
+async function setOrderStatus(id,to){const o=orders.find(x=>x.id===id);if(!o)return;if(oLocked(o))return lkSay();if(isDraft(o)){toast('المسودة تصبح «في انتظار التنفيذ» عند اعتمادها');return}if(!(await canStatus()))return;
  {const mf=to==='done'&&fMgr()&&fMoneyOf(o);if(mf){if(await askDlg({title:'المبلغ لم يُحصَّل بعد',msg:`لا يمكن تسليم الطلبية قبل تحصيل المبلغ أو موافقتك على التسليم دون دفع (${fNo(mf)}).`,ok:'فتح المتابعة'})){curFollow=mf.id;view='follow';render()}return}}
  const lbl=to==='reactivate'?'إعادة تفعيل الطلبية':to==='resume'?'استئناف الطلبية إلى «'+ostName(o.prevStage||'new')+'»':'«'+ostName(to)+'»';
  {const its=o.items.filter(x=>itStage(o,x)!=='canceled');const r0=its.some(x=>stBad(o,x,to));
@@ -27,7 +27,7 @@ async function setOrderStatus(id,to){const o=orders.find(x=>x.id===id);if(!o)ret
 const itManual=(o,it)=>it.stage||(o.status==='saved'?((o.stage||'new')==='paused'?(o.prevStage||'new'):(o.stage||'new')):'new');
 /* product status: the manual one, or the one the steps give when they changed after it (13c-steps.js, model ب) */
 const itStage=(o,it)=>{const m=itManual(o,it);if(o.status!=='saved'||m==='canceled'||m==='done'||o.stage==='paused'||!stFresh(o,it))return m;return stRaw(o,it)||m};
-async function setItemStatus(id,i,to){const o=orders.find(x=>x.id===id);if(!o||!o.items[i])return;if(!(await canStatus()))return;const it=o.items[i];
+async function setItemStatus(id,i,to){const o=orders.find(x=>x.id===id);if(!o||!o.items[i])return;if(itLocked(o,o.items[i]))return lkSay();if(!(await canStatus()))return;const it=o.items[i];
  {if(stBad(o,it,to)){if(!(await stCheck(o,[it],to)))return}
  else if(!(await askDlg({title:'تغيير حالة المنتج؟',msg:`${itemName(it,i)}: ${itName(itStage(o,it))} ← ${itName(to)}`,ok:to==='canceled'?'إلغاء المنتج':'تأكيد',danger:to==='canceled'?1:0})))return}
  o.items.forEach(x=>{if(!x.stage)x.stage=itStage(o,x)});it.stage=to;it.stAt=Date.now();it.dates=Object.assign({},it.dates);if(DKEY[to])it.dates[DKEY[to]]=Date.now();

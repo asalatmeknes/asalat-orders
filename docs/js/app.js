@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261221234229 from src/js/app (52 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261222001836 from src/js/app (53 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -766,7 +766,8 @@ function stTxt(o){if(o.status==='canceled')return['ملغاة','var(--hot)'];if(
 function setStage(id,st){setOrderStatus(id,st)}
 const inFilt=o=>ofilt==='all'?true:ofilt==='draft'?isDraft(o):ofilt==='canceled'?o.status==='canceled':ofilt==='done'?o.status!=='canceled'&&stageOf(o)==='done':o.status!=='canceled'&&stageOf(o)!=='done';
 function chipOf(o){if(o.status==='canceled')return `<span class="stc cx">ملغاة</span>`;if(isDraft(o))return `<span class="stc dr"><i data-lucide="pencil"></i>مسودة</span>`;const st=STAGES.find(x=>x[0]===stageOf(o));return `<span class="stc ok"><i data-lucide="check"></i>${esc(st?st[1]:'جاهزة')}</span>`}
-function orderRow(o){const cx=o.status==='canceled';return `<div class="sw ${cx?'cx':''}" data-sw="${o.id}"><div class="acts">${cx?`<button class="a-res" data-restore="${o.id}"><i data-lucide="rotate-ccw"></i>استرجاع</button>`:`<button class="a-can" data-cancelo="${o.id}"><i data-lucide="ban"></i>إلغاء</button>`}<button class="a-del" data-askdel="${o.id}"><i data-lucide="trash-2"></i>حذف</button></div><div class="item ocard" data-open="${o.id}" role="button" tabindex="0" aria-label="فتح طلبية ${esc(dn(o.client))}"><span class="opw">${orderPics(o)}<span class="ono">${oNo(o)?esc(oNo(o)):'<small>رقم مؤقت</small>'}</span></span><div class="grow"><b>${esc(dn(o.client))}</b><span class="meta">${o.items.length} ${o.items.length===1?'منتج':'منتجات'}</span>${chipOf(o)}</div></div></div>`}
+function orderRow(o){const cx=o.status==='canceled';if(oDeliv(o))return arcCan(o)&&!oArc(o)?`<div class="sw one" data-sw="${o.id}"><div class="acts"><button class="a-can" data-arcask="${o.id}"><i data-lucide="archive"></i>أرشفة</button></div>`+orderRow.card(o)+'</div>':orderRow.card(o);return `<div class="sw ${cx?'cx':''}" data-sw="${o.id}"><div class="acts">${cx?`<button class="a-res" data-restore="${o.id}"><i data-lucide="rotate-ccw"></i>استرجاع</button>`:`<button class="a-can" data-cancelo="${o.id}"><i data-lucide="ban"></i>إلغاء</button>`}<button class="a-del" data-askdel="${o.id}"><i data-lucide="trash-2"></i>حذف</button></div>`+orderRow.card(o)+`</div>`}
+orderRow.card=o=>`<div class="item ocard" data-open="${o.id}" role="button" tabindex="0" aria-label="فتح طلبية ${esc(dn(o.client))}"><span class="opw">${orderPics(o)}<span class="ono">${oNo(o)?esc(oNo(o)):'<small>رقم مؤقت</small>'}</span></span><div class="grow"><b>${esc(dn(o.client))}</b><span class="meta">${o.items.length} ${o.items.length===1?'منتج':'منتجات'}</span>${chipOf(o)}</div></div>`;
 let curOrder=null;
 function fitPages(){document.querySelectorAll('.pv').forEach(w=>{const pg=w.firstElementChild;if(pg)pg.style.zoom=Math.min(1,w.clientWidth/794)})}
 function trashLink(k){const n=trash[k].length;return n?`<button class="btn" data-view="trash" style="margin-top:14px;width:100%"><i data-lucide="trash-2"></i>سلة المحذوفات (${n})</button>`:''}
@@ -1984,7 +1985,7 @@ function curtainMini(it){const n=Math.min(3,+it.layers||1);let g='<line x1="6" y
  return `<span class="mini" aria-hidden="true"><svg width="64" height="48" viewBox="0 0 64 48">${g}</svg></span>`}
 function drawMinis(){document.querySelectorAll('svg[data-mini]').forEach(sv=>{const[id,i]=sv.dataset.mini.split(':');const o=orders.find(x=>x.id===id)||trash.o.find(x=>x.id===id);const it=o&&o.items[+i];if(!it)return;try{drawPlan(sv,JSON.parse(JSON.stringify(it)),null,'mini')}catch(e){}})}
 function homeCard(o){const fresh=lastEdit.id===o.id&&Date.now()-lastEdit.t<90000,cx=o.status==='canceled';
- return `<div class="sw ${cx?'cx':''}" data-sw="${o.id}"><div class="acts">${cx?`<button class="a-res" data-restore="${o.id}"><i data-lucide="rotate-ccw"></i>استرجاع</button>`:`<button class="a-can" data-cancelo="${o.id}"><i data-lucide="ban"></i>إلغاء</button>`}<button class="a-del" data-askdel="${o.id}"><i data-lucide="trash-2"></i>حذف</button></div>
+ return `<div class="sw ${cx?'cx':''}${oDeliv(o)?' one':''}" data-sw="${o.id}"><div class="acts">${oDeliv(o)?(arcCan(o)&&!oArc(o)?`<button class="a-can" data-arcask="${o.id}"><i data-lucide="archive"></i>أرشفة</button>`:''):`${cx?`<button class="a-res" data-restore="${o.id}"><i data-lucide="rotate-ccw"></i>استرجاع</button>`:`<button class="a-can" data-cancelo="${o.id}"><i data-lucide="ban"></i>إلغاء</button>`}<button class="a-del" data-askdel="${o.id}"><i data-lucide="trash-2"></i>حذف</button>`}</div>
  <div class="item ocard hcard${fresh?' fresh':''}" data-open="${o.id}" role="button" tabindex="0" aria-label="فتح طلبية ${esc(dn(o.client))}"><span class="opw">${orderPics(o)}<span class="ono">${oNo(o)?esc(oNo(o)):'<small>رقم مؤقت</small>'}</span></span>
  <div class="grow"><b>${esc(dn(o.client))}</b><span class="meta pk">${esc(prodKinds(o))}</span>${stChip(o)}${fOpenOf(o)?`<span class="stc fo"><i data-lucide="list-checks"></i>${fOpenOf(o)} متابعة</span>`:''}${fMgr()&&fMoneyOf(o)?'<span class="stc hot">مبلغ للتحصيل</span>':''}${fresh?'<span class="stc fr">تم التعديل الآن</span>':''}${oArc(o)?'<span class="stc arc">مؤرشفة</span>':''}</div>${arcBtn(o)}</div></div>`}
 /* 18/12: the search bar no longer takes a line of the home page — a magnifier beside the bell opens it (and closes it,
@@ -2490,7 +2491,7 @@ function applyStatus(o,to){const now=Date.now();o.dates=Object.assign({},o.dates
  else if(to==='paused'){if(stageOf(o)!=='paused')o.prevStage=stageOf(o);o.stage='paused';o.dates.paused=now}
  else{o.stage=to;if(DKEY[to])o.dates[DKEY[to]]=now;delete o.prevStage}
  o.ts=now}
-async function setOrderStatus(id,to){const o=orders.find(x=>x.id===id);if(!o)return;if(isDraft(o)){toast('المسودة تصبح «في انتظار التنفيذ» عند اعتمادها');return}if(!(await canStatus()))return;
+async function setOrderStatus(id,to){const o=orders.find(x=>x.id===id);if(!o)return;if(oLocked(o))return lkSay();if(isDraft(o)){toast('المسودة تصبح «في انتظار التنفيذ» عند اعتمادها');return}if(!(await canStatus()))return;
  {const mf=to==='done'&&fMgr()&&fMoneyOf(o);if(mf){if(await askDlg({title:'المبلغ لم يُحصَّل بعد',msg:`لا يمكن تسليم الطلبية قبل تحصيل المبلغ أو موافقتك على التسليم دون دفع (${fNo(mf)}).`,ok:'فتح المتابعة'})){curFollow=mf.id;view='follow';render()}return}}
  const lbl=to==='reactivate'?'إعادة تفعيل الطلبية':to==='resume'?'استئناف الطلبية إلى «'+ostName(o.prevStage||'new')+'»':'«'+ostName(to)+'»';
  {const its=o.items.filter(x=>itStage(o,x)!=='canceled');const r0=its.some(x=>stBad(o,x,to));
@@ -2500,7 +2501,7 @@ async function setOrderStatus(id,to){const o=orders.find(x=>x.id===id);if(!o)ret
 const itManual=(o,it)=>it.stage||(o.status==='saved'?((o.stage||'new')==='paused'?(o.prevStage||'new'):(o.stage||'new')):'new');
 /* product status: the manual one, or the one the steps give when they changed after it (13c-steps.js, model ب) */
 const itStage=(o,it)=>{const m=itManual(o,it);if(o.status!=='saved'||m==='canceled'||m==='done'||o.stage==='paused'||!stFresh(o,it))return m;return stRaw(o,it)||m};
-async function setItemStatus(id,i,to){const o=orders.find(x=>x.id===id);if(!o||!o.items[i])return;if(!(await canStatus()))return;const it=o.items[i];
+async function setItemStatus(id,i,to){const o=orders.find(x=>x.id===id);if(!o||!o.items[i])return;if(itLocked(o,o.items[i]))return lkSay();if(!(await canStatus()))return;const it=o.items[i];
  {if(stBad(o,it,to)){if(!(await stCheck(o,[it],to)))return}
  else if(!(await askDlg({title:'تغيير حالة المنتج؟',msg:`${itemName(it,i)}: ${itName(itStage(o,it))} ← ${itName(to)}`,ok:to==='canceled'?'إلغاء المنتج':'تأكيد',danger:to==='canceled'?1:0})))return}
  o.items.forEach(x=>{if(!x.stage)x.stage=itStage(o,x)});it.stage=to;it.stAt=Date.now();it.dates=Object.assign({},it.dates);if(DKEY[to])it.dates[DKEY[to]]=Date.now();
@@ -2664,22 +2665,22 @@ function vOrderView(){const o=orders.find(x=>x.id===curOrder);if(!o)return `<div
  const miss=orderMissing(o),act=o.items.filter(it=>itStage(o,it)!=='canceled'),done=act.filter(it=>['ready','done'].includes(itStage(o,it))).length,saved=o.status==='saved';
   const tabs=[['items','المنتجات',o.items.length],['miss','المتابعات',fOpenOf(o)||''],['media','الوسائط',allMedia(o).length],['sheets','الأوراق','']];
  return `<div class="srow" style="justify-content:space-between"><button class="nav prev" data-oback style="margin-inline-end:auto"><i data-lucide="chevron-right"></i>${({home:'الرئيسية',stats:'الإحصائيات',client:'الزبون'})[backView]||'الطلبيات'}</button>
- <span class="dd"><button class="kebab" data-dtmenu aria-haspopup="true" aria-expanded="${DT.menu}" aria-label="خيارات الطلبية"><i data-lucide="more-vertical"></i></button>${DT.menu?`<div class="ddm"><button data-editorder="${o.id}"><i data-lucide="pencil"></i>تعديل</button><button data-dtdel="${o.id}"><i data-lucide="trash-2"></i>حذف</button></div>`:''}</span></div>
+ <span class="dd"><button class="kebab" data-dtmenu aria-haspopup="true" aria-expanded="${DT.menu}" aria-label="خيارات الطلبية"><i data-lucide="more-vertical"></i></button>${DT.menu?`<div class="ddm">${oLocked(o)?`<button data-lkopen="${o.id}"><i data-lucide="lock-open"></i>فتح للتعديل</button>`:`<button data-editorder="${o.id}"><i data-lucide="pencil"></i>تعديل</button><button data-dtdel="${o.id}"><i data-lucide="trash-2"></i>حذف</button>`}</div>`:''}</span></div>
  <div class="dthead"><h2>${oNo(o)?`<span class="dtno">${oNo(o)}</span> `:''}${dtClient(o)&&cCan('file')?`<button class="dtcli" data-oclient="${o.id}">${esc(dn(o.client))}<i data-lucide="contact-round"></i></button>`:esc(dn(o.client))}</h2>${o.client.phone?`<small><bdi dir="ltr">${esc(o.client.phone)}</bdi></small>`:''}
  <div class="dtst">${o.status==='canceled'?stChip(o):saved?'':`<span class="stc dr">مسودة</span>`}${dtSync(o)}</div>
  ${saved||o.status==='canceled'?`<div class="dtbar2"><button class="btn chatb" data-chat="${o.id}"><i data-lucide="message-circle"></i><span>المحادثة</span>${chUnread(o.id)?`<span class="ccnt">${chUnread(o.id)}</span>`:''}</button>${typeof clCard==='function'&&CANW()&&saved?`<button class="btn" data-dtcl aria-expanded="${!!DT.cl}"><i data-lucide="link"></i><span>${CL[o.id]&&CL[o.id].token?'رابط الزبون':'إنشاء رابط الزبون'}</span></button>`:''}</div>`:''}
  ${DT.cl&&typeof clCard==='function'?clCard(o):''}
- ${typeof arcBar==='function'?arcBar(o):''}
+ ${typeof arcBar==='function'?arcBar(o):''}${lkBar(o)}${lkLinks(o)}
  ${saved&&o.status!=='canceled'&&(o.stage!=='done'||o.stage==='paused')&&CANW()?`<label class="dtpz${o.stage==='paused'?' on':''}"><span><i data-lucide="pause"></i>إيقاف الطلبية مؤقتاً${o.stage==='paused'?`<small>موقوفة · عند الإطفاء ترجع إلى «${esc(ostName(o.prevStage||'new'))}»</small>`:'<small>تتوقف كل منتجاتها، وعند الإطفاء ترجع كما كانت</small>'}</span><button class="tgl" role="switch" data-dtpz="${o.id}" aria-checked="${o.stage==='paused'}" aria-label="إيقاف الطلبية مؤقتاً"></button></label>`:''}
  ${saved&&act.length?`<small class="dtprog" role="progressbar" aria-valuemin="0" aria-valuemax="${act.length}" aria-valuenow="${done}"><b>${done}</b> <span>من</span> <b>${act.length}</b> <span>منتجات تم تنفيذها أو تسليمها</span></small>`:''}
 </div>
  <div class="dttabs" role="tablist">${tabs.map(([k,n,c])=>`<button role="tab" data-dttab="${k}" aria-selected="${DT.tab===k}">${n}${c!==''?` <span class="cnt">${c}</span>`:''}</button>`).join('')}</div>
- <div class="dtpane">${DT.tab==='items'?dtItems(o):DT.tab==='miss'?fTab(o,miss):DT.tab==='media'?dtMedia(o):dtSheets(o,miss)}</div>`}
-function dtItems(o){const add=`<div class="row dtaddrow"><button class="btn" data-dtadd="${o.id}"><i data-lucide="circle-plus"></i>إضافة منتج</button></div>`;if(!o.items.length)return add+'<div class="empty">لا توجد منتجات في هذه الطلبية.</div>';
- return add+o.items.map((it,i)=>{const s=itStage(o,it),n=issues(it).length,cx=s==='canceled',sw=CANW()&&o.status==='saved';return `${sw?`<div class="sw dtsw${cx?' cx':''}" data-sw="${o.id}:${i}"><div class="acts">${cx?`<button class="a-res" data-icx="${o.id}:${i}:new"><i data-lucide="rotate-ccw"></i>استرجاع</button>`:`<button class="a-can" data-icx="${o.id}:${i}:canceled"><i data-lucide="ban"></i>إلغاء</button>`}<button class="a-del" data-dtidel="${o.id}:${i}"><i data-lucide="trash-2"></i>حذف</button></div><div class="item dtwrap">`:''}<details class="dtc${cx?' icx':''}"${cx?'':' open'}><summary class="dtsm2"><span class="dtfig">${itemMini(o,i)}</span><span class="dtnm"><b>${i+1}. ${esc(itemTitle(it))}${qtyOf(it)>1?` <span class="qty">× ${qtyOf(it)}</span>`:''}</b><span class="dts">${o.status==='saved'?`<span class="stc st-${s}">${esc(itName(s))}</span>`:''}</span></span><span class="dts dtms">${n?`<button class="stc cx miss" data-dtmiss="${o.id}:${i}"><span>${n}</span> <span>معلومات ناقصة</span></button>`:''}</span></summary>
+ <div class="dtpane">${DT.tab==='items'?dtItems(o)+lkLogHtml(o):DT.tab==='miss'?fTab(o,miss):DT.tab==='media'?dtMedia(o):dtSheets(o,miss)}</div>`}
+function dtItems(o){const add=oLocked(o)?lkExtraBtn(o):`<div class="row dtaddrow"><button class="btn" data-dtadd="${o.id}"><i data-lucide="circle-plus"></i>إضافة منتج</button></div>`;if(!o.items.length)return add+'<div class="empty">لا توجد منتجات في هذه الطلبية.</div>';
+ return add+o.items.map((it,i)=>{const s=itStage(o,it),n=issues(it).length,cx=s==='canceled',lk=itLocked(o,it),sw=CANW()&&o.status==='saved'&&!lk;return `${sw?`<div class="sw dtsw${cx?' cx':''}" data-sw="${o.id}:${i}"><div class="acts">${cx?`<button class="a-res" data-icx="${o.id}:${i}:new"><i data-lucide="rotate-ccw"></i>استرجاع</button>`:`<button class="a-can" data-icx="${o.id}:${i}:canceled"><i data-lucide="ban"></i>إلغاء</button>`}<button class="a-del" data-dtidel="${o.id}:${i}"><i data-lucide="trash-2"></i>حذف</button></div><div class="item dtwrap">`:''}<details class="dtc${cx?' icx':''}"${cx?'':' open'}><summary class="dtsm2"><span class="dtfig">${itemMini(o,i)}</span><span class="dtnm"><b>${i+1}. ${esc(itemTitle(it))}${qtyOf(it)>1?` <span class="qty">× ${qtyOf(it)}</span>`:''}</b><span class="dts">${o.status==='saved'?`<span class="stc st-${s}">${esc(itName(s))}</span>`:''}</span></span><span class="dts dtms">${n?`<button class="stc cx miss" data-dtmiss="${o.id}:${i}"><span>${n}</span> <span>معلومات ناقصة</span></button>`:''}</span></summary>
   ${(()=>{const fo=o.status==='saved'?follows.reduce((n,f)=>n+(f.order===o.id&&f.item===itemUid(it)&&FOPEN(f.status)?1:0),0):0;
-   return `<div class="dtacts2"><button class="btn main dtsheet" data-sheet="${o.id}:${i}"><i data-lucide="file-text"></i>ورقة التصنيع</button>${s3dOk(it)?`<button class="btn s3dbtn" data-s3d="${o.id}:${i}"><i data-lucide="box"></i>عرض 3D</button>${fsLine(it)}`:''}<div class="dtrow3"><button class="btn" data-dtedit="${o.id}:${i}"><i data-lucide="pencil"></i>تعديل</button>${o.status==='saved'?`<button class="btn" data-fadd="${o.id}:${itemUid(it)}"><i data-lucide="list-plus"></i>متابعة${fo?` <span class="cnt">${fo}</span>`:''}</button>`:''}<button class="btn dtdel" data-dtidel="${o.id}:${i}"><i data-lucide="trash-2"></i>حذف</button></div></div>`})()}
-  ${o.status==='saved'&&CANW()?`<div class="istwrap"><span class="lbl">حالة المنتج</span><div class="segc iseg">${ISTS.map(([k,nm])=>`<button data-istset="${o.id}:${i}:${k}" aria-pressed="${s===k}" ${s===k?'disabled':''} title="${nm}">${k==='new'?'انتظار':nm}</button>`).join('')}</div></div>`:''}
+   return `<div class="dtacts2"><button class="btn main dtsheet" data-sheet="${o.id}:${i}"><i data-lucide="file-text"></i>ورقة التصنيع</button>${s3dOk(it)?`<button class="btn s3dbtn" data-s3d="${o.id}:${i}"><i data-lucide="box"></i>عرض 3D</button>${fsLine(it)}`:''}<div class="dtrow3${lk?' dtlk':''}">${lk?'':`<button class="btn" data-dtedit="${o.id}:${i}"><i data-lucide="pencil"></i>تعديل</button>`}${o.status==='saved'?`<button class="btn" data-fadd="${o.id}:${itemUid(it)}"><i data-lucide="list-plus"></i>متابعة${fo?` <span class="cnt">${fo}</span>`:''}</button>`:''}${lk?'':`<button class="btn dtdel" data-dtidel="${o.id}:${i}"><i data-lucide="trash-2"></i>حذف</button>`}</div></div>`})()}
+  ${o.status==='saved'&&CANW()?`<div class="istwrap${lk?' dtlk':''}"><span class="lbl">حالة المنتج${lk?' · للعرض فقط':''}</span><div class="segc iseg">${ISTS.map(([k,nm])=>`<button ${lk?'':`data-istset="${o.id}:${i}:${k}"`} aria-pressed="${s===k}" ${s===k||lk?'disabled':''} title="${nm}">${k==='new'?'انتظار':nm}</button>`).join('')}</div></div>`:''}
   ${o.status==='saved'?dtSteps(o,it):''}${it.note&&!isSimple(it)?`<p class="note">${esc(it.note)}</p>`:''}</details>${sw?'</div></div>':''}`}).join('')}
 /* 19/12 (asked): the order page is rearranged — chat and client link are two buttons (icon over its name) in a line under the client's name — the link card opens under them; a product's status sits beside its name,
    the progress is one small line, no dates, «إضافة منتج» stays a full button under the products, a product card is open; in a product: «ورقة التصنيع» as the main button with تعديل / متابعة (open count) / حذف under it, the
@@ -2709,7 +2710,7 @@ function itRestore(oid,u){const o=orders.find(x=>x.id===oid);if(!o)return;const 
  o.itrash.splice(k,1);o.items.splice(Math.min(x.idx??o.items.length,o.items.length),0,it);(x.fids||[]).forEach(fid=>{if(ftrash.some(f=>f.id===fid))fCall('follow_restore',{p_id:fid},fid)});reStage(o);itSync(o);if(o.status==='saved')ntOrder('edit',o.id,null,[u])}
 function itPurge(oid,u){const o=orders.find(x=>x.id===oid);if(!o)return;const k=(o.itrash||[]).findIndex(x=>x.uid===u);if(k<0)return;(o.itrash[k].media||[]).forEach(m=>dropMedia(m));o.itrash.splice(k,1);itSync(o)}
 const itTrashAll=()=>orders.flatMap(o=>(o.itrash||[]).map(x=>({o,x})));
-function dtEditItem(id,i,st){editOrder(id);if(!order.items[i])return;const it=order.items[i];edit=i;tab='wood';sstep=it.type==='salon'?(it.shape?4:0):0;if(it.type==='salon'&&st!=null){sstep=st;tab=SSTAB[st]||'wood'}render();
+function dtEditItem(id,i,st){{const o0=orders.find(x=>x.id===id);if(o0&&itLocked(o0,o0.items[i]))return lkSay()}editOrder(id);if(!order.items[i])return;const it=order.items[i];edit=i;tab='wood';sstep=it.type==='salon'?(it.shape?4:0):0;if(it.type==='salon'&&st!=null){sstep=st;tab=SSTAB[st]||'wood'}render();
  setTimeout(()=>{const f=[...document.querySelectorAll('#app input:not([type=hidden]),#app textarea')].find(x=>!x.value&&x.offsetParent);if(f){f.focus();f.scrollIntoView({block:'center'})}},80)}
 /* media added after approval go straight to the saved order (DT18) */
 const fixSt=(it,t)=>it.type!=='salon'?null:/^طول قطعة الديكور/.test(t)?6:dtFix1(t);
@@ -2735,7 +2736,7 @@ const dtHost=t=>{const p=String(t||'').split(':');return p[0]==='S'?orders.find(
 window.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||!b.closest('#app'))return;const d=b.dataset;
  if(d.cltoorder!=null){e.stopPropagation();curOrder=CLBACK.o;CLBACK=null;view='order';render();return}
  if(d.oclient){e.stopPropagation();const o=orders.find(x=>x.id===d.oclient),c=o&&dtClient(o);if(!c)return;openClient(c);CLBACK={o:o.id,c:c.id};view='client';render();return}
- if(d.icx){e.stopPropagation();const[id,i,to]=d.icx.split(':');setItemStatus(id,+i,to);return}
+ if(d.icx){e.stopPropagation();const[id,i,to]=d.icx.split(':');{const o0=orders.find(x=>x.id===id);if(o0&&itLocked(o0,o0.items[+i]))return lkSay()}setItemStatus(id,+i,to);return}
  if(d.irepx){e.stopPropagation();const[id,u,dp]=d.irepx.split(':'),r=((IREP[id]||{}).items||{})[u]||{},dn0=((staff.depts||[]).find(x=>x.id===dp)||{}).name||'';if(!r[dp])return;
   if(!(await askDlg({title:`إلغاء إبلاغ ${dn0}؟`,msg:`أبلغ ${r[dp].name||'العامل'}. سيصله إشعار بالإلغاء.`,ok:'إلغاء الإبلاغ',cancel:'رجوع',danger:1})))return;
   delete r[dp];store('asalat-ireps',IREP);fCall('item_undo',{p_order:id,p_item:u,p_dept:dp},null,null);render(true);return}
@@ -2744,13 +2745,13 @@ window.addEventListener('click',async e=>{const b=e.target.closest('button');if(
   if(go&&CANW())fixGo(id,+i);return}
  if(d.dtmenu!=null){e.stopPropagation();DT.menu=!DT.menu;render(true);return}
  if(d.dttab){e.stopPropagation();DT.tab=d.dttab;DT.menu=false;render(true);return}
- if(d.dtadd){e.stopPropagation();editOrder(d.dtadd);step=1;edit=null;pickT=null;adding=true;render();return}
- if(d.dtidel){e.stopPropagation();const[id,i]=d.dtidel.split(':'),o=orders.find(x=>x.id===id),it=o&&o.items[+i];if(!it)return;const st=itStage(o,it);if(o.status==='saved'&&['work','ready','done'].includes(st)&&await askDlg({title:'المنتج بدأ تنفيذه',msg:`${+i+1}. ${itemTitle(it)} حالته «${itName(st)}». الأفضل إلغاؤه بدل حذفه: يبقى ظاهراً بقياساته، ويمكن التراجع عنه.`,ok:'إلغاء المنتج بدل حذفه',cancel:'لا، أريد الحذف'})){setItemStatus(id,+i,'canceled');return}
+ if(d.dtadd){e.stopPropagation();if(oLocked(orders.find(x=>x.id===d.dtadd)))return lkSay();editOrder(d.dtadd);step=1;edit=null;pickT=null;adding=true;render();return}
+ if(d.dtidel){e.stopPropagation();const[id,i]=d.dtidel.split(':'),o=orders.find(x=>x.id===id),it=o&&o.items[+i];if(!it)return;if(itLocked(o,it))return lkSay();const st=itStage(o,it);if(o.status==='saved'&&['work','ready','done'].includes(st)&&await askDlg({title:'المنتج بدأ تنفيذه',msg:`${+i+1}. ${itemTitle(it)} حالته «${itName(st)}». الأفضل إلغاؤه بدل حذفه: يبقى ظاهراً بقياساته، ويمكن التراجع عنه.`,ok:'إلغاء المنتج بدل حذفه',cancel:'لا، أريد الحذف'})){setItemStatus(id,+i,'canceled');return}
   const fs=follows.filter(f=>f.order===o.id&&f.item===itemUid(it)&&!f.deleted);
   if(!(await askDlg({title:'حذف المنتج؟',msg:`${+i+1}. ${itemTitle(it)} ينتقل إلى سلة المحذوفات مع قياساته وتسجيلاته${fs.length?`، ومعه ${fs.length} ${fs.length===1?'متابعة مرتبطة به':'متابعات مرتبطة به'}`:''}. يمكن استرجاعه من «المزيد ← سلة المحذوفات».`,ok:'حذف',danger:1})))return;
   itTrash(o,+i);render(true);toast('نُقل المنتج إلى سلة المحذوفات');return}
  if(d.dtedit||d.dtfix){e.stopPropagation();const[id,i]=(d.dtedit||d.dtfix).split(':');const it0=d.dtfix&&(orders.find(x=>x.id===id)||{items:[]}).items[+i];dtEditItem(id,+i,it0?dtFixStep(issues(it0)):null);return}
- if(d.dtdel){e.stopPropagation();DT.menu=false;const o=orders.find(x=>x.id===d.dtdel);if(!o)return;if(!(await askDlg({title:'حذف الطلبية؟',msg:`${oNo(o).replace(/[⁦⁩]/g,'')} ${dn(o.client)}: تنتقل إلى سلة المحذوفات ويمكن استرجاعها.`,ok:'حذف',danger:1})))return;trashIt('o',o.id);view='orders';render();toast('نُقلت الطلبية إلى سلة المحذوفات');return}
+ if(d.dtdel){e.stopPropagation();DT.menu=false;const o=orders.find(x=>x.id===d.dtdel);if(!o)return;if(oLocked(o)){render(true);return lkSay()}if(!(await askDlg({title:'حذف الطلبية؟',msg:`${oNo(o).replace(/[⁦⁩]/g,'')} ${dn(o.client)}: تنتقل إلى سلة المحذوفات ويمكن استرجاعها.`,ok:'حذف',danger:1})))return;trashIt('o',o.id);view='orders';render();toast('نُقلت الطلبية إلى سلة المحذوفات');return}
  if(DT.menu&&!b.closest('.dd')){DT.menu=false}},true);
 document.addEventListener('toggle',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.acwork!=null)acUI.work=t.open},true);
 document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.dtmt!=null){DT.mt=t.value;render(true)}});
@@ -2786,11 +2787,11 @@ function stepState(o,it,dep){const G0=deptSteps(dep,SKIND(it.type)),rec=irepOf(o
  const all=G.flat(),done=legacy||(all.length>0&&all.every(x=>s[x.i]));return {G,s,done,legacy}}
 
 /* the product card: a table for the manager, the worker's own steps for a worker */
-function dtSteps(o,it){if(itStage(o,it)==='canceled')return'';const ds=stDepts(it);if(!ds.length)return'';const u=itemUid(it);
+function dtSteps(o,it){if(itStage(o,it)==='canceled')return'';const ds=stDepts(it);if(!ds.length)return'';const u=itemUid(it),lk=itLocked(o,it);
  if(!CANW())return stWorker(o,it,u);
- return `<span class="lbl">تقدم الأقسام</span><div class="stgrid">${ds.map(d=>{const S=stepState(o,it,d.id);
+ return `<span class="lbl">تقدم الأقسام${lk?' · للعرض فقط':''}</span><div class="stgrid">${ds.map(d=>{const S=stepState(o,it,d.id);
   return `<div class="stgr"><b>${esc(d.name)}</b><div class="stcells">${S.G.map(g=>g.map(x=>{const r=S.s[x.i],ok=S.legacy||!!r;
-   const act=S.legacy?`data-irepx="${o.id}:${u}:${d.id}"`:r?`data-stx="${o.id}:${u}:${d.id}:${x.i}"`:'disabled';
+   const act=lk?'disabled':S.legacy?`data-irepx="${o.id}:${u}:${d.id}"`:r?`data-stx="${o.id}:${u}:${d.id}:${x.i}"`:'disabled';
    return `<button class="stc2${ok?' ok':''}${g.length>1?' grp':''}" ${act}${r&&r.name?` title="${esc(r.name+' · '+stWhen(r.at))}"`:''}>${ok?'✓ ':''}${esc(x.name)}</button>`}).join('')).join('')}</div></div>`}).join('')}</div>`}
 function stWorker(o,it,u){const my=myDept();if(!my||!stDepts(it).some(d=>d.id===my))return'';const S=stepState(o,it,my),lk=stLocked(o,it);let open=!lk;
  const rows=S.G.map(g=>{const can=open;const body=g.map(x=>{const r=S.s[x.i],ok=S.legacy||!!r;
@@ -2799,7 +2800,7 @@ function stWorker(o,it,u){const my=myDept();if(!my||!stDepts(it).some(d=>d.id===
  return `<span class="lbl">مراحل عملك</span>${lk?`<p class="note">${o.stage==='paused'?'الطلبية موقوفة مؤقتاً':o.status==='canceled'||it.stage==='canceled'?'المنتج ملغى':'تم تسليم المنتج'}: المراحل مقفلة.</p>`:''}<div class="sjlist">${rows}</div>${S.done?'<div class="irdone"><i data-lucide="check"></i>أنهيت كل مراحل عملك على هذا المنتج</div>':''}`}
 
 window.addEventListener('click',async e=>{const b=e.target.closest('[data-sto],[data-stu],[data-stx]');if(!b)return;e.stopPropagation();const d=b.dataset;
- const[id,u,a3,a4]=(d.sto||d.stu||d.stx).split(':'),o=orders.find(x=>x.id===id),it=o&&o.items.find(x=>itemUid(x)===u);if(!it)return;
+ const[id,u,a3,a4]=(d.sto||d.stu||d.stx).split(':'),o=orders.find(x=>x.id===id),it=o&&o.items.find(x=>itemUid(x)===u);if(!it)return;if(d.stx&&itLocked(o,it))return lkSay();
  if(d.sto){fCall('item_step',{p_order:id,p_item:u,p_idx:+a3,p_eid:null},null,null);render(true);toast('وصل للمدير');return}
  const dep=d.stx?a3:myDept(),idx=+(d.stx?a4:a3),S=stepState(o,it,dep),gi=S.G.findIndex(g=>g.some(x=>x.i===idx)),name=(S.G[gi]||[]).find(x=>x.i===idx).name,
   later=S.G.slice(gi+1).flat().filter(x=>S.s[x.i]).length,dn0=((staff.depts||[]).find(x=>x.id===dep)||{}).name||'',r=S.s[idx]||{};
@@ -2938,6 +2939,52 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-arcask],[d
  if(d.arcask){arcAsk(d.arcask);return}
  if(d.arcun){arcSet(d.arcun,false);render(true);toast('أُلغيت الأرشفة');return}
  if(d.arcundo){arcSet(d.arcundo,false);render(true);toast('أُلغيت الأرشفة')}},true);
+/* =====================================================================
+   21/12 (chosen on the model): a delivered order is locked — view only.
+   · whole order delivered (stage done): no «إضافة منتج», no تعديل / حذف of the order or its products, the product
+     status and the departments' steps are shown only, the 3D opens to look only; the order keeps: ورقة التصنيع, 3D,
+     المتابعات, الوسائط, المحادثة, رابط الزبون, الأرشفة, the payments
+   · one product delivered (others not): that product alone is locked; «إضافة منتج» stays
+   · «فتح للتعديل» (manager): the reason is asked and kept in the order's log (o.ulog); the order locks again by itself
+     after the edit is saved or when its page is left (also «إعادة القفل»)
+   · pieces asked after delivery: «طلبية إضافية مرتبطة بهذه الطلبية» = a new order for the same client, o.linkOf = the first
+   The unlock lives on this device only (ULK); the log is stored in the order.
+   ===================================================================== */
+let ULK=null; /* {id, why, ed: the edit screen of this order was opened} */
+const oDeliv=o=>!!o&&o.status==='saved'&&o.stage==='done';
+const oUnl=o=>!!(ULK&&o&&ULK.id===o.id);
+const oLocked=o=>oDeliv(o)&&!oUnl(o);
+const itDeliv=(o,it)=>!!o&&!!it&&o.status==='saved'&&(o.stage==='done'||itStage(o,it)==='done');
+const itLocked=(o,it)=>itDeliv(o,it)&&!oUnl(o);
+const lkAny=o=>!!o&&o.status==='saved'&&(o.items||[]).some(it=>itDeliv(o,it));
+const LKMSG='تم التسليم: افتح الطلبية للتعديل أولاً';
+function lkSay(){toast(LKMSG);return false}
+function lkLog(o,e){const c=JSON.parse(JSON.stringify(o));c.ulog=[...(c.ulog||[]),{...e,at:Date.now(),by:(window.AUTH&&AUTH.profile&&AUTH.profile.name)||''}];saveOrderObj(c);return c}
+async function lkOpen(id){const o=orders.find(x=>x.id===id);if(!o||!CANW()||!lkAny(o))return;let v='',msg=`${oNo(o).replace(/[⁦⁩]/g,'')} ${dn(o.client)}: ${oDeliv(o)?'الطلبية مُسلَّمة':'فيها منتج مُسلَّم'}. اكتب سبب التعديل، ويُحفظ في سجل الطلبية.`;
+ for(;;){v=await askDlg({title:'فتح الطلبية للتعديل',msg,input:'text',value:v,ok:'فتح للتعديل'});if(v==null)return;v=v.trim();if(v)break;msg='اكتب سبب التعديل أولاً.'}
+ lkLog(o,{a:'open',why:v.slice(0,300)});ULK={id,why:v.slice(0,300),ed:0};render(true);toast('فُتحت الطلبية للتعديل')}
+function lkClose(auto){if(!ULK)return;const o=orders.find(x=>x.id===ULK.id);ULK=null;if(o&&lkAny(o))lkLog(o,{a:auto?'auto':'close'});if(!auto)toast('أُعيد قفل الطلبية')}
+/* the lock comes back after the edit (back from the edit screen) or when the order's page is left */
+function lkTick(){if(!ULK)return;const inEdit=view==='new'&&order&&order.id===ULK.id,inPage=view==='order'&&curOrder===ULK.id;
+ if(inEdit){ULK.ed=1;return}if(!inPage||ULK.ed)lkClose(1)}
+function lkBar(o){if(!CANW()||!lkAny(o))return'';
+ if(oUnl(o))return `<div class="lkbar lkopen"><span><i data-lucide="lock-open"></i><span>مفتوحة للتعديل · السبب:</span> ${esc(ULK.why)}</span><button class="btn" data-lkclose><i data-lucide="lock"></i>إعادة القفل</button></div>`;
+ return `<div class="lkbar"><span><i data-lucide="lock"></i>${oDeliv(o)?'مُسلَّمة · للعرض فقط':'المنتج المُسلَّم للعرض فقط'}</span><button class="btn" data-lkopen="${esc(o.id)}"><i data-lucide="lock-open"></i>فتح للتعديل</button></div>`}
+function lkLogHtml(o){const L=o.ulog||[];if(!L.length||!CANW())return'';const nm={open:'فتح للتعديل',close:'أُعيد القفل',auto:'أُعيد القفل تلقائياً'};
+ return `<details class="lklog"${DT.lkl?' open':''}><summary><i data-lucide="history"></i>سجل التعديل بعد التسليم (${L.filter(x=>x.a==='open').length})</summary>${L.slice().reverse().map(x=>`<div class="lkl"><b>${nm[x.a]||x.a}</b>${x.why?` · «${esc(x.why)}»`:''}<small>${dtDay(x.at)} ${new Date(x.at||0).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}${x.by?' · '+esc(x.by):''}</small></div>`).join('')}</details>`}
+/* the linked order: shown on both orders */
+function lkLinks(o){const up=o.linkOf&&(orders.find(x=>x.id===o.linkOf)||trash.o.find(x=>x.id===o.linkOf)),kids=orders.filter(x=>x.linkOf===o.id);if(!up&&!kids.length)return'';
+ const a=x=>`<button class="lkln" data-lkgo="${esc(x.id)}">${oNo(x)||'طلبية'}</button>`;
+ return `<div class="lklinks">${up?`<span><i data-lucide="link-2"></i>إضافة على الطلبية ${a(up)}</span>`:''}${kids.length?`<span><i data-lucide="link-2"></i>طلبيات إضافية: ${kids.map(a).join(' ')}</span>`:''}</div>`}
+function lkExtraBtn(o){return CANW()?`<div class="row dtaddrow"><button class="btn lkextra" data-lkextra="${esc(o.id)}"><i data-lucide="circle-plus"></i>طلبية إضافية مرتبطة بهذه الطلبية</button></div>`:''}
+function lkExtra(id){const o=orders.find(x=>x.id===id);if(!o)return;const c=o.clientId&&clients.find(x=>x.id===o.clientId);if(hasContent(order))persist(order,true);
+ order=blank();order.clientId=c?c.id:o.clientId||null;order.client=c?snap(c):JSON.parse(JSON.stringify(o.client||{}));order.linkOf=o.id;step=1;edit=null;view='new';save();render();toast('طلبية إضافية على '+(oNo(o).replace(/[⁦⁩]/g,'')||'الطلبية'))}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-lkopen],[data-lkclose],[data-lkextra],[data-lkgo]');if(!b||!b.closest('#app'))return;e.stopPropagation();e.preventDefault();const d=b.dataset;
+ if(d.lkopen){lkOpen(d.lkopen);return}
+ if(d.lkclose!=null){lkClose(0);render(true);return}
+ if(d.lkextra){lkExtra(d.lkextra);return}
+ if(d.lkgo){const t=d.lkgo;if(!orders.some(x=>x.id===t)){toast('الطلبية غير موجودة');return}curOrder=t;view='order';render();window.scrollTo(0,0)}},true);
+document.addEventListener('toggle',e=>{const t=e.target;if(t&&t.classList&&t.classList.contains('lklog'))DT.lkl=t.open},true);
 /* ======================================================================
    V7 · stage 4 — clients (CL01–CL32). Rejected: CL03, CL04, CL06, CL10, CL21, CL29.
    ====================================================================== */
@@ -4880,7 +4927,7 @@ async function wOpen(code,auto){const p=wParse(),msg=t=>{const el=$('#wmsg');if(
 addEventListener('hashchange',()=>{if(/^#w-/i.test(location.hash))workerPage()});
 
 /* ---------- render ---------- */
-function render(keep){if(WM)return;document.body.classList.toggle('nocli',!cCan('file'));if(['clients','client'].includes(view)&&!cCan('file'))view='home';if(acGateOn()){document.body.classList.add('gate');$('#app').innerHTML=vLogin();icons();return}if(!CANW()&&NT.dev==null)ntCheck();else if(CANW()&&!NT.mdone){NT.mdone=1;ntCheckMgr()}if(ntGateOn()){document.body.classList.add('gate');$('#app').innerHTML=vNtGate();icons();return}document.body.classList.remove('gate');if(view==='login')view='home';if(view!=='new'||step!==1||edit!=null)adding=false;if(view==='new'){order.resume={step,sstep,edit,tab,sv:5};store('asalat-draft',order)}
+function render(keep){if(WM)return;lkTick();document.body.classList.toggle('nocli',!cCan('file'));if(['clients','client'].includes(view)&&!cCan('file'))view='home';if(acGateOn()){document.body.classList.add('gate');$('#app').innerHTML=vLogin();icons();return}if(!CANW()&&NT.dev==null)ntCheck();else if(CANW()&&!NT.mdone){NT.mdone=1;ntCheckMgr()}if(ntGateOn()){document.body.classList.add('gate');$('#app').innerHTML=vNtGate();icons();return}document.body.classList.remove('gate');if(view==='login')view='home';if(view!=='new'||step!==1||edit!=null)adding=false;if(view==='new'){order.resume={step,sstep,edit,tab,sv:5};store('asalat-draft',order)}
  document.querySelectorAll('.tabbar button').forEach(b=>{if(b.dataset.view===tabOf(view))b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});fabLabel();
  {const fb=document.querySelector('.tabbar [data-view=follows]');if(fb){const late=follows.filter(fLate).length,n=late||fUnseen();let em=fb.querySelector('em');if(!n){em&&em.remove()}else{if(!em){em=document.createElement('em');fb.appendChild(em)}em.textContent=n;em.className=late?'bad':''}}}
  const app=$('#app'),dtOpen=keep&&view==='order'?[...app.querySelectorAll('details.dtc')].map(d=>d.open):null;
@@ -4999,9 +5046,9 @@ $('#app').addEventListener('click',async e=>{const row=e.target.closest('.crow')
  else if(d.editorder){const o=orders.find(x=>x.id===d.editorder);if(o){if(order.id!==o.id&&hasContent(order))persist(order,true);order=JSON.parse(JSON.stringify(o));edit=null;step=1;view='new';store('asalat-draft',order);render();toast('وضع التعديل')}}
  else if(d.delorder){trashIt('o',d.delorder);view='orders';render();toast('نُقلت الطلبية إلى سلة المحذوفات')}});
 let delId=null,delKind='o',menuId=null;
-function openMenu(id){menuId=id;const o=orders.find(x=>x.id===id);$('#osht').textContent='خيارات الطلبية'+(o&&o.no?' '+oNo(o):'');{const ar=$('#osheet [data-om=arc]'),un=$('#osheet [data-om=unarc]');if(ar)ar.hidden=!(typeof arcCan==='function'&&arcCan(o)&&!oArc(o));if(un)un.hidden=!(o&&oArc(o)&&CANW())}$('#osheet').hidden=false;icons();setTimeout(()=>{const b=document.querySelector('#osheet .opt');b&&b.focus()},30)}
+function openMenu(id){menuId=id;const o=orders.find(x=>x.id===id);$('#osht').textContent='خيارات الطلبية'+(o&&o.no?' '+oNo(o):'');{const ar=$('#osheet [data-om=arc]'),un=$('#osheet [data-om=unarc]');if(ar)ar.hidden=!(typeof arcCan==='function'&&arcCan(o)&&!oArc(o));if(un)un.hidden=!(o&&oArc(o)&&CANW());['edit','del'].forEach(k=>{const x=$(`#osheet [data-om=${k}]`);if(x)x.hidden=oLocked(o)})}$('#osheet').hidden=false;icons();setTimeout(()=>{const b=document.querySelector('#osheet .opt');b&&b.focus()},30)}
 function closeMenu(){$('#osheet').hidden=true}
-function editOrder(id){const o=orders.find(x=>x.id===id);if(!o)return;ntSnap(o);if(order.id!==o.id&&hasContent(order))persist(order,true);order=JSON.parse(JSON.stringify(o));edit=null;step=1;view='new';store('asalat-draft',order);render();FIX||toast('وضع التعديل')}
+function editOrder(id){const o=orders.find(x=>x.id===id);if(!o)return;if(oLocked(o))return lkSay();ntSnap(o);if(order.id!==o.id&&hasContent(order))persist(order,true);order=JSON.parse(JSON.stringify(o));edit=null;step=1;view='new';store('asalat-draft',order);render();FIX||toast('وضع التعديل')}
 async function shareOrder(id){const o=orders.find(x=>x.id===id);if(!o)return;const t=(o.no?'رقم '+oNo(o)+'\n':'')+text(o);
  if(navigator.share){try{await navigator.share({title:'طلبية '+dn(o.client),text:t});return}catch(e){if(e&&e.name==='AbortError')return}}
  const ph=waNum(o.client.phone);window.open('https://wa.me/'+(ph||'')+'?text='+encodeURIComponent(t),'_blank','noopener')}
@@ -5009,7 +5056,7 @@ function resumeLast(){const d=orders.filter(isDraft).sort((a,b)=>(b.ts||0)-(a.ts
  const r=order.resume||{};step=Math.min(2,Math.max(0,+r.step||0));edit=r.edit!=null&&order.items[r.edit]?+r.edit:null;sstep=edit!=null?(r.sv===5?(+r.sstep||0):(v4=>v4>=9?v4+1:v4)(r.sv===4?(+r.sstep||0):(v3=>v3>=2?v3+1:v3)(r.sv===3?(+r.sstep||0):r.sv===2?((+r.sstep||0)>=6?(+r.sstep)+1:(+r.sstep||0)):(+r.sstep===4?9:+r.sstep===3?({wood:3,corners:4,arms:5,mat:7}[r.tab]||3):(+r.sstep||0))))):0;tab=r.tab||'wood';view='new';store('asalat-draft',order);render()}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#osheet').hidden)closeMenu();if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('.ocard[data-open]')){e.preventDefault();e.target.click()}});
 document.addEventListener('click',e=>{const t=e.target;
- const om=t.closest('[data-om]');if(om){const a=om.dataset.om,id=menuId;closeMenu();if(a==='arc'){arcAsk(id);return}if(a==='unarc'){arcSet(id,false);render(true);toast('أُلغيت الأرشفة');return}if(a==='edit')editOrder(id);else if(a==='share')shareOrder(id);else if(a==='del'){const o=orders.find(x=>x.id===id);delId=id;delKind='ot';$('#dlg2t').textContent='حذف الطلبية؟';$('#dlg2m').textContent=`طلبية ${o?dn(o.client):''} ستنتقل إلى سلة المحذوفات، ويمكن استرجاعها من هناك.`;$('#dlg2').hidden=false}return}
+ const om=t.closest('[data-om]');if(om){const a=om.dataset.om,id=menuId;closeMenu();if(a==='arc'){arcAsk(id);return}if(a==='unarc'){arcSet(id,false);render(true);toast('أُلغيت الأرشفة');return}if(a==='edit')editOrder(id);else if(a==='share')shareOrder(id);else if(a==='del'){const o=orders.find(x=>x.id===id);if(oLocked(o))return lkSay();delId=id;delKind='ot';$('#dlg2t').textContent='حذف الطلبية؟';$('#dlg2m').textContent=`طلبية ${o?dn(o.client):''} ستنتقل إلى سلة المحذوفات، ويمكن استرجاعها من هناك.`;$('#dlg2').hidden=false}return}
  if(t.id==='osheet'){closeMenu();return}
  const km=t.closest('[data-omenu]');if(km){e.stopPropagation();openMenu(km.dataset.omenu);return}
  const card=t.closest('.ocard[data-open]');if(card&&!t.closest('button:not(.ocard)')){const a=document.activeElement;if(a&&a.blur)a.blur();goOrder(card.dataset.open);return}
@@ -5937,6 +5984,6 @@ const s3dOk=it=>it.type==='salon'&&['I','L','U','O','P'].includes(it.shape);
 /* what is missing to draw it: the walls without a size, or no foam left */
 function s3dMiss(it){const m=sidesOf(it).filter(k=>!(num((it.wood||{})[k])>60));if(m.length)return'أكمل قياس الجدار '+m.join(' و')+' أولاً';const c=calc(it);return sidesOf(it).some(k=>c[k].mat<=0)?'راجع قياسات الصالون: لا يبقى طول للإسفنج':''}
 function s3dOpen(id,i){const o=orders.find(x=>x.id===id),it=o&&o.items[i];if(!it||S3D)return;const ms=s3dMiss(it);if(ms){toast(ms);return}
- S3D=s3dRun(o,i,!CANW())}
+ S3D=s3dRun(o,i,!CANW()||itLocked(o,it))}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-s3d]');if(!b)return;e.preventDefault();const[id,i]=b.dataset.s3d.split(':');s3dOpen(id,+i)});
 }

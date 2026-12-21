@@ -521,5 +521,5 @@ const s3dOk=it=>it.type==='salon'&&['I','L','U','O','P'].includes(it.shape);
 /* what is missing to draw it: the walls without a size, or no foam left */
 function s3dMiss(it){const m=sidesOf(it).filter(k=>!(num((it.wood||{})[k])>60));if(m.length)return'أكمل قياس الجدار '+m.join(' و')+' أولاً';const c=calc(it);return sidesOf(it).some(k=>c[k].mat<=0)?'راجع قياسات الصالون: لا يبقى طول للإسفنج':''}
 function s3dOpen(id,i){const o=orders.find(x=>x.id===id),it=o&&o.items[i];if(!it||S3D)return;const ms=s3dMiss(it);if(ms){toast(ms);return}
- S3D=s3dRun(o,i,!CANW())}
+ S3D=s3dRun(o,i,!CANW()||itLocked(o,it))}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-s3d]');if(!b)return;e.preventDefault();const[id,i]=b.dataset.s3d.split(':');s3dOpen(id,+i)});

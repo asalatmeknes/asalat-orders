@@ -26,3 +26,16 @@
 .dtnm{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}.dtnm>b{font-size:calc(19px*var(--fs,1))}
 .dtc summary.dtsm2 .dts{margin-inline-start:0}.dtc summary.dtsm2 .dtms:empty{display:none}
 .dtaddrow{margin:0 0 10px}
+/* 21/12: delivered order locked */
+.lkbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;padding:8px 12px;border-radius:14px;background:var(--soft);font-size:14px}
+.lkbar>span{display:flex;align-items:center;gap:6px;color:var(--mut);min-width:0}
+.lkbar .btn{flex:none;padding:6px 12px;min-height:0}
+.lkbar.lkopen{background:var(--draftbg)}.lkbar.lkopen>span{color:var(--draft);flex-wrap:wrap}
+.lkbar svg{width:18px;height:18px;flex:none}
+.lklinks{display:flex;flex-direction:column;gap:4px;margin-top:8px;font-size:13px;color:var(--mut)}
+.lklinks span{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.lklinks svg{width:15px;height:15px}
+.lkln{border:0;background:none;padding:0;font:inherit;font-weight:600;color:var(--pri);text-decoration:underline}
+.lkextra{border-style:dashed!important}
+.istwrap.dtlk .iseg button:disabled:not([aria-pressed="true"]){opacity:.45}
+.lklog{margin-top:14px;font-size:13px}.lklog summary{display:flex;align-items:center;gap:6px;cursor:pointer;color:var(--mut)}.lklog summary svg{width:16px;height:16px}
+.lkl{padding:8px 0;border-bottom:1px solid var(--line)}.lkl small{display:block;color:var(--mut)}

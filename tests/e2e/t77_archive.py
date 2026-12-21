@@ -6,8 +6,8 @@ with sync_playwright() as p:
     E(A, """(()=>{const mk=(id,nick,stage)=>{const o=blank();o.id=id;o.client={nick,name:'',phone:'0501234567',emirate:'دبي'};o.status='saved';o.stage=stage;o.no=+id.slice(3);o.noFinal=true;o.ts=Date.now()-(+id.slice(3));o.items.push(newSalon());orders.push(o)};
      mk('oAR93','فاطمة النعيمي','done');mk('oAR86','صلاح سرور','new');store('asalat-orders',orders);view='home';render();return 1})()""")
     A.wait_for_timeout(400)
-    ok('home: «أرشفة» only on the delivered order', A.locator('[data-arcask="oAR93"]').count() == 1 and A.locator('[data-arcask="oAR86"]').count() == 0)
-    A.click('[data-arcask="oAR93"]'); A.wait_for_timeout(300)
+    ok('home: «أرشفة» only on the delivered order', A.locator('.ocard [data-arcask="oAR93"]').count() == 1 and A.locator('[data-arcask="oAR86"]').count() == 0 and A.locator('.acts [data-arcask="oAR93"]').count() == 1)
+    A.click('.ocard [data-arcask="oAR93"]'); A.wait_for_timeout(300)
     ok('a confirmation first', A.is_visible('#v6dlg') and 'أرشفة الطلبية' in A.inner_text('#v6dlg'))
     A.click('#v6dlg [data-v6ok]'); A.wait_for_timeout(400)
     ok('archived: gone from the home page, «تراجع» offered', E(A, "!!orders.find(o=>o.id==='oAR93').arc") and A.locator('[data-open="oAR93"]').count() == 0 and A.locator('#toast [data-arcundo]').count() == 1)
