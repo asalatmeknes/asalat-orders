@@ -33,12 +33,12 @@ main{max-width:520px;margin:0 auto;padding:14px 14px calc(24px + env(safe-area-i
 .it .g{flex:1;min-width:0}.it b{display:block;font-size:15px}.it small{color:var(--mut);font-size:13px}
 .chip{font-size:13px;border-radius:12px;padding:2px 10px;white-space:nowrap;background:#eee;color:#555}.chip.ready,.chip.done{background:var(--okbg);color:var(--ok)}.chip.work{background:var(--wkbg);color:var(--wk)}
 .note{background:var(--wkbg);color:var(--wk);border-radius:12px;padding:10px 12px;margin-bottom:12px;font-weight:500}
-.wa{display:flex;align-items:center;justify-content:center;gap:8px;background:#25d366;color:#fff;border-radius:14px;padding:13px;font-weight:700;text-decoration:none;font-size:16px;min-height:48px}
 .v3{position:relative;display:block;width:100%;aspect-ratio:4/3;border:0;padding:0;border-radius:14px;overflow:hidden;background:#dbd4c7;cursor:pointer;font:inherit}.v3 img{width:100%;height:100%;object-fit:cover;display:block}.v3 span{position:absolute;inset-inline:0;bottom:14px;margin:auto;width:fit-content;background:var(--g);color:#fff;border-radius:22px;padding:9px 22px;font-weight:700}.v3:focus-visible{outline:3px solid var(--gold)}.dis{font-size:13px;color:var(--mut);margin:8px 0 0}
 .ft{text-align:center;font-size:12px;color:#999;margin-top:14px}
 .msg{text-align:center;padding:40px 18px;color:var(--mut)}.retry{margin-top:14px;min-height:46px;padding:0 22px;border:0;border-radius:14px;background:var(--g);color:#fff;font:inherit;font-weight:700}
 .msg b{display:block;color:var(--ink);font-size:18px;margin-bottom:6px}
 .rqb{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}.rqb button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:72px;border:1.5px solid var(--line);border-radius:16px;background:#fff;color:var(--ink);font:inherit;font-weight:700;font-size:15px;cursor:pointer}.rqb button svg{width:24px;height:24px;stroke:var(--g)}
+.rqb.one{grid-template-columns:1fr}.dlv{display:flex;align-items:center;gap:12px}.dlv .ok{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:50%;background:var(--okbg);color:var(--ok);font-size:20px;font-weight:700}.dlv b{display:block;font-size:17px}.dlv small{color:var(--mut);font-size:14px}
 .rq{padding:10px 0;border-bottom:1px solid #f1ece2}.rq:last-child{border:0;padding-bottom:2px}.rq .h{display:flex;justify-content:space-between;align-items:center;gap:8px}.rq .h b{font-size:15px}.rq p{margin:4px 0 0;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}.rq small{color:var(--mut);font-size:13px}
 .chip.fee{background:var(--wkbg);color:var(--wk)}.chip.no{background:#fbe3e3;color:#a33}.chip.ans{background:var(--okbg);color:var(--ok)}
 .rp{background:#f4f1ea;border-radius:12px;padding:8px 12px;margin-top:8px;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}.rp small{display:block}
@@ -92,19 +92,18 @@ main{max-width:520px;margin:0 auto;padding:14px 14px calc(24px + env(safe-area-i
   const IST = { new: 'في الانتظار', work: 'قيد التنفيذ', ready: 'جاهز', done: 'تم التسليم', paused: 'متوقف' };
   const KIND = it => it.type === 'salon' ? 'صالون مغربي' : it.type === 'curtain' ? 'ستارة' : (it.name || 'منتج');
   const cur = IDX[j.stage] != null ? IDX[j.stage] : 0, pct = cur / 3 * 75;
-  const waNum = p => { let d = String(p || '').replace(/\D/g, ''); if (d.startsWith('00')) d = d.slice(2); if (d.startsWith('0')) d = '971' + d.slice(1); return d; };
-  const ph = waNum(j.phone), no = j.no != null ? String(j.nopre || '') + String(j.no).padStart(+j.nopad || 3, '0') : '';
+  /* 21/12: no WhatsApp button on this page any more (before or after delivery) */
+  const no = j.no != null ? String(j.nopre || '') + String(j.no).padStart(+j.nopad || 3, '0') : '';
   const first = String(j.name || '').trim() || 'زبوننا العزيز';
   const t = new Date(j.at || Date.now()), at = String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0');
   m.innerHTML = `${first ? `<div class="hi">مرحباً ${esc(first)}</div>` : ''}
   ${j.stage === 'canceled' ? '<div class="note">أُلغيت هذه الطلبية. للاستفسار تواصل معنا.</div>' : j.stage === 'paused' ? '<div class="note">العمل على طلبيتك متوقف مؤقتاً. سنتواصل معك.</div>' : ''}
-  ${j.stage === 'canceled' ? '' : `<section class="cd"><h2>حالة الطلبية <small>آخر تحديث: ${at}</small></h2>
+  ${j.stage === 'done' ? '<section class="cd dlv"><span class="ok" aria-hidden="true">✓</span><span><b>تم التسليم</b><small>شكراً لثقتك. نحن معك بعد البيع.</small></span></section>' : j.stage === 'canceled' ? '' : `<section class="cd"><h2>حالة الطلبية <small>آخر تحديث: ${at}</small></h2>
    <ol class="tl"><span class="fill" style="width:${pct}%"></span>${STEPS.map((x, i) => `<li class="${i < cur || (j.stage === 'done' && i === 3) ? 'on' : i === cur ? 'cur' : ''}"><i>${i < cur || (j.stage === 'done' && i === 3) ? '✓' : ''}</i>${x}</li>`).join('')}</ol></section>
   <section class="cd"><h2>التسليم</h2><div class="big">${j.stage === 'done' ? 'تم تسليم طلبيتك. شكراً لثقتك.' : j.stage === 'ready' ? 'طلبيتك جاهزة، سنتواصل معك لتحديد موعد التسليم.' : 'سنتواصل معك عندما تجهز طلبيتك.'}</div></section>`}
   <div id="v3"></div>
-  <section class="cd"><h2>المنتجات <small>${(j.items || []).length}</small></h2>${(j.items || []).map(it => `<div class="it"><span class="g"><b>${esc(KIND(it))}</b>${it.room ? `<small>${esc(it.room)}</small>` : ''}</span>${j.stage === 'canceled' ? '' : `<span class="chip ${esc(it.stage)}">${IST[it.stage] || ''}</span>`}</div>`).join('') || '<div class="it"><span class="g"><small>لا توجد منتجات</small></span></div>'}</section>
+  ${j.stage === 'done' ? '' : `<section class="cd"><h2>المنتجات <small>${(j.items || []).length}</small></h2>${(j.items || []).map(it => `<div class="it"><span class="g"><b>${esc(KIND(it))}</b>${it.room ? `<small>${esc(it.room)}</small>` : ''}</span>${j.stage === 'canceled' ? '' : `<span class="chip ${esc(it.stage)}">${IST[it.stage] || ''}</span>`}</div>`).join('') || '<div class="it"><span class="g"><small>لا توجد منتجات</small></span></div>'}</section>`}
   <div id="rq"></div>
-  ${ph.length >= 8 ? `<a class="wa" href="https://wa.me/${ph}?text=${encodeURIComponent('السلام عليكم، بخصوص طلبيتي ' + no)}" target="_blank" rel="noopener">تواصل معنا عبر واتساب</a>` : ''}
   <p class="ft">${no ? 'طلبية رقم ' + esc(no) + ' · ' : ''}هذا الرابط خاص بك، لا تشاركه.</p>`;
   /* 21/12: «خدمة ما بعد البيع» (إصلاح أو صيانة، تعديل، إضافة قطع: نص وصور وفيديو) and «استفسار» (نص وصور، رسالة واحدة ورد واحد).
      Files go straight to storage under c/<folder of this link>/ (supabase/client_requests.sql), then the request is sent with them.
@@ -124,11 +123,12 @@ main{max-width:520px;margin:0 auto;padding:14px 14px calc(24px + env(safe-area-i
   const rqDraw = () => {
     const box = document.getElementById('rq'); if (!box) return;
     const sv = RQ.reqs.filter(r => r.kind !== 'ask'), qs = RQ.reqs.filter(r => r.kind === 'ask');
-    box.innerHTML = (j.canreq ? `<div class="rqb"><button type="button" data-rqn="svc">${IC.svc}خدمة ما بعد البيع</button><button type="button" data-rqn="ask">${IC.ask}استفسار</button></div>` : '')
+    /* 21/12: «خدمة ما بعد البيع» only after delivery; «استفسار» at any time */
+    box.innerHTML = (j.canreq ? `<div class="rqb${j.stage === 'done' ? '' : ' one'}">${j.stage === 'done' ? `<button type="button" data-rqn="svc">${IC.svc}خدمة ما بعد البيع</button>` : ''}<button type="button" data-rqn="ask">${IC.ask}استفسار</button></div>` : '')
       + (sv.length ? `<section class="cd"><h2>طلبات خدمة ما بعد البيع <small>${sv.length}</small></h2>${sv.map(rqCard).join('')}</section>` : '')
       + (qs.length ? `<section class="cd"><h2>استفساراتي <small>${qs.length}</small></h2>${qs.map(rqCard).join('')}</section>` : '');
   };
-  const errOf = e => { const t = String((e && e.message) || e || ''); return /too_many/.test(t) ? 'أرسلت طلبات كثيرة اليوم. تواصل معنا عبر واتساب.' : /bad_link/.test(t) ? 'لم يعد هذا الرابط يقبل الطلبات. تواصل معنا عبر واتساب.' : /bad_step/.test(t) ? 'تغيّرت حالة الطلب. أعد فتح الصفحة.' : 'تعذّر الإرسال. تحقّق من الاتصال ثم حاول مرة أخرى.'; };
+  const errOf = e => { const t = String((e && e.message) || e || ''); return /too_many/.test(t) ? 'أرسلت طلبات كثيرة اليوم. تواصل معنا عبر واتساب.' : /not_delivered/.test(t) ? 'خدمة ما بعد البيع متاحة بعد تسليم الطلبية.' : /bad_link/.test(t) ? 'لم يعد هذا الرابط يقبل الطلبات. تواصل معنا عبر واتساب.' : /bad_step/.test(t) ? 'تغيّرت حالة الطلب. أعد فتح الصفحة.' : 'تعذّر الإرسال. تحقّق من الاتصال ثم حاول مرة أخرى.'; };
   const rid = n => { const a = new Uint8Array(n); crypto.getRandomValues(a); return Array.from(a, x => 'abcdefghijklmnopqrstuvwxyz0123456789'[x % 36]).join(''); };
   const EXT = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/heic': 'heic', 'image/heif': 'heif', 'image/gif': 'gif', 'video/mp4': 'mp4', 'video/quicktime': 'mov', 'video/webm': 'webm', 'video/3gpp': '3gp' };
   const extOf = f => EXT[f.type] || ((/\.([a-z0-9]{2,5})$/i.exec(f.name || '') || [])[1] || (f.type.startsWith('video/') ? 'mp4' : 'jpg')).toLowerCase();
@@ -197,7 +197,8 @@ main{max-width:520px;margin:0 auto;padding:14px 14px calc(24px + env(safe-area-i
   rqDraw();
   /* 19/12: the client's salon in 3D, to look at only. The drawing code is loaded after the page, and only when there is a salon to show;
      a phone that cannot draw it simply has no card */
-  const gs = (j.items || []).filter(it => it.g);
+  /* 21/12: after delivery the page shows «تم التسليم», the after-sales service and the inquiries only (no 3D salon) */
+  const gs = j.stage === 'done' ? [] : (j.items || []).filter(it => it.g);
   if (gs.length) {
     const js = document.createElement('script'); js.src = '../js/salon3d.js?v=__BUILD__';
     js.onload = () => setTimeout(async () => { for (let n = 0; n < gs.length; n++) {

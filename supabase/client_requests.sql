@@ -1,7 +1,7 @@
 -- =====================================================================
 -- Asalat Orders — the client's requests from his tracking page (decision of 21/12)
 -- Run AFTER client_link.sql (re-runnable); then run client_link.sql again only if it is changed later.
---   «خدمة ما بعد البيع»  kind repair | edit | add : text, photos, videos
+--   «خدمة ما بعد البيع»  kind repair | edit | add : text, photos, videos — only after delivery (order stage done)
 --   «استفسار»            kind ask                 : text and photos, one message and one reply
 -- The client has no account: everything goes through his secret order link (client_links.token).
 --   docs collection   creqs/<id>     one request (read by the manager only)
@@ -19,18 +19,16 @@ create sequence if not exists public.creq_no_seq;
 create or replace function public.creq_folder(p_token text) returns text
 language sql immutable as $$ select encode(sha256(convert_to(coalesce(p_token,''), 'UTF8')), 'hex') $$;
 
--- the order of a link that may still send requests: approved (not cancelled), link not expired (30 days after delivery)
+-- the order of a link that may send requests: approved (not cancelled); 21/12: the link no longer ends after delivery
 create or replace function public.creq_order_of(p_token text) returns text
 language plpgsql stable security definer set search_path = public as $$
-declare l public.client_links; o jsonb; del bigint;
+declare l public.client_links; o jsonb;
 begin
   if p_token is null or length(p_token) < 40 then return null; end if;
   select * into l from public.client_links where token = p_token;
   if l.order_id is null then return null; end if;
   select data into o from public.docs where path = 'orders/' || l.order_id;
   if o is null or coalesce(o->>'status','') <> 'saved' then return null; end if;
-  del := nullif(o->'dates'->>'delivered','')::bigint;
-  if coalesce(o->>'stage','') = 'done' and del is not null and del < public.fnow() - 30::bigint * 86400000 then return null; end if;
   return l.order_id;
 end $$;
 
@@ -87,6 +85,8 @@ begin
   if oid is null then raise exception 'bad_link'; end if;
   if coalesce(p_id,'') !~ '^[A-Za-z0-9_-]{6,40}$' then raise exception 'bad_id'; end if;
   if p_kind not in ('repair','edit','add','ask') then raise exception 'bad_kind'; end if;
+  -- 21/12: «خدمة ما بعد البيع» only once the order is delivered; «استفسار» at any time
+  if p_kind <> 'ask' and coalesce((select data->>'stage' from public.docs where path = 'orders/' || oid), '') <> 'done' then raise exception 'not_delivered'; end if;
   select data into cur from public.docs where path = 'creqs/' || p_id;
   if cur is not null then
     if cur->>'order' = oid then return jsonb_build_object('ok', true, 'req', public.creq_pub(cur)); end if;

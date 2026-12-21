@@ -8,7 +8,7 @@
 --   functions admin_client_link(order) / admin_client_unlink(order)   manager only
 --             client_view(token)                                       anyone with the link
 -- Each opening is counted; the manager is told «فتح الزبون رابط المتابعة» (k='cview'), at most once
--- every 30 minutes per order. The link stops 30 days after delivery, or when the manager stops it.
+-- every 30 minutes per order. The link stops only when the manager stops it (21/12: no more end 30 days after delivery).
 -- What the page shows will be decided later: change client_view only.
 -- =====================================================================
 create table if not exists public.client_links(
@@ -73,10 +73,7 @@ begin
   if l.order_id is null then return jsonb_build_object('ok', false); end if;
   select data into o from public.docs where path = 'orders/' || l.order_id;
   if o is null or coalesce(o->>'status','') not in ('saved','canceled') then return jsonb_build_object('ok', false); end if;
-  del := nullif(o->'dates'->>'delivered','')::bigint;
-  if coalesce(o->>'stage','') = 'done' and del is not null and del < public.fnow() - 30::bigint * 86400000 then
-    return jsonb_build_object('ok', false, 'expired', true);
-  end if;
+  -- 21/12: the link no longer stops 30 days after delivery (after delivery the page shows «تم التسليم» and the after-sales service)
   ost := case when o->>'status' = 'canceled' then 'canceled' when o->>'stage' = 'paused' then 'paused'
               when o->>'stage' in ('work','ready','done') then o->>'stage' else 'new' end;
   for it in select * from jsonb_array_elements(coalesce(o->'items','[]'::jsonb)) loop
@@ -86,7 +83,8 @@ begin
     -- one by one — never notes, media, supplier fabric numbers or anything else of the product
     g := null;
     -- 21/12: always shown (the switch is gone)
-    if ost <> 'canceled' and it->>'type' = 'salon' and it->>'shape' in ('I','L','U','O','P') then
+    -- 21/12: not after delivery (the page then shows «تم التسليم» and the after-sales service only)
+    if ost not in ('canceled','done') and it->>'type' = 'salon' and it->>'shape' in ('I','L','U','O','P') then
       g := jsonb_strip_nulls(jsonb_build_object('type', 'salon', 'shape', it->'shape', 'pn', it->'pn', 'cjoin', it->'cjoin', 'bstyle', it->'bstyle', 'depth', it->'depth', 'height', it->'height', 'front', it->'front', 'fgap', it->'fgap',
         'wood', it->'wood', 'corners', it->'corners', 'ends', it->'ends', 'etype', it->'etype', 'eshape', it->'eshape', 'dafter', it->'dafter', 'dlen', it->'dlen',
         'mids', it->'mids', 'cush', it->'cush', 'color', it->'color', 'wcol', it->'wcol', 's3c', it->'s3c',

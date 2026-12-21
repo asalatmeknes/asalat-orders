@@ -27,7 +27,7 @@ select 'R04 a request with text, a photo and a video' t, (public.client_req_send
                      jsonb_build_object('path','c/'||(select f from h)||'/v1abcdef.mp4','kind','video','type','video/mp4','size',90000)))->'req'->>'status') = 'new' ok;
 select 'R05 sent twice: kept once' t, (public.client_req_send((select tk from k),'rq000001','repair','المسند الأيمن يتحرك','[]')->>'ok')::boolean ok;
 select 'R06 a file that was not uploaded is refused' t, pg_temp.errm(format($q$select public.client_req_send('%s','rq000002','repair','x',jsonb_build_array(jsonb_build_object('path','c/%s/none1234.jpg','kind','image')))$q$, (select tk from k), (select f from h))) like '%bad_media%' ok;
-select 'R07 a file of another link is refused' t, pg_temp.errm(format($q$select public.client_req_send('%s','rq000003','repair','x',jsonb_build_array(jsonb_build_object('path','c/%s/p1abcdef.jpg','kind','image')))$q$, (select tk2 from k), (select f from h))) like '%bad_media%' ok;
+select 'R07 a file of another link is refused' t, pg_temp.errm(format($q$select public.client_req_send('%s','rq000003','ask','x',jsonb_build_array(jsonb_build_object('path','c/%s/p1abcdef.jpg','kind','image')))$q$, (select tk2 from k), (select f from h))) like '%bad_media%' ok;
 select 'R08 an «استفسار» needs text and takes no video' t, pg_temp.errm(format($q$select public.client_req_send('%s','rq000004','ask','',jsonb_build_array(jsonb_build_object('path','c/%s/p1abcdef.jpg','kind','image')))$q$, (select tk from k), (select f from h))) like '%empty%'
    and pg_temp.errm(format($q$select public.client_req_send('%s','rq000004','ask','سؤال',jsonb_build_array(jsonb_build_object('path','c/%s/v1abcdef.mp4','kind','video')))$q$, (select tk from k), (select f from h))) like '%bad_media%' ok;
 select 'R09 an empty request is refused, a wrong kind too' t, pg_temp.errm(format($q$select public.client_req_send('%s','rq000005','edit','  ','[]')$q$, (select tk from k))) like '%empty%'
@@ -77,9 +77,12 @@ reset role; set role anon;
 select 'R32 the follow-up id is not shown to the client' t, public.client_view((select tk from k))::text not like '%fabc123%' ok;
 reset role;
 -- flood: 10 a day for one order
-do $$ declare i int; begin for i in 1..10 loop perform public.client_req_send((select tk2 from k),'fl'||lpad(i::text,6,'0'),'edit','x','[]'); end loop; end $$;
 set role anon;
-select 'R33 at most 10 requests a day for one order' t, pg_temp.errm(format($q$select public.client_req_send('%s','fl0000xx','edit','x','[]')$q$, (select tk2 from k))) like '%too_many%' ok;
+select 'R32b 21/12: before delivery no «خدمة ما بعد البيع»' t, pg_temp.errm(format($q$select public.client_req_send('%s','nd000001','repair','x','[]')$q$, (select tk2 from k))) like '%not_delivered%' ok;
+reset role;
+do $$ declare i int; begin for i in 1..10 loop perform public.client_req_send((select tk2 from k),'fl'||lpad(i::text,6,'0'),'ask','x','[]'); end loop; end $$;
+set role anon;
+select 'R33 …but «استفسار» at any time; at most 10 requests a day for one order' t, (select count(*) from docs where col='creqs' and data->>'order'='o2')=10 and pg_temp.errm(format($q$select public.client_req_send('%s','fl0000xx','ask','x','[]')$q$, (select tk2 from k))) like '%too_many%' ok;
 reset role;
 -- a cancelled order or a stopped link: nothing more
 update docs set data = data || '{"status":"canceled"}' where path='orders/o2';
@@ -90,7 +93,7 @@ select 'R34 a cancelled order cannot send, upload nor see the form' t, pg_temp.e
 reset role;
 update docs set data = data || jsonb_build_object('dates',jsonb_build_object('delivered',public.fnow()-31::bigint*86400000)) where path='orders/o1';
 set role anon;
-select 'R35 30 days after delivery the link sends nothing' t, pg_temp.errm(format($q$select public.client_req_send('%s','zz000002','edit','x','[]')$q$, (select tk from k))) like '%bad_link%' ok;
+select 'R35 21/12: 31 days after delivery the link still works' t, (public.client_req_send((select tk from k),'zz000002','edit','x','[]')->>'ok')::boolean ok;
 reset role;
 set role authenticated; select pg_temp.as_user('11111111-1111-1111-1111-111111111111');
 create temp table dl as select public.creq_set('rq000007','delete') r;

@@ -45,6 +45,6 @@ reset role; insert into docs(path,data) values('clients/c9','{"id":"c9","nick":"
 select 'L16c the client file''s full name comes first' t, public.client_view((select tk from k2))->>'name'='إبراهيم محمد العلي' ok;
 reset role; update docs set data = data || jsonb_build_object('stage','done','dates',jsonb_build_object('delivered',public.fnow()-31::bigint*86400000)) where path='orders/o1';
 set role anon;
-select 'L17 stops 30 days after delivery' t, (public.client_view((select tk from k2))->>'expired')::boolean ok;
+select 'L17 21/12: does not stop 30 days after delivery; no 3D salon after delivery' t, (public.client_view((select tk from k2))->>'ok')::boolean and public.client_view((select tk from k2))->>'stage'='done' and public.client_view((select tk from k2))::text not like '%"g"%' ok;
 reset role; set role authenticated; select pg_temp.as_user('11111111-1111-1111-1111-111111111111'); select public.admin_client_unlink('o1'); reset role;
 select 'L18 the manager stops the link' t, (select count(*) from client_links)=0 ok;
