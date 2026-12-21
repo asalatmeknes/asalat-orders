@@ -28,8 +28,7 @@ with sync_playwright() as p:
     A.click('[data-fadd]'); A.wait_for_timeout(300)
     ok('form opens, asks the type first', E(A, "view") == 'fedit' and A.query_selector('[data-fe=title]') is None)
     A.click('[data-fet=addon]'); A.wait_for_timeout(200)
-    ok('21/12: the type opens its page, step 1: the title', A.query_selector('.fehd') is not None and A.query_selector('#fe_title') is not None and A.query_selector('.ftypes') is None)
-    A.fill('#fe_title', 'مخدة إضافية')
+    ok('21/12: the type opens its page, no title (the type is the title)', A.query_selector('.fehd') is not None and A.query_selector('#fe_title') is None and A.query_selector('.ftypes') is None)
     fe_reach(A, '[data-fesave]'); ok('21/12: no «حقول إضافية» button, no extra fields', A.query_selector('[data-femore]') is None and A.query_selector('#fe_specs') is None and A.query_selector('[data-fepaid]') is None)
     ok('MF: (hidden extra fields still work underneath)', fe_reach(A, '[data-fepaid]', more=True) and A.query_selector('#fe_specs') is not None)
     A.select_option('#fe_item', index=1); A.wait_for_timeout(200)
@@ -64,7 +63,7 @@ with sync_playwright() as p:
 
     print('— more follow-ups, delivered order, general order (QA02, QA04, QA05, QA08)')
     def mk(o, typ, title, extra=''):
-        return E(A, f"(()=>{{fNew('{o}',null);FE.f.type='{typ}';const t=FTM['{typ}'];FE.f.make=!!t[3];FE.f.deliverNeed=!!t[4];FE.f.retNeed=!!t[5];FE.f.title='{title}';{extra};render();feSave();return curFollow}})()")
+        return E(A, f"(()=>{{fNew('{o}',null);FE.f.type='{typ}';const t=FTM['{typ}'];FE.f.make=!!t[3];FE.f.deliverNeed=!!t[4];FE.f.retNeed=!!t[5];FE.f.title='{title}';FE.f.desc='{title}';{extra};render();feSave();return curFollow}})()")
     f_forgot = mk(oid, 'forgot', 'قطعة منسية في المصنع', "FE.f.worker='w2';FE.f.dept='d2'")
     f_repair = mk(odel, 'repair', 'إصلاح مسند', "FE.f.worker='w1';FE.f.dept='d1'")
     f_glass = mk(odel, 'broken', 'زجاج طاولة مكسور', "FE.f.worker='w1';FE.f.deliver='w2'")
@@ -108,7 +107,7 @@ with sync_playwright() as p:
     print('— worker records a follow-up for review (MN08)')
     E(W, f"(()=>{{goOrder('{odel}');return 1}})()"); W.wait_for_timeout(300); W.click('[data-dttab=miss]'); W.wait_for_timeout(200)
     W.click('[data-fadd]'); W.wait_for_timeout(200); W.click('[data-fet=broken]'); W.wait_for_timeout(200)
-    W.fill('#fe_title', 'كرسي مكسور عند الزبون'); fe_reach(W, '[data-fesave]', more=True)
+    fe_reach(W, '[data-fesave]', more=True)
     ok('worker form has no money / assignment fields', W.query_selector('[data-fepaid]') is None and W.query_selector('#fe_worker') is None and W.query_selector('#fe_dept') is None)
     W.click('[data-fesave]'); flushed(W)
     prop = fs.j("select data from docs where col='follows' and data->>'proposed'='true'")[0]
@@ -200,7 +199,7 @@ with sync_playwright() as p:
     print('— trash, statistics, export, backup (QA27, QA28, QA35)')
     E(A, f"(()=>{{fCall('follow_delete',{{p_id:'{f_glass}'}},'{f_glass}');return 1}})()"); flushed(A)
     E(A, "(()=>{view='trash';render();return 1})()"); A.wait_for_timeout(300)
-    ok('deleted follow-up in the trash', 'زجاج' in A.inner_text('#app'))
+    ok('deleted follow-up in the trash', 'قطعة مكسورة' in A.inner_text('#app'))
     A.click(f'[data-frestore="{f_glass}"]'); flushed(A)
     ok('restored from the trash', fs.j(f"select data->>'deleted' d from docs where path='follows/{f_glass}'")[0][0]['d'] is None)
     E(A, "(()=>{view='stats';render();return 1})()"); A.wait_for_timeout(400)
