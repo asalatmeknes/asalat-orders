@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261221163755 from src/js/app (50 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261221164028 from src/js/app (50 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -2500,7 +2500,7 @@ function vOrderView(){const o=orders.find(x=>x.id===curOrder);if(!o)return `<div
  const miss=orderMissing(o),act=o.items.filter(it=>itStage(o,it)!=='canceled'),done=act.filter(it=>['ready','done'].includes(itStage(o,it))).length,saved=o.status==='saved';
   const tabs=[['items','المنتجات',o.items.length],['miss','المتابعات',fOpenOf(o)||''],['media','الوسائط',allMedia(o).length],['sheets','الأوراق','']];
  return `<div class="srow" style="justify-content:space-between"><button class="nav prev" data-oback style="margin-inline-end:auto"><i data-lucide="chevron-right"></i>${({home:'الرئيسية',stats:'الإحصائيات',client:'الزبون'})[backView]||'الطلبيات'}</button>
- <span class="dd"><button class="kebab" data-dtmenu aria-haspopup="true" aria-expanded="${DT.menu}" aria-label="خيارات الطلبية"><i data-lucide="more-vertical"></i></button>${DT.menu?`<div class="ddm">${saved?`<button data-ost="${o.id}"><i data-lucide="refresh-cw"></i>حالة الطلبية: ${esc(ostName(ostOf(o)))}</button>`:''}<button data-editorder="${o.id}"><i data-lucide="pencil"></i>تعديل</button><button data-dtdel="${o.id}"><i data-lucide="trash-2"></i>حذف</button></div>`:''}</span></div>
+ <span class="dd"><button class="kebab" data-dtmenu aria-haspopup="true" aria-expanded="${DT.menu}" aria-label="خيارات الطلبية"><i data-lucide="more-vertical"></i></button>${DT.menu?`<div class="ddm"><button data-editorder="${o.id}"><i data-lucide="pencil"></i>تعديل</button><button data-dtdel="${o.id}"><i data-lucide="trash-2"></i>حذف</button></div>`:''}</span></div>
  <div class="dthead"><h2>${oNo(o)?`<span class="dtno">${oNo(o)}</span> `:''}${dtClient(o)&&cCan('file')?`<button class="dtcli" data-oclient="${o.id}">${esc(dn(o.client))}<i data-lucide="contact-round"></i></button>`:esc(dn(o.client))}</h2>${o.client.phone?`<small><bdi dir="ltr">${esc(o.client.phone)}</bdi></small>`:''}
  <div class="dtst">${o.status==='canceled'?stChip(o):saved?'':`<span class="stc dr">مسودة</span>`}${dtSync(o)}</div>
  ${saved||o.status==='canceled'?`<div class="dtbar2"><button class="btn chatb" data-chat="${o.id}"><i data-lucide="message-circle"></i><span>المحادثة</span>${chUnread(o.id)?`<span class="ccnt">${chUnread(o.id)}</span>`:''}</button>${typeof clCard==='function'&&CANW()&&saved?`<button class="btn" data-dtcl aria-expanded="${!!DT.cl}"><i data-lucide="link"></i><span>رابط الزبون</span></button>`:''}</div>`:''}
