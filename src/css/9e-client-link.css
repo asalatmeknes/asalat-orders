@@ -77,3 +77,5 @@
 .clhead{padding-inline-end:12px}
 /* the client's attachments: a small button until there is one */
 .cf0{margin-top:14px}.cfadd1{min-height:40px;padding:0 14px;font-size:.92rem}
+/* 21/12 (asked): the order number under the picture, no date on the order cards (room saved) */
+.opw{display:flex;flex-direction:column;align-items:center;gap:4px;flex:none}.opw .ono{font-weight:800;color:var(--pri);font-size:.95rem;direction:ltr}.opw .ono small{font-size:.7rem;font-weight:500;color:var(--mut)}
