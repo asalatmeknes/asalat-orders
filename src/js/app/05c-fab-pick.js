@@ -13,7 +13,28 @@ function fabGroups(q){const m=new Map(),key=o=>o.clientId||('p:'+digits((o.clien
  const last=g=>Math.max(0,...[...g.os,...g.tr].map(o=>o.ts||0));return L.sort((a,b)=>(a.arch-b.arch)||(last(b)-last(a)))}
 function fabSheet(inner){const el=$('#v6dlg');el.innerHTML=`<div class="v6box fabbox" role="dialog" aria-modal="true">${inner}<div class="row"><button class="btn" data-fabx>إلغاء</button></div></div>`;el.hidden=false;icons&&icons();return el}
 function fabClose(){const el=$('#v6dlg');el.hidden=true;el.onclick=null;el.oninput=null}
-function fabClients(){const list=q=>{const L=fabGroups(q).slice(0,40);return L.length?L.map((g,i)=>`<button class="opt fabc${g.arch?' dim':''}" data-fabg="${i}"><span class="grow">${esc(g.name)}${g.phone?` <small dir="ltr">${esc(g.phone)}</small>`:''}${g.arch?' <small class="ftag">مؤرشف</small>':''}</span><small>${g.os.length?(g.os.length>1?g.os.length+' طلبيات':esc(oNo(g.os[0]))):'لا طلبيات'}</small></button>`).join(''):'<p class="note">لا يوجد زبون بهذا الاسم.</p>'};
+/* 21/12 (chosen on the models, ب2): a page, not a window: two buttons on top, «طلبية موجودة» (chosen at first: the orders
+   listed at once) and «زبون بدون طلبية» (manager only), a search, and the list */
+let FP={t:'o',q:''};
+function fabClients(){FP={t:'o',q:''};FD.from='list';view='fpick';render();scrollTo(0,0)}
+function fpOrders(q){const M=fMgr(),L=[...fabOrders().map(o=>[o,0]),...(M?trash.o.filter(o=>o.status==='saved').map(o=>[o,1]):[])];q=(q||'').trim().toLowerCase();const qd=digits(q);
+ return L.filter(([o])=>!q||dn(o.client||{}).toLowerCase().includes(q)||String(oNo(o)).includes(q)||(qd&&digits((o.client||{}).phone||'').includes(qd))).sort((a,b)=>(a[1]-b[1])||((b[0].ts||0)-(a[0].ts||0))).slice(0,60)}
+function vFPick(){const M=fMgr(),t=M?FP.t:'o';
+ const rows=t==='o'?fpOrders(FP.q).map(([o,tr])=>`<button class="fprow${tr?' dim':''}" ${tr?'data-fabt':'data-fabo'}="${o.id}"><span class="fpno">${esc(oNo(o))||'—'}</span><span class="grow"><b>${esc(dn(o.client))}</b><small>${esc(prodKinds(o))}${tr?' · في سلة المحذوفات':''}</small></span><i data-lucide="chevron-left"></i></button>`).join('')||'<p class="note">لا توجد طلبية بهذا البحث.</p>'
+  :fabGroups(FP.q).slice(0,60).map((g,i)=>`<button class="fprow${g.arch?' dim':''}" data-fpc="${i}"><span class="fpav">${esc((g.name||'؟').trim()[0])}</span><span class="grow"><b>${esc(g.name)}</b><small dir="ltr">${esc(g.phone||'')}</small></span><i data-lucide="chevron-left"></i></button>`).join('')||'<p class="note">لا يوجد زبون بهذا البحث.</p>';
+ return `<div class="srow"><button class="nav prev" data-fpx><i data-lucide="chevron-right"></i>رجوع</button></div>
+ <h2 style="margin-top:10px">متابعة جديدة</h2><p class="note">لمن هذه المتابعة؟</p>
+ ${M?`<div class="fpduo"><button data-fpt="o" aria-pressed="${t==='o'}">طلبية موجودة</button><button data-fpt="c" aria-pressed="${t==='c'}">زبون بدون طلبية</button></div>`:''}
+ <input id="fpq" dir="auto" value="${esc(FP.q)}" placeholder="${t==='o'?'رقم الطلبية أو الاسم أو الهاتف':'الاسم أو الهاتف'}" aria-label="بحث">
+ <div class="fplist" id="fpl">${rows}</div>`}
+window.addEventListener('input',e=>{if(view==='fpick'&&e.target.id==='fpq'){FP.q=e.target.value;const s=e.target.selectionStart;render(true);const n=$('#fpq');if(n){n.focus();try{n.setSelectionRange(s,s)}catch(_){}}}});
+window.addEventListener('click',async e=>{if(view!=='fpick')return;const b=e.target.closest('[data-fpx],[data-fpt],[data-fpc],[data-fabo],[data-fabt]');if(!b||!b.closest('#app'))return;e.preventDefault();e.stopPropagation();const d=b.dataset;
+ if(d.fpx!=null){view='follows';render();return}
+ if(d.fpt){FP.t=d.fpt;FP.q='';render(true);return}
+ if(d.fabo){fabGo(d.fabo);return}
+ if(d.fabt){const id=d.fabt;if(!(await askDlg({title:'الطلبية في سلة المحذوفات',msg:'تُسترجع الطلبية من السلة لتُربط بها المتابعة. استرجاعها؟',ok:'استرجاع'})))return;untrash('o',id);fabGo(id);return}
+ if(d.fpc!=null){const G=fabGroups(FP.q).slice(0,60)[+d.fpc];if(G)fNewNoOrder(G)}},true);
+function fabClientsOld(){const list=q=>{const L=fabGroups(q).slice(0,40);return L.length?L.map((g,i)=>`<button class="opt fabc${g.arch?' dim':''}" data-fabg="${i}"><span class="grow">${esc(g.name)}${g.phone?` <small dir="ltr">${esc(g.phone)}</small>`:''}${g.arch?' <small class="ftag">مؤرشف</small>':''}</span><small>${g.os.length?(g.os.length>1?g.os.length+' طلبيات':esc(oNo(g.os[0]))):'لا طلبيات'}</small></button>`).join(''):'<p class="note">لا يوجد زبون بهذا الاسم.</p>'};
  const el=fabSheet(`<h3>متابعة جديدة · اختر الزبون</h3><input id="fabq" dir="auto" placeholder="بحث بالاسم أو الهاتف أو رقم الطلبية" aria-label="بحث عن زبون"><div id="fabl" class="fabl">${list('')}</div>`);
  setTimeout(()=>{const i=$('#fabq');i&&i.focus()},30);
  el.oninput=e=>{if(e.target.id==='fabq'){$('#fabl').innerHTML=list(e.target.value);icons&&icons()}};

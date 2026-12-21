@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261221164334 from src/js/app (50 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261221165107 from src/js/app (50 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -1567,7 +1567,28 @@ function fabGroups(q){const m=new Map(),key=o=>o.clientId||('p:'+digits((o.clien
  const last=g=>Math.max(0,...[...g.os,...g.tr].map(o=>o.ts||0));return L.sort((a,b)=>(a.arch-b.arch)||(last(b)-last(a)))}
 function fabSheet(inner){const el=$('#v6dlg');el.innerHTML=`<div class="v6box fabbox" role="dialog" aria-modal="true">${inner}<div class="row"><button class="btn" data-fabx>إلغاء</button></div></div>`;el.hidden=false;icons&&icons();return el}
 function fabClose(){const el=$('#v6dlg');el.hidden=true;el.onclick=null;el.oninput=null}
-function fabClients(){const list=q=>{const L=fabGroups(q).slice(0,40);return L.length?L.map((g,i)=>`<button class="opt fabc${g.arch?' dim':''}" data-fabg="${i}"><span class="grow">${esc(g.name)}${g.phone?` <small dir="ltr">${esc(g.phone)}</small>`:''}${g.arch?' <small class="ftag">مؤرشف</small>':''}</span><small>${g.os.length?(g.os.length>1?g.os.length+' طلبيات':esc(oNo(g.os[0]))):'لا طلبيات'}</small></button>`).join(''):'<p class="note">لا يوجد زبون بهذا الاسم.</p>'};
+/* 21/12 (chosen on the models, ب2): a page, not a window: two buttons on top, «طلبية موجودة» (chosen at first: the orders
+   listed at once) and «زبون بدون طلبية» (manager only), a search, and the list */
+let FP={t:'o',q:''};
+function fabClients(){FP={t:'o',q:''};FD.from='list';view='fpick';render();scrollTo(0,0)}
+function fpOrders(q){const M=fMgr(),L=[...fabOrders().map(o=>[o,0]),...(M?trash.o.filter(o=>o.status==='saved').map(o=>[o,1]):[])];q=(q||'').trim().toLowerCase();const qd=digits(q);
+ return L.filter(([o])=>!q||dn(o.client||{}).toLowerCase().includes(q)||String(oNo(o)).includes(q)||(qd&&digits((o.client||{}).phone||'').includes(qd))).sort((a,b)=>(a[1]-b[1])||((b[0].ts||0)-(a[0].ts||0))).slice(0,60)}
+function vFPick(){const M=fMgr(),t=M?FP.t:'o';
+ const rows=t==='o'?fpOrders(FP.q).map(([o,tr])=>`<button class="fprow${tr?' dim':''}" ${tr?'data-fabt':'data-fabo'}="${o.id}"><span class="fpno">${esc(oNo(o))||'—'}</span><span class="grow"><b>${esc(dn(o.client))}</b><small>${esc(prodKinds(o))}${tr?' · في سلة المحذوفات':''}</small></span><i data-lucide="chevron-left"></i></button>`).join('')||'<p class="note">لا توجد طلبية بهذا البحث.</p>'
+  :fabGroups(FP.q).slice(0,60).map((g,i)=>`<button class="fprow${g.arch?' dim':''}" data-fpc="${i}"><span class="fpav">${esc((g.name||'؟').trim()[0])}</span><span class="grow"><b>${esc(g.name)}</b><small dir="ltr">${esc(g.phone||'')}</small></span><i data-lucide="chevron-left"></i></button>`).join('')||'<p class="note">لا يوجد زبون بهذا البحث.</p>';
+ return `<div class="srow"><button class="nav prev" data-fpx><i data-lucide="chevron-right"></i>رجوع</button></div>
+ <h2 style="margin-top:10px">متابعة جديدة</h2><p class="note">لمن هذه المتابعة؟</p>
+ ${M?`<div class="fpduo"><button data-fpt="o" aria-pressed="${t==='o'}">طلبية موجودة</button><button data-fpt="c" aria-pressed="${t==='c'}">زبون بدون طلبية</button></div>`:''}
+ <input id="fpq" dir="auto" value="${esc(FP.q)}" placeholder="${t==='o'?'رقم الطلبية أو الاسم أو الهاتف':'الاسم أو الهاتف'}" aria-label="بحث">
+ <div class="fplist" id="fpl">${rows}</div>`}
+window.addEventListener('input',e=>{if(view==='fpick'&&e.target.id==='fpq'){FP.q=e.target.value;const s=e.target.selectionStart;render(true);const n=$('#fpq');if(n){n.focus();try{n.setSelectionRange(s,s)}catch(_){}}}});
+window.addEventListener('click',async e=>{if(view!=='fpick')return;const b=e.target.closest('[data-fpx],[data-fpt],[data-fpc],[data-fabo],[data-fabt]');if(!b||!b.closest('#app'))return;e.preventDefault();e.stopPropagation();const d=b.dataset;
+ if(d.fpx!=null){view='follows';render();return}
+ if(d.fpt){FP.t=d.fpt;FP.q='';render(true);return}
+ if(d.fabo){fabGo(d.fabo);return}
+ if(d.fabt){const id=d.fabt;if(!(await askDlg({title:'الطلبية في سلة المحذوفات',msg:'تُسترجع الطلبية من السلة لتُربط بها المتابعة. استرجاعها؟',ok:'استرجاع'})))return;untrash('o',id);fabGo(id);return}
+ if(d.fpc!=null){const G=fabGroups(FP.q).slice(0,60)[+d.fpc];if(G)fNewNoOrder(G)}},true);
+function fabClientsOld(){const list=q=>{const L=fabGroups(q).slice(0,40);return L.length?L.map((g,i)=>`<button class="opt fabc${g.arch?' dim':''}" data-fabg="${i}"><span class="grow">${esc(g.name)}${g.phone?` <small dir="ltr">${esc(g.phone)}</small>`:''}${g.arch?' <small class="ftag">مؤرشف</small>':''}</span><small>${g.os.length?(g.os.length>1?g.os.length+' طلبيات':esc(oNo(g.os[0]))):'لا طلبيات'}</small></button>`).join(''):'<p class="note">لا يوجد زبون بهذا الاسم.</p>'};
  const el=fabSheet(`<h3>متابعة جديدة · اختر الزبون</h3><input id="fabq" dir="auto" placeholder="بحث بالاسم أو الهاتف أو رقم الطلبية" aria-label="بحث عن زبون"><div id="fabl" class="fabl">${list('')}</div>`);
  setTimeout(()=>{const i=$('#fabq');i&&i.focus()},30);
  el.oninput=e=>{if(e.target.id==='fabq'){$('#fabl').innerHTML=list(e.target.value);icons&&icons()}};
@@ -1843,7 +1864,7 @@ function unsyncAlert(){const[k]=syncState(),pend=Object.keys(dirty).length||medi
  if(k==='bad'||(k==='wait'&&pend))return `<button class="warn ualert" data-syncnow role="alert"><i data-lucide="cloud-alert"></i><span><b>بيانات غير متزامنة</b><small>${k==='wait'?'محفوظة على هذا الهاتف، وستُرسل عند عودة الإنترنت.':'اضغط لإعادة المزامنة الآن.'}</small></span></button>`;return''}
 /* tab bar: right→left Home · Orders · New · Clients · More (visual order fixed in every language) */
 const MOREVIEWS=['more','staff','follows','follow','fedit','trash','backup','settings','xport','stats','cnc'];
-function tabOf(v){return v==='client'?'clients':v==='order'||v==='orders'||v==='chat'?'home':['follows','follow','fedit'].includes(v)?'follows':MOREVIEWS.includes(v)||v==='account'?'more':v}
+function tabOf(v){return v==='client'?'clients':v==='order'||v==='orders'||v==='chat'?'home':['follows','follow','fedit','fpick'].includes(v)?'follows':MOREVIEWS.includes(v)||v==='account'?'more':v}
 /* More */
 const MORE=[['follows','list-checks','المتابعات','MO09'],['cnc','file-cog','ملفات CNC','MO11'],['trash','trash-2','سلة المحذوفات','MO04'],['backup','archive-restore','النسخ الاحتياطي','MO05'],['staff','users','العمال والصلاحيات','MO10'],['settings','settings','الإعدادات','MO06'],['xport','arrow-down-up','نقل البيانات','MO07'],['stats','chart-column','الإحصائيات','MO08']];
 function vMore(){const bk=bkIndex(),fail=bk.lastErr&&(!bk.lastOk||bk.lastErr.at>bk.lastOk);
@@ -4694,7 +4715,7 @@ function render(keep){if(WM)return;document.body.classList.toggle('nocli',!cCan(
  document.querySelectorAll('.tabbar button').forEach(b=>{if(b.dataset.view===tabOf(view))b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});fabLabel();
  {const fb=document.querySelector('.tabbar [data-view=follows]');if(fb){const late=follows.filter(fLate).length,n=late||fUnseen();let em=fb.querySelector('em');if(!n){em&&em.remove()}else{if(!em){em=document.createElement('em');fb.appendChild(em)}em.textContent=n;em.className=late?'bad':''}}}
  const app=$('#app'),dtOpen=keep&&view==='order'?[...app.querySelectorAll('details.dtc')].map(d=>d.open):null;
- if(view!=='new')app.innerHTML=(['home','orders','order','clients'].includes(view)?'':'')+({home:vHome,orders:vOrders,clients:vClients,client:vClientProfile,order:vOrderView,account:vAccount,trash:vTrash,more:vMore,backup:vBackup,settings:vSettings,staff:vStaff,chat:vChat,xport:vXport,stats:vStats,follows:vFollows,follow:vFollow,fedit:vFEdit,notes:vNotes,cnc:vCnc})[view]()+(view==='order'&&DT.id===curOrder&&DT.tab==='items'?cncOrderHtml(curOrder):'');
+ if(view!=='new')app.innerHTML=(['home','orders','order','clients'].includes(view)?'':'')+({home:vHome,orders:vOrders,clients:vClients,client:vClientProfile,order:vOrderView,account:vAccount,trash:vTrash,more:vMore,backup:vBackup,settings:vSettings,staff:vStaff,chat:vChat,xport:vXport,stats:vStats,follows:vFollows,follow:vFollow,fedit:vFEdit,fpick:vFPick,notes:vNotes,cnc:vCnc})[view]()+(view==='order'&&DT.id===curOrder&&DT.tab==='items'?cncOrderHtml(curOrder):'');
  else if(edit!=null){const it=order.items[edit];app.innerHTML=it.type==='salon'?vSalon(it):isSimple(it)?vSimple(it):vCurtain(it)}
  else app.innerHTML=[vClient,vItems,vSummary][step]();
  if(dtOpen)app.querySelectorAll('details.dtc').forEach((d,i)=>{if(dtOpen[i])d.open=true});
