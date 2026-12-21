@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261221200832 from src/js/app (52 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261221200836 from src/js/app (52 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
