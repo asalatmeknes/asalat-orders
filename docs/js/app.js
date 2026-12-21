@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261221200836 from src/js/app (52 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261221215457 from src/js/app (52 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -1865,6 +1865,21 @@ const crClient=r=>{const o=crOrder(r);return dn(o?o.client:(r.oclient||{}))};
 const crONo=r=>{const o=crOrder(r);return(o&&oNo(o))||(r.ono!=null?'#'+String(r.ono).padStart(3,'0'):'')};
 const crFollow=r=>follows.find(f=>f.creq===r.id)||null;
 const crMedia=()=>CREQ.flatMap(r=>r.media||[]);
+/* 21/12: «إبلاغ الزبون عبر واتساب» — the client is not notified by the app: after a reply (or the work done) the manager
+   opens WhatsApp with a ready message and the link of the client's page, and the time is kept («✓ أُبلغ الزبون») */
+const CRTOLD=['fee','work','ans','done'];
+function crMsg(r,url){const k=(CRK[r.kind]||CRK.repair)[0];
+ return r.status==='done'?`السلام عليكم، تم إنجاز طلبك (${k}). شكراً لثقتك.\nيمكنك رؤية التفاصيل من هنا:\n${url}`
+  :r.kind==='ask'?`السلام عليكم، تم الرد على استفسارك.\nيمكنك رؤية الرد من هنا:\n${url}`
+  :r.status==='fee'?`السلام عليكم، تم الرد على طلبك (${k}).\nالرسوم: ${crDh(r.fee)}، بانتظار موافقتك.\nيمكنك رؤية الرد والموافقة من هنا:\n${url}`
+  :`السلام عليكم، تم الرد على طلبك (${k}).\nيمكنك رؤية الرد من هنا:\n${url}`}
+function crTellHtml(r){if(!CRTOLD.includes(r.status))return'';const o=crOrder(r);if(!o)return'';const L=CL[o.id];if(L===undefined)clLoad(o.id);
+ const c=dtClient(o),ph=waNum((c&&c.phone)||(o.client&&o.client.phone)||''),t=(r.told||{})[r.status];
+ if(L===undefined)return'<div class="card"><p class="note">…</p></div>';
+ if(!L||!L.token)return'<div class="card"><p class="note">لا يوجد رابط متابعة لهذه الطلبية الآن. أنشئه من صفحة الطلبية ثم أبلغ الزبون.</p></div>';
+ if(ph.length<8)return'<div class="card"><p class="note">لا يوجد رقم هاتف للزبون في الطلبية.</p></div>';
+ return `<div class="card"><a class="btn wa crtell" data-crtold href="https://wa.me/${esc(ph)}?text=${encodeURIComponent(crMsg(r,clUrl(L.token)))}" target="_blank" rel="noopener"><i data-lucide="message-circle"></i>${t?'إبلاغ الزبون مرة أخرى':'إبلاغ الزبون عبر واتساب'}</a>
+  ${t?`<p class="note crtold">✓ أُبلغ الزبون ${new Date(t).toDateString()===new Date().toDateString()?'اليوم':fmtDay(t)} ${new Date(t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}</p>`:''}</div>`}
 const crDh=v=>`${(+v).toLocaleString('en-US',{maximumFractionDigits:2})} درهم`;
 function crSort(L){return [...L].sort((a,b)=>(crOpen(b)-crOpen(a))||((a.status==='new'?0:1)-(b.status==='new'?0:1))||(b.created||0)-(a.created||0))}
 function subCreqs(){if(!DB||subCreqs.on||!window.AUTH||!AUTH.active()||!fMgr())return;subCreqs.on=1;
@@ -1902,7 +1917,7 @@ function vCreq(){const r=CREQ.find(x=>x.id===CRV.cur);
  ${r.status==='new'?`<div class="card"><label class="lbl" for="crrep">${ask?'الرد على الاستفسار':'الرد على الزبون'}</label><textarea id="crrep" rows="4" maxlength="2000" placeholder="${ask?'اكتب جوابك':'مثلاً: سيزوركم الفني يوم الخميس'}"></textarea>
   ${ask?'<p class="note">يُغلق الاستفسار بعد ردك.</p>':`<label class="lbl" for="crfee" style="margin-top:10px">الرسوم (اتركها فارغة إن كانت الخدمة مجانية)</label><div class="srow" style="flex-wrap:nowrap"><input id="crfee" type="number" inputmode="decimal" min="0" step="1" style="flex:1"><span>درهم</span></div><p class="note">مع الرسوم لا تبدأ الخدمة حتى يوافق الزبون عليها من صفحته.</p>`}
   <p class="crerr" aria-live="polite" aria-atomic="true">${esc(CRV.err)}</p><button class="btn main" style="width:100%" data-crsend${CRV.busy?' disabled':''}><i data-lucide="send"></i>${CRV.busy?'جارٍ الإرسال…':'إرسال الرد'}</button></div>`:''}
- ${r.status==='fee'?'<p class="note">ينتظر الطلب موافقة الزبون على الرسوم قبل البدء.</p>':''}
+ ${crTellHtml(r)}${r.status==='fee'?'<p class="note">ينتظر الطلب موافقة الزبون على الرسوم قبل البدء.</p>':''}
  ${r.status==='work'||(r.status==='fee'&&fu)?`<div class="card">${fu?`<button class="btn" style="width:100%" data-fopen="${esc(fu.id)}"><i data-lucide="list-checks"></i>فتح المتابعة ${esc(fNo(fu))}</button>`:o?`<button class="btn" style="width:100%" data-crfollow><i data-lucide="list-plus"></i>إنشاء متابعة للعمال من هذا الطلب</button>`:''}
   ${r.status==='work'?`<button class="btn main" style="width:100%;margin-top:8px" data-crdone><i data-lucide="circle-check"></i>تم إنجاز الخدمة</button>`:''}<p class="crerr" aria-live="polite" aria-atomic="true">${esc(CRV.err)}</p></div>`:''}`}
 
@@ -1933,6 +1948,10 @@ window.addEventListener('click',async e=>{const b=e.target.closest('[data-crtab]
  if(d.crfollow!=null){const o=crOrder(r);if(!o){toast('الطلبية غير موجودة');return}fNew(o.id);if(!FE)return;
   Object.assign(FE.f,{type:CRF[r.kind]||'other',desc:r.text||'',creq:r.id});if(r.fee&&r.feeOk)FE.fin={paid:true,amount:String(r.fee)};FD.from='creq';render();return}
 });
+/* the WhatsApp link opens by itself (a plain link, no pop-up blocker); the time is kept on the server */
+window.addEventListener('click',e=>{const a=e.target.closest('[data-crtold]');if(!a||!a.closest('#app'))return;const r=CREQ.find(x=>x.id===CRV.cur);if(!r)return;
+ r.told={...(r.told||{}),[r.status]:Date.now()};store('asalat-creqs',CREQ);setTimeout(()=>render(true),300);
+ crRpc('creq_set',{p_id:r.id,p_act:'told'}).then(x=>crPut(x.data)).catch(()=>{})});
 window.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('[data-cropen]')&&e.target.closest('#app')){e.preventDefault();crGo(e.target.dataset.cropen)}});
 /* ======================================================================
    V6 — home page, tab bar, More, trash
@@ -2841,7 +2860,7 @@ document.addEventListener('input',e=>{const t=e.target;if(!t.dataset||t.dataset.
 const CL={};   /* order id → {token, opens, last} | null (no link) ; undefined = not loaded yet */
 const clUrl=t=>(ASALAT_CFG.appUrl||location.href.replace(/[#?].*$/,'').replace(/[^/]*$/,'')).replace(/\/?$/,'/')+'t/#'+t;
 function clLoad(oid){if(CL[oid]!==undefined||clLoad.busy[oid]||!(window.AUTH&&AUTH.sb)||!navigator.onLine)return;clLoad.busy[oid]=1;
- AUTH.sb.rpc('admin_client_link_info',{p_order:oid}).then(r=>{delete clLoad.busy[oid];if(r.error)return;CL[oid]=r.data&&r.data.token?r.data:null;if(view==='order'&&curOrder===oid)render(true);if(clAuto.want[oid]&&DT.cl&&curOrder===oid)clAuto(oid)},()=>{delete clLoad.busy[oid]})}
+ AUTH.sb.rpc('admin_client_link_info',{p_order:oid}).then(r=>{delete clLoad.busy[oid];if(r.error)return;CL[oid]=r.data&&r.data.token?r.data:null;if((view==='order'&&curOrder===oid)||view==='creq')render(true);if(clAuto.want[oid]&&DT.cl&&curOrder===oid)clAuto(oid)},()=>{delete clLoad.busy[oid]})}
 clLoad.busy={};
 /* 19/12: the client is addressed by the full name entered, never the nickname; none → «زبوننا العزيز» (same in client_link.sql) */
 function clName(o){const c=dtClient(o);return String((c&&c.name)||(o.client&&o.client.name)||'').trim()||'زبوننا العزيز'}
