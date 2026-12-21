@@ -83,6 +83,8 @@ with sync_playwright() as p:
     ok('one failed call: tried again, page and salon shown, photo asked for apart', n['c'] == 2 and n['p'] >= 1 and not P.errs, (n, P.errs[:2])); P.context.close()
     P, n = plain(toks[U], fail=9); wait(P, "!!document.querySelector('.retry')", 60000)
     ok('no connection: a button to try again', n['c'] == 3 and P.is_visible('.retry')); P.context.close()
+    fs.sql("delete from docs where path='s3ph/ptest1.s'"); E(A, "(async()=>{localStorage.removeItem('asalat-s3lite');await s3lite();return 1})()"); A.wait_for_timeout(500)
+    ok('older photos get their light copy on the manager phone, once', fs.sql("select (data->>'w')||'x'||(data->>'h') from docs where path='s3ph/ptest1.s'")[0] == '60x60' and 'ptest1' in E(A, "localStorage.getItem('asalat-s3lite')"))
     page(U); A.click('[data-cl3d]'); synced(); ok('switched off: gone from the link', '"g"' not in cv(U))
     ok('no page errors (manager)', not A.errs, A.errs[:2]); b.close()
 summary()

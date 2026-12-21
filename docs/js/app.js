@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261221144957 from src/js/app (50 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261221145334 from src/js/app (50 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -5719,6 +5719,11 @@ async function s3small(u){try{const im=new Image();im.src=u;await im.decode();co
 async function s3flush(){if(s3flush.on||!s3q.length||!DB||!navigator.onLine||!CANW())return;s3flush.on=1;try{for(const q of s3q.slice()){const u=S3IMG[q.id]||await IDB.get('s3'+q.id);if(u){await DB.doc('s3ph/'+q.id).set({id:q.id,oid:q.oid,u,at:Date.now()});const m=await s3small(u);if(m)await DB.doc('s3ph/'+q.id+'.s').set({id:q.id+'.s',oid:q.oid,...m,at:Date.now()})}s3q=s3q.filter(x=>x.id!==q.id);store('asalat-s3up',s3q)}}catch(e){}finally{s3flush.on=0}}
 async function s3get(id){if(S3IMG[id])return S3IMG[id];let u=await IDB.get('s3'+id);if(!u&&DB&&navigator.onLine)try{const s=await DB.doc('s3ph/'+id).get();u=s.exists&&s.data().u;if(u)IDB.put('s3'+id,u).catch(()=>{})}catch(e){}if(u)S3IMG[id]=u;return u||''}
 addEventListener('online',()=>s3flush());setInterval(()=>{try{s3flush()}catch(e){}},20000);
+/* 21/12: the photos sent before the light copies existed get one, on the manager's phone, once each (marked done on this phone) */
+async function s3lite(){if(s3lite.on||!DB||!navigator.onLine||!CANW()||s3q.length)return;s3lite.on=1;try{const done=load('asalat-s3lite',[]),ids=new Set();
+ orders.forEach(o=>(o.items||[]).forEach(it=>Object.values((it&&it.s3f)||{}).forEach(f=>{if(f&&f.id&&!done.includes(f.id))ids.add(f.id)})));
+ for(const id of ids){const s=await DB.doc('s3ph/'+id+'.s').get();if(!s.exists){const u=await s3get(id);const m=u&&await s3small(u);if(!m)continue;await DB.doc('s3ph/'+id+'.s').set({id:id+'.s',oid:'',...m,at:Date.now()})}done.push(id);store('asalat-s3lite',done)}}catch(e){}finally{s3lite.on=0}}
+setTimeout(()=>{try{s3lite()}catch(e){}},8000);setInterval(()=>{try{s3lite()}catch(e){}},120000);
 const s3dOk=it=>it.type==='salon'&&['I','L','U','O','P'].includes(it.shape);
 /* what is missing to draw it: the walls without a size, or no foam left */
 function s3dMiss(it){const m=sidesOf(it).filter(k=>!(num((it.wood||{})[k])>60));if(m.length)return'أكمل قياس الجدار '+m.join(' و')+' أولاً';const c=calc(it);return sidesOf(it).some(k=>c[k].mat<=0)?'راجع قياسات الصالون: لا يبقى طول للإسفنج':''}
