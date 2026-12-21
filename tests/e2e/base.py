@@ -66,7 +66,7 @@ def home(pg): return wait(pg, "!document.body.classList.contains('gate')&&window
 def fe_reach(P, sel, more=False):
     """21/12: the follow-up form is in steps: go forward until `sel` is on the page (and open «حقول إضافية» if asked)"""
     for _ in range(5):
-        if more and P.query_selector('[data-femore]'): P.click('[data-femore]'); P.wait_for_timeout(150)
+        if more and not P.evaluate('window.__ev("!!(FE&&FE.more)")'): P.evaluate('window.__ev("(FE.more=true,render(true),1)")'); P.wait_for_timeout(150)
         if P.query_selector(sel): return True
         if not P.query_selector('[data-festep="1"]'): return False
         P.click('[data-festep="1"]'); P.wait_for_timeout(150)

@@ -274,7 +274,7 @@ function vFEdit(){if(!FE)return `<div class="empty">لا يوجد ما يُعد�
   collector:()=>`<label class="lbl" for="fe_worker">المسؤول عن التحصيل</label><select id="fe_worker" data-fe="worker" data-ffree><option value="">—</option>${cw.map(w=>`<option value="${w.id}"${f.worker===w.id?' selected':''}>${esc(w.name)}</option>`).join('')}</select>${cw.length?'':'<p class="note">لا يوجد عمال مخوّلون بالتحصيل. فعّل الصلاحية من المزيد ← العمال والصلاحيات (زر النقود) ثم احفظ.</p>'}`,
   pstat:()=>`<span class="lbl">حالة الدفع</span><div class="segc">${FPAY.map(([k,n])=>`<button data-fepstat="${k}" aria-pressed="${(FE.fin.pstat||'unpaid')===k}">${n}</button>`).join('')}</div>`};
  const G=feGroups(f,M),i=FE.step=Math.min(FE.step||0,G.length-1),last=i===G.length-1;
- /* the other fields, as before, at the end */
+ /* the other fields, as before, at the end — 21/12: the manager removed «حقول إضافية» (no button; kept for the tests only) */
  const more=()=>C?'':`${o&&!G.flat().includes('where')?`<label class="lbl" for="fe_item">المنتج المرتبط</label><select id="fe_item" data-fe="item" data-ffree data-feitem><option value="">الطلبية بشكل عام</option>${o.items.map((it,i)=>`<option value="${esc(itemUid(it))}"${f.item&&f.item===itemUid(it)?' selected':''}>${i+1}. ${esc(itemTitle(it))}</option>`).join('')}</select>`:''}<div class="grid2">${inp('qty','عدد القطع',{num:1})}${M?`<div><label class="lbl" for="fe_due">موعد الإنجاز (اختياري)</label><input id="fe_due" type="date" data-fe="due" data-ffree value="${esc(f.due||'')}"></div>`:''}</div>
  <label class="lbl" for="fe_specs">المقاسات والمواصفات</label><textarea id="fe_specs" data-fe="specs" data-ffree rows="3">${esc(f.specs||'')}</textarea>${f.item?'<button class="btn" data-feimp style="margin-top:6px"><i data-lucide="copy"></i>استيراد مواصفات المنتج الأصلي</button>':''}
  ${chk('urgent','مستعجلة')}<span class="lbl">ما الذي تحتاجه؟</span>${chk('make','تحتاج إلى تصنيع أو إصلاح')}${chk('deliverNeed','تحتاج إلى توصيل')}${chk('retNeed','تحتاج إلى استرجاع قطعة من الزبون')}
@@ -282,7 +282,7 @@ function vFEdit(){if(!FE)return `<div class="empty">لا يوجد ما يُعد�
  return `<div class="srow"><button class="nav prev" ${FE.isNew?'data-feback':'data-fecancel'}><i data-lucide="chevron-right"></i>${FE.isNew?'الأنواع':'رجوع'}</button></div>
  <div class="fehd"><span class="fehi"><i data-lucide="${t[2]}"></i></span><span class="grow"><b>${esc(t[1])}</b><small>${o?`الطلبية ${esc(oNo(o)||'')} · ${esc(dn(o.client))}`:f.client?esc(dn(f.client)):''}${FE.isNew?'':' · تعديل '+fNo(f)}</small></span>${FE.isNew?'<button class="fechg" data-feback>تغيير النوع</button>':''}</div>
  ${G.length>1?`<p class="note fesn">الخطوة ${i+1} من ${G.length}</p><div class="festeps">${G.map((_,j)=>`<span class="${j<=i?'on':''}"></span>`).join('')}</div>`:''}
- ${G[i].map(k=>R[k]()).join('')}${last&&!C?(FE.more?more():'<button class="btn" data-femore style="width:100%;margin-top:12px">حقول إضافية</button>'):''}
+ ${G[i].map(k=>R[k]()).join('')}${last&&!C&&FE.more?more():''}
  <div class="row fenav">${i?'<button class="btn" data-festep="-1"><i data-lucide="chevron-right"></i>السابق</button>':''}${last?'<button class="btn main" data-fesave><i data-lucide="check"></i>حفظ المتابعة</button>':'<button class="btn main" data-festep="1">التالي<i data-lucide="chevron-left"></i></button>'}</div>`}
 /* the fields of each type (21/12, the manager's choice) and their steps; workers do not choose the department */
 const FT_FIELDS={forgot:['title','dept','media','note'],missing:['title','dept','media','note'],addon:['title','media','note'],
