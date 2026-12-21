@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261221193332 from src/js/app (50 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261221195147 from src/js/app (51 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -1187,7 +1187,7 @@ const fOpenOf=o=>follows.reduce((n,f)=>n+(f.order===o.id&&FOPEN(f.status)?1:0),0
 /* an amount still to collect on an order (its follow-ups with a fee not received, or a debt) */
 const fMoneyOf=o=>follows.find(f=>f.order===o.id&&!f.deleted&&f.status!=='canceled'&&(fFeeOpen(f)||fDebt(f)));
 const fMine=f=>{const me=fMe();return !!me&&(f.worker===me||f.deliver===me)};
-const fMediaAll=()=>[...follows,...ftrash].flatMap(f=>f.media||[]).concat(CHATS.map(c=>c.media).filter(Boolean),CH.att,fq.filter(e=>e.fn==='_cmedia').flatMap(e=>e.media));
+const fMediaAll=()=>[...follows,...ftrash].flatMap(f=>f.media||[]).concat(CHATS.map(c=>c.media).filter(Boolean),CH.att,fq.filter(e=>e.fn==='_cmedia').flatMap(e=>e.media),typeof crMedia==='function'?crMedia():[]);
 const fTxt=h=>{const d=document.createElement('div');d.innerHTML=h;return d.textContent.replace(/\s+/g,' ').trim()};
 
 /* ---------- the steps: same rules as follow_act() in the database ---------- */
@@ -1218,7 +1218,7 @@ function fApply(L,e){const i=L.findIndex(x=>x.id===e.fid);
 function fRebuild(){const L=JSON.parse(JSON.stringify(fRemote));fq.forEach(e=>{try{fApply(L,e)}catch(x){}});follows=L.filter(f=>!f.deleted);ftrash=L.filter(f=>f.deleted)}
 function fSave(){store('asalat-follows-r',fRemote);store('asalat-fq',fq);store('asalat-ffin',ffin)}
 function fUpsert(d){if(!d||!d.id)return;const i=fRemote.findIndex(x=>x.id===d.id);if(i>=0){if((fRemote[i].rev||0)>(d.rev||0))return;fRemote[i]=d}else fRemote.unshift(d)}
-const fRenderViews=['follows','follow','order','home','more','orders','trash','stats'];
+const fRenderViews=['follows','follow','order','home','more','orders','trash','stats','creq'];
 function fRender(){if(fRenderViews.includes(view)&&!document.querySelector('#v6dlg:not([hidden])')&&![...document.querySelectorAll('audio,video')].some(m=>!m.paused)&&!(view==='follow'&&document.activeElement&&document.activeElement.matches('textarea,input'))&&!rec)render(true);updMoreBadge()}
 function fCall(fn,args,fid,local,extra){/* a double tap sends one call */const fk=fn+fid+JSON.stringify(args||{})+JSON.stringify(extra&&extra.media?extra.media.map(m=>m.id):'');if(fCall.last&&fCall.last.k===fk&&Date.now()-fCall.last.t<800)return;fCall.last={k:fk,t:Date.now()};
  const e={eid:'e'+Date.now().toString(36)+rid(6),fn,args:args||{},fid,local,at:Date.now(),...(extra||{})};if(fn==='follow_act'||'p_eid' in e.args)e.args.p_eid=e.eid;fq.push(e);fSave();fRebuild();fRender();fFlush();return e}
@@ -1261,7 +1261,7 @@ function subFollows(){if(!DB||subFollows.on||!window.AUTH||!AUTH.active())return
  fFlush()}
 /* late follow-ups: checked once a day by the database (push.sql, follow_late_scan) */
 /* 13/12: the «المتابعات» tab counts only the follow-up notifications (chat and the others stay on the bell) */
-const F_NK=new Set(['assign','edit','reply','note','problem','postpone','done','ready','delivered','proposed','reopen','late','collect','collected','payok','debt']);
+const F_NK=new Set(['creq','cask','cfee','cfeex','assign','edit','reply','note','problem','postpone','done','ready','delivered','proposed','reopen','late','collect','collected','payok','debt']);
 const fUnseen=()=>fnotes.filter(n=>!n.read&&F_NK.has(n.k)&&!NT_DEL.has(n.id)).length;
 const updMoreBadge=()=>ntBadge();
 if(window.AUTH&&AUTH.ready)AUTH.ready.then(()=>{const go=()=>{if(DB&&AUTH.active())subFollows();else setTimeout(go,700)};go()});
@@ -1309,9 +1309,9 @@ function fList(){const q=FF.q.trim().toLowerCase(),per=FF.per==='all'?0:Date.now
   if(q){const s=[fNo(f),String(f.no||''),fONo(f).replace(/[⁦⁩]/g,''),String(f.ono||''),fClient(f),f.title,f.desc,(FTM[f.type]||[])[1]].join(' ').toLowerCase();if(!s.includes(q))return false}return true});
  const pr=f=>(fLate(f)?0:2)+(f.urgent?0:1);
  L.sort(FF.sort==='due'?(a,b)=>(fDue(a)||9e15)-(fDue(b)||9e15):FF.sort==='upd'?(a,b)=>(b.updated||0)-(a.updated||0):(a,b)=>pr(a)-pr(b)||(fDue(a)||9e15)-(fDue(b)||9e15)||(b.updated||0)-(a.updated||0));return L}
-function vFollows(){const L=fList(),M=fMgr(),fOn=FF.dept||FF.worker||FF.st||FF.type||FF.per!=='all'||FF.sort!=='pri';
+function vFollows(){if(fMgr()&&CRV.tab==='c')return crList();const L=fList(),M=fMgr(),fOn=FF.dept||FF.worker||FF.st||FF.type||FF.per!=='all'||FF.sort!=='pri';
  const sel=(k,lab,opts)=>`<label class="lbl">${lab}</label><select data-ffl="${k}"><option value="">الكل</option>${opts.map(([v,t])=>`<option value="${esc(v)}"${FF[k]===v?' selected':''}>${esc(t)}</option>`).join('')}</select>`;
- return `<h2 style="margin-top:10px">المتابعات</h2>${M?'':'<p class="note">المتابعات المسندة إليك وإلى قسمك.</p>'}
+ return `<h2 style="margin-top:10px">المتابعات</h2>${crTabs()}${M?'':'<p class="note">المتابعات المسندة إليك وإلى قسمك.</p>'}
  <div class="srow" style="margin-top:10px;flex-wrap:nowrap"><input data-fq type="search" value="${esc(FF.q)}" placeholder="بحث: زبون، رقم طلبية، رقم أو عنوان متابعة" aria-label="بحث في المتابعات" style="flex:1">
  <div class="dd"><button class="btn" style="width:52px;padding:0;position:relative" data-ffm aria-label="التصفية والترتيب" aria-expanded="${FF.menu==='more'}"><i data-lucide="ellipsis-vertical"></i>${fOn?'<span class="fdot"></span>':''}</button>
  ${FF.menu==='more'?`<div class="ddm" style="inset-inline-start:auto;inset-inline-end:0;max-height:70vh;overflow:auto;min-width:260px;padding:10px">
@@ -1435,7 +1435,7 @@ function feSave(){feRead();const f=FE.f,M=fMgr(),o=orders.find(x=>x.id===f.order
  if(o&&f.item){const i=o.items.findIndex(it=>it.uid===f.item);f.iidx=i>=0?i:null;f.iname=i>=0?`${i+1}. ${itemTitle(o.items[i])}`:''}else{f.item=null;f.iidx=null;f.iname=''}
  if(!f.deliverNeed)f.deliver='';if(f.status==='new'&&(f.worker||f.dept)&&FE.isNew)f.status='wait';
  if(o&&f.item){const it=o.items.find(x=>itemUid(x)===f.item);if(it&&it.type==='salon'){const c=JSON.parse(JSON.stringify(it));delete c.media;(c.tables||[]).forEach(t=>delete t.photo);f.snap={item:c}}else f.snap=null}else if(o)f.snap=null;if(!f.piece)f.preg=null;
-  const keep=['order','item','iidx','iname','type','title','desc','qty','specs','dept','worker','deliver','due','urgent','make','deliverNeed','retNeed','status','share','piece','preg','pname','snap','client','cid'],data={dev:DEV};keep.forEach(k=>{if(f[k]!==undefined)data[k]=f[k]});
+  const keep=['order','item','iidx','iname','type','title','desc','qty','specs','dept','worker','deliver','due','urgent','make','deliverNeed','retNeed','status','share','piece','preg','pname','snap','client','cid','creq'],data={dev:DEV};keep.forEach(k=>{if(f[k]!==undefined)data[k]=f[k]});
  if(!FE.isNew&&f.proposed&&M)data.proposed=false;
  const local={...data,id:f.id,proposed:M?(FE.isNew?false:data.proposed===false?false:f.proposed):true,updated:Date.now(),ono:o&&o.no,oclient:o?o.client:(f.client||{})};
  if(M)fCall('follow_save',{p_id:f.id,p_data:data,p_fin:{paid:!!FE.fin.paid,amount:FE.fin.paid?String(FE.fin.amount||''):'',pstat:FE.fin.paid?(FE.fin.pstat||'unpaid'):''},p_rev:FE.isNew?0:FE.rev},f.id,local);
@@ -1545,7 +1545,7 @@ window.addEventListener('click',async e=>{const b=e.target.closest('[data-fopen]
  if(d.feimp!=null&&FE){feRead();const o=orders.find(x=>x.id===FE.f.order),it=o&&o.items.find(x=>x.uid===FE.f.item);if(it){const s=fTxt(line(it))+(it.note?'\n'+it.note:'');FE.f.specs=(FE.f.specs?FE.f.specs+'\n':'')+s;render(true)}return}
  if(d.fefiles!=null&&FE){feRead();fPickFiles(ms=>{FE&&FE.files.push(...ms);render(true)});return}
  if(d.fesave!=null&&FE){if(feSave.t&&Date.now()-feSave.t<1500)return;feSave.t=Date.now();feSave();return}
- if(d.fecancel!=null){const f=FE&&FE.f;FE=null;if(f&&FD.from==='list'&&!follows.some(x=>x.id===f.id)){view='follows';render();return}if(f&&follows.some(x=>x.id===f.id)){curFollow=f.id;view='follow'}else if(f&&orders.some(o=>o.id===f.order)){curOrder=f.order;DT.tab='miss';view='order'}else view='follows';render();return}
+ if(d.fecancel!=null){const f=FE&&FE.f;FE=null;if(f&&f.creq&&FD.from==='creq'&&!follows.some(x=>x.id===f.id)){view='creq';render();return}if(f&&FD.from==='list'&&!follows.some(x=>x.id===f.id)){view='follows';render();return}if(f&&follows.some(x=>x.id===f.id)){curFollow=f.id;view='follow'}else if(f&&orders.some(o=>o.id===f.order)){curOrder=f.order;DT.tab='miss';view='order'}else view='follows';render();return}
  if(d.frestore){fCall('follow_restore',{p_id:d.frestore},d.frestore);toast('تم استرجاع المتابعة');return}
  if(d.fpurge){if(await askDlg({title:'حذف نهائي؟',msg:'تُحذف المتابعة وصورها وتسجيلاتها نهائياً.',ok:'حذف نهائي',danger:1}))fCall('follow_purge',{p_id:d.fpurge},d.fpurge);return}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-fsetpick]');if(!b)return;const f=follows.find(x=>x.id===curFollow);const dl=document.querySelector('#v6dlg [data-v6ok]');if(f&&f.status!==b.dataset.fsetpick)fCall('follow_act',{p_id:f.id,p_act:'set',p_to:b.dataset.fsetpick,p_note:'',p_media:null},f.id);if(dl)dl.click()},true);
@@ -1637,10 +1637,10 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-fabadd]')){e.pr
    ===================================================================== */
 const NK={oassign:'طلبية جديدة مسندة إليك',osheet:'تحديث ورقة التصنيع',oedit:'تعديل على طلبية مسندة إليك',orec:'تعليمات أو تسجيل جديد',opause:'إيقاف طلبية',oresume:'استئناف طلبية',ocancel:'إلغاء طلبية',
  assign:'متابعة جديدة مسندة إليك',edit:'تعديل متابعة',reply:'رد المدير على متابعة',note:'رد العامل على متابعة',problem:'إبلاغ عن مشكلة',postpone:'طلب تأجيل متابعة',done:'اكتمال تنفيذ متابعة',
- ready:'متابعة جاهزة للتوصيل',delivered:'تم تسليم متابعة',proposed:'متابعة جديدة سجّلها عامل',reopen:'إعادة فتح متابعة',late:'متابعة متأخرة عن موعدها',collect:'مبلغ للتحصيل قبل التسليم',collected:'تم تحصيل مبلغ متابعة',payok:'يمكن تسليم المتابعة',debt:'مبلغ متابعة لم يُحصَّل بعد',irep:'قسم أنهى عمله على منتج',istep:'مرحلة منجزة في منتج',newacc:'عامل جديد ينتظر الموافقة',istepx:'عامل ألغى مرحلة',iready:'منتج جاهز للاعتماد',irepx:'ألغى المدير مرحلة أبلغت بها',chat:'رسائل المحادثة',cview:'الزبون فتح رابط المتابعة',backup:'فشل النسخ الاحتياطي',test:'إشعار تجريبي',pushoff:'عامل أوقف الإشعارات'};
-const NT_MGR=['cview','newacc','pushoff','istep','istepx','irep','iready','problem','note','postpone','done','ready','delivered','collected','debt','proposed','late','backup'];
+ ready:'متابعة جاهزة للتوصيل',delivered:'تم تسليم متابعة',proposed:'متابعة جديدة سجّلها عامل',reopen:'إعادة فتح متابعة',late:'متابعة متأخرة عن موعدها',collect:'مبلغ للتحصيل قبل التسليم',collected:'تم تحصيل مبلغ متابعة',payok:'يمكن تسليم المتابعة',debt:'مبلغ متابعة لم يُحصَّل بعد',irep:'قسم أنهى عمله على منتج',istep:'مرحلة منجزة في منتج',newacc:'عامل جديد ينتظر الموافقة',istepx:'عامل ألغى مرحلة',iready:'منتج جاهز للاعتماد',irepx:'ألغى المدير مرحلة أبلغت بها',chat:'رسائل المحادثة',cview:'الزبون فتح رابط المتابعة',creq:'طلب خدمة ما بعد البيع من زبون',cask:'استفسار جديد من زبون',cfee:'الزبون وافق على الرسوم',cfeex:'الزبون لم يوافق على الرسوم',backup:'فشل النسخ الاحتياطي',test:'إشعار تجريبي',pushoff:'عامل أوقف الإشعارات'};
+const NT_MGR=['creq','cask','cfee','cfeex','cview','newacc','pushoff','istep','istepx','irep','iready','problem','note','postpone','done','ready','delivered','collected','debt','proposed','late','backup'];
 const NT_WRK=['oassign','oedit','osheet','orec','opause','oresume','ocancel','irepx','chat','assign','edit','reply','ready','collect','payok','reopen','late'];
-const NT_ICON=k=>k==='cview'?'eye':k==='newacc'?'user-plus':k==='pushoff'?'bell-off':k[0]==='o'?'clipboard-list':k==='backup'?'archive':k==='test'?'bell':k==='late'?'clock':k==='problem'?'triangle-alert':'list-checks';
+const NT_ICON=k=>k==='cview'?'eye':k==='creq'?'headset':k==='cask'?'message-circle-question':k==='cfee'?'circle-check':k==='cfeex'?'circle-x':k==='newacc'?'user-plus':k==='pushoff'?'bell-off':k[0]==='o'?'clipboard-list':k==='backup'?'archive':k==='test'?'bell':k==='late'?'clock':k==='problem'?'triangle-alert':'list-checks';
 const NT_DEL=new Set(),NT_PEND=new Map();
 const cnLive=()=>CNOTES.filter(n=>!NT_DEL.has(n.id));
 const ntUnread=()=>fnotes.filter(n=>!n.read).length+cnLive().filter(n=>!NT_PEND.has(n.id)).reduce((a,n)=>a+(+n.cnt||1),0);
@@ -1664,11 +1664,11 @@ function ntRead(ids){ids=ids.filter(id=>{const n=fnotes.find(x=>x.id===id);retur
  fnotes.forEach(n=>{if(ids.includes(n.id))n.read=true});store('asalat-fnotes',fnotes);ntBadge();if(AUTH.sb)AUTH.sb.rpc('fnotes_seen',{p_ids:ids}).then(()=>{}).catch(()=>{})}
 function ntBadge(){const n=ntUnread();document.querySelectorAll('[data-bellcnt]').forEach(e=>{e.textContent=n>9?'9+':n;e.hidden=!n});try{if(navigator.setAppBadge){if(n)navigator.setAppBadge(n);else navigator.clearAppBadge()}}catch(e){}}
 /* open what a notification is about (also used by the links that the phone notifications carry) */
-function ntOpen(target){const m=String(target||'').match(/^#?(f|o|n|c)-?([A-Za-z0-9_-]*)$/);if(!m)return false;
- const go=()=>{if(m[1]==='c'){if(!orders.some(o=>o.id===m[2]))return false;cnClear(m[2]);chPresence(m[2],true);CH.back='home';backView='home';chOpen(m[2]);return true}if(m[1]==='f'){if(!follows.some(f=>f.id===m[2])&&!ftrash.some(f=>f.id===m[2]))return false;FD={menu:false,pdf:null,from:'follows'};curFollow=m[2];view='follow';render();return true}
+function ntOpen(target){const m=String(target||'').match(/^#?(f|o|n|c|r)-?([A-Za-z0-9_-]*)$/);if(!m)return false;
+ const go=()=>{if(m[1]==='r'){if(!CREQ.some(x=>x.id===m[2]))return false;crGo(m[2]);return true}if(m[1]==='c'){if(!orders.some(o=>o.id===m[2]))return false;cnClear(m[2]);chPresence(m[2],true);CH.back='home';backView='home';chOpen(m[2]);return true}if(m[1]==='f'){if(!follows.some(f=>f.id===m[2])&&!ftrash.some(f=>f.id===m[2]))return false;FD={menu:false,pdf:null,from:'follows'};curFollow=m[2];view='follow';render();return true}
   if(m[1]==='o'){if(!orders.some(o=>o.id===m[2]))return false;goOrder(m[2]);return true}view='notes';render();return true};
  if(go())return true;let t=0;const iv=setInterval(()=>{if(go()||++t>40)clearInterval(iv)},500);return true}
-function ntHash(){if(/^#(f-|o-|c-|n$)/.test(location.hash)){const h=location.hash;try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}ntOpen(h)}}
+function ntHash(){if(/^#(f-|o-|c-|r-|n$)/.test(location.hash)){const h=location.hash;try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}ntOpen(h)}}
 addEventListener('hashchange',ntHash);
 if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='open')ntOpen(e.data.url)});
 
@@ -1737,7 +1737,7 @@ function ntPrefsHtml(){const off=ntPrefsOff(),L=CANW()?NT_MGR:NT_WRK;
 
 /* ---------- events ---------- */
 window.addEventListener('click',async e=>{const c=e.target.closest('[data-cnopen]');if(c&&c.closest('#app')){e.stopPropagation();if(Date.now()-(NT.swiped||0)<500)return;if(!orders.some(x=>x.id===c.dataset.cnopen)){toast('هذه الطلبية لم تعد موجودة');if(CANW())NT_PEND.set(c.dataset.cnid,setTimeout(()=>{NT_PEND.delete(c.dataset.cnid);NT_DEL.add(c.dataset.cnid);ntBadge();if(view==='notes')render(true);DB&&DB.doc('fnotes/'+c.dataset.cnid).delete().catch(()=>{})},0));return}ntOpen('c-'+c.dataset.cnopen);return}const b=e.target.closest('[data-ntopen],[data-ntall],[data-nton],[data-ntoff],[data-nttest]');if(!b||!b.closest('#app'))return;const d=b.dataset;e.stopPropagation();
- if(d.ntopen!=null){if(Date.now()-(NT.swiped||0)<500)return;const n=fnotes.find(x=>x.id===d.ntopen);if(!n)return;ntRead([n.id]);if(n.k==='newacc'){view='staff';STV.tab='w';STV.sel=null;render();window.scrollTo(0,0);return}if(!ntOpen(n.fid?'f-'+n.fid:n.oid?'o-'+n.oid:''))render(true);return}
+ if(d.ntopen!=null){if(Date.now()-(NT.swiped||0)<500)return;const n=fnotes.find(x=>x.id===d.ntopen);if(!n)return;ntRead([n.id]);if(n.k==='newacc'){view='staff';STV.tab='w';STV.sel=null;render();window.scrollTo(0,0);return}if(!ntOpen(n.crid?'r-'+n.crid:n.fid?'f-'+n.fid:n.oid?'o-'+n.oid:''))render(true);return}
  if(d.ntall!=null){ntRead(fnotes.map(n=>n.id));render(true);return}
  if(d.nton!=null){ntOn();return}if(d.ntoff!=null){ntOff();return}if(d.nttest!=null){ntTest();return}});
 window.addEventListener('change',e=>{const t=e.target;if(t.matches&&t.matches('[data-ntpref]'))ntPrefSet(t.dataset.ntpref,t.checked)});
@@ -1843,6 +1843,97 @@ document.addEventListener('input',e=>{if(e.target.matches&&e.target.matches('[da
 
 /* every product keeps one id on all phones (reports, follow-ups, sheets): older orders get theirs saved once, by the manager */
 setInterval(()=>{if(!fMgr()||!DB)return;orders.forEach(o=>{if(isDraft(o)||!(o.items||[]).some(it=>!it.uid))return;o.items.forEach(itemUid);upsertLocal(o);writeDoc('orders',o,true)})},5000);
+/* =====================================================================
+   21/12 — requests sent by the client from his tracking page (src/t/index.html):
+   «خدمة ما بعد البيع» (إصلاح أو صيانة، تعديل، إضافة قطع) and «استفسار».
+   The manager receives them in «المتابعات», tab «واردة من الزبائن» (model ب), with a filter
+   «خدمة ما بعد البيع / استفسارات». He answers once: a reply, and for the service an optional fee.
+   With a fee the client must accept it before the work starts (status fee → work); without, it starts.
+   Data: creqs/<id>, read by the manager only, changed only by the functions of supabase/client_requests.sql.
+   From a request the manager can make a normal follow-up (the follow-up keeps creq = the request id).
+   ===================================================================== */
+let CREQ=load('asalat-creqs',[]);
+const CRV={tab:'i',sub:'all',cur:null,err:'',busy:false,menu:false};
+const CRK={repair:['إصلاح أو صيانة','wrench'],edit:['تعديل','pencil-ruler'],add:['إضافة قطع','circle-plus'],ask:['استفسار','message-circle-question']};
+const CRS={new:['جديد','late'],fee:['بانتظار موافقة الزبون','hot'],work:['قيد المعالجة','fs'],done:['تم','ok'],no:['ملغى','cx'],ans:['تم الرد','ok']};
+const CRF={repair:'repair',edit:'modify',add:'addon'};
+const crOpen=r=>['new','fee','work'].includes(r.status);
+const crNew=()=>CREQ.filter(r=>r.status==='new').length;
+const crNo=r=>'ز-'+String(r.no||'').padStart(3,'0');
+const crOrder=r=>orders.find(o=>o.id===r.order)||null;
+const crClient=r=>{const o=crOrder(r);return dn(o?o.client:(r.oclient||{}))};
+const crONo=r=>{const o=crOrder(r);return(o&&oNo(o))||(r.ono!=null?'#'+String(r.ono).padStart(3,'0'):'')};
+const crFollow=r=>follows.find(f=>f.creq===r.id)||null;
+const crMedia=()=>CREQ.flatMap(r=>r.media||[]);
+const crDh=v=>`${(+v).toLocaleString('en-US',{maximumFractionDigits:2})} درهم`;
+function crSort(L){return [...L].sort((a,b)=>(crOpen(b)-crOpen(a))||((a.status==='new'?0:1)-(b.status==='new'?0:1))||(b.created||0)-(a.created||0))}
+function subCreqs(){if(!DB||subCreqs.on||!window.AUTH||!AUTH.active()||!fMgr())return;subCreqs.on=1;
+ try{DB.collection('creqs').onSnapshot(s=>{CREQ=s.docs.map(d=>d.data()).filter(r=>r&&r.id);store('asalat-creqs',CREQ);if(['follows','creq','home'].includes(view)&&!(view==='creq'&&document.activeElement&&document.activeElement.matches('textarea,input')))render(true)},()=>{})}catch(e){}}
+if(window.AUTH&&AUTH.ready)AUTH.ready.then(()=>{let t=0;const go=()=>{if(DB&&AUTH.active()&&fMgr())subCreqs();else if(++t<120)setTimeout(go,700)};go()});
+
+/* ---------- the two tabs of «المتابعات» (manager only) ---------- */
+function crTabs(){if(!fMgr())return'';const n=crNew();
+ return `<div class="tabs crtabs" role="tablist" aria-label="مصدر المتابعات"><button role="tab" data-crtab="i" aria-selected="${CRV.tab!=='c'}">متابعاتي</button><button role="tab" data-crtab="c" aria-selected="${CRV.tab==='c'}">واردة من الزبائن${n?` <span class="cnt">${n}</span>`:''}</button></div>`}
+function crCard(r){const k=CRK[r.kind]||CRK.repair,s=CRS[r.status]||CRS.new,t1=String(r.text||'').split('\n')[0].trim(),mi=(r.media||[]).filter(m=>m.kind==='image').length,mv=(r.media||[]).filter(m=>m.kind==='video').length,fu=crFollow(r);
+ return `<div class="item fcard crcard${r.status==='new'?' crnew':''}" data-cropen="${esc(r.id)}" role="button" tabindex="0"><span class="ic"><i data-lucide="${k[1]}"></i></span><div class="grow">
+ <span class="ono">${esc(crNo(r))} · ${esc(crONo(r))} ${esc(crClient(r))}</span><b>${k[0]}</b>
+ ${t1?`<span class="meta">${esc(t1.length>70?t1.slice(0,70)+'…':t1)}</span>`:''}
+ <span class="ftags"><span class="stc ${s[1]}">${s[0]}</span>${mi?`<span class="stc cx"><i data-lucide="image"></i>${mi}</span>`:''}${mv?`<span class="stc cx"><i data-lucide="video"></i>${mv}</span>`:''}${r.fee&&r.status!=='new'?`<span class="stc cx">${crDh(r.fee)}</span>`:''}${fu?`<span class="stc cx"><i data-lucide="list-checks"></i>${esc(fNo(fu))}</span>`:''}<span class="stc cx">${fmtDay(r.created)}</span></span>
+ </div></div>`}
+function crList(){const L=crSort(CREQ.filter(r=>CRV.sub==='all'||(CRV.sub==='ask'?r.kind==='ask':r.kind!=='ask')));
+ const nS=CREQ.filter(r=>r.kind!=='ask'&&r.status==='new').length,nA=CREQ.filter(r=>r.kind==='ask'&&r.status==='new').length;
+ return `<h2 style="margin-top:10px">المتابعات</h2>${crTabs()}
+ <div class="filt">${[['all','الكل',nS+nA],['svc','خدمة ما بعد البيع',nS],['ask','استفسارات',nA]].map(([k,t,c])=>`<button class="pill${CRV.sub===k?' on':''}" data-crsub="${k}" aria-pressed="${CRV.sub===k}">${t}${c?` <span class="cnt">${c}</span>`:''}</button>`).join('')}</div>
+ <p class="note" style="margin-top:8px">${L.length} <span>طلب</span> · <span>يرسلها الزبون من رابط متابعة طلبيته</span></p>
+ ${L.map(crCard).join('')||`<div class="empty">${CREQ.length?'لا توجد نتائج.':'لم يصل أي طلب من الزبائن بعد.'}</div>`}`}
+
+/* ---------- one request ---------- */
+function vCreq(){const r=CREQ.find(x=>x.id===CRV.cur);
+ const top=`<div class="srow" style="justify-content:space-between"><button class="nav prev" data-crback><i data-lucide="chevron-right"></i>واردة من الزبائن</button>${r?`<span class="dd"><button class="kebab" data-crmenu aria-label="خيارات الطلب" aria-expanded="${CRV.menu}"><i data-lucide="more-vertical"></i></button>${CRV.menu?`<div class="ddm">${crOpen(r)?'<button data-crcancel><i data-lucide="ban"></i>إلغاء الطلب</button>':''}<button data-crdel><i data-lucide="trash-2"></i>حذف</button></div>`:''}</span>`:''}</div>`;
+ if(!r)return top+'<div class="empty">الطلب غير موجود.</div>';
+ const k=CRK[r.kind]||CRK.repair,s=CRS[r.status]||CRS.new,o=crOrder(r),ph=o&&o.client&&o.client.phone?waNum(o.client.phone):'',ask=r.kind==='ask',fu=crFollow(r);
+ return `${top}<div class="card crdet">
+ <span class="ono">${esc(crNo(r))} · ${esc(crONo(r))} ${esc(crClient(r))}</span>
+ <div class="crh"><h2><i data-lucide="${k[1]}"></i>${k[0]}</h2><span class="stc ${s[1]}">${s[0]}</span></div>
+ <small class="note">${ask?'استفسار':'خدمة ما بعد البيع'} · <span>من الزبون</span> · ${fmtDay(r.created)} ${new Date(r.created||0).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}</small>
+ ${r.text?`<p class="crtxt">${esc(r.text)}</p>`:''}${fMediaHtml(r.media)}
+ <div class="srow" style="margin-top:10px">${o?`<button class="btn" data-crorder="${esc(r.order)}"><i data-lucide="file-text"></i>فتح الطلبية</button>`:''}${ph.length>=8?`<a class="btn wa" href="https://wa.me/${esc(ph)}" target="_blank" rel="noopener"><i data-lucide="message-circle"></i>واتساب</a>`:''}</div></div>
+ ${r.reply?`<div class="card"><small class="note">ردك${r.replyAt?' · '+fmtDay(r.replyAt):''}</small><p class="crtxt">${esc(r.reply)}</p>${r.fee?`<div class="frow"><span>الرسوم</span><b>${crDh(r.fee)}</b></div><div class="frow"><span>موافقة الزبون</span><b>${r.feeOk===true?'وافق':r.feeOk===false?'لم يوافق':'لم يرد بعد'}</b></div>`:''}</div>`:''}
+ ${r.status==='new'?`<div class="card"><label class="lbl" for="crrep">${ask?'الرد على الاستفسار':'الرد على الزبون'}</label><textarea id="crrep" rows="4" maxlength="2000" placeholder="${ask?'اكتب جوابك':'مثلاً: سيزوركم الفني يوم الخميس'}"></textarea>
+  ${ask?'<p class="note">يُغلق الاستفسار بعد ردك.</p>':`<label class="lbl" for="crfee" style="margin-top:10px">الرسوم (اتركها فارغة إن كانت الخدمة مجانية)</label><div class="srow" style="flex-wrap:nowrap"><input id="crfee" type="number" inputmode="decimal" min="0" step="1" style="flex:1"><span>درهم</span></div><p class="note">مع الرسوم لا تبدأ الخدمة حتى يوافق الزبون عليها من صفحته.</p>`}
+  <p class="crerr" aria-live="polite" aria-atomic="true">${esc(CRV.err)}</p><button class="btn main" style="width:100%" data-crsend${CRV.busy?' disabled':''}><i data-lucide="send"></i>${CRV.busy?'جارٍ الإرسال…':'إرسال الرد'}</button></div>`:''}
+ ${r.status==='fee'?'<p class="note">ينتظر الطلب موافقة الزبون على الرسوم قبل البدء.</p>':''}
+ ${r.status==='work'||(r.status==='fee'&&fu)?`<div class="card">${fu?`<button class="btn" style="width:100%" data-fopen="${esc(fu.id)}"><i data-lucide="list-checks"></i>فتح المتابعة ${esc(fNo(fu))}</button>`:o?`<button class="btn" style="width:100%" data-crfollow><i data-lucide="list-plus"></i>إنشاء متابعة للعمال من هذا الطلب</button>`:''}
+  ${r.status==='work'?`<button class="btn main" style="width:100%;margin-top:8px" data-crdone><i data-lucide="circle-check"></i>تم إنجاز الخدمة</button>`:''}<p class="crerr" aria-live="polite" aria-atomic="true">${esc(CRV.err)}</p></div>`:''}`}
+
+const crErr=e=>{const m=(e&&e.message)||'';return /bad_step/.test(m)?'تغيّرت حالة الطلب، أعد فتحه':/empty/.test(m)?'اكتب الرد أولاً':/bad_amount/.test(m)?'المبلغ غير صحيح':/forbidden/.test(m)?'لا تملك صلاحية هذا الإجراء':/not_found/.test(m)?'الطلب غير موجود':'تعذّر الحفظ على الخادم. تحقّق من الاتصال.'};
+function crPut(d){if(!d||!d.id)return;const i=CREQ.findIndex(x=>x.id===d.id);if(i>=0)CREQ[i]=d;else CREQ.unshift(d);store('asalat-creqs',CREQ)}
+async function crRpc(fn,args){if(!navigator.onLine||!window.AUTH||!AUTH.sb)throw new Error('offline');const r=await AUTH.sb.rpc(fn,args);if(r.error)throw r.error;return r.data}
+function crGo(id){CRV.cur=id;CRV.err='';CRV.menu=false;view='creq';render()}
+window.addEventListener('click',async e=>{const b=e.target.closest('[data-crtab],[data-crsub],[data-cropen],[data-crback],[data-crsend],[data-crdone],[data-crfollow],[data-crorder],[data-crmenu],[data-crcancel],[data-crdel]');
+ if(!b||!b.closest('#app'))return;const d=b.dataset;e.stopPropagation();
+ if(d.crtab){CRV.tab=d.crtab;render(true);return}
+ if(d.crsub){CRV.sub=d.crsub;render(true);return}
+ if(d.cropen){crGo(d.cropen);return}
+ if(d.crback!=null){CRV.tab='c';view='follows';render();return}
+ if(d.crorder){goOrder(d.crorder);return}
+ if(d.crmenu!=null){CRV.menu=!CRV.menu;render(true);return}
+ const r=CREQ.find(x=>x.id===CRV.cur);if(!r)return;
+ if(d.crsend!=null){if(CRV.busy)return;const t=(document.getElementById('crrep')||{}).value||'',fe=document.getElementById('crfee'),fee=fe&&fe.value!==''?+fe.value:0;
+  if(!t.trim()){CRV.err='اكتب الرد أولاً';render(true);return}
+  if(!(fee>=0)||!isFinite(fee)){CRV.err='المبلغ غير صحيح';render(true);return}
+  if(fee>0&&!await askDlg({title:'إرسال الرد مع الرسوم؟',msg:`سيرى الزبون الرسوم (${crDh(fee)}) ولن تبدأ الخدمة حتى يوافق عليها.`,ok:'إرسال'}))return;
+  CRV.busy=true;CRV.err='';render(true);
+  try{const x=await crRpc('creq_answer',{p_id:r.id,p_reply:t.trim(),p_fee:fee});crPut(x.data);toast(r.kind==='ask'?'تم إرسال الرد':fee>0?'تم الرد، بانتظار موافقة الزبون':'تم الرد')}catch(er){CRV.err=crErr(er);const ta=document.getElementById('crrep');CRV.keep=ta?ta.value:''}
+  CRV.busy=false;render(true);if(CRV.keep){const ta=document.getElementById('crrep');if(ta)ta.value=CRV.keep;CRV.keep=''}return}
+ if(d.crdone!=null){if(!await askDlg({title:'تسجيل الخدمة كمنجزة؟',msg:'سيرى الزبون حالة «تم».',ok:'تم'}))return;try{const x=await crRpc('creq_set',{p_id:r.id,p_act:'done'});crPut(x.data);CRV.err='';toast('تم تسجيل الخدمة كمنجزة')}catch(er){CRV.err=crErr(er)}render(true);return}
+ if(d.crcancel!=null){CRV.menu=false;if(!await askDlg({title:'إلغاء هذا الطلب؟',msg:'سيرى الزبون حالة «ملغى».',ok:'إلغاء الطلب',danger:1})){render(true);return}try{const x=await crRpc('creq_set',{p_id:r.id,p_act:'cancel'});crPut(x.data);toast('أُلغي الطلب')}catch(er){toast(crErr(er))}render(true);return}
+ if(d.crdel!=null){CRV.menu=false;if(!await askDlg({title:'حذف الطلب نهائياً؟',msg:'يُحذف مع صوره وفيديوهاته، ولن يظهر للزبون بعد ذلك.',ok:'حذف',danger:1})){render(true);return}
+  try{const x=await crRpc('creq_set',{p_id:r.id,p_act:'delete'});const ps=(x.media||[]).map(m=>m.asset).filter(Boolean);if(ps.length)AUTH.sb.storage.from('media').remove(ps).catch(()=>{});CREQ=CREQ.filter(y=>y.id!==r.id);store('asalat-creqs',CREQ);CRV.tab='c';view='follows';render();toast('حُذف الطلب')}catch(er){toast(crErr(er));render(true)}return}
+ if(d.crfollow!=null){const o=crOrder(r);if(!o){toast('الطلبية غير موجودة');return}fNew(o.id);if(!FE)return;
+  Object.assign(FE.f,{type:CRF[r.kind]||'other',desc:r.text||'',creq:r.id});if(r.fee&&r.feeOk)FE.fin={paid:true,amount:String(r.fee)};FD.from='creq';render();return}
+});
+window.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('[data-cropen]')&&e.target.closest('#app')){e.preventDefault();crGo(e.target.dataset.cropen)}});
 /* ======================================================================
    V6 — home page, tab bar, More, trash
    ====================================================================== */
@@ -1880,8 +1971,8 @@ function homeSearch(q){const box=$('#hres'),main=$('#hmain'),cl=document.querySe
 function unsyncAlert(){const[k]=syncState(),pend=Object.keys(dirty).length||mediaPending();if(!(settings.notif||{}).unsynced&&settings.notif)return'';
  if(k==='bad'||(k==='wait'&&pend))return `<button class="warn ualert" data-syncnow role="alert"><i data-lucide="cloud-alert"></i><span><b>بيانات غير متزامنة</b><small>${k==='wait'?'محفوظة على هذا الهاتف، وستُرسل عند عودة الإنترنت.':'اضغط لإعادة المزامنة الآن.'}</small></span></button>`;return''}
 /* tab bar: right→left Home · Orders · New · Clients · More (visual order fixed in every language) */
-const MOREVIEWS=['more','staff','follows','follow','fedit','trash','backup','settings','xport','stats','cnc'];
-function tabOf(v){return v==='client'?'clients':v==='order'||v==='orders'||v==='chat'?'home':['follows','follow','fedit','fpick'].includes(v)?'follows':MOREVIEWS.includes(v)||v==='account'?'more':v}
+const MOREVIEWS=['more','staff','follows','follow','creq','fedit','trash','backup','settings','xport','stats','cnc'];
+function tabOf(v){return v==='client'?'clients':v==='order'||v==='orders'||v==='chat'?'home':['follows','follow','creq','fedit','fpick'].includes(v)?'follows':MOREVIEWS.includes(v)||v==='account'?'more':v}
 /* More */
 const MORE=[['follows','list-checks','المتابعات','MO09'],['cnc','file-cog','ملفات CNC','MO11'],['trash','trash-2','سلة المحذوفات','MO04'],['backup','archive-restore','النسخ الاحتياطي','MO05'],['staff','users','العمال والصلاحيات','MO10'],['settings','settings','الإعدادات','MO06'],['xport','arrow-down-up','نقل البيانات','MO07'],['stats','chart-column','الإحصائيات','MO08']];
 function vMore(){const bk=bkIndex(),fail=bk.lastErr&&(!bk.lastOk||bk.lastErr.at>bk.lastOk);
@@ -4735,7 +4826,7 @@ function render(keep){if(WM)return;document.body.classList.toggle('nocli',!cCan(
  document.querySelectorAll('.tabbar button').forEach(b=>{if(b.dataset.view===tabOf(view))b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});fabLabel();
  {const fb=document.querySelector('.tabbar [data-view=follows]');if(fb){const late=follows.filter(fLate).length,n=late||fUnseen();let em=fb.querySelector('em');if(!n){em&&em.remove()}else{if(!em){em=document.createElement('em');fb.appendChild(em)}em.textContent=n;em.className=late?'bad':''}}}
  const app=$('#app'),dtOpen=keep&&view==='order'?[...app.querySelectorAll('details.dtc')].map(d=>d.open):null;
- if(view!=='new')app.innerHTML=(['home','orders','order','clients'].includes(view)?'':'')+({home:vHome,orders:vOrders,clients:vClients,client:vClientProfile,order:vOrderView,account:vAccount,trash:vTrash,more:vMore,backup:vBackup,settings:vSettings,staff:vStaff,chat:vChat,xport:vXport,stats:vStats,follows:vFollows,follow:vFollow,fedit:vFEdit,fpick:vFPick,notes:vNotes,cnc:vCnc})[view]()+(view==='order'&&DT.id===curOrder&&DT.tab==='items'?cncOrderHtml(curOrder):'');
+ if(view!=='new')app.innerHTML=(['home','orders','order','clients'].includes(view)?'':'')+({home:vHome,orders:vOrders,clients:vClients,client:vClientProfile,order:vOrderView,account:vAccount,trash:vTrash,more:vMore,backup:vBackup,settings:vSettings,staff:vStaff,chat:vChat,xport:vXport,stats:vStats,follows:vFollows,follow:vFollow,creq:vCreq,fedit:vFEdit,fpick:vFPick,notes:vNotes,cnc:vCnc})[view]()+(view==='order'&&DT.id===curOrder&&DT.tab==='items'?cncOrderHtml(curOrder):'');
  else if(edit!=null){const it=order.items[edit];app.innerHTML=it.type==='salon'?vSalon(it):isSimple(it)?vSimple(it):vCurtain(it)}
  else app.innerHTML=[vClient,vItems,vSummary][step]();
  if(dtOpen)app.querySelectorAll('details.dtc').forEach((d,i)=>{if(dtOpen[i])d.open=true});

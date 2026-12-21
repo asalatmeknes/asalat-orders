@@ -10,7 +10,7 @@
 <link rel="icon" href="../icons/favicon-32.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../css/salon3d.css?v=20261221193332">
+<link rel="stylesheet" href="../css/salon3d.css?v=20261221195147">
 <!-- Asalat Orders — the client's tracking page (decision of 13/12). Public, no account: it reads ONE order
      through client_view(token) (supabase/client_link.sql). What it shows is decided in that function. -->
 <style>
@@ -38,6 +38,20 @@ main{max-width:520px;margin:0 auto;padding:14px 14px calc(24px + env(safe-area-i
 .ft{text-align:center;font-size:12px;color:#999;margin-top:14px}
 .msg{text-align:center;padding:40px 18px;color:var(--mut)}.retry{margin-top:14px;min-height:46px;padding:0 22px;border:0;border-radius:14px;background:var(--g);color:#fff;font:inherit;font-weight:700}
 .msg b{display:block;color:var(--ink);font-size:18px;margin-bottom:6px}
+.rqb{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}.rqb button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:72px;border:1.5px solid var(--line);border-radius:16px;background:#fff;color:var(--ink);font:inherit;font-weight:700;font-size:15px;cursor:pointer}.rqb button svg{width:24px;height:24px;stroke:var(--g)}
+.rq{padding:10px 0;border-bottom:1px solid #f1ece2}.rq:last-child{border:0;padding-bottom:2px}.rq .h{display:flex;justify-content:space-between;align-items:center;gap:8px}.rq .h b{font-size:15px}.rq p{margin:4px 0 0;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}.rq small{color:var(--mut);font-size:13px}
+.chip.fee{background:var(--wkbg);color:var(--wk)}.chip.no{background:#fbe3e3;color:#a33}.chip.ans{background:var(--okbg);color:var(--ok)}
+.rp{background:#f4f1ea;border-radius:12px;padding:8px 12px;margin-top:8px;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}.rp small{display:block}
+.fee{background:var(--wkbg);color:var(--wk);border-radius:12px;padding:9px 12px;margin-top:6px;font-size:14px;font-weight:500}
+.fbtn{display:flex;gap:8px;margin-top:8px}.fbtn button{flex:1;min-height:46px;border-radius:14px;font:inherit;font-weight:700;border:1.5px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}.fbtn button.pr{flex:2;background:var(--g);color:#fff;border-color:var(--g)}
+.dlg{position:fixed;inset:0;background:rgba(10,30,30,.45);z-index:50;display:flex;align-items:flex-end;justify-content:center}
+.dlg .bx{background:#F7F5F0;width:100%;max-width:520px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:16px 14px calc(16px + env(safe-area-inset-bottom))}
+.dlg h3{margin:0 0 12px;font-size:18px}.dlg label{display:block;font-weight:700;margin:0 0 6px}
+.kd{display:grid;grid-template-columns:1fr 1fr;gap:8px}.kd button{min-height:48px;border:1.5px solid var(--line);border-radius:14px;background:#fff;font:inherit;font-size:14px;color:var(--ink);cursor:pointer}.kd button[aria-pressed=true]{border:2px solid var(--g);color:var(--g);font-weight:700;background:#eef5f3}
+.dlg textarea{width:100%;min-height:96px;border:1.5px solid var(--line);border-radius:14px;padding:10px;font:inherit;background:#fff;color:var(--ink);resize:vertical}
+.att{display:flex;gap:8px;margin-top:8px}.att button{flex:1;min-height:46px;border:1.5px solid var(--line);border-radius:14px;background:#fff;font:inherit;color:var(--ink);cursor:pointer}
+.fl{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.fl span{position:relative;width:64px;height:64px;border-radius:12px;overflow:hidden;background:#e6dfd2;display:grid;place-items:center;font-size:12px;color:var(--mut)}.fl img,.fl video{width:100%;height:100%;object-fit:cover}.fl button{position:absolute;top:2px;inset-inline-start:2px;width:24px;height:24px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:14px;line-height:1;cursor:pointer}
+.er{color:#b3261e;font-size:14px;min-height:20px;margin:8px 0 0}.pg{font-size:13px;color:var(--mut);min-height:18px;margin-top:4px}
 .load{height:120px;border-radius:16px;background:linear-gradient(90deg,#eee8dc,#f6f2ea,#eee8dc);background-size:200% 100%;animation:sh 1.2s infinite}@keyframes sh{to{background-position:-200% 0}}
 </style>
 </head>
@@ -89,13 +103,103 @@ main{max-width:520px;margin:0 auto;padding:14px 14px calc(24px + env(safe-area-i
   <section class="cd"><h2>التسليم</h2><div class="big">${j.stage === 'done' ? 'تم تسليم طلبيتك. شكراً لثقتك.' : j.stage === 'ready' ? 'طلبيتك جاهزة، سنتواصل معك لتحديد موعد التسليم.' : 'سنتواصل معك عندما تجهز طلبيتك.'}</div></section>`}
   <div id="v3"></div>
   <section class="cd"><h2>المنتجات <small>${(j.items || []).length}</small></h2>${(j.items || []).map(it => `<div class="it"><span class="g"><b>${esc(KIND(it))}</b>${it.room ? `<small>${esc(it.room)}</small>` : ''}</span>${j.stage === 'canceled' ? '' : `<span class="chip ${esc(it.stage)}">${IST[it.stage] || ''}</span>`}</div>`).join('') || '<div class="it"><span class="g"><small>لا توجد منتجات</small></span></div>'}</section>
+  <div id="rq"></div>
   ${ph.length >= 8 ? `<a class="wa" href="https://wa.me/${ph}?text=${encodeURIComponent('السلام عليكم، بخصوص طلبيتي ' + no)}" target="_blank" rel="noopener">تواصل معنا عبر واتساب</a>` : ''}
   <p class="ft">${no ? 'طلبية رقم ' + esc(no) + ' · ' : ''}هذا الرابط خاص بك، لا تشاركه.</p>`;
+  /* 21/12: «خدمة ما بعد البيع» (إصلاح أو صيانة، تعديل، إضافة قطع: نص وصور وفيديو) and «استفسار» (نص وصور، رسالة واحدة ورد واحد).
+     Files go straight to storage under c/<folder of this link>/ (supabase/client_requests.sql), then the request is sent with them.
+     A fee is shown only once the manager has set it; the work starts when the client accepts it. */
+  const RQ = { reqs: j.reqs || [] }, MAXB = 50 * 1024 * 1024;
+  const KN = { repair: 'إصلاح أو صيانة', edit: 'تعديل', add: 'إضافة قطع', ask: 'استفسار' };
+  const SN = { new: 'مستلم', fee: 'بانتظار موافقتك', work: 'قيد المعالجة', done: 'تم', no: 'ملغى', ans: 'تم الرد' };
+  const SVG = d => `<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const IC = { svc: SVG('<path d="M3 11a9 9 0 0 1 18 0v5a2 2 0 0 1-2 2h-1v-6h3M3 11v5a2 2 0 0 0 2 2h1v-6H3"/>'), ask: SVG('<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17h.01"/>') };
+  const dh = v => (+v).toLocaleString('en-US', { maximumFractionDigits: 2 }) + ' درهم';
+  const rqCard = r => `<div class="rq" data-r="${esc(r.id)}"><div class="h"><b>${KN[r.kind] || ''}</b><span class="chip ${esc(r.status)}">${SN[r.status] || ''}</span></div>
+    ${r.text ? `<p>${esc(r.text)}</p>` : ''}${r.img || r.vid ? `<small>${[r.img ? r.img + ' صور' : '', r.vid ? r.vid + ' فيديو' : ''].filter(Boolean).join(' · ')}</small>` : ''}
+    ${r.reply ? `<div class="rp"><small>رد ${esc(j.company || 'أصالة مكناس')}</small>${esc(r.reply)}</div>` : ''}
+    ${r.fee ? `<div class="fee">هذه الخدمة مقابل رسوم: ${dh(r.fee)}${r.feeOk ? ' · وافقتَ عليها' : r.feeOk === false ? ' · لم توافق عليها' : ''}</div>` : ''}
+    ${r.status === 'fee' ? `<div class="fbtn"><button type="button" data-fno="${esc(r.id)}">لا أوافق</button><button type="button" class="pr" data-fok="${esc(r.id)}">موافق على الرسوم</button></div><p class="er" data-fer="${esc(r.id)}" aria-live="polite"></p>` : ''}
+    ${r.kind === 'ask' && r.status === 'ans' ? '<small>لسؤال آخر، أرسل استفساراً جديداً</small>' : ''}</div>`;
+  const rqDraw = () => {
+    const box = document.getElementById('rq'); if (!box) return;
+    const sv = RQ.reqs.filter(r => r.kind !== 'ask'), qs = RQ.reqs.filter(r => r.kind === 'ask');
+    box.innerHTML = (j.canreq ? `<div class="rqb"><button type="button" data-rqn="svc">${IC.svc}خدمة ما بعد البيع</button><button type="button" data-rqn="ask">${IC.ask}استفسار</button></div>` : '')
+      + (sv.length ? `<section class="cd"><h2>طلبات خدمة ما بعد البيع <small>${sv.length}</small></h2>${sv.map(rqCard).join('')}</section>` : '')
+      + (qs.length ? `<section class="cd"><h2>استفساراتي <small>${qs.length}</small></h2>${qs.map(rqCard).join('')}</section>` : '');
+  };
+  const errOf = e => { const t = String((e && e.message) || e || ''); return /too_many/.test(t) ? 'أرسلت طلبات كثيرة اليوم. تواصل معنا عبر واتساب.' : /bad_link/.test(t) ? 'لم يعد هذا الرابط يقبل الطلبات. تواصل معنا عبر واتساب.' : /bad_step/.test(t) ? 'تغيّرت حالة الطلب. أعد فتح الصفحة.' : 'تعذّر الإرسال. تحقّق من الاتصال ثم حاول مرة أخرى.'; };
+  const rid = n => { const a = new Uint8Array(n); crypto.getRandomValues(a); return Array.from(a, x => 'abcdefghijklmnopqrstuvwxyz0123456789'[x % 36]).join(''); };
+  const EXT = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/heic': 'heic', 'image/heif': 'heif', 'image/gif': 'gif', 'video/mp4': 'mp4', 'video/quicktime': 'mov', 'video/webm': 'webm', 'video/3gpp': '3gp' };
+  const extOf = f => EXT[f.type] || ((/\.([a-z0-9]{2,5})$/i.exec(f.name || '') || [])[1] || (f.type.startsWith('video/') ? 'mp4' : 'jpg')).toLowerCase();
+  const put = (path, f, onp) => SB ? SB.storage.from('media').upload(path, f, { contentType: f.type || 'application/octet-stream' }).then(r => { if (r.error) throw r.error; })
+    : new Promise((ok, no) => { const x = new XMLHttpRequest(); x.open('POST', ASALAT_CFG.url + '/storage/v1/object/media/' + path);
+        x.setRequestHeader('apikey', ASALAT_CFG.key); x.setRequestHeader('Authorization', 'Bearer ' + ASALAT_CFG.key); x.setRequestHeader('Content-Type', f.type || 'application/octet-stream'); x.setRequestHeader('x-upsert', 'false');
+        x.upload.onprogress = e => e.lengthComputable && onp && onp(e.loaded / e.total); x.onload = () => x.status < 300 ? ok() : no(new Error('upload ' + x.status + ' ' + x.responseText)); x.onerror = () => no(new Error('upload')); x.send(f); });
+  let F = null;
+  const fDraw = () => {
+    const ask = F.mode === 'ask', d = document.getElementById('rqd');
+    d.innerHTML = `<div class="bx" role="dialog" aria-modal="true" aria-labelledby="rqh"><h3 id="rqh">${ask ? 'استفسار' : 'طلب خدمة ما بعد البيع'}</h3>
+      ${ask ? '' : `<label>نوع الطلب</label><div class="kd">${['repair', 'edit', 'add'].map(k => `<button type="button" data-k="${k}" aria-pressed="${F.kind === k}">${KN[k]}</button>`).join('')}</div>`}
+      <label for="rqt" style="margin-top:12px">${ask ? 'سؤالك' : 'اشرح طلبك'}</label><textarea id="rqt" maxlength="2000" placeholder="${ask ? 'مثلاً: كيف أنظف القماش؟' : 'مثلاً: المسند الأيمن يتحرك'}">${esc(F.text)}</textarea>
+      <div class="att"><button type="button" data-add="image">إرفاق صور (${F.files.filter(x => x.kind === 'image').length})</button>${ask ? '' : `<button type="button" data-add="video">إرفاق فيديو (${F.files.filter(x => x.kind === 'video').length})</button>`}</div>
+      <div class="fl">${F.files.map((x, i) => `<span>${x.kind === 'image' ? `<img alt="" src="${x.url}">` : `<video muted playsinline preload="metadata" src="${x.url}"></video>`}${F.busy ? '' : `<button type="button" data-rm="${i}" aria-label="إزالة">×</button>`}</span>`).join('')}</div>
+      ${ask ? '<p class="pg">يصلك رد واحد على استفسارك.</p>' : ''}
+      <p class="er" id="rqe" aria-live="polite">${esc(F.err)}</p><p class="pg" id="rqp" aria-live="polite">${esc(F.pg)}</p>
+      <div class="fbtn"><button type="button" data-x ${F.busy ? 'disabled' : ''}>إلغاء</button><button type="button" class="pr" data-send ${F.busy ? 'disabled' : ''}>${F.busy ? 'جارٍ الإرسال…' : 'إرسال'}</button></div></div>`;
+    d.querySelector('#rqt').oninput = e => { F.text = e.target.value; if (F.err) { F.err = ''; d.querySelector('#rqe').textContent = ''; } };
+  };
+  const fClose = () => { if (!F || F.busy) return; F.files.forEach(x => URL.revokeObjectURL(x.url)); F = null; const d = document.getElementById('rqd'); if (d) d.remove(); document.body.style.overflow = ''; };
+  const fOpen = mode => { F = { mode, kind: '', text: '', files: [], err: '', pg: '', busy: false, id: 'r' + Date.now().toString(36) + rid(8) };
+    const d = document.createElement('div'); d.className = 'dlg'; d.id = 'rqd'; document.body.append(d); document.body.style.overflow = 'hidden'; fDraw();
+    d.addEventListener('click', e => { if (e.target === d) fClose(); }); };
+  const fPick = kind => { const i = document.createElement('input'); i.type = 'file'; i.accept = kind === 'video' ? 'video/*' : 'image/*'; i.multiple = kind !== 'video'; i.style.display = 'none';
+    i.onchange = () => { const big = [];
+      for (const f of i.files) { if (f.size > MAXB) { big.push(f); continue; } if (F.files.length >= 12) break; F.files.push({ f, kind, url: URL.createObjectURL(f) }); }
+      F.err = big.length ? (kind === 'video' ? 'الفيديو أكبر من المسموح (50 MB). صوّر مقطعاً أقصر.' : 'الصورة أكبر من المسموح (50 MB).') : ''; i.remove(); fDraw(); };
+    document.body.append(i); i.click(); };
+  const fSend = async () => {
+    const ask = F.mode === 'ask', t = F.text.trim();
+    if (!ask && !F.kind) { F.err = 'اختر نوع الطلب أولاً'; return fDraw(); }
+    if (ask && !t) { F.err = 'اكتب سؤالك أولاً'; return fDraw(); }
+    if (!ask && !t && !F.files.length) { F.err = 'اكتب وصفاً أو أرفق صورة أو فيديو'; return fDraw(); }
+    F.busy = true; F.err = ''; fDraw();
+    try {
+      for (let n = 0; n < F.files.length; n++) { const x = F.files[n]; if (x.path) continue;
+        const path = 'c/' + j.up + '/' + rid(14) + '.' + extOf(x.f), lab = `رفع ${x.kind === 'video' ? 'الفيديو' : 'الصورة'} ${n + 1} من ${F.files.length}`;
+        F.pg = lab; const pe = document.getElementById('rqp'); if (pe) pe.textContent = lab;
+        await put(path, x.f, q => { const e = document.getElementById('rqp'); if (e) e.textContent = lab + ' · ' + Math.round(q * 100) + '%'; });
+        x.path = path; }
+      F.pg = 'جارٍ الإرسال…'; const pe = document.getElementById('rqp'); if (pe) pe.textContent = F.pg;
+      const r = await rpc('client_req_send', { p_token: tk, p_id: F.id, p_kind: ask ? 'ask' : F.kind, p_text: t, p_media: F.files.map(x => ({ path: x.path, kind: x.kind, type: x.f.type || '', size: x.f.size })) }, 30000);
+      if (!r || !r.ok) throw new Error('send');
+      RQ.reqs = [r.req, ...RQ.reqs.filter(x => x.id !== r.req.id)]; F.busy = false; fClose(); rqDraw();
+      const box = document.querySelector(`[data-r="${CSS.escape(r.req.id)}"]`); if (box) box.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    } catch (e) { console.warn(e); F.busy = false; F.pg = ''; F.err = errOf(e); fDraw(); }
+  };
+  document.addEventListener('click', async e => {
+    const b = e.target.closest('[data-rqn],[data-k],[data-add],[data-rm],[data-x],[data-send],[data-fok],[data-fno]'); if (!b) return;
+    const d = b.dataset;
+    if (d.rqn) return fOpen(d.rqn);
+    if (!F && !d.fok && !d.fno) return;
+    if (d.k) { F.kind = d.k; F.err = ''; return fDraw(); }
+    if (d.add) return fPick(d.add);
+    if (d.rm != null) { const x = F.files.splice(+d.rm, 1)[0]; if (x) URL.revokeObjectURL(x.url); return fDraw(); }
+    if (d.x != null) return fClose();
+    if (d.send != null) return fSend();
+    const id = d.fok || d.fno, ok = !!d.fok, r0 = RQ.reqs.find(x => x.id === id); if (!r0 || b.disabled) return;
+    if (!confirm(ok ? `الموافقة على الرسوم (${dh(r0.fee)}) وبدء الخدمة؟` : 'عدم الموافقة على الرسوم يلغي هذا الطلب. متأكد؟')) return;
+    b.disabled = true;
+    try { const r = await rpc('client_req_fee', { p_token: tk, p_id: id, p_ok: ok }, 20000); if (!r || !r.ok) throw new Error('fee'); RQ.reqs = RQ.reqs.map(x => x.id === id ? r.req : x); rqDraw(); }
+    catch (er) { b.disabled = false; const p = document.querySelector(`[data-fer="${CSS.escape(id)}"]`); if (p) p.textContent = errOf(er); }
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && F) fClose(); });
+  rqDraw();
   /* 19/12: the client's salon in 3D, to look at only. The drawing code is loaded after the page, and only when there is a salon to show;
      a phone that cannot draw it simply has no card */
   const gs = (j.items || []).filter(it => it.g);
   if (gs.length) {
-    const js = document.createElement('script'); js.src = '../js/salon3d.js?v=20261221193332';
+    const js = document.createElement('script'); js.src = '../js/salon3d.js?v=20261221195147';
     js.onload = () => setTimeout(async () => { for (let n = 0; n < gs.length; n++) {
       if (SALON3D.miss && SALON3D.miss(gs[n].g)) continue;  /* 21/12: shown always, so a salon with missing measurements is left out */
       const it = gs[n], im = await SALON3D.photos(it.g, id => rpc('client_photo', { p_token: tk, p_id: id }, 20000).catch(() => null));
