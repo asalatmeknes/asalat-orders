@@ -30,6 +30,7 @@ with sync_playwright() as p:
     ok('all orders: back to home, home tab current', A.query_selector('#app .nav.prev[data-view=home]') is not None and A.get_attribute('.tabbar [data-view=home]','aria-current')=='page')
     A.click('.tabbar [data-view=more]'); A.wait_for_timeout(300)
     ok('manager More without follow-ups tile', A.query_selector('.mtile[data-view=follows]') is None)
+    ok('More: chosen order, trash last and wide (22/12)', A.evaluate("[...document.querySelectorAll('.mtile')].map(e=>e.dataset.view).join()") == 'cnc,staff,stats,settings,backup,xport,trash' and A.evaluate("document.querySelector('.mtile[data-view=trash]').offsetWidth>1.8*document.querySelector('.mtile[data-view=cnc]').offsetWidth"))
     E(A, "(()=>{const c={id:'c1',nick:'اب منصور',name:'',phone:'0522565633',emirate:'دبي',map:'https://maps.app.goo.gl/x'};clients.push(c);const o=orders.find(x=>x.no===5);o.clientId='c1';goOrder(o.id);return 1})()"); A.wait_for_timeout(400)
     ok('order page: client name opens the client file', A.query_selector('[data-oclient]') is not None and A.query_selector('.dtcon') is None)
     A.click('[data-oclient]'); A.wait_for_timeout(400)

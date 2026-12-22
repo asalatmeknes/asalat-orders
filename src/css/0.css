@@ -38,6 +38,8 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid v
 .stc.fr{background:color-mix(in srgb,var(--gold) 30%,var(--bg));color:var(--ink)}
 .mgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
 .mtile{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:118px;border:1.5px solid var(--line);border-radius:18px;background:var(--bg);color:var(--ink);font:inherit;font-weight:700;cursor:pointer;padding:10px;text-align:center}
+/* 22/12: an odd last tile fills its row */
+.mtile:last-child:nth-child(odd):not(:first-child){grid-column:1/-1;flex-direction:row;min-height:76px}
 .mtile svg{width:34px;height:34px;color:var(--pri)}.mtile em{position:absolute;top:8px;inset-inline-end:8px;font-style:normal;font-size:calc(12px*var(--fs,1));background:var(--soft);border-radius:999px;padding:0 8px}.mtile em.mbad{background:var(--bad);color:#fff}
 .pthumb{width:52px;height:52px;border-radius:12px;object-fit:cover;flex:0 0 auto;background:var(--soft)}
 .pimgs{display:flex;flex-wrap:wrap;gap:10px}.pimg{position:relative;width:96px;display:flex;flex-direction:column;gap:2px;align-items:center;text-align:center}.pimg img{width:96px;height:96px;object-fit:cover;border-radius:12px;border:1px solid var(--line)}.pimg .kebab{position:absolute;top:2px;inset-inline-end:2px;background:var(--bg);border-radius:50%}
