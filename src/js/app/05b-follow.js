@@ -151,8 +151,9 @@ function fCardIn(f,opt={}){const t=FTM[f.type]||FTM.other,fin=ffin[f.id],amt=fMg
 /* home: a short line, only when something is open (MG18) */
 function fMoneyLeft(){return follows.filter(f=>!f.deleted&&f.status!=='canceled'&&(fFeeOpen(f)||fDebt(f))).reduce((s,f)=>s+fLeft(fFee(f)),0)}
 function hSum(){const n=k=>orders.filter(o=>ostOf(o)===k).length,late=follows.filter(f=>!f.deleted&&fLate(f)).length,m=fMoneyLeft();
- const c=(k,cls,ic,t,v)=>`<button class="hsc ${cls}" data-hsum="${k}"><span class="hsl"><i data-lucide="${ic}"></i>${t}</span><b>${v}</b></button>`;
- return `<div class="hsum">${c('new','b','clock','في انتظار التنفيذ',n('new'))}${c('ready','g','truck','جاهزة للتوصيل',n('ready'))}${c('late','r','circle-alert','متابعات متأخرة',late)}${c('money','a','banknote','مبالغ لم تُحصَّل',m?`${Math.round(m).toLocaleString('en-US')} <small>درهم</small>`:'0')}</div>`}
+ /* 22/12 (chosen on the model): no icons, the number first; the late card turns brick only when something is late */
+ const c=(k,t,v,cls='')=>`<button class="hsc${cls}" data-hsum="${k}"><b>${v}</b><span class="hsl">${t}</span></button>`;
+ return `<div class="hsum">${c('new','في انتظار التنفيذ',n('new'))}${c('ready','جاهزة للتوصيل',n('ready'))}${c('late','متابعات متأخرة',late,late?' bad':'')}${c('money','مبالغ لم تُحصَّل',m?`${Math.round(m).toLocaleString('en-US')} <small>درهم</small>`:'0',m?' sum':'')}</div>`}
 function fHomeLine(){const op=follows.filter(f=>FOPEN(f.status)),late=op.filter(fLate).length;if(!op.length)return'';
  return `<button class="dcard" data-view="follows"><span class="ic"><i data-lucide="list-checks"></i></span><span class="grow"><b>المتابعات</b><small><span class="cnt">${op.length}</span> <span>مفتوحة</span>${late?` · <span class="hot">${late} متأخرة</span>`:''}${op.filter(f=>f.urgent).length?` · ${op.filter(f=>f.urgent).length} مستعجلة`:''}</small></span><i data-lucide="chevron-left"></i></button>`}
 /* order page: «المتابعات» tab = manual follow-ups + automatic missing information (unchanged) */

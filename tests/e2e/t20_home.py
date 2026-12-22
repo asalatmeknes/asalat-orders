@@ -11,6 +11,7 @@ with sync_playwright() as p:
     ok('four summary cards', len(A.query_selector_all('.hsum [data-hsum]')) == 4)
     ok('waiting count', A.inner_text('[data-hsum=new] b').strip() == '2', A.inner_text('[data-hsum=new] b'))
     ok('ready count', A.inner_text('[data-hsum=ready] b').strip() == '1')
+    ok('no icons, late card not brick at 0 (22/12)', A.locator('.hsum svg, .hsum [data-lucide]').count() == 0 and A.locator('.hsc.bad').count() == 0)
     ok('cards show the product pictures (19/12)', A.locator('.hcard .ic img.ppic, .hcard .ic svg').count() >= 1)
     A.screenshot(path='/tmp/home.png')
     A.click('[data-hsum=new]'); A.wait_for_timeout(300)

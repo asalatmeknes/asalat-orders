@@ -50,10 +50,10 @@
 
 .hcard .mini{width:92px;height:76px;margin:0;align-self:center}.hcard .pk{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hsum{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:4px 0 12px}
-.hsc{display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:2px;border:0;border-radius:14px;padding:10px 12px;text-align:start;cursor:pointer;font:inherit}
-.hsc>*{text-align:start;justify-content:flex-start}.hsc .hsl{display:flex;align-items:center;gap:5px;font-size:12.5px}.hsc .hsl svg{width:15px;height:15px}.hsc b{font-size:22px;line-height:1.2}.hsc small{font-size:12px;font-weight:400}
-.hsc.b{background:light-dark(#e6f1fb,#0c2a44);color:light-dark(#185fa5,#85b7eb)}.hsc.b b{color:light-dark(#0c447c,#b5d4f4)}.hsc.g{background:light-dark(#eaf3de,#1c3008);color:light-dark(#3b6d11,#97c459)}.hsc.g b{color:light-dark(#27500a,#c0dd97)}
-.hsc.r{background:light-dark(#fcebeb,#3a1414);color:light-dark(#a32d2d,#f09595)}.hsc.r b{color:light-dark(#791f1f,#f7c1c1)}.hsc.a{background:light-dark(#faeeda,#3a2606);color:light-dark(#854f0b,#ef9f27)}.hsc.a b{color:light-dark(#633806,#fac775)}
+/* 22/12: home cards in the logo's colours — light green, gold edge */
+.hsc{display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:2px;min-height:84px;border:0;border-inline-start:5px solid var(--gold);border-radius:0;padding:10px 12px;text-align:start;cursor:pointer;font:inherit;background:light-dark(#E1EBE8,#16393a);color:light-dark(#0A4040,#dbe8e4)}
+.hsc>*{text-align:start}.hsc .hsl{font-size:calc(13px*var(--fs,1));line-height:1.4}.hsc b{font-size:34px;font-weight:600;line-height:1.1}.hsc small{font-size:13px;font-weight:400}.hsc.sum b{font-size:min(26px,5.6vw);line-height:37px;white-space:nowrap}
+.hsc.bad{background:light-dark(#F6E3DA,#43231a);color:light-dark(#7D351F,#f3c3b1);border-inline-start-color:light-dark(#7D351F,#d98a6e)}
 .tabbar button{position:relative}.tabbar button em{position:absolute;top:4px;inset-inline-start:calc(50% + 4px);min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--gold);color:#fff;font-size:11px;font-style:normal;font-weight:700;line-height:18px;text-align:center}.tabbar button em.bad{background:#c0392b}
 .dtcon{flex-wrap:nowrap;gap:6px}.dtcon .btn{flex:1 1 0;min-width:0;padding-inline:6px;color:var(--pri);white-space:nowrap}.dtcon .btn svg{color:var(--pri)}
 .dttabs{overflow:visible;gap:0}.dttabs button{flex:1 1 0;min-width:0;padding:10px 2px;white-space:nowrap;font-size:calc(14px*var(--fs,1))}.dttabs .cnt{min-width:18px;padding:0 4px}

@@ -60,6 +60,7 @@ with sync_playwright() as p:
     ok('SV12 order card shows open follow-ups', 'متابعة' in A.inner_text('#app'))
     E(A, "(()=>{view='home';render();return 1})()"); A.wait_for_timeout(200)
     ok('MG18 home summary: late follow-ups', A.inner_text('[data-hsum=late] b').strip() not in ('','0'))
+    ok('late card is brick when something is late (22/12)', 'bad' in A.get_attribute('[data-hsum=late]','class').split())
 
     print('— more follow-ups, delivered order, general order (QA02, QA04, QA05, QA08)')
     def mk(o, typ, title, extra=''):
