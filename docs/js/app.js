@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261222194207 from src/js/app (54 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261223023712 from src/js/app (56 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -723,7 +723,7 @@ async function uploadMedia(oid,m){if(!CANW()||!ASSETS||mDone(m)||m.busy||!naviga
 function retryMedia(){if(!CANW()||!ASSETS||!navigator.onLine)return;allMediaOrders().forEach(o=>allMedia(o).forEach(m=>{if(!mDone(m)&&m.fail!=='big')uploadMedia(o.id,m)}))}
 const mb=n=>(n/1048576).toFixed(n<10485760?1:0)+' MB';
 const mstate=m=>mDone(m)?'محفوظ ومتزامن':m.fail==='big'?`أكبر من ${mb(MAXMEDIA)} · على هذا الجهاز فقط`:m.busy?`جارٍ الرفع ${(m.parts||[]).length}/${mParts(m)}…`:m.fail==='err'?'فشل الرفع · ستُعاد المحاولة':!navigator.onLine?'محفوظ محلياً · بانتظار الاتصال':ASSETS?'في انتظار الرفع':'على هذا الجهاز فقط';
-async function addMedia(kind,blob,name,tgt){if(String(tgt).startsWith('F:'))return fAddMedia(kind,blob,name,String(tgt).slice(2));if(String(tgt).startsWith('C:'))return chAddMedia(kind,blob,name);const T=mTarget(tgt)||order;if(!blob||!blob.size)return;if(kind==='image'&&/^image\//.test(blob.type||'')){try{const r=await imgKeep(blob);if(r&&r.size)blob=r}catch(e){}}const m={id:'m'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),kind,type:blob.type||'',name:name||blob.name||'',size:blob.size,ts:Date.now(),parts:[],title:'',to:['all'],dur:kind==='image'?0:await probeDur(blob,kind)};mediaMem[m.id]=blob;
+async function addMedia(kind,blob,name,tgt){if(String(tgt).startsWith('F:'))return fAddMedia(kind,blob,name,String(tgt).slice(2));if(String(tgt).startsWith('C:'))return chAddMedia(kind,blob,name);if(String(tgt).startsWith('A:'))return attAddMedia(kind,blob,name);const T=mTarget(tgt)||order;if(!blob||!blob.size)return;if(kind==='image'&&/^image\//.test(blob.type||'')){try{const r=await imgKeep(blob);if(r&&r.size)blob=r}catch(e){}}const m={id:'m'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),kind,type:blob.type||'',name:name||blob.name||'',size:blob.size,ts:Date.now(),parts:[],title:'',to:['all'],dur:kind==='image'?0:await probeDur(blob,kind)};mediaMem[m.id]=blob;
  try{await IDB.put(m.id,blob)}catch(e){toast('تعذّر حفظ الملف على الهاتف، سيُرفع مباشرة')}
  const H=dtHost(tgt)||order;T.media=T.media||[];T.media.push(m);if(H===order){save();persist(order,true)}else{H.ts=Date.now();upsertLocal(H);writeDoc('orders',H,true)}if(H.status==='saved')ntOrder('rec',H.id,m.to||['all'],null);render(true);toast(kind==='audio'?'تم حفظ التسجيل الصوتي':kind==='image'?'تم حفظ الصورة':'تم حفظ الفيديو');if(m.size>MAXMEDIA){m.fail='big';syncMediaMeta(H.id,m)}else uploadMedia(H.id,m)}
 async function fetchMedia(m){if(mload[m.id])return mload[m.id];return mload[m.id]=(async()=>{if(m.asset){const r=await assetFetch(m.asset);return await r.blob()}
@@ -1202,7 +1202,7 @@ const fOpenOf=o=>follows.reduce((n,f)=>n+(f.order===o.id&&FOPEN(f.status)?1:0),0
 /* an amount still to collect on an order (its follow-ups with a fee not received, or a debt) */
 const fMoneyOf=o=>follows.find(f=>f.order===o.id&&!f.deleted&&f.status!=='canceled'&&(fFeeOpen(f)||fDebt(f)));
 const fMine=f=>{const me=fMe();return !!me&&(f.worker===me||f.deliver===me)};
-const fMediaAll=()=>[...follows,...ftrash].flatMap(f=>f.media||[]).concat(CHATS.map(c=>c.media).filter(Boolean),CH.att,fq.filter(e=>e.fn==='_cmedia').flatMap(e=>e.media),typeof crMedia==='function'?crMedia():[]);
+const fMediaAll=()=>[...follows,...ftrash].flatMap(f=>f.media||[]).concat(CHATS.map(c=>c.media).filter(Boolean),CH.att,fq.filter(e=>e.fn==='_cmedia').flatMap(e=>e.media),typeof crMedia==='function'?crMedia():[],typeof attMedia==='function'?attMedia():[]);
 const fTxt=h=>{const d=document.createElement('div');d.innerHTML=h;return d.textContent.replace(/\s+/g,' ').trim()};
 
 /* ---------- the steps: same rules as follow_act() in the database ---------- */
@@ -1234,7 +1234,7 @@ function fRebuild(){const L=JSON.parse(JSON.stringify(fRemote));fq.forEach(e=>{t
 function fSave(){store('asalat-follows-r',fRemote);store('asalat-fq',fq);store('asalat-ffin',ffin)}
 function fUpsert(d){if(!d||!d.id)return;const i=fRemote.findIndex(x=>x.id===d.id);if(i>=0){if((fRemote[i].rev||0)>(d.rev||0))return;fRemote[i]=d}else fRemote.unshift(d)}
 const fRenderViews=['follows','follow','order','home','more','orders','trash','stats','creq'];
-function fRender(){if(fRenderViews.includes(view)&&!document.querySelector('#v6dlg:not([hidden])')&&![...document.querySelectorAll('audio,video')].some(m=>!m.paused)&&!(view==='follow'&&document.activeElement&&document.activeElement.matches('textarea,input'))&&!rec)render(true);updMoreBadge()}
+function fRender(){if(view==='att'){attRender();return}if(fRenderViews.includes(view)&&!document.querySelector('#v6dlg:not([hidden])')&&![...document.querySelectorAll('audio,video')].some(m=>!m.paused)&&!(view==='follow'&&document.activeElement&&document.activeElement.matches('textarea,input'))&&!rec)render(true);updMoreBadge()}
 function fCall(fn,args,fid,local,extra){/* a double tap sends one call */const fk=fn+fid+JSON.stringify(args||{})+JSON.stringify(extra&&extra.media?extra.media.map(m=>m.id):'');if(fCall.last&&fCall.last.k===fk&&Date.now()-fCall.last.t<800)return;fCall.last={k:fk,t:Date.now()};
  const e={eid:'e'+Date.now().toString(36)+rid(6),fn,args:args||{},fid,local,at:Date.now(),...(extra||{})};if(fn==='follow_act'||'p_eid' in e.args)e.args.p_eid=e.eid;fq.push(e);fSave();fRebuild();fRender();fFlush();return e}
 const fErr=e=>{const m=(e&&e.message)||'';return /step_locked/.test(m)?'المنتج مُسلَّم أو موقوف: المراحل مقفلة':/earlier_group/.test(m)?'أنهِ مراحل المجموعة السابقة أولاً':/not_yours/.test(m)?'لا يمكنك إلغاء مرحلة أبلغ بها عامل آخر':/not_concerned|no_step/.test(m)?'هذه المرحلة لم تعد موجودة، أعد فتح الطلبية':/not_collector/.test(m)?'هذا العامل غير مخوّل بتحصيل المبالغ':/forbidden/.test(m)?'لا تملك صلاحية هذا الإجراء':/bad_step/.test(m)?'لا يمكن الانتقال إلى هذه المرحلة الآن':/no_order/.test(m)?'الطلبية غير موجودة':/locked/.test(m)?'المحادثة مقفلة: الطلبية مُسلَّمة':/no_dept/.test(m)?'لم يُحدَّد قسمك. اطلب من المدير تحديده.':/no_item/.test(m)?'المنتج غير موجود في الطلبية':/not_found/.test(m)?'المتابعة غير موجودة':/empty/.test(m)?'اكتب ملاحظة أو أضف ملفاً':'تعذّر تنفيذ العملية على الخادم'};
@@ -1247,13 +1247,17 @@ async function fFlush(){if(fFlush.busy||!navigator.onLine||!window.AUTH||!AUTH.s
    if(e.fn==='_media'){/* photos and recordings: upload first, then attach them with a note */
     try{for(const m of e.media){if(mDone(m))continue;const b=mediaMem[m.id]||await IDB.get(m.id);if(!b){m.fail='lost';continue}await mUpload(m,b,{prefix:'f'},()=>store('asalat-fq',fq))}}catch(x){break}
     e.fn='follow_act';e.args={p_id:e.fid,p_act:'note',p_to:null,p_note:e.note||'',p_media:e.media.filter(mDone).map(m=>({id:m.id,kind:m.kind,type:m.type,name:m.name,size:m.size,dur:m.dur||0,ts:m.ts,parts:m.parts})),p_eid:e.eid};store('asalat-fq',fq)}
+   if(e.fn==='_amedia'){/* «الحضور»: the photos / recordings of an objection, then the objection itself */
+    try{for(const m of e.media){if(mDone(m))continue;const b=mediaMem[m.id]||await IDB.get(m.id);if(!b){m.fail='lost';continue}await mUpload(m,b,{prefix:'f'},()=>store('asalat-fq',fq))}}catch(x){break}
+    e.fn='att_answer';e.args={...e.ans,p_media:e.media.filter(mDone).map(m=>({id:m.id,kind:m.kind,type:m.type,name:m.name,size:m.size,dur:m.dur||0,ts:m.ts,parts:m.parts})),p_eid:e.eid};store('asalat-fq',fq)}
    let r;try{r=await AUTH.sb.rpc(e.fn,e.args)}catch(x){break}
-   if(r.error){if(/fetch|network|offline|Failed/i.test(r.error.message||''))break;fq.shift();changed=true;toast(fErr(r.error));continue}
+   if(r.error){if(/fetch|network|offline|Failed/i.test(r.error.message||''))break;fq.shift();changed=true;toast(/^att_/.test(e.fn)?attErr(r.error):fErr(r.error));continue}
    const d=r.data||{};changed=true;
    if(d.conflict){fUpsert(d.data);fSave();fRebuild();fRender();const mine=await askDlg({title:'تعارض في تعديل متابعة',msg:`عُدّلت المتابعة ${fNo(d.data)} من جهاز آخر بعد أن بدأت تعديلها. أي نسخة تعتمد؟`,ok:'اعتماد نسختي',cancel:'اعتماد النسخة الأخرى'});
     if(mine){e.args.p_rev=d.data.rev||0;store('asalat-fq',fq);continue}fq.shift();toast('تم اعتماد النسخة الأخرى');fSave();continue}
    fq.shift();
    if(e.fn==='follow_purge'){fRemote=fRemote.filter(x=>x.id!==e.fid);delete ffin[e.fid];(d.media||[]).forEach(m=>dropMedia(m))}
+   else if(d.att)attUpsert(d.att);
    else if(d.data)fUpsert(d.data);
    if(e.fn==='follow_save'&&e.args.p_fin)ffin[e.fid]=e.args.p_fin;fSave()}}
  finally{fFlush.busy=0;if(changed){fSave();fRebuild();fRender()}}}
@@ -1653,10 +1657,10 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-fabadd]')){e.pr
    ===================================================================== */
 const NK={oassign:'طلبية جديدة مسندة إليك',osheet:'تحديث ورقة التصنيع',oedit:'تعديل على طلبية مسندة إليك',orec:'تعليمات أو تسجيل جديد',opause:'إيقاف طلبية',oresume:'استئناف طلبية',ocancel:'إلغاء طلبية',
  assign:'متابعة جديدة مسندة إليك',edit:'تعديل متابعة',reply:'رد المدير على متابعة',note:'رد العامل على متابعة',problem:'إبلاغ عن مشكلة',postpone:'طلب تأجيل متابعة',done:'اكتمال تنفيذ متابعة',
- ready:'متابعة جاهزة للتوصيل',delivered:'تم تسليم متابعة',proposed:'متابعة جديدة سجّلها عامل',reopen:'إعادة فتح متابعة',late:'متابعة متأخرة عن موعدها',collect:'مبلغ للتحصيل قبل التسليم',collected:'تم تحصيل مبلغ متابعة',payok:'يمكن تسليم المتابعة',debt:'مبلغ متابعة لم يُحصَّل بعد',irep:'قسم أنهى عمله على منتج',istep:'مرحلة منجزة في منتج',newacc:'عامل جديد ينتظر الموافقة',istepx:'عامل ألغى مرحلة',iready:'منتج جاهز للاعتماد',irepx:'ألغى المدير مرحلة أبلغت بها',chat:'رسائل المحادثة',cview:'الزبون فتح رابط المتابعة',creq:'طلب خدمة ما بعد البيع من زبون',cask:'استفسار جديد من زبون',cfee:'الزبون وافق على الرسوم',cfeex:'الزبون لم يوافق على الرسوم',backup:'فشل النسخ الاحتياطي',test:'إشعار تجريبي',pushoff:'عامل أوقف الإشعارات'};
-const NT_MGR=['creq','cask','cfee','cfeex','cview','newacc','pushoff','istep','istepx','irep','iready','problem','note','postpone','done','ready','delivered','collected','debt','proposed','late','backup'];
-const NT_WRK=['oassign','oedit','osheet','orec','opause','oresume','ocancel','irepx','chat','assign','edit','reply','ready','collect','payok','reopen','late'];
-const NT_ICON=k=>k==='cview'?'eye':k==='creq'?'headset':k==='cask'?'message-circle-question':k==='cfee'?'circle-check':k==='cfeex'?'circle-x':k==='newacc'?'user-plus':k==='pushoff'?'bell-off':k[0]==='o'?'clipboard-list':k==='backup'?'archive':k==='test'?'bell':k==='late'?'clock':k==='problem'?'triangle-alert':'list-checks';
+ ready:'متابعة جاهزة للتوصيل',delivered:'تم تسليم متابعة',proposed:'متابعة جديدة سجّلها عامل',reopen:'إعادة فتح متابعة',late:'متابعة متأخرة عن موعدها',collect:'مبلغ للتحصيل قبل التسليم',collected:'تم تحصيل مبلغ متابعة',payok:'يمكن تسليم المتابعة',debt:'مبلغ متابعة لم يُحصَّل بعد',irep:'قسم أنهى عمله على منتج',istep:'مرحلة منجزة في منتج',newacc:'عامل جديد ينتظر الموافقة',istepx:'عامل ألغى مرحلة',iready:'منتج جاهز للاعتماد',irepx:'ألغى المدير مرحلة أبلغت بها',chat:'رسائل المحادثة',cview:'الزبون فتح رابط المتابعة',creq:'طلب خدمة ما بعد البيع من زبون',cask:'استفسار جديد من زبون',cfee:'الزبون وافق على الرسوم',cfeex:'الزبون لم يوافق على الرسوم',backup:'فشل النسخ الاحتياطي',atreq:'ساعات إضافية للموافقة',atlv:'طلب إجازة',atabw:'عامل سجّل غيابه',atobj:'اعتراض عامل على قرار',atyes:'تمت الموافقة على طلبك',atfix:'عدّل المدير سجلاً في حضورك',atno:'رُفض طلبك',atfin:'حُسم اعتراضك',atabs:'سجّل المدير غياباً أو تأخيراً لك',atwrn:'إنذار: غياب لم تسجّله',atded:'سجّل المدير خصماً عليك',atadd:'سجّل المدير ساعات أو إجازة لك',atdel:'ألغى المدير سجلاً في حضورك',atask:'قرار ينتظر ردك',test:'إشعار تجريبي',pushoff:'عامل أوقف الإشعارات'};
+const NT_MGR=['atreq','atlv','atabw','atobj','creq','cask','cfee','cfeex','cview','newacc','pushoff','istep','istepx','irep','iready','problem','note','postpone','done','ready','delivered','collected','debt','proposed','late','backup'];
+const NT_WRK=['oassign','oedit','osheet','orec','opause','oresume','ocancel','irepx','chat','assign','edit','reply','ready','collect','payok','reopen','late','atyes','atfix','atno','atfin','atabs','atwrn','atded','atadd','atdel','atask'];
+const NT_ICON=k=>k==='cview'?'eye':k==='creq'?'headset':k==='cask'?'message-circle-question':k==='cfee'?'circle-check':k==='cfeex'?'circle-x':k.startsWith('at')?'calendar-clock':k==='newacc'?'user-plus':k==='pushoff'?'bell-off':k[0]==='o'?'clipboard-list':k==='backup'?'archive':k==='test'?'bell':k==='late'?'clock':k==='problem'?'triangle-alert':'list-checks';
 const NT_DEL=new Set(),NT_PEND=new Map();
 const cnLive=()=>CNOTES.filter(n=>!NT_DEL.has(n.id));
 const ntUnread=()=>fnotes.filter(n=>!n.read).length+cnLive().filter(n=>!NT_PEND.has(n.id)).reduce((a,n)=>a+(+n.cnt||1),0);
@@ -1680,11 +1684,11 @@ function ntRead(ids){ids=ids.filter(id=>{const n=fnotes.find(x=>x.id===id);retur
  fnotes.forEach(n=>{if(ids.includes(n.id))n.read=true});store('asalat-fnotes',fnotes);ntBadge();if(AUTH.sb)AUTH.sb.rpc('fnotes_seen',{p_ids:ids}).then(()=>{}).catch(()=>{})}
 function ntBadge(){const n=ntUnread();document.querySelectorAll('[data-bellcnt]').forEach(e=>{e.textContent=n>9?'9+':n;e.hidden=!n});try{if(navigator.setAppBadge){if(n)navigator.setAppBadge(n);else navigator.clearAppBadge()}}catch(e){}}
 /* open what a notification is about (also used by the links that the phone notifications carry) */
-function ntOpen(target){const m=String(target||'').match(/^#?(f|o|n|c|r)-?([A-Za-z0-9_-]*)$/);if(!m)return false;
- const go=()=>{if(m[1]==='r'){if(!CREQ.some(x=>x.id===m[2]))return false;crGo(m[2]);return true}if(m[1]==='c'){if(!orders.some(o=>o.id===m[2]))return false;cnClear(m[2]);chPresence(m[2],true);CH.back='home';backView='home';chOpen(m[2]);return true}if(m[1]==='f'){if(!follows.some(f=>f.id===m[2])&&!ftrash.some(f=>f.id===m[2]))return false;FD={menu:false,pdf:null,from:'follows'};curFollow=m[2];view='follow';render();return true}
+function ntOpen(target){const m=String(target||'').match(/^#?(f|o|n|c|r|a)-?([A-Za-z0-9_-]*)$/);if(!m)return false;
+ const go=()=>{if(m[1]==='a')return attGo(m[2]);if(m[1]==='r'){if(!CREQ.some(x=>x.id===m[2]))return false;crGo(m[2]);return true}if(m[1]==='c'){if(!orders.some(o=>o.id===m[2]))return false;cnClear(m[2]);chPresence(m[2],true);CH.back='home';backView='home';chOpen(m[2]);return true}if(m[1]==='f'){if(!follows.some(f=>f.id===m[2])&&!ftrash.some(f=>f.id===m[2]))return false;FD={menu:false,pdf:null,from:'follows'};curFollow=m[2];view='follow';render();return true}
   if(m[1]==='o'){if(!orders.some(o=>o.id===m[2]))return false;goOrder(m[2]);return true}view='notes';render();return true};
  if(go())return true;let t=0;const iv=setInterval(()=>{if(go()||++t>40)clearInterval(iv)},500);return true}
-function ntHash(){if(/^#(f-|o-|c-|r-|n$)/.test(location.hash)){const h=location.hash;try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}ntOpen(h)}}
+function ntHash(){if(/^#(f-|o-|c-|r-|a-|n$)/.test(location.hash)){const h=location.hash;try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}ntOpen(h)}}
 addEventListener('hashchange',ntHash);
 if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='open')ntOpen(e.data.url)});
 
@@ -1729,7 +1733,7 @@ function bellBtn(){return `<button class="ib bell" data-view="notes" aria-label=
 const ntShown=n=>!NT_DEL.has(n.id)&&!(n.read&&(n.k==='test'||(n.at||0)<Date.now()-7*864e5));
 function vNotes(){const L=fnotes.filter(ntShown).sort((a,b)=>(b.at||0)-(a.at||0));
  return `${back('home','الرئيسية')}<div class="sechead nt-head"><h2>الإشعارات</h2>${fnotes.some(n=>!n.read)?'<button class="btn" data-ntall><i data-lucide="check-check"></i>تحديد الكل كمقروء</button>':''}</div>
- ${cnHtml()}${L.map(n=>NT_PEND.has(n.id)?`<div class="ntghost" role="status"><span>مُسح الإشعار</span><button class="btn" data-ntundo="${esc(n.id)}">تراجع</button></div>`:`${CANW()?`<div class="ntsw" data-ntsw="${esc(n.id)}"><div class="ntswbg" aria-hidden="true"><i data-lucide="trash-2"></i>مسح</div>`:''}<button class="item ntrow${n.read?'':' unread'}" data-ntopen="${esc(n.id)}"${CANW()?' aria-describedby="ntswhelp"':''}><span class="ic"><i data-lucide="${NT_ICON(n.k||'')}"></i></span><span class="grow"><b>${esc(NK[n.k]||'إشعار')}</b><small>${esc(ntWhat(n))}</small><small>${n.from?esc(n.from)+' · ':''}${fmtDay(n.at)} ${n.at?new Date(n.at).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):''}</small></span></button>${CANW()?'</div>':''}`).join('')||(CNOTES.length?'<div class="empty">لا توجد إشعارات أخرى.</div>':'<div class="empty">لا توجد إشعارات.</div>')}${CANW()&&L.length?'<span id="ntswhelp" hidden>اسحب الإشعار إلى اليسار لمسحه</span>':''}
+ ${cnHtml()}${L.map(n=>NT_PEND.has(n.id)?`<div class="ntghost" role="status"><span>مُسح الإشعار</span><button class="btn" data-ntundo="${esc(n.id)}">تراجع</button></div>`:`${CANW()?`<div class="ntsw" data-ntsw="${esc(n.id)}"><div class="ntswbg" aria-hidden="true"><i data-lucide="trash-2"></i>مسح</div>`:''}<button class="item ntrow${n.read?'':' unread'}" data-ntopen="${esc(n.id)}"${CANW()?' aria-describedby="ntswhelp"':''}><span class="ic"><i data-lucide="${NT_ICON(n.k||'')}"></i></span><span class="grow"><b>${esc(NK[n.k]||'إشعار')}</b><small>${esc(ntWhat(n))}${n.aid&&n.from&&CANW()?` · <span translate="no">${esc(n.from)}</span>`:''}</small><small>${n.from?esc(n.from)+' · ':''}${fmtDay(n.at)} ${n.at?new Date(n.at).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):''}</small></span></button>${CANW()?'</div>':''}`).join('')||(CNOTES.length?'<div class="empty">لا توجد إشعارات أخرى.</div>':'<div class="empty">لا توجد إشعارات.</div>')}${CANW()&&L.length?'<span id="ntswhelp" hidden>اسحب الإشعار إلى اليسار لمسحه</span>':''}
  <p class="note nt-foot">تبقى الإشعارات المقروءة أسبوعاً. وصول الإشعار إلى الهاتف لا يعني أنه قُرئ.</p>`}
 function ntDeviceHtml(){if(NT.dev==null)ntDevice().then(()=>{if(['account','settings'].includes(view))render(true)});const st=NT.dev;
  const txt={on:'مفعّلة على هذا الجهاز',off:'غير مفعّلة على هذا الجهاز',denied:'ممنوعة من إعدادات الهاتف أو المتصفح','ios-install':'على iPhone تعمل فقط من أيقونة التطبيق على الشاشة الرئيسية',unsupported:'هذا المتصفح لا يدعم الإشعارات'}[st]||'جارٍ التحقق…';
@@ -1753,7 +1757,7 @@ function ntPrefsHtml(){const off=ntPrefsOff(),L=CANW()?NT_MGR:NT_WRK;
 
 /* ---------- events ---------- */
 window.addEventListener('click',async e=>{const c=e.target.closest('[data-cnopen]');if(c&&c.closest('#app')){e.stopPropagation();if(Date.now()-(NT.swiped||0)<500)return;if(!orders.some(x=>x.id===c.dataset.cnopen)){if(DB&&!ARC_OK){toast('جارٍ تحميل الأرشيف، حاول بعد لحظة');return}toast('هذه الطلبية لم تعد موجودة');if(CANW())NT_PEND.set(c.dataset.cnid,setTimeout(()=>{NT_PEND.delete(c.dataset.cnid);NT_DEL.add(c.dataset.cnid);ntBadge();if(view==='notes')render(true);DB&&DB.doc('fnotes/'+c.dataset.cnid).delete().catch(()=>{})},0));return}ntOpen('c-'+c.dataset.cnopen);return}const b=e.target.closest('[data-ntopen],[data-ntall],[data-nton],[data-ntoff],[data-nttest]');if(!b||!b.closest('#app'))return;const d=b.dataset;e.stopPropagation();
- if(d.ntopen!=null){if(Date.now()-(NT.swiped||0)<500)return;const n=fnotes.find(x=>x.id===d.ntopen);if(!n)return;ntRead([n.id]);if(n.k==='newacc'){view='staff';STV.tab='w';STV.sel=null;render();window.scrollTo(0,0);return}if(!ntOpen(n.crid?'r-'+n.crid:n.fid?'f-'+n.fid:n.oid?'o-'+n.oid:''))render(true);return}
+ if(d.ntopen!=null){if(Date.now()-(NT.swiped||0)<500)return;const n=fnotes.find(x=>x.id===d.ntopen);if(!n)return;ntRead([n.id]);if(n.k==='newacc'){view='staff';STV.tab='w';STV.sel=null;render();window.scrollTo(0,0);return}if(!ntOpen(n.aid?'a-'+n.aid:n.crid?'r-'+n.crid:n.fid?'f-'+n.fid:n.oid?'o-'+n.oid:''))render(true);return}
  if(d.ntall!=null){ntRead(fnotes.map(n=>n.id));render(true);return}
  if(d.nton!=null){ntOn();return}if(d.ntoff!=null){ntOff();return}if(d.nttest!=null){ntTest();return}});
 window.addEventListener('change',e=>{const t=e.target;if(t.matches&&t.matches('[data-ntpref]'))ntPrefSet(t.dataset.ntpref,t.checked)});
@@ -2033,9 +2037,63 @@ cask:['አዲስ የደንበኛ ጥያቄ', 'سؤال جديد من كليان'
 cfee:['ደንበኛው በክፍያው ተስማምቷል', 'الكليان وافق على الرسوم', 'الزبون وافق على الرسوم', 'The client accepted the fee', 'Le client a accepté les frais'],
 cfeex:['ደንበኛው በክፍያው አልተስማማም', 'الكليان ما وافقش على الرسوم', 'الزبون ما وافقش على الرسوم', 'The client refused the fee', 'Le client a refusé les frais'],
 backup:['ምትኬ አልተሳካም', 'النسخ الاحتياطي ما نجحش', 'النسخ الاحتياطي فشل', 'Backup failed', 'Échec de la sauvegarde'],
+atreq:['የሚጸድቅ ተጨማሪ ሰዓት', 'ساعات زايدة كيتسناو الموافقة', 'ساعات إضافية مستنية الموافقة', 'Overtime to approve', 'Heures supplémentaires à valider'],
+atlv:['የእረፍት ጥያቄ', 'طلب كونجي', 'طلب إجازة', 'Leave request', 'Demande de congé'],
+atabw:['ሠራተኛ መቅረቱን መዝግቧል', 'عامل سجل الغياب ديالو', 'عامل سجل غيابه', 'A worker recorded his absence', 'Un ouvrier a noté son absence'],
+atobj:['ሠራተኛ ውሳኔን ተቃውሟል', 'عامل ما موافقش على القرار', 'عامل معترض على القرار', 'A worker objects to a decision', 'Un ouvrier conteste une décision'],
+atyes:['ጥያቄህ ጸድቋል', 'توافق على الطلب ديالك', 'طلبك اتوافق عليه', 'Your request was approved', 'Votre demande est acceptée'],
+atfix:['ሥራ አስኪያጁ አንድ መዝገብህን ቀይሯል', 'المدير بدل تسجيل فالحضور ديالك', 'المدير عدل تسجيل في حضورك', 'The manager changed one of your records', 'Le gérant a modifié un de vos relevés'],
+atno:['ጥያቄህ ውድቅ ሆኗል', 'ترفض الطلب ديالك', 'طلبك اترفض', 'Your request was refused', 'Votre demande est refusée'],
+atfin:['ተቃውሞህ ውሳኔ አግኝቷል', 'تحسم الاعتراض ديالك', 'اعتراضك اتحسم', 'Your objection was decided', 'Votre contestation est tranchée'],
+atabs:['ሥራ አስኪያጁ መቅረትህን ወይም መዘግየትህን መዝግቧል', 'المدير سجل عليك غياب ولا تأخير', 'المدير سجل عليك غياب أو تأخير', 'The manager recorded an absence or lateness for you', 'Le gérant a noté une absence ou un retard'],
+atwrn:['ማስጠንቀቂያ፦ ያልመዘገብከው መቅረት', 'إنذار: غياب ما سجلتيهش', 'إنذار: غياب ما سجلتوش', 'Warning: an absence you did not record', 'Avertissement : absence non signalée'],
+atded:['ሥራ አስኪያጁ ቅነሳ መዝግቦብሃል', 'المدير سجل عليك خصم', 'المدير سجل عليك خصم', 'The manager recorded a deduction for you', 'Le gérant a noté une retenue'],
+atadd:['ሥራ አስኪያጁ ሰዓት ወይም እረፍት መዝግቦልሃል', 'المدير سجل ليك ساعات ولا كونجي', 'المدير سجل لك ساعات أو إجازة', 'The manager recorded hours or leave for you', 'Le gérant a saisi des heures ou un congé'],
+atdel:['ሥራ አስኪያጁ አንድ የሰዓት መዝገብህን ሰርዟል', 'المدير لغا تسجيل فالساعات ديالك', 'المدير لغى تسجيل من ساعاتك', 'The manager cancelled one of your records', 'Le gérant a annulé un de vos relevés'],
+atask:['መልስህን የሚጠብቅ ውሳኔ', 'قرار كيتسنى الجواب ديالك', 'قرار مستني ردك', 'A decision is waiting for your answer', 'Une décision attend votre réponse'],
 test:['የሙከራ ማሳወቂያ', 'إشعار تجريبي', 'إشعار تجريبي', 'Test notification', 'Notification de test'],
 pushoff:['ሠራተኛ ማሳወቂያዎችን አጥፍቷል', 'عامل طفا الإشعارات', 'عامل قفل الإشعارات', 'A worker turned notifications off', 'Un ouvrier a désactivé les notifications']};
 Object.keys(NTR).forEach(k=>{const a=NK[k];if(a)['am','ar-MA','ar-EG','en','fr'].forEach((L,i)=>{const D=I18N[L];if(D&&!D[a]&&NTR[k][i])D[a]=NTR[k][i]})});
+/* 23/12: the texts of «الحضور» (24b-attendance.js): [Arabic, Amharic, English, Moroccan Darija, Egyptian]; an empty cell = keep the Arabic.
+   A text the dictionaries already have is kept. */
+(()=>{const T=[
+['ساعاتي','ሰዓቶቼ','My hours','السوايع ديالي',''],['الحضور','የሥራ ሰዓት','Attendance','',''],['ساعات إضافية','ተጨማሪ ሰዓት','Overtime','ساعات زايدة',''],['الساعات الإضافية والإجازات','ተጨማሪ ሰዓት እና እረፍት','Overtime and leave','الساعات الزايدة والكونجي',''],
+['ينتظر ردك','መልስህን ይጠብቃል','Waiting for your answer','كيتسنى الجواب ديالك','مستني ردك'],['طلب إجازة','እረፍት ጠይቅ','Ask for leave','طلب كونجي',''],['إجازة','እረፍት','Leave','كونجي',''],
+['شهر','ወር','Month','',''],['منها يوم الراحة','ከዚህ ውስጥ በእረፍት ቀን','Of which on rest day','منها نهار الراحة','منها يوم الأجازة'],['غياب','መቅረት','Absence','',''],['تأخير','መዘግየት','Lateness','تعطيل',''],
+['غياب بعذر','በምክንያት መቅረት','Excused absence','غياب بعذر',''],['غياب بدون عذر','ያለ ምክንያት መቅረት','Unexcused absence','غياب بلا عذر','غياب من غير عذر'],['مرض','ሕመም','Sick','',''],['تأخير أو خروج مبكر','መዘግየት ወይም ቀድሞ መውጣት','Late or left early','تعطيل ولا خروج بكري','تأخير أو خروج بدري'],['تسجيل غياب','መቅረትን መዝግብ','Record an absence','سجل غياب',''],['غياب ساعات','የሰዓታት መቅረት','Hours absent','غياب سوايع',''],['بدون عذر','ያለ ምክንያት','No excuse','بلا عذر','من غير عذر'],['ساعات أو إجازة','ሰዓት ወይም እረፍት','Hours or leave','',''],['جعلها المدير بدون عذر','ሥራ አስኪያጁ ያለ ምክንያት ብሎታል','The manager marked it as unexcused','المدير دارها بلا عذر','المدير خلاها من غير عذر'],['اعتماد ما كتبه العامل','ሠራተኛው የጻፈውን ተቀበል','Accept what the worker wrote','',''],['اختر النوع','ዓይነት ምረጥ','Choose the type','ختار النوع',''],['غياب ساعات (تأخير أو خروج مبكر)','የሰዓታት መቅረት (መዘግየት ወይም ቀድሞ መውጣት)','Hours absent (late or left early)','غياب سوايع (تعطيل ولا خروج بكري)','غياب ساعات (تأخير أو خروج بدري)'],['غياب أو تأخير','መቅረት ወይም መዘግየት','Absence or lateness','',''],
+['ساعة','ሰዓት','hours','',''],['ساعات','ሰዓት','hours','سوايع',''],['دقيقة','ደቂቃ','minutes','',''],['يوم','ቀን','days','نهار',''],['أيام','ቀናት','days','يام',''],['إلى','እስከ','to','حتى',''],
+['الأحد','እሑድ','Sunday','الحد','الحد'],['الاثنين','ሰኞ','Monday','التنين','الاتنين'],['الثلاثاء','ማክሰኞ','Tuesday','التلات','التلات'],['الأربعاء','ረቡዕ','Wednesday','لاربع','الأربع'],['الخميس','ሐሙስ','Thursday','لخميس',''],['الجمعة','ዓርብ','Friday','الجمعة',''],['السبت','ቅዳሜ','Saturday','',''],
+['اليوم','ዛሬ','Today','اليوم','النهارده'],['أمس','ትናንት','Yesterday','البارح','امبارح'],['قبل يومين','ከ2 ቀን በፊት','2 days ago','هادي يومين','من يومين'],['قبل 3 أيام','ከ3 ቀን በፊት','3 days ago','هادي 3 يام','من 3 أيام'],
+['بانتظار الموافقة','ማጽደቅ ይጠብቃል','Waiting for approval','كيتسنى الموافقة','مستني الموافقة'],['موافق عليها','ጸድቋል','Approved','توافق عليها','اتوافق عليها'],['مُصحّحة','ተስተካክሏል','Corrected','تصححات','اتصححت'],['مرفوضة','ውድቅ ሆኗል','Refused','مرفوضة',''],['سجّلها المدير','ሥራ አስኪያጁ መዝግቦታል','Recorded by the manager','سجلها المدير','سجلها المدير'],['ملغاة','ተሰርዟል','Cancelled','ملغية','ملغية'],
+['وافقتَ','ተስማምተሃል','You agreed','وافقتي','إنت وافقت'],['اعتراضك عند المدير','ተቃውሞህ ሥራ አስኪያጁ ጋር ነው','Your objection is with the manager','الاعتراض ديالك عند المدير',''],['لم ترد في 3 أيام','በ3 ቀን ውስጥ አልመለስክም','No answer in 3 days','ما جاوبتيش ف 3 يام','ما رديتش في 3 أيام'],['حُسم الاعتراض','ተቃውሞው ውሳኔ አግኝቷል','Objection decided','تحسم الاعتراض','الاعتراض اتحسم'],['لم تُرسل بعد','ገና አልተላከም','Not sent yet','مازال ما تصيفطات','لسه ما اتبعتتش'],
+['لم يرد العامل بعد','ሠራተኛው ገና አልመለሰም','No answer yet','العامل مازال ما جاوب','العامل لسه ما ردش'],['وافق العامل','ሠራተኛው ተስማምቷል','The worker agreed','',''],['اعترض العامل','ሠራተኛው ተቃውሟል','The worker objected','العامل عترض','العامل اعترض'],['لم يرد العامل','ሠራተኛው አልመለሰም','The worker did not answer','العامل ما جاوبش','العامل ما ردش'],
+['موافق','እስማማለሁ','I agree','',''],['اعتراض','እቃወማለሁ','Object','كنعترض','اعتراض'],['لماذا لا توافق؟','ለምን አትስማማም?','Why do you not agree?','علاش ما موافقش؟','ليه مش موافق؟'],['إرسال الاعتراض','ተቃውሞውን ላክ','Send the objection','صيفط الاعتراض','ابعت الاعتراض'],
+['سبب المدير:','የሥራ አስኪያጁ ምክንያት፦','Manager’s reason:','السبب ديال المدير:',''],['السبب:','ምክንያት፦','Reason:','',''],['السبب','ምክንያት','Reason','',''],
+['الأيام','ቀናት','Days','ليام',''],['العمل','ሥራ','Work','الخدمة','الشغل'],['المدة','ርዝመት','Duration','',''],['كتب العامل','ሠራተኛው የጻፈው','The worker wrote','كتب العامل',''],['سجّل المدير','ሥራ አስኪያጁ የመዘገበው','The manager recorded','',''],['المعتمد','የጸደቀው','Counted','اللي كيتحسب','اللي بيتحسب'],['مؤقت','ጊዜያዊ','provisional','',''],
+['يمكنك الرد خلال 3 أيام. بعدها يبقى قرار المدير.','በ3 ቀን ውስጥ መመለስ ትችላለህ። ከዚያ በኋላ የሥራ አስኪያጁ ውሳኔ ይጸናል።','You can answer within 3 days. After that the manager’s decision stands.','عندك 3 يام باش تجاوب. من بعد كيبقى قرار المدير.','تقدر ترد خلال 3 أيام. بعد كده قرار المدير بيثبت.'],
+['ما حدث','የተከናወነው','What happened','شنو وقع','اللي حصل'],['سجّلها العامل','ሠራተኛው መዝግቦታል','Recorded by the worker','سجلها العامل','سجلها العامل'],['سُجّلت','ተመዝግቧል','Recorded','تسجلات','اتسجلت'],['عدّلها العامل','ሠራተኛው ቀይሮታል','Changed by the worker','بدلها العامل','عدلها العامل'],['وافق المدير','ሥራ አስኪያጁ አጽድቋል','Approved by the manager','',''],['صحّحها المدير','ሥራ አስኪያጁ አስተካክሎታል','Corrected by the manager','صححها المدير','صححها المدير'],['رفضها المدير','ሥራ አስኪያጁ ውድቅ አድርጎታል','Refused by the manager','',''],['أعاد المدير فتحها','ሥራ አስኪያጁ እንደገና ከፍቶታል','Reopened by the manager','المدير عاود حلها','المدير فتحها تاني'],['وافق العامل على القرار','ሠራተኛው በውሳኔው ተስማምቷል','The worker agreed with the decision','',''],['قبل المدير الاعتراض','ሥራ አስኪያጁ ተቃውሞውን ተቀብሏል','The manager accepted the objection','المدير قبل الاعتراض','المدير قبل الاعتراض'],['حدّد المدير عدداً آخر','ሥራ አስኪያጁ ሌላ ቁጥር ወስኗል','The manager set another number','المدير دار عدد آخر','المدير حدد عدد تاني'],['أبقى المدير قراره','ሥራ አስኪያጁ ውሳኔውን አጽንቷል','The manager kept his decision','المدير بقا على القرار ديالو','المدير ثبت على قراره'],['انتهت 3 أيام ولم يرد العامل','3 ቀን አለፈ፣ ሠራተኛው አልመለሰም','3 days passed without an answer','دازو 3 يام والعامل ما جاوبش','عدت 3 أيام والعامل ما ردش'],['ألغاها المدير','ሥራ አስኪያጁ ሰርዞታል','Cancelled by the manager','لغاها المدير','لغاها المدير'],['حذفها العامل','ሠራተኛው ሰርዞታል','Deleted by the worker','مسحها العامل','مسحها العامل'],
+['من الساعة','ከሰዓት','From','من الساعة',''],['إلى الساعة','እስከ ሰዓት','To','حتى الساعة',''],['من يوم','ከቀን','From day','من نهار',''],['إلى يوم','እስከ ቀን','To day','حتى نهار',''],['ينتهي في اليوم التالي','በሚቀጥለው ቀን ያበቃል','Ends the next day','كيسالي نهار الموالي','بينتهي تاني يوم'],
+['الطلبية','ትዕዛዝ','Order','',''],['اختر…','ምረጥ…','Choose…','ختار…',''],['عمل عام بدون طلبية','ያለ ትዕዛዝ አጠቃላይ ሥራ','General work, no order','خدمة عامة بلا طلبية','شغل عام من غير طلبية'],['ملاحظة (اختياري)','ማስታወሻ (አማራጭ)','Note (optional)','',''],['إرسال إلى المدير','ለሥራ አስኪያጁ ላክ','Send to the manager','صيفط للمدير','ابعت للمدير'],
+['تُحتسب','ይቆጠራል','Counted','كتحسب','بتتحسب'],['أيام الراحة لا تُحتسب','የእረፍት ቀናት አይቆጠሩም','Rest days are not counted','يام الراحة ما كيتحسبوش','أيام الراحة ما بتتحسبش'],
+['هذا الوقت داخل الدوام، لا يُحتسب.','ይህ ሰዓት በመደበኛ የሥራ ሰዓት ውስጥ ነው፣ አይቆጠርም።','This time is inside the working hours, it does not count.','هاد الوقت داخل فالخدمة العادية، ما كيتحسبش.','الوقت ده جوه الدوام، ما بيتحسبش.'],['هذا الوقت لم يأتِ بعد. سجّله بعد انتهاء العمل.','ይህ ሰዓት ገና አልደረሰም። ሥራው ካለቀ በኋላ መዝግብ።','This time has not come yet. Record it after the work.','هاد الوقت مازال ما جا. سجلو من بعد الخدمة.','الوقت ده لسه ما جاش. سجله بعد الشغل.'],['أكثر من 16 ساعة. راجع الوقت.','ከ16 ሰዓት በላይ ነው። ሰዓቱን አረጋግጥ።','More than 16 hours. Check the time.','كثر من 16 ساعة. راجع الوقت.',''],
+['تاريخ النهاية قبل البداية.','የማብቂያው ቀን ከመጀመሪያው በፊት ነው።','The end date is before the start.','',''],['المدة أطول من 90 يوماً.','ከ90 ቀን በላይ ነው።','Longer than 90 days.','',''],['هذه الأيام أيام راحة.','እነዚህ የእረፍት ቀናት ናቸው።','These are rest days.','هاد اليام ديال الراحة.','الأيام دي أيام راحة.'],
+['هذا مسجل من قبل:','ይህ ከዚህ በፊት ተመዝግቧል፦','Already recorded:','هادا مسجل من قبل:','ده متسجل قبل كده:'],['جزء من هذا الوقت مسجل من قبل:','የዚህ ሰዓት ከፊሉ ከዚህ በፊት ተመዝግቧል፦','A part of this time is already recorded:','شي جزء من هاد الوقت مسجل من قبل:','جزء من الوقت ده متسجل قبل كده:'],['تسجيل الجزء الجديد فقط:','አዲሱን ክፍል ብቻ መዝግብ፦','Record the new part only:','سجل غير الجزء الجديد:','سجل الجزء الجديد بس:'],['هذه الساعات مرفوضة. لا تُسجَّل من جديد، استعمل «اعتراض».','ይህ ሰዓት ውድቅ ሆኗል። እንደገና አይመዘገብም፣ «እቃወማለሁ»ን ተጠቀም።','These hours were refused. They cannot be recorded again, use “Object”.','هاد السوايع مرفوضين. ما كيتسجلوش من جديد، ستعمل «كنعترض».','الساعات دي مرفوضة. ما تتسجلش تاني، استعمل «اعتراض».'],
+['هذا الوقت مسجل من قبل','ይህ ሰዓት ከዚህ በፊት ተመዝግቧል','This time is already recorded','هاد الوقت مسجل من قبل','الوقت ده متسجل قبل كده'],['انتهت مدة 3 أيام','የ3 ቀን ጊዜው አልፏል','The 3 days have passed','سالات مدة 3 يام','مدة 3 أيام خلصت'],['لا يمكن تسجيل وقت لم يأتِ بعد','ገና ያልደረሰ ሰዓት መመዝገብ አይቻልም','A time that has not come cannot be recorded','ما يمكنش تسجل وقت مازال ما جا','ما ينفعش تسجل وقت لسه ما جاش'],['هذا الوقت داخل الدوام','ይህ ሰዓት በመደበኛ የሥራ ሰዓት ውስጥ ነው','This time is inside the working hours','هاد الوقت داخل فالخدمة العادية','الوقت ده جوه الدوام'],['تغيّر هذا السجل، أعد فتحه','ይህ መዝገብ ተቀይሯል፣ እንደገና ክፈተው','This record has changed, open it again','تبدل هاد السجل، عاود حلو','السجل ده اتغير، افتحه تاني'],['هذه الأيام أيام راحة','እነዚህ የእረፍት ቀናት ናቸው','These are rest days','هاد اليام ديال الراحة','الأيام دي أيام راحة'],['السبب مطلوب','ምክንያት ያስፈልጋል','A reason is needed','خاص السبب','لازم سبب'],['هذا السجل لم يعد موجوداً','ይህ መዝገብ ከእንግዲህ የለም','This record no longer exists','هاد السجل ما بقاش','السجل ده مش موجود'],
+['لا يوجد شيء مسجل في هذا الشهر.','በዚህ ወር ምንም የተመዘገበ የለም።','Nothing recorded this month.','ما كاين والو مسجل فهاد الشهر.','مفيش حاجة متسجلة الشهر ده.'],['حسابك غير مربوط بعامل. اطلب من المدير ربطه.','መለያህ ከሠራተኛ ጋር አልተገናኘም። ሥራ አስኪያጁን ጠይቅ።','Your account is not linked to a worker. Ask the manager.','الحساب ديالك ما مربوطش بعامل. طلب من المدير يربطو.','حسابك مش مربوط بعامل. اطلب من المدير يربطه.'],
+['اختر الطلبية أو «عمل عام»','ትዕዛዝ ወይም «አጠቃላይ ሥራ» ምረጥ','Choose the order or “General work”','ختار الطلبية ولا «خدمة عامة»',''],['اكتب السبب','ምክንያቱን ጻፍ','Write the reason','كتب السبب',''],['أُرسل إلى المدير','ለሥራ አስኪያጁ ተልኳል','Sent to the manager','تصيفط للمدير','اتبعت للمدير'],['محفوظ، يُرسل عند عودة الاتصال','ተቀምጧል፣ ግንኙነት ሲመለስ ይላካል','Saved, will be sent when the connection is back','محفوظ، غادي يتصيفط ملي يرجع الاتصال','محفوظ، هيتبعت لما النت يرجع'],['سُجّلت موافقتك','ስምምነትህ ተመዝግቧል','Your agreement is recorded','تسجلات الموافقة ديالك','موافقتك اتسجلت'],['أُرسل اعتراضك إلى المدير','ተቃውሞህ ለሥራ አስኪያጁ ተልኳል','Your objection was sent to the manager','تصيفط الاعتراض ديالك للمدير','اعتراضك اتبعت للمدير'],['5 ملفات على الأكثر','ቢበዛ 5 ፋይሎች','5 files at most','',''],['أوقف التسجيل أولاً','መጀመሪያ ቅጂውን አቁም','Stop the recording first','حبس التسجيل أولاً','وقف التسجيل الأول'],
+['حذف الطلب؟','ጥያቄው ይሰረዝ?','Delete the request?','تمسح الطلب؟','تمسح الطلب؟'],['يُحذف قبل أن يراه المدير أو يقرر فيه.','ሥራ አስኪያጁ ሳይወስን ይሰረዛል።','It is deleted before the manager decides.','كيتمسح قبل ما يقرر المدير.','بيتمسح قبل ما المدير يقرر.'],['رجوع','ተመለስ','Back','رجوع',''],['صورة','ፎቶ','Photo','',''],
+['* عدد مؤقت: اعتراض لم يُحسم','* ጊዜያዊ ቁጥር፦ ያልተወሰነ ተቃውሞ','* Provisional number: open objection','',''],['اعتراض لم يُحسم *','ያልተወሰነ ተቃውሞ *','Open objection *','اعتراض مازال ما تحسم *','اعتراض لسه ما اتحسمش *'],['الشهر السابق','ያለፈው ወር','Previous month','الشهر اللي فات',''],['الشهر التالي','የሚቀጥለው ወር','Next month','الشهر الجاي',''],['أقل','ያነሰ','Less','',''],['أكثر','የበለጠ','More','',''],
+['إنذار','ማስጠንቀቂያ','Warning','',''],['خصم','ቅነሳ','Deduction','',''],['لم يسجّل العامل هذا الغياب بنفسه. المرة رقم','ሠራተኛው ይህን መቅረት ራሱ አልመዘገበም። ጊዜ ቁጥር','The worker did not record this absence himself. Time number','العامل ما سجلش هاد الغياب براسو. المرة رقم','العامل ما سجلش الغياب ده بنفسه. المرة رقم'],
+/* the manager's texts */
+['لم يسجّله العامل: مع إنذار','ሠራተኛው አልመዘገበውም፦ ከማስጠንቀቂያ ጋር','Not recorded by the worker: with a warning','',''],['بدون إنذار، لأنه أبلغك مثلاً','ያለ ማስጠንቀቂያ፣ ለምሳሌ ስላሳወቀህ','No warning, for example because he told you','',''],['المرة رقم','ጊዜ ቁጥር','Time number','',''],['غياب لم يسجّله العامل','ሠራተኛው ያልመዘገበው መቅረት','Absence not recorded by the worker','',''],['يُحسب التكرار خلال (أشهر)','ድግግሞሽ የሚቆጠርበት (ወራት)','Repetition counted over (months)','',''],['عندما تكتشف الغياب وتسجّله أنت يصل العامل إنذار مع رقم المرة. لا يوجد أي خصم تلقائي: الخصم تسجّله أنت بيدك من صفحة الغياب.','መቅረቱን አንተ ስትመዘግብ ሠራተኛው ከቁጥሩ ጋር ማስጠንቀቂያ ይደርሰዋል። ራስ-ሰር ቅነሳ የለም፦ ቅነሳን አንተ ራስህ ከመቅረቱ ገጽ ትመዘግባለህ።','When you find and record the absence, the worker gets a warning with its number. Nothing is deducted automatically: you record a deduction yourself on the absence page.','',''],['تسجيل خصم','ቅነሳ መዝግብ','Record a deduction','',''],['إلغاء الخصم','ቅነሳውን ሰርዝ','Cancel the deduction','',''],['سجّل المدير خصماً','ሥራ አስኪያጁ ቅነሳ መዝግቧል','The manager recorded a deduction','المدير سجل خصم','المدير سجل خصم'],['ألغى المدير الخصم','ሥራ አስኪያጁ ቅነሳውን ሰርዟል','The manager cancelled the deduction','المدير لغا الخصم','المدير لغى الخصم'],['العامل على حق: إلغاء الخصم','ሠራተኛው ትክክል ነው፦ ቅነሳውን ሰርዝ','The worker is right: cancel the deduction','',''],['تكرار','ተደጋጋሚ','repeated','',''],['يصل العامل إنذار','ሠራተኛው ማስጠንቀቂያ ይደርሰዋል','The worker gets a warning','',''],['أُلغي الخصم','ቅነሳው ተሰርዟል','Deduction cancelled','',''],
+['الطلبات','ጥያቄዎች','Requests','',''],['ملخص الشهر','የወሩ ማጠቃለያ','Month summary','',''],['بانتظار رد العامل','የሠራተኛውን መልስ በመጠበቅ ላይ','Waiting for the worker’s answer','',''],['لا توجد طلبات جديدة.','አዲስ ጥያቄ የለም።','No new requests.','ما كاين طلبات جديدة.','مفيش طلبات جديدة.'],['موافقة','አጽድቅ','Approve','',''],['تصحيح','አስተካክል','Correct','',''],['رفض','ውድቅ አድርግ','Refuse','',''],['فتح الاعتراض','ተቃውሞውን ክፈት','Open the objection','',''],
+['أكثر من ساعتين في هذا اليوم:','በዚህ ቀን ከ2 ሰዓት በላይ፦','More than 2 hours that day:','',''],['هذا اليوم مسجل عنده:','ይህ ቀን ተመዝግቧል፦','That day he has:','',''],['عنده عمل أو توصيل في هذه الأيام:','በእነዚህ ቀናት ሥራ ወይም ማድረስ አለው፦','He has work or a delivery on these days:','',''],['سجّل ساعات إضافية في هذه الأيام','በእነዚህ ቀናት ተጨማሪ ሰዓት መዝግቧል','He recorded overtime on these days','',''],
+['اعتماد ساعات العامل','የሠራተኛውን ሰዓት ተቀበል','Accept the worker’s hours','',''],['عدد آخر','ሌላ ቁጥር','Another number','',''],['إبقاء قراري','ውሳኔዬ ይጽና','Keep my decision','',''],['العامل على حق: إلغاء السجل','ሠራተኛው ትክክል ነው፦ መዝገቡን ሰርዝ','The worker is right: cancel the record','',''],['قبول الإجازة','እረፍቱን ተቀበል','Accept the leave','',''],['إعادة فتح القرار','ውሳኔውን እንደገና ክፈት','Reopen the decision','',''],['إلغاء السجل','መዝገቡን ሰርዝ','Cancel the record','',''],
+['تصحيح عدد الساعات','የሰዓቱን ቁጥር አስተካክል','Correct the hours','',''],['رفض الطلب','ጥያቄውን ውድቅ አድርግ','Refuse the request','',''],['حفظ القرار','ውሳኔውን አስቀምጥ','Save the decision','',''],['الوقت غير صحيح','ሰዓቱ ትክክል አይደለም','The time is not right','',''],['لم أطلب هذا العمل','ይህን ሥራ አላዘዝኩም','I did not ask for this work','',''],['مسجلة من قبل','ከዚህ በፊት ተመዝግቧል','Already recorded','',''],
+['ما سجّله العامل في ذلك اليوم','ሠራተኛው በዚያ ቀን የመዘገበው','What the worker marked that day','',''],['لم يسجّل أي مرحلة في ذلك اليوم.','በዚያ ቀን ምንም ደረጃ አልመዘገበም።','He marked no step that day.','',''],['لا شيء مسجل','ምንም አልተመዘገበም','Nothing recorded','',''],['إضافية','ተጨማሪ','Overtime','',''],['عامل محذوف','የተሰረዘ ሠራተኛ','Deleted worker','',''],['اختر العامل','ሠራተኛ ምረጥ','Choose the worker','',''],['النوع','ዓይነት','Type','',''],['عدّلها المدير','ሥራ አስኪያጁ ቀይሮታል','Changed by the manager','',''],
+['الدوام','የሥራ ሰዓት','Working hours','',''],['ساعات العمل وأيام الراحة','የሥራ ሰዓት እና የእረፍት ቀናት','Working hours and rest days','',''],['الدوام العادي','መደበኛ የሥራ ሰዓት','Usual hours','',''],['دوام مؤقت','ጊዜያዊ የሥራ ሰዓት','Temporary hours','',''],['دوام مؤقت (رمضان مثلاً)','ጊዜያዊ የሥራ ሰዓት (ለምሳሌ ረመዳን)','Temporary hours (Ramadan for example)','',''],['حذف الدوام المؤقت','ጊዜያዊውን ሰርዝ','Delete the temporary hours','',''],['يوم راحة','የእረፍት ቀን','Rest day','',''],['فترتان','ሁለት ክፍለ ጊዜ','Two periods','',''],['فترة واحدة','አንድ ክፍለ ጊዜ','One period','',''],['قبل الاستراحة','ከእረፍት በፊት','Before the break','',''],['بعد الاستراحة','ከእረፍት በኋላ','After the break','',''],['تطبيق على كل أيام العمل','በሁሉም የሥራ ቀናት ላይ ተግብር','Apply to all working days','',''],
+['ما يُسجَّل خارج هذه الأوقات يُحتسب ساعات إضافية. في يوم الراحة تُحتسب كل الساعات. التغيير لا يمس ما سُجّل من قبل.','ከዚህ ሰዓት ውጭ የተመዘገበ እንደ ተጨማሪ ሰዓት ይቆጠራል። በእረፍት ቀን ሁሉም ሰዓት ይቆጠራል። ለውጡ ከዚህ በፊት የተመዘገበውን አይነካም።','Time recorded outside these hours counts as overtime. On a rest day all hours count. A change does not touch what is already recorded.','','']
+];['am','en','ar-MA','ar-EG'].forEach((L,i)=>{const D=I18N[L];if(D)T.forEach(r=>{if(r[i+1]&&!D[r[0]])D[r[0]]=r[i+1]})});if(trDict.c)trDict.c={}})();
 /* ======================================================================
    V6 — home page, tab bar, More, trash
    ====================================================================== */
@@ -2063,7 +2121,7 @@ function vHome(){const last=orders.filter(o=>!oArc(o)).sort((a,b)=>(b.ts||0)-(a.
  <label class="hsearch" ${HSO?'':'hidden'}><span class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">بحث سريع</span><i data-lucide="search"></i><input data-hsearch type="search" placeholder="اسم، هاتف، رقم طلبية" aria-label="بحث بالاسم أو الهاتف أو رقم الطلبية" autocomplete="off" enterkeyhint="search"><button class="hclear" data-hclear aria-label="مسح البحث" hidden><i data-lucide="x"></i></button></label></div>
  <div id="ualert">${unsyncAlert()}</div><div id="hres"></div>
  <div id="hmain">
- ${hSum()}<div class="sechead"><h3>آخر الطلبيات</h3>${orders.length?'<button class="btn" data-allorders>عرض الكل<i data-lucide="chevron-left"></i></button>':''}</div>
+ ${attHome()}${hSum()}<div class="sechead"><h3>آخر الطلبيات</h3>${orders.length?'<button class="btn" data-allorders>عرض الكل<i data-lucide="chevron-left"></i></button>':''}</div>
  ${last.map(homeCard).join('')||'<div class="empty">لا توجد طلبيات بعد. اضغط «طلبية جديدة» لتسجيل أول طلبية.</div>'}</div>`}
 /* search: instant, one mixed list (no grouping by type), clients without orders included */
 function homeSearch(q){const box=$('#hres'),main=$('#hmain'),cl=document.querySelector('[data-hclear]');if(cl)cl.hidden=!q;if(!box)return;if(!q.trim()){box.innerHTML='';main.hidden=false;return}main.hidden=true;
@@ -2073,13 +2131,13 @@ function homeSearch(q){const box=$('#hres'),main=$('#hmain'),cl=document.querySe
 function unsyncAlert(){const[k]=syncState(),pend=Object.keys(dirty).length||mediaPending();if(!(settings.notif||{}).unsynced&&settings.notif)return'';
  if(k==='bad'||(k==='wait'&&pend))return `<button class="warn ualert" data-syncnow role="alert"><i data-lucide="cloud-alert"></i><span><b>بيانات غير متزامنة</b><small>${k==='wait'?'محفوظة على هذا الهاتف، وستُرسل عند عودة الإنترنت.':'اضغط لإعادة المزامنة الآن.'}</small></span></button>`;return''}
 /* tab bar: right→left Home · Orders · New · Clients · More (visual order fixed in every language) */
-const MOREVIEWS=['more','staff','follows','follow','creq','fedit','trash','backup','settings','xport','stats','cnc'];
+const MOREVIEWS=['more','staff','follows','follow','creq','fedit','trash','backup','settings','xport','stats','cnc','att'];
 function tabOf(v){return v==='client'?'clients':v==='order'||v==='orders'||v==='chat'?'home':['follows','follow','creq','fedit','fpick'].includes(v)?'follows':MOREVIEWS.includes(v)||v==='account'?'more':v}
 /* More */
 /* 22/12: order chosen by the manager on the model */
-const MORE=[['follows','list-checks','المتابعات','MO09'],['cnc','file-cog','ملفات CNC','MO11'],['staff','users','العمال والصلاحيات','MO10'],['stats','chart-column','الإحصائيات','MO08'],['settings','settings','الإعدادات','MO06'],['backup','archive-restore','النسخ الاحتياطي','MO05'],['xport','arrow-down-up','نقل البيانات','MO07'],['trash','trash-2','سلة المحذوفات','MO04']];
+const MORE=[['follows','list-checks','المتابعات','MO09'],['cnc','file-cog','ملفات CNC','MO11'],['att','calendar-clock','الحضور','MO12'],['staff','users','العمال والصلاحيات','MO10'],['stats','chart-column','الإحصائيات','MO08'],['settings','settings','الإعدادات','MO06'],['backup','archive-restore','النسخ الاحتياطي','MO05'],['xport','arrow-down-up','نقل البيانات','MO07'],['trash','trash-2','سلة المحذوفات','MO04']];
 function vMore(){const bk=bkIndex(),fail=bk.lastErr&&(!bk.lastOk||bk.lastErr.at>bk.lastOk);
- return `<h2>المزيد</h2><div class="mgrid">${MORE.filter(([v])=>CANW()?v!=='follows':v==='follows'||v==='cnc').map(([v,ic,n])=>`<button class="mtile" data-view="${v}"><i data-lucide="${ic}"></i><span>${n}</span>${v==='backup'&&fail?'<em class="mbad">فشل آخر نسخ</em>':''}${v==='trash'&&(trash.o.length+itTrashAll().length)?`<em>${trash.o.length+itTrashAll().length}</em>`:''}${v==='cnc'&&cncUnseen()?`<em class="mbad">${cncUnseen()}</em>`:''}${v==='follows'&&(fUnseen()||follows.some(fLate))?`<em class="${follows.some(fLate)?'mbad':''}">${fUnseen()||follows.filter(fLate).length}</em>`:''}</button>`).join('')}</div>`}
+ return `<h2>المزيد</h2><div class="mgrid">${MORE.filter(([v])=>CANW()?v!=='follows':v==='follows'||v==='cnc'||(v==='att'&&!!fMe())).map(([v,ic,n])=>`<button class="mtile" data-view="${v}"><i data-lucide="${ic}"></i><span>${v==='att'&&!CANW()?'ساعاتي':n}</span>${v==='att'&&attWait()?`<em class="mbad">${attWait()}</em>`:''}${v==='backup'&&fail?'<em class="mbad">فشل آخر نسخ</em>':''}${v==='trash'&&(trash.o.length+itTrashAll().length)?`<em>${trash.o.length+itTrashAll().length}</em>`:''}${v==='cnc'&&cncUnseen()?`<em class="mbad">${cncUnseen()}</em>`:''}${v==='follows'&&(fUnseen()||follows.some(fLate))?`<em class="${follows.some(fLate)?'mbad':''}">${fUnseen()||follows.filter(fLate).length}</em>`:''}</button>`).join('')}</div>`}
 function itTrashHtml(q){const L=itTrashAll().filter(({o,x})=>!q||hMatch(o,q)||itemTitle(x).includes(q));if(!L.length)return'';
  return `<h3 style="margin-top:16px">المنتجات</h3>${L.map(({o,x})=>`<div class="item"><span class="ic pic1">${pAny(pKind(x))}</span><div class="grow"><b>${esc(itemTitle(x))}</b><small>${oNo(o)?esc(oNo(o))+' · ':''}${esc(dn(o.client))} · <span>حُذف في</span> ${fmtDay(x.deleted)}${(x.fids||[]).length?` · ${x.fids.length} متابعة`:''}</small></div><button class="btn" data-iuntrash="${o.id}:${x.uid}"><i data-lucide="rotate-ccw"></i>استرجاع</button><button class="btn" data-ipurge="${o.id}:${x.uid}" aria-label="حذف نهائي" style="color:#d04545"><i data-lucide="x"></i></button></div>`).join('')}`}
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-iuntrash],[data-ipurge]');if(!b||!CANW())return;const[oid,u]=(b.dataset.iuntrash||b.dataset.ipurge).split(':');
@@ -2482,13 +2540,14 @@ function setSecs(A){const dis=A?'':'disabled',n=settings.notif||{},adm=v=>v?'ا�
  `},
  defaults:{t:'المقاسات والقيم الافتراضية',ic:'ruler',c:2,sum:`<bdi dir="ltr">${{cm:'cm',m:'m',in:'in'}[settings.unit||'cm']}</bdi>`,admin:1,html:()=>dfHtml(dis)},
  steps:{t:'مراحل العمل',ic:'list-checks',c:3,admin:1,sum:(()=>{const D=(staff.depts||[]).filter(d=>d.name);let n=0;D.forEach(d=>SKINDS.forEach(([k])=>deptSteps(d.id,k).forEach(g=>n+=g.length)));return D.length+' أقسام · '+n+' مرحلة'})(),html:()=>''},
+ att:{t:'الدوام',ic:'calendar-clock',c:2,admin:1,sum:'ساعات العمل وأيام الراحة',html:()=>attSetHtml()},
  labels:{t:'ملصقات القطع',ic:'tag',c:3,sum:C?`<bdi dir="ltr">${C.w}×${C.h}</bdi> مم`:'',admin:1,html:()=>lblCard()},
  sync:{t:'الاتصال والمزامنة',ic:'refresh-cw',c:1,sum:dtm(prefs.lastSync),html:()=>`<p class="note">يعمل التطبيق دون إنترنت: كل تعديل يُحفظ على الهاتف أولاً، ثم يُرسل تلقائياً عند عودة الاتصال.</p>
  <div class="item"><span class="grow"><b>آخر مزامنة ناجحة</b><small>${dtm(prefs.lastSync)}</small></span><button class="btn" data-syncnow><i data-lucide="refresh-cw"></i>مزامنة الآن</button></div>
  `},
  reset:{t:'استعادة الإعدادات الافتراضية',ic:'rotate-ccw',c:3,sum:'',html:()=>`<p class="note">تُعيد الألوان واللوغو والوحدة والترقيم والإشعارات وإعداداتك الشخصية إلى الأصل. لا تُحذف أي طلبية أو زبون أو منتج.</p><button class="btn" data-sreset>استعادة الإعدادات الافتراضية</button>`}}}
 /* 14/12: four groups, in the manager's order */
-const SET_GROUPS=[['إعدادات التطبيق',['look','notif','drafts']],['إعدادات الشركة',['company','numbering']],['إعدادات الإنتاج',['steps','defaults','labels']],['إعدادات النظام',['sync','reset']]];
+const SET_GROUPS=[['إعدادات التطبيق',['look','notif','drafts']],['إعدادات الشركة',['company','att','numbering']],['إعدادات الإنتاج',['steps','defaults','labels']],['إعدادات النظام',['sync','reset']]];
 function vSettings(){const A=isAdmin(),S=setSecs(A),cur=SET_SEC&&S[SET_SEC]&&(A||!S[SET_SEC].admin)?S[SET_SEC]:null;if(!cur||!HOLD_SECS.includes(SET_SEC))SET_HOLD=null;else if(!SET_HOLD)holdStart();
  if(!cur){SET_SEC=null;return `${back('more','المزيد')}<h2 style="margin-top:10px">الإعدادات</h2>
  ${SET_GROUPS.map(([g,ids])=>{const L=ids.filter(id=>A||!S[id].admin);return L.length?`<h3 class="stg-h">${g}</h3><div class="stg-list">${L.map(id=>{const s=S[id];return `<button class="stg-row" data-setsec="${id}"><span class="stg-ic stg-c${s.c}"><i data-lucide="${s.ic}"></i></span><span class="stg-t"><b>${s.t}</b>${s.sum?`<small>${s.sum}</small>`:''}</span><i data-lucide="chevron-left" class="stg-go"></i></button>`}).join('')}</div>`:''}).join('')}`}
@@ -5036,7 +5095,7 @@ function render(keep){if(WM)return;lkTick();document.body.classList.toggle('nocl
  document.querySelectorAll('.tabbar button').forEach(b=>{if(b.dataset.view===tabOf(view))b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});fabLabel();
  {const fb=document.querySelector('.tabbar [data-view=follows]');if(fb){const late=follows.filter(fLate).length,n=late||fUnseen();let em=fb.querySelector('em');if(!n){em&&em.remove()}else{if(!em){em=document.createElement('em');fb.appendChild(em)}em.textContent=n;em.className=late?'bad':''}}}
  const app=$('#app'),dtOpen=keep&&view==='order'?[...app.querySelectorAll('details.dtc')].map(d=>d.open):null;
- if(view!=='new')app.innerHTML=(['home','orders','order','clients'].includes(view)?'':'')+({home:vHome,orders:vOrders,clients:vClients,client:vClientProfile,order:vOrderView,account:vAccount,trash:vTrash,more:vMore,backup:vBackup,settings:vSettings,staff:vStaff,chat:vChat,xport:vXport,stats:vStats,follows:vFollows,follow:vFollow,creq:vCreq,fedit:vFEdit,fpick:vFPick,notes:vNotes,cnc:vCnc})[view]()+(view==='order'&&DT.id===curOrder&&DT.tab==='items'?cncOrderHtml(curOrder):'');
+ if(view!=='new')app.innerHTML=(['home','orders','order','clients'].includes(view)?'':'')+({home:vHome,orders:vOrders,clients:vClients,client:vClientProfile,order:vOrderView,account:vAccount,trash:vTrash,more:vMore,backup:vBackup,settings:vSettings,staff:vStaff,chat:vChat,xport:vXport,stats:vStats,follows:vFollows,follow:vFollow,creq:vCreq,fedit:vFEdit,fpick:vFPick,notes:vNotes,cnc:vCnc,att:vAtt})[view]()+(view==='order'&&DT.id===curOrder&&DT.tab==='items'?cncOrderHtml(curOrder):'');
  else if(edit!=null){const it=order.items[edit];app.innerHTML=it.type==='salon'?vSalon(it):isSimple(it)?vSimple(it):vCurtain(it)}
  else app.innerHTML=[vClient,vItems,vSummary][step]();
  if(dtOpen)app.querySelectorAll('details.dtc').forEach((d,i)=>{if(dtOpen[i])d.open=true});
@@ -5401,6 +5460,279 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-cncnew],[d
 /* coming in from «المزيد» always opens the first level */
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('.mtile[data-view="cnc"]')){CNX.path=[];CNX.edit=null}},true);
 document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.dataset&&d.dataset.cncordf!=null)CNX.ordOpen=d.open?curOrder:null},true);
+/* ======================================================================
+   23/12 — «الحضور»: overtime hours, leaves and absences of the workers.
+   Only the exceptions are recorded. The worker records his overtime and asks for a leave; the manager approves, corrects or refuses
+   (a correction and a refusal need a reason), and records absences and lateness (the worker can also record his own absence: the manager approves it, or makes it «بدون عذر»). After a decision that differs from what the worker
+   wrote he has two buttons, «موافق» and «اعتراض» (one objection, within 3 days; no answer = «لم يرد», never «وافق»).
+   Data: att/<id> (each worker reads his own rows only), changed only by the functions of supabase/attendance.sql through the
+   offline queue of the follow-ups; the working hours: meta/att («الإعدادات ← الدوام»). No wages here: hours and days only.
+   ====================================================================== */
+let ATT=load('asalat-att',[]),ATC=load('asalat-att-cfg',null);
+const ATV={p:'',tab:'w',m:'',w:'',cur:'',f:null,act:null,back:''};
+const AT_D={1:[],5:[[480,720],[840,1080]]},AT_STD=[[480,780],[840,1080]];
+const AT_WD=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+const AT_ABS={excused:'غياب بعذر',unexcused:'غياب بدون عذر',sick:'مرض',late:'غياب ساعات (تأخير أو خروج مبكر)'};
+/* 23/12: an absence the worker did not record himself and the manager found: with a warning and its number. A deduction is never automatic: the manager makes it by hand on a record (days / hours, no amounts) */
+const atPen=()=>({months:Math.min(24,Math.max(1,+((ATC&&ATC.pen)||{}).months||12))});
+const atPenN=(A,w,d,m)=>{const e=new Date(Date.UTC(+d.slice(0,4),+d.slice(5,7)-1-m,+d.slice(8,10))).toISOString().slice(0,10);return A.filter(x=>x.worker===w&&x.wn&&x.status==='m'&&x.d>e&&x.d<=d).length};
+const AT_ST={w:['بانتظار الموافقة','hot'],y:['موافق عليها','ok'],e:['مُصحّحة','fs'],n:['مرفوضة','late'],m:['سجّلها المدير','cx'],x:['ملغاة','cx']};
+const AT_NO=['الوقت غير صحيح','لم أطلب هذا العمل','مسجلة من قبل'];
+
+/* ---------- dates and hours ---------- */
+const atToday=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Dubai'});
+const atUTC=d=>Date.UTC(+d.slice(0,4),+d.slice(5,7)-1,+d.slice(8,10));
+const atAdd=(d,n)=>new Date(atUTC(d)+n*864e5).toISOString().slice(0,10);
+const atDiff=(a,b)=>Math.round((atUTC(a)-atUTC(b))/864e5);
+const atDow=d=>new Date(atUTC(d)).getUTCDay();
+const atDM=d=>`${d.slice(8,10)}/${d.slice(5,7)}`;
+const atT=m=>{m=((m%1440)+1440)%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
+const atNum=m=>String(Math.round(m/60*100)/100);
+/* a number of hours, in words (under one hour: minutes); every text apart so that it is translated */
+const atH=m=>{m=+m||0;return m>0&&m<60?`<bdi>${m}</bdi> <span>دقيقة</span>`:`<bdi>${atNum(m)}</bdi> <span>${m%60===0&&m>=180&&m<=600?'ساعات':'ساعة'}</span>`};
+const atHx=m=>m>0&&m<60?`${m} دقيقة`:`${atNum(m)} ساعة`;
+const atDays=n=>`<bdi>${n}</bdi> <span>${n>=3&&n<=10?'أيام':'يوم'}</span>`;
+/* the working hours of a day: a temporary schedule (Ramadan) first, then the usual one, then the shop's hours */
+function atDay(d){const k=String(atDow(d)),c=ATC||{};const p=(c.periods||[]).find(x=>x.from<=d&&x.to>=d&&x.days&&Array.isArray(x.days[k]));if(p)return p.days[k];if(c.days&&Array.isArray(c.days[k]))return c.days[k];return AT_D[k]||AT_STD}
+/* the same count as att_mins on the server */
+function atMins(d,f,t){let n=0,rest=0;for(let i=0;i<2;i++){const a=Math.max(f,i*1440)-i*1440,b=Math.min(t,(i+1)*1440)-i*1440;if(b<=a)continue;const s=atDay(atAdd(d,i));let m=b-a;if(!s.length)rest+=m;else s.forEach(([x,y])=>{m-=Math.max(0,Math.min(b,y)-Math.max(a,x))});n+=m}return{n,rest}}
+function atWork(a,b,m){let n=0;for(let d=a,i=0;d<=b&&i<200;d=atAdd(d,1),i++)if((!m||d.slice(0,7)===m)&&atDay(d).length)n++;return n}
+
+/* ---------- data: the server's rows + what this phone has not sent yet ---------- */
+function attUpsert(d){if(!d||!d.id)return;const i=ATT.findIndex(x=>x.id===d.id);if(i>=0)ATT[i]=d;else ATT.push(d);store('asalat-att',ATT)}
+function attAll(){const M=new Map(ATT.map(x=>[x.id,x]));fq.forEach(e=>{const a=e.args||{};
+  if(e.fn==='att_save'){const p=a.p,o=M.get(p.id)||{hist:[{k:'new',at:e.at,by:'',mgr:CANW()}],status:CANW()?'m':'w',src:CANW()?'mgr':'worker',at:e.at,worker:p.worker||fMe()};const c=p.kind==='ot'?atMins(p.d,p.f,p.t):null;
+   M.set(p.id,{...o,...p,d2:p.d2||p.d,worker:o.worker,...(c?{h0:c.n,h:c.n,rest:c.rest}:{...(p.kind==='abs'&&!CANW()?{type0:p.type,...(p.type==='late'?{h0:p.h}:{})}:{}),days:p.type==='late'?0:atWork(p.d,p.d2||p.d)}),...(p.wn?{wn:true,pn:atPenN([...M.values()],p.worker,p.d,atPen().months)+1}:{}),ono:p.oid?(orders.find(x=>x.id===p.oid)||{}).no:null,_pend:1});return}
+  const id=a.p_id||(e.ans||{}).p_id,d=M.get(id);if(!d||!/^(att_|_amedia)/.test(e.fn))return;const n={...d,_pend:1};
+  if(e.fn==='att_cancel'){n.status='x';delete n.ack}
+  if(e.fn==='att_answer'||e.fn==='_amedia'){const ok=e.fn==='att_answer'&&a.p_ok;n.ack=ok?'ok':'obj';n.hist=[...(d.hist||[]),{k:ok?'agree':'obj',why:(e.ans||a).p_why||'',media:e.media||a.p_media||[],at:e.at,by:''}]}
+  if(e.fn==='att_decide'){const k=a.p_act;if(k==='y'){n.status='y';delete n.ack}if(k==='e'||k==='c'){n.h=a.p_h;if(n.status!=='m')n.status='e';n.ack=k==='c'?'fin':'ask'}if(k==='u'){n.status='e';n.type='unexcused';n.ack='ask'}if(k==='n'){n.status='n';if(atOt(n))n.h=0;n.ack='ask'}if(k==='ded'){n.ded=true;n.ack='ask'}if(k==='unded'){delete n.ded;if(d.ack==='obj')n.ack='fin'}if(k==='re'){delete n.ded;n.status='w';if(n.h0!=null)n.h=n.h0;if(n.type0)n.type=n.type0;delete n.ack}
+   if(k==='ok'&&d.ded){n.ack='fin';delete n.ded}else if(k==='ok'){n.ack='fin';if(n.kind==='ot'){n.h=n.h0;if(n.status!=='m')n.status='y'}else{n.status=n.status==='m'?'x':'y';if(n.h0!=null)n.h=n.h0;if(n.type0)n.type=n.type0}}if(k==='k')n.ack='fin';
+   n.hist=[...(d.hist||[]),{k,why:a.p_why||'',from:d.h,to:a.p_h,at:e.at,by:'',mgr:true}]}
+  M.set(id,n)});const L=[...M.values()];return CANW()?L:L.filter(x=>x.worker===fMe())/* another account may have used this phone */}
+const atOt=x=>x.kind==='ot'||x.type==='late';
+function attMedia(){try{return ATT.flatMap(x=>(x.hist||[]).flatMap(h=>h.media||[])).concat(fq.filter(e=>e.fn==='_amedia').flatMap(e=>e.media||[]),(ATV.act&&ATV.act.media)||[])}catch(e){return[]}}
+function attRender(){if(view!=='att')return;const a=document.activeElement;if(a&&a.closest&&a.closest('#app')&&a.matches('input,select,textarea'))return;if(rec||!$('#v6dlg').hidden||[...document.querySelectorAll('audio,video')].some(m=>!m.paused))return;render(true)}
+function subAtt(){if(!DB||subAtt.on||!window.AUTH||!AUTH.active())return;subAtt.on=1;
+ try{DB.collection('att').onSnapshot(s=>{ATT=s.docs.map(d=>d.data()).filter(x=>x&&x.id);store('asalat-att',ATT);if(['more','home'].includes(view))fRender();else attRender()},()=>{})}catch(e){}
+ try{DB.doc('meta/att').onSnapshot(s=>{ATC=s.exists?s.data()||null:null;store('asalat-att-cfg',ATC);attRender()},()=>{})}catch(e){}}
+if(window.AUTH&&AUTH.ready)AUTH.ready.then(()=>{let t=0;const go=()=>{if(DB&&AUTH.active())subAtt();else if(++t<120)setTimeout(go,700)};go()});
+const attErr=e=>{const m=(e&&e.message)||'';return /overlap/.test(m)?'هذا الوقت مسجل من قبل':/late/.test(m)?'انتهت مدة 3 أيام':/future/.test(m)?'لا يمكن تسجيل وقت لم يأتِ بعد':/inside/.test(m)?'هذا الوقت داخل الدوام':/decided/.test(m)?'تغيّر هذا السجل، أعد فتحه':/rest/.test(m)?'هذه الأيام أيام راحة':/why/.test(m)?'السبب مطلوب':/no_worker/.test(m)?'هذا العامل غير موجود':/no_order/.test(m)?'الطلبية غير موجودة':/not_found/.test(m)?'هذا السجل لم يعد موجوداً':/forbidden/.test(m)?'لا تملك صلاحية هذا الإجراء':'تعذّر تنفيذ العملية على الخادم'};
+/* waiting for me: the manager = requests and objections; the worker = decisions that need his answer */
+const atMine=x=>CANW()?(x.status==='w'||x.ack==='obj'):x.ack==='ask';
+/* functions, not constants: the first drawing of the app (module 22) comes before this file is read */
+function attWait(){try{return attAll().filter(x=>x.status!=='x'&&atMine(x)).length}catch(e){return 0}}
+function attHome(){if(CANW()||!fMe())return'';const n=attWait();return `<button class="dcard atthome${n?' on':''}" data-view="att"><span class="ic"><i data-lucide="calendar-clock"></i></span><span class="grow"><b>ساعاتي</b><small>${n?`<span class="cnt">${n}</span> <span>ينتظر ردك</span>`:'<span>الساعات الإضافية والإجازات</span>'}</small></span><i data-lucide="chevron-left"></i></button>`}
+function attGo(id){const x=attAll().find(y=>y.id===id);if(!x)return false;ATV.p='one';ATV.cur=id;ATV.act=null;ATV.back='';view='att';render();return true}
+
+/* ---------- pieces ---------- */
+const atWho=x=>`<span translate="no">${esc(wName(x.worker)||'عامل محذوف')}</span>`;
+const atKind=x=>x.kind==='ot'?'ساعات إضافية':x.kind==='leave'?'إجازة':x.type==='late'?'غياب ساعات':AT_ABS[x.type]||'غياب';
+const atIcon=x=>x.kind==='ot'?'alarm-clock-plus':x.kind==='leave'?'calendar-off':x.type==='late'?'hourglass':'user-x';
+const atRange=x=>x.kind==='ot'?`<span>${AT_WD[atDow(x.d)]}</span> <bdi>${atDM(x.d)}</bdi> · <bdi dir="ltr">${atT(x.f)} – ${atT(x.t)}</bdi>`:x.d2&&x.d2!==x.d?`<bdi>${atDM(x.d)}</bdi> <span>إلى</span> <bdi>${atDM(x.d2)}</bdi>`:`<span>${AT_WD[atDow(x.d)]}</span> <bdi>${atDM(x.d)}</bdi>`;
+const atWhere=x=>x.kind!=='ot'?'':x.oid?(()=>{const o=orders.find(y=>y.id===x.oid);return `<span class="meta"><bdi>#${esc(String(x.ono??'').padStart(3,'0'))}</bdi>${o?` · <span translate="no">${esc(dn(o.client))}</span>`:''}</span>`})():'<span class="meta">عمل عام بدون طلبية</span>';
+const atQty=x=>{if(x.kind==='ot')return x.h!==x.h0?`<s>${atH(x.h0)}</s> <b>${atH(x.h)}</b>`:`<b>${atH(x.h)}</b>`;if(x.type==='late'&&x.h0!=null&&x.h!==x.h0)return `<s>${atH(x.h0)}</s> <b>${atH(x.h)}</b>`;return `<b>${x.type==='late'?atH(x.h):atDays(x.days||0)}</b>`};
+const atAck=x=>{const M=CANW();return x.ack==='ask'?[M?'لم يرد العامل بعد':'ينتظر ردك',M?'cx':'hot']:x.ack==='ok'?[M?'وافق العامل':'وافقتَ','ok']:x.ack==='obj'?[M?'اعترض العامل':'اعتراضك عند المدير','late']:x.ack==='none'?[M?'لم يرد العامل':'لم ترد في 3 أيام','cx']:x.ack==='fin'?['حُسم الاعتراض','fs']:null};
+const atTags=x=>{const s=AT_ST[x.status]||AT_ST.w,a=atAck(x);return `<span class="ftags">${x.wn&&x.status!=='x'?`<span class="stc hot"><span>إنذار</span>${x.pn>1?` <bdi>${x.pn}</bdi>`:''}</span>`:''}${x.ded&&x.status!=='x'?'<span class="stc late">خصم</span>':''}<span class="stc ${s[1]}">${s[0]}</span>${a?`<span class="stc ${a[1]}">${a[0]}</span>`:''}${x._pend?'<span class="stc cx">لم تُرسل بعد</span>':''}</span>`};
+/* what the manager should notice before he decides (nothing is blocked) */
+function atWarn(x,A){if(!CANW()||x.status==='x')return[];const W=[],same=A.filter(y=>y.worker===x.worker&&y.id!==x.id&&y.status!=='x');
+ if(x.kind==='ot'){const tot=x.h0+same.filter(y=>y.kind==='ot'&&y.d===x.d&&y.status!=='n').reduce((s,y)=>s+(y.h||0),0);if(tot>120)W.push(`<span>أكثر من ساعتين في هذا اليوم:</span> ${atH(tot)}`);
+  const off=same.find(y=>y.kind!=='ot'&&y.type!=='late'&&!['n','w'].includes(y.status)&&y.d<=x.d&&y.d2>=x.d);if(off)W.push(`<span>هذا اليوم مسجل عنده:</span> <span>${atKind(off)}</span>`)}
+ if(x.kind==='leave'){const f=follows.filter(y=>(y.worker===x.worker||y.deliver===x.worker)&&y.due&&y.due>=x.d&&y.due<=x.d2&&FOPEN(y.status));if(f.length)W.push(`<span>عنده عمل أو توصيل في هذه الأيام:</span> ${f.slice(0,3).map(y=>`<bdi>${esc(fNo(y))}</bdi>`).join('، ')}`);
+  const o=same.filter(y=>y.kind==='ot'&&y.d>=x.d&&y.d<=x.d2);if(o.length)W.push('<span>سجّل ساعات إضافية في هذه الأيام</span>')}
+ return W}
+function atCard(x,A,o={}){const W=o.warn?atWarn(x,A):[];return `<div class="item atc${atMine(x)&&x.status!=='x'?' on':''}${x.status==='x'?' off':''}"><button class="atcb" data-atopen="${esc(x.id)}"><span class="ic"><i data-lucide="${atIcon(x)}"></i></span><span class="grow">${o.who?`<span class="ono">${atWho(x)}</span>`:''}<b class="atl"><span>${atKind(x)}</span><span class="atq">${atQty(x)}</span></b><span class="meta">${atRange(x)}</span>${atWhere(x)}${x.why&&o.who?`<span class="meta atw" translate="no">${esc(x.why)}</span>`:''}${atTags(x)}${W.map(w=>`<span class="atwarn"><i data-lucide="triangle-alert"></i><span>${w}</span></span>`).join('')}</span></button>
+ ${o.act&&CANW()&&x.status==='w'?`<div class="atbs"><button class="btn main" data-atdo="y:${esc(x.id)}">موافقة</button>${atOt(x)?`<button class="btn" data-atact="e:${esc(x.id)}">تصحيح</button>`:x.kind==='abs'?`<button class="btn" data-atact="u:${esc(x.id)}">بدون عذر</button>`:''}<button class="btn" data-atact="n:${esc(x.id)}">رفض</button></div>`:''}
+ ${o.act&&CANW()&&x.ack==='obj'?`<div class="atbs"><button class="btn main" data-atopen="${esc(x.id)}">فتح الاعتراض</button></div>`:''}
+ ${o.act&&!CANW()&&x.ack==='ask'?`<div class="atbs"><button class="btn main" data-atdo="agree:${esc(x.id)}">موافق</button><button class="btn" data-atact="obj:${esc(x.id)}">اعتراض</button></div>`:''}</div>`}
+const atLast=(x,ks)=>[...(x.hist||[])].reverse().find(h=>ks.includes(h.k));
+const atSort=(a,b)=>a.d<b.d?1:a.d>b.d?-1:(b.at||0)-(a.at||0);
+
+/* ---------- the month ---------- */
+const atM=()=>ATV.m||(ATV.m=atToday().slice(0,7));
+const atMAdd=(m,n)=>{const d=new Date(Date.UTC(+m.slice(0,4),+m.slice(5,7)-1+n,1));return d.toISOString().slice(0,7)};
+const atMName=m=>`${m.slice(5,7)}/${m.slice(0,4)}`;
+function atMonthNav(){const m=atM();return `<div class="atm"><button class="btn" data-atm="-1" aria-label="الشهر السابق"><i data-lucide="chevron-right"></i></button><b><span>شهر</span> <bdi>${atMName(m)}</bdi></b><button class="btn" data-atm="1" aria-label="الشهر التالي" ${m>=atMAdd(atToday().slice(0,7),6)?'disabled':''}><i data-lucide="chevron-left"></i></button></div>`}
+const atIn=(x,m)=>x.d.slice(0,7)<=m&&(x.d2&&x.kind!=='ot'?x.d2:x.d).slice(0,7)>=m;
+/* totals of one worker in one month; a corrected number counts while the objection is open (marked) */
+function atSum(L,m){const s={ot:0,rest:0,leave:0,excused:0,unexcused:0,sick:0,late:0,wait:0,no:0,obj:0,warn:0,dd:0,dh:0};L.filter(x=>x.status!=='x'&&atIn(x,m)).forEach(x=>{
+  if(x.status==='w'){s.wait++;return}if(x.ack==='obj')s.obj++;if(x.status==='n'){s.no++;return}
+  if(x.wn)s.warn++;if(x.ded){if(x.type==='late')s.dh+=x.h||0;else s.dd+=atWork(x.d,x.d2||x.d,m)}if(x.kind==='ot'){s.ot+=x.h||0;s.rest+=Math.min(x.rest||0,x.h||0)}else if(x.type==='late')s.late+=x.h||0;else s[x.kind==='leave'?'leave':x.type]+=atWork(x.d,x.d2||x.d,m)});return s}
+const atPenTxt=s=>[s.warn?`<span>إنذار</span>: <bdi>${s.warn}</bdi>`:'',s.dd||s.dh?`<span>خصم</span>: ${[s.dd?atDays(s.dd):'',s.dh?atH(s.dh):''].filter(Boolean).join(' + ')}`:''].filter(Boolean).join(' · ');
+function atSumHtml(s){const c=(t,v,k='')=>`<div class="atk${k}"><small>${t}</small><b>${v}</b></div>`,off=s.excused+s.unexcused+s.sick;
+ return `<div class="atks">${c('ساعات إضافية',atH(s.ot)+(s.obj?' <em title="اعتراض لم يُحسم">*</em>':''),' big')}${c('منها يوم الراحة',atH(s.rest))}${c('إجازة',atDays(s.leave))}${c('غياب',atDays(off))}${c('تأخير',atH(s.late))}</div>${off?`<p class="note">${['excused','unexcused','sick'].filter(k=>s[k]).map(k=>`<span>${AT_ABS[k]}</span>: ${atDays(s[k])}`).join(' · ')}</p>`:''}${s.warn||s.dd||s.dh?`<p class="atpen">${atPenTxt(s)}</p>`:''}${s.wait||s.no||s.obj?`<p class="note">${[[s.wait,'بانتظار الموافقة'],[s.no,'مرفوضة'],[s.obj,'اعتراض لم يُحسم *']].filter(z=>z[0]).map(z=>`<span>${z[1]}</span>: <bdi>${z[0]}</bdi>`).join(' · ')}</p>`:''}`}
+
+/* ---------- the pages ---------- */
+function vAtt(){const M=CANW();if(!M&&!fMe())return `${back('more','المزيد')}<h2 style="margin-top:10px">ساعاتي</h2><div class="empty">حسابك غير مربوط بعامل. اطلب من المدير ربطه.</div>`;
+ if(ATV.p==='one'){const x=attAll().find(y=>y.id===ATV.cur);if(x)return vAtOne(x);ATV.p=''}
+ if(ATV.p==='ot'||ATV.p==='leave'||ATV.p==='abs')return vAtForm();
+ return M?vAtMgr():vAtWrk()}
+const atBack=t=>`<div class="srow"><button class="nav prev" data-atback><i data-lucide="chevron-right"></i>${t}</button></div>`;
+function vAtWrk(){const A=attAll().sort(atSort),me=A.filter(atMine),m=atM(),L=A.filter(x=>atIn(x,m)&&!atMine(x));
+ return `${back('home','الرئيسية')}<h2 style="margin-top:10px">ساعاتي</h2>
+ <div class="grid2 atnew at3"><button class="btn main" data-atnew="ot"><i data-lucide="alarm-clock-plus"></i>ساعات إضافية</button><button class="btn" data-atnew="abs"><i data-lucide="user-x"></i>تسجيل غياب</button><button class="btn" data-atnew="leave"><i data-lucide="calendar-off"></i>طلب إجازة</button></div>
+ ${me.length?`<h3 class="ath">ينتظر ردك</h3>${me.map(x=>{const h=atLast(x,['e','u','n','ded','new']);return atCard(x,A,{act:1})+(h&&h.why?`<p class="atwhy"><span>سبب المدير:</span> <span translate="no">${esc(h.why)}</span></p>`:'')}).join('')}`:''}
+ ${atMonthNav()}${atSumHtml(atSum(A,m))}
+ ${L.map(x=>atCard(x,A)).join('')||(me.length?'':'<div class="empty">لا يوجد شيء مسجل في هذا الشهر.</div>')}`}
+function vAtMgr(){const A=attAll(),wait=A.filter(x=>atMine(x)&&x.status!=='x').sort((a,b)=>(b.ack==='obj')-(a.ack==='obj')||atSort(a,b)),m=atM();
+ if(ATV.w){const w=ATV.w,L=A.filter(x=>x.worker===w).sort(atSort);return `${atBack('الحضور')}<h2 style="margin-top:10px" translate="no">${esc(wName(w))}</h2>${atMonthNav()}${atSumHtml(atSum(L,m))}${atExp()}${L.filter(x=>atIn(x,m)).map(x=>atCard(x,A,{act:1,warn:x.status==='w'})).join('')||'<div class="empty">لا يوجد شيء مسجل في هذا الشهر.</div>'}`}
+ const tabs=`<div class="tabs" role="tablist"><button role="tab" data-attab="w" aria-selected="${ATV.tab==='w'}">الطلبات${wait.length?` <span class="cnt">${wait.length}</span>`:''}</button><button role="tab" data-attab="m" aria-selected="${ATV.tab==='m'}">ملخص الشهر</button></div>`;
+ const head=`${back('more','المزيد')}<h2 style="margin-top:10px">الحضور</h2><div class="grid2 atnew"><button class="btn main" data-atnew="abs"><i data-lucide="user-x"></i>تسجيل غياب</button><button class="btn" data-atnew="pick" aria-expanded="${!!ATV.pick}"><i data-lucide="plus"></i>ساعات أو إجازة</button></div>${ATV.pick?`<div class="grid2 atnew"><button class="btn" data-atnew="ot"><i data-lucide="alarm-clock-plus"></i>ساعات إضافية</button><button class="btn" data-atnew="leave"><i data-lucide="calendar-off"></i>إجازة</button></div>`:''}${tabs}`;
+ if(ATV.tab==='w'){const ans=A.filter(x=>x.ack==='ask').sort(atSort);return `${head}${wait.map(x=>atCard(x,A,{who:1,act:1,warn:1})).join('')||'<div class="empty">لا توجد طلبات جديدة.</div>'}${ans.length?`<h3 class="ath">بانتظار رد العامل</h3>${ans.map(x=>atCard(x,A,{who:1})).join('')}`:''}`}
+ const ids=[...new Set([...(staff.workers||[]).map(w=>w.id),...A.filter(x=>atIn(x,m)&&x.status!=='x').map(x=>x.worker)])];
+ return `${head}${atMonthNav()}<div class="xl atlist">${ids.map(w=>{const s=atSum(A.filter(x=>x.worker===w),m),off=s.excused+s.unexcused+s.sick,p=[s.ot?`<span>إضافية</span>: ${atH(s.ot)}${s.obj?' *':''}`:'',s.rest?`<span>منها يوم الراحة</span>: ${atH(s.rest)}`:'',s.leave?`<span>إجازة</span>: ${atDays(s.leave)}`:'',off?`<span>غياب</span>: ${atDays(off)}`:'',s.late?`<span>تأخير</span>: ${atH(s.late)}`:'',s.warn||s.dd||s.dh?`<span class="atpen">${atPenTxt(s)}</span>`:'',s.wait?`<span>بانتظار الموافقة</span>: <bdi>${s.wait}</bdi>`:''].filter(Boolean);
+  return `<button class="xr atr" data-atw="${esc(w)}"><i data-lucide="user-round"></i><span class="xrt"><b translate="no">${esc(wName(w)||'عامل محذوف')}</b><small>${p.join(' · ')||'<span>لا شيء مسجل</span>'}</small></span><i data-lucide="chevron-left"></i></button>`}).join('')||'<div class="empty">لا يوجد عمال.</div>'}</div>${ids.some(w=>atSum(A.filter(x=>x.worker===w),m).obj)?'<p class="note">* عدد مؤقت: اعتراض لم يُحسم</p>':''}${atExp()}`}
+const atExp=()=>`<div class="grid2 atnew"><button class="btn" data-atx="pdf"><i data-lucide="file-text"></i>PDF</button><button class="btn" data-atx="xls"><i data-lucide="sheet"></i>Excel</button></div>`;
+
+/* one record: what it is, the buttons, and everything that happened to it */
+const AT_HK={new:'سُجّلت',edit:'عدّلها العامل',y:'وافق المدير',e:'صحّحها المدير',u:'جعلها المدير بدون عذر',n:'رفضها المدير',re:'أعاد المدير فتحها',agree:'وافق العامل على القرار',obj:'اعترض العامل',ok:'قبل المدير الاعتراض',c:'حدّد المدير عدداً آخر',k:'أبقى المدير قراره',none:'انتهت 3 أيام ولم يرد العامل',cancel:'أُلغيت',ded:'سجّل المدير خصماً',unded:'ألغى المدير الخصم'};
+function vAtOne(x){const A=attAll(),M=CANW(),W=atWarn(x,A),act=ATV.act&&ATV.act.id===x.id?ATV.act:null,ot=atOt(x),dec=atLast(x,['e','u','n','ded']),r=(t,v)=>`<div class="frow"><span>${t}</span><b>${v}</b></div>`;
+ const steps=M&&x.kind==='ot'&&(x.ack==='obj'||x.status==='w')?atSteps(x):[];let B='';
+ if(!act&&x.status!=='x'){
+  if(M&&x.ack==='obj')B=`<button class="btn main" data-atdo="ok:${x.id}">${x.kind==='ot'?`<span>اعتماد ساعات العامل</span> (<bdi>${atNum(x.h0)}</bdi>)`:x.ded?'العامل على حق: إلغاء الخصم':x.status==='m'?'العامل على حق: إلغاء السجل':x.kind==='leave'?'قبول الإجازة':'اعتماد ما كتبه العامل'}</button>${ot?`<button class="btn" data-atact="c:${x.id}">عدد آخر</button>`:''}<button class="btn" data-atact="k:${x.id}">إبقاء قراري</button>`;
+  else if(M&&x.status==='w')B=`<button class="btn main" data-atdo="y:${x.id}">موافقة</button>${ot?`<button class="btn" data-atact="e:${x.id}">تصحيح</button>`:x.kind==='abs'?`<button class="btn" data-atact="u:${x.id}">بدون عذر</button>`:''}<button class="btn" data-atact="n:${x.id}">رفض</button>`;
+  else if(M)B=`${x.status==='m'?(ot?`<button class="btn" data-atact="e:${x.id}">تصحيح</button>`:'')+`<button class="btn" data-atdo="cancel:${x.id}">إلغاء السجل</button>`:`<button class="btn" data-atdo="re:${x.id}">إعادة فتح القرار</button>`}${x.kind==='abs'&&x.status!=='n'?(x.ded?`<button class="btn" data-atdo="unded:${x.id}">إلغاء الخصم</button>`:`<button class="btn" data-atact="ded:${x.id}">تسجيل خصم</button>`):''}`;
+  else if(x.ack==='ask')B=`<button class="btn main" data-atdo="agree:${x.id}">موافق</button><button class="btn" data-atact="obj:${x.id}">اعتراض</button>`;
+  else if(x.status==='w')B=`<button class="btn" data-atedit="${x.id}"><i data-lucide="pencil"></i>تعديل</button><button class="btn" data-atdo="cancel:${x.id}"><i data-lucide="trash-2"></i>حذف</button>`}
+ return `${atBack(M?'الحضور':'ساعاتي')}<div class="card atone"><h2><span>${atKind(x)}</span></h2>${atTags(x)}
+ ${M?r('العامل',atWho(x)):''}${r(x.d2&&x.d2!==x.d?'الأيام':'اليوم',atRange(x))}${x.kind==='ot'?r('العمل',atWhere(x).replace('class="meta"','')):''}
+ ${x.kind==='ot'?r('كتب العامل',atH(x.h0)).replace('كتب العامل',x.src==='mgr'?'سجّل المدير':'كتب العامل'):''}${x.kind==='ot'?(x.status==='w'?'':r('المعتمد',atH(x.h)+(x.ack==='obj'?' <small>(<span>مؤقت</span>)</small>':''))):r(x.type==='late'?'المدة':'المدة',atQty(x))}${x.rest&&x.kind==='ot'?r('منها يوم الراحة',atH(Math.min(x.rest,x.h||x.rest))):''}
+ ${x.ded&&x.status!=='x'?r('خصم',x.type==='late'?atH(x.h):atDays(x.days||0)):''}${x.wn&&x.status!=='x'?r('إنذار',`<bdi>${x.pn||1}</bdi>`)+`<p class="note"><span>لم يسجّل العامل هذا الغياب بنفسه. المرة رقم</span> <bdi>${x.pn||1}</bdi></p>`:''}
+ ${x.why?`<p class="atwhy"><span>السبب:</span> <span translate="no">${esc(x.why)}</span></p>`:''}
+ ${!M&&dec&&dec.why?`<p class="atwhy"><span>سبب المدير:</span> <span translate="no">${esc(dec.why)}</span></p>`:''}
+ ${W.map(w=>`<p class="atwarn"><i data-lucide="triangle-alert"></i><span>${w}</span></p>`).join('')}
+ ${x.ack==='ask'&&!M?'<p class="note">يمكنك الرد خلال 3 أيام. بعدها يبقى قرار المدير.</p>':''}${B?`<div class="atbs">${B}</div>`:''}</div>
+ ${act?atActHtml(x,act):''}
+ ${steps.length?`<div class="side"><h3>ما سجّله العامل في ذلك اليوم</h3>${steps.map(s=>`<div class="frow"><bdi>${s.t}</bdi><span class="grow"><span translate="no">${esc(s.n)}</span>${s.o?` · <bdi>${esc(s.o)}</bdi>`:''}</span></div>`).join('')}</div>`:M&&x.kind==='ot'&&x.ack==='obj'?'<div class="side"><h3>ما سجّله العامل في ذلك اليوم</h3><p class="note">لم يسجّل أي مرحلة في ذلك اليوم.</p></div>':''}
+ <h3 class="ath">ما حدث</h3><div class="athist">${[...(x.hist||[])].reverse().map(h=>`<div class="ath1"><b><span>${h.k==='new'&&h.mgr?'سجّلها المدير':h.k==='new'?'سجّلها العامل':h.k==='edit'&&h.mgr?'عدّلها المدير':h.k==='cancel'?(h.mgr?'ألغاها المدير':'حذفها العامل'):AT_HK[h.k]||h.k}</span>${h.to!=null?` · ${atH(h.from)} ← ${atH(h.to)}`:''}</b><small><bdi>${dtm(h.at)}</bdi>${h.by?` · <span translate="no">${esc(h.by)}</span>`:''}</small>${h.why?`<p translate="no">${esc(h.why)}</p>`:''}${fMediaHtml(h.media)}</div>`).join('')}</div>`}
+/* the steps this worker marked that day in any order (day of Dubai) */
+function atSteps(x){const out=[];Object.values(IREP).forEach(r=>{const o=orders.find(y=>y.id===r.id);Object.values(r.items||{}).forEach(it=>Object.entries(it).forEach(([,d])=>{if(!d||typeof d!=='object')return;Object.values(d.s||{}).forEach(s=>{if(s.by!==x.worker||!s.at)return;const at=new Date(s.at);if(at.toLocaleDateString('en-CA',{timeZone:'Asia/Dubai'})!==x.d)return;out.push({at:s.at,t:at.toLocaleTimeString('en-GB',{timeZone:'Asia/Dubai',hour:'2-digit',minute:'2-digit'}),n:s.n||'',o:o?oNo(o):''})})}))});return out.sort((a,b)=>a.at-b.at)}
+function atActHtml(x,a){const T={e:'تصحيح عدد الساعات',c:'عدد آخر',u:'غياب بدون عذر',n:'رفض الطلب',ded:'تسجيل خصم',k:'إبقاء قراري',obj:'اعتراض'}[a.k],num=a.k==='e'||a.k==='c',on=rec&&rec.tgt==='A:'+x.id;
+ return `<div class="card atact"><h3>${T}</h3>${num?`<div class="atstep"><button class="btn" data-ath="-15" aria-label="أقل">−</button><b>${atH(a.h)}</b><button class="btn" data-ath="15" aria-label="أكثر">+</button></div>`:''}
+ ${a.k==='n'?`<div class="segc atseg">${AT_NO.concat('سبب آخر').map((t,i)=>`<button data-atno="${i}" aria-pressed="${a.no===i}">${t}</button>`).join('')}</div>`:''}
+ ${a.k!=='n'||a.no===3?`<label class="lbl" for="atwhy">${a.k==='obj'?'لماذا لا توافق؟':'السبب'}</label><textarea id="atwhy" data-ffree data-atf="why" rows="2" maxlength="500">${esc(a.why||'')}</textarea>`:''}
+ ${a.k==='obj'?`<div class="grid2 atnew"><button class="btn" data-atrec><i data-lucide="${on?'square':'mic'}"></i>${on?'إيقاف التسجيل':'تسجيل صوت'}</button><button class="btn" data-atpic><i data-lucide="image-plus"></i>صورة</button></div>${on?'<div class="recbar" role="status"><span class="dot"></span>جارٍ التسجيل <span id="rect">0:00</span></div>':''}${fMediaHtml(a.media)}`:''}
+ <div class="atbs"><button class="btn main" data-atsend>${a.k==='obj'?'إرسال الاعتراض':'حفظ القرار'}</button><button class="btn" data-atcx>إلغاء</button></div></div>`}
+
+/* ---------- recording: overtime, leave, absence ---------- */
+function atNew(k){const d=atToday();ATV.pick=0;ATV.p=k;ATV.f=k==='ot'?{id:'',d,f:1080,t:1200,oid:null,why:'',worker:''}:k==='leave'?{id:'',d:atAdd(d,1),d2:atAdd(d,1),why:'',worker:''}:{id:'',type:'',d,d2:d,h:60,why:'',worker:'',wn:CANW()};if(ATV.w&&CANW())ATV.f.worker=ATV.w;view='att';render()}
+/* the parts of [f,t] that no record of this worker covers yet */
+function atFree(w,d,f,t,id){const L=attAll().filter(x=>x.kind==='ot'&&x.worker===w&&x.id!==id&&x.status!=='x').map(x=>({x,a:atDiff(x.d,d)*1440+x.f,b:atDiff(x.d,d)*1440+x.t})).filter(y=>y.a<t&&y.b>f).sort((p,q)=>p.a-q.a);let P=[[f,t]];L.forEach(y=>{P=P.flatMap(([a,b])=>y.b<=a||y.a>=b?[[a,b]]:[[a,y.a],[y.b,b]].filter(z=>z[1]>z[0]))});return{hit:L.map(y=>y.x),parts:P}}
+const atEnd=f=>f.t<=f.f?f.t+1440:f.t;
+const atSel=(k,v,from=0)=>`<select data-ffree data-atf="${k}" class="atsel" dir="ltr">${Array.from({length:96},(_,i)=>(from+i*15)%1440).map(m=>`<option value="${m}"${m===v%1440?' selected':''}>${atT(m)}</option>`).join('')}</select>`;
+function atCheck(){const f=ATV.f,k=ATV.p,M=CANW(),w=M?f.worker:fMe(),r={};if(M&&!w){r.miss='اختر العامل';return r}
+ if(k==='ot'){const t=atEnd(f),c=atMins(f.d,f.f,t);r.n=c.n;r.rest=c.rest;if(t-f.f>960){r.err='أكثر من 16 ساعة. راجع الوقت.';return r}if(!c.n){r.err='هذا الوقت داخل الدوام، لا يُحتسب.';return r}
+  const now=new Date(),nd=atToday(),nm=now.toLocaleTimeString('en-GB',{timeZone:'Asia/Dubai',hour:'2-digit',minute:'2-digit'}).split(':'),nowM=(+nm[0])*60+(+nm[1]);if(atDiff(f.d,nd)*1440+t>nowM+5){r.err='هذا الوقت لم يأتِ بعد. سجّله بعد انتهاء العمل.';return r}
+  const c2=atFree(w,f.d,f.f,t,f.id);if(c2.hit.length){r.hit=c2.hit;r.parts=c2.parts.filter(([a,b])=>a<1440&&atMins(f.d,a,b).n>0);return r}
+  if(f.oid==null)r.miss='اختر الطلبية أو «عمل عام»'}
+ else{if(k==='abs'&&!f.type){r.miss='اختر النوع';return r}if(f.type!=='late'){if(!f.d||!f.d2||f.d2<f.d){r.err='تاريخ النهاية قبل البداية.';return r}if(atDiff(f.d2,f.d)>90){r.err='المدة أطول من 90 يوماً.';return r}r.days=atWork(f.d,f.d2);if(!r.days){r.err='هذه الأيام أيام راحة.';return r}
+   const h=attAll().filter(x=>x.kind!=='ot'&&x.type!=='late'&&x.worker===w&&x.id!==f.id&&!['x','n'].includes(x.status)&&x.d<=f.d2&&x.d2>=f.d);if(h.length){r.hit=h;r.parts=[];return r}}
+  if(f.type==='late'){const h=attAll().filter(x=>x.type==='late'&&x.worker===w&&x.d===f.d&&x.id!==f.id&&!['x','n'].includes(x.status));if(h.length){r.hit=h;r.parts=[];return r}}
+  if(!M&&(k==='leave'||(k==='abs'&&f.type!=='sick'))&&!f.why.trim())r.miss='اكتب السبب'}
+ return r}
+function atResHtml(){const c=atCheck();
+ if(c.err)return `<p class="atwarn"><i data-lucide="triangle-alert"></i><span>${c.err}</span></p>`;
+ if(c.hit)return `<div class="warn"><b>${c.parts.length?'جزء من هذا الوقت مسجل من قبل:':'هذا مسجل من قبل:'}</b>${c.hit.map(x=>`<div class="athit">${atRange(x)} · <span>${(AT_ST[x.status]||AT_ST.w)[0]}</span></div>`).join('')}</div>${c.parts.map(([a,b])=>`<button class="btn atpart" data-atpart="${a}:${b}"><span>تسجيل الجزء الجديد فقط:</span> <bdi dir="ltr">${atT(a)} – ${atT(b)}</bdi></button>`).join('')}${c.hit.some(x=>x.status==='n')?'<p class="note">هذه الساعات مرفوضة. لا تُسجَّل من جديد، استعمل «اعتراض».</p>':''}`;
+ if(ATV.p==='ot'&&c.n)return `<div class="atres"><span>تُحتسب</span> <b>${atH(c.n)}</b>${c.rest?`<small><span>منها يوم الراحة</span>: ${atH(c.rest)}</small>`:''}</div>`;
+ if(c.days)return `<div class="atres"><b>${atDays(c.days)}</b><small>أيام الراحة لا تُحتسب</small></div>`;return''}
+function atWnHtml(f){const n=f.worker?atPenN(attAll(),f.worker,f.d,atPen().months)+1:0;return `<label class="aopt atwn"><input type="checkbox" data-atwn data-ffree ${f.wn?'checked':''}><span><b>لم يسجّله العامل: مع إنذار</b><small>${!f.wn?'<span>بدون إنذار، لأنه أبلغك مثلاً</span>':n?`<span>المرة رقم</span> <bdi>${n}</bdi>${n>1?' · <span>تكرار</span>':''}`:'<span>يصل العامل إنذار</span>'}</small></span></label>`}
+function vAtForm(){const f=ATV.f,k=ATV.p,M=CANW(),t=atToday(),ord=orders.filter(o=>o.status==='saved'&&!oArc(o)).sort((a,b)=>(b.no||0)-(a.no||0));if(f.oid&&!ord.some(o=>o.id===f.oid)){const o=orders.find(x=>x.id===f.oid);if(o)ord.unshift(o)}
+ const D=[0,1,2,3].map(n=>[atAdd(t,-n),['اليوم','أمس','قبل يومين','قبل 3 أيام'][n]]);
+ return `${atBack(M?'الحضور':'ساعاتي')}<h2 style="margin-top:10px">${k==='ot'?'ساعات إضافية':k==='leave'?(M?'إجازة':'طلب إجازة'):'تسجيل غياب'}</h2>
+ ${M?`<label class="lbl" for="atfw">العامل</label><select id="atfw" data-ffree data-atf="worker"><option value="">اختر العامل</option>${(staff.workers||[]).map(w=>`<option value="${esc(w.id)}"${w.id===f.worker?' selected':''} translate="no">${esc(w.name)}</option>`).join('')}</select>`:''}
+ ${k==='abs'?`<span class="lbl">النوع</span><div class="segc atseg">${Object.entries(AT_ABS).filter(([v])=>M||v!=='unexcused').map(([v,n])=>`<button data-attype="${v}" aria-pressed="${f.type===v}">${n}</button>`).join('')}</div>`:''}
+ ${k==='ot'&&!M?`<span class="lbl">اليوم</span><div class="segc atseg atdays">${D.map(([d,n])=>`<button data-atd="${d}" aria-pressed="${f.d===d}"><span>${n}</span><small><span>${AT_WD[atDow(d)]}</span> <bdi>${atDM(d)}</bdi></small></button>`).join('')}</div>`
+  :k==='ot'||f.type==='late'?`<label class="lbl" for="atfd">اليوم</label><input id="atfd" type="date" data-ffree data-atf="d" value="${f.d}" ${M?`max="${t}"`:`min="${atAdd(t,-3)}"`}>`
+  :`<div class="grid2"><div><label class="lbl" for="atfd">من يوم</label><input id="atfd" type="date" data-ffree data-atf="d" value="${f.d}" ${M?'':`min="${atAdd(t,-3)}"`}></div><div><label class="lbl" for="atfd2">إلى يوم</label><input id="atfd2" type="date" data-ffree data-atf="d2" value="${f.d2}" min="${f.d}"></div></div>`}
+ ${k==='ot'?`<div class="grid2"><div><span class="lbl">من الساعة</span>${atSel('f',f.f)}</div><div><span class="lbl">إلى الساعة</span>${atSel('t',f.t,f.f+15)}</div></div>${f.t<=f.f?'<p class="note">ينتهي في اليوم التالي</p>':''}
+  <label class="lbl" for="atfo">الطلبية</label><select id="atfo" data-ffree data-atf="oid"><option value="?"${f.oid==null?' selected':''}>اختر…</option><option value=""${f.oid===''?' selected':''}>عمل عام بدون طلبية</option>${ord.map(o=>`<option value="${esc(o.id)}"${o.id===f.oid?' selected':''} translate="no">${esc([oNo(o),dn(o.client)].filter(Boolean).join(' · '))}</option>`).join('')}</select>`:''}
+ ${f.type==='late'?`<span class="lbl">المدة</span><div class="atstep"><button class="btn" data-ath="-15" aria-label="أقل">−</button><b>${atH(f.h)}</b><button class="btn" data-ath="15" aria-label="أكثر">+</button></div>`:''}
+ <label class="lbl" for="atfy">${!M&&(k==='leave'||(k==='abs'&&f.type!=='sick'))?'السبب':'ملاحظة (اختياري)'}</label><textarea id="atfy" data-ffree data-atf="why" rows="2" maxlength="500">${esc(f.why)}</textarea>
+ ${k==='abs'&&M?atWnHtml(f):''}
+ <div id="atres" aria-live="polite">${atResHtml()}</div>
+ <button class="btn main atsave" data-atsave><i data-lucide="check"></i>${M?'حفظ':'إرسال إلى المدير'}</button>`}
+function atSave(){const c=atCheck(),f=ATV.f,k=ATV.p,M=CANW();if(c.miss){toast(c.miss);return}if(c.err){toast(c.err);return}if(c.hit){toast('هذا الوقت مسجل من قبل');return}
+ const id=f.id||'a'+Date.now().toString(36)+rid(8),p={id,kind:k,d:f.d,why:f.why.trim()};if(M)p.worker=f.worker;
+ if(k==='ot'){p.f=f.f;p.t=atEnd(f);p.oid=f.oid||''}else{p.d2=f.type==='late'?f.d:f.d2;if(k==='abs')p.type=f.type;if(f.type==='late')p.h=f.h;if(M&&k==='abs'&&f.wn)p.wn=true}
+ ATV.p='';ATV.f=null;fCall('att_save',{p,p_eid:null},id,null);toast(M?'تم التسجيل':navigator.onLine?'أُرسل إلى المدير':'محفوظ، يُرسل عند عودة الاتصال');render()}
+
+/* ---------- actions ---------- */
+const attAddMedia=async(kind,blob,name)=>{const a=ATV.act;if(!a||a.k!=='obj')return;if(!blob||!blob.size)return;if((a.media||[]).length>=5){toast('5 ملفات على الأكثر');return}(a.media=a.media||[]).push(await fPrep(kind,blob,name));render(true)};
+async function atDo(k,id){const x=attAll().find(y=>y.id===id);if(!x)return;
+ if(k==='cancel'){if(!(await askDlg({title:CANW()?'إلغاء السجل؟':'حذف الطلب؟',msg:CANW()?'لا يُحتسب بعد الإلغاء، ويصل إشعار إلى العامل.':'يُحذف قبل أن يراه المدير أو يقرر فيه.',ok:CANW()?'إلغاء السجل':'حذف',cancel:'رجوع',danger:true})))return;fCall('att_cancel',{p_id:id,p_eid:null},id,null);ATV.p='';render();return}
+ if(k==='agree'){fCall('att_answer',{p_id:id,p_ok:true,p_why:'',p_media:[],p_eid:null},id,null);toast('سُجّلت موافقتك');return}
+ if(k==='re'&&!(await askDlg({title:'إعادة فتح القرار؟',msg:'يرجع الطلب إلى قائمة الانتظار لتقرر من جديد.',ok:'إعادة الفتح'})))return;
+ fCall('att_decide',{p_id:id,p_act:k,p_h:null,p_why:'',p_eid:null},id,null);ATV.act=null;toast(k==='re'?'أُعيد فتح الطلب':k==='unded'?'أُلغي الخصم':k==='ok'&&x.ded?'أُلغي الخصم':'تمت الموافقة')}
+function atSend(){const a=ATV.act,x=a&&attAll().find(y=>y.id===a.id);if(!x)return;if(rec){toast('أوقف التسجيل أولاً');return}const why=a.k==='n'&&a.no!==3?(AT_NO[a.no]||''):(a.why||'').trim();if(a.k==='n'&&a.no==null){toast('اختر سبب الرفض');return}if(!why){toast('اكتب السبب');return}
+ if(a.k==='obj'){const ans={p_id:x.id,p_ok:false,p_why:why};if((a.media||[]).length)fCall('_amedia',{},x.id,null,{ans,media:a.media});else fCall('att_answer',{...ans,p_media:[],p_eid:null},x.id,null);ATV.act=null;toast('أُرسل اعتراضك إلى المدير');render(true);return}
+ if((a.k==='e'||a.k==='c')&&a.h===x.h&&x.status!=='w'&&a.k==='e'){toast('العدد لم يتغيّر');return}
+ fCall('att_decide',{p_id:x.id,p_act:a.k,p_h:a.k==='e'||a.k==='c'?a.h:null,p_why:why,p_eid:null},x.id,null);ATV.act=null;toast('تم حفظ القرار');render(true)}
+function atLeave(){if(rec&&String(rec.tgt).startsWith('A:'))stopAudio();if(ATV.p){ATV.p='';ATV.f=null;ATV.act=null}else ATV.w='';render()}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-atopen],[data-atdo],[data-atact],[data-atnew],[data-atm],[data-attab],[data-atw],[data-atback],[data-ath],[data-atno],[data-atsend],[data-atcx],[data-atrec],[data-atpic],[data-attype],[data-atd],[data-atpart],[data-atsave],[data-atedit],[data-atx]');if(!b||!b.closest('#app')||view!=='att')return;const d=b.dataset;
+ if(d.atopen){ATV.p='one';ATV.cur=d.atopen;ATV.act=null;render();return}
+ if(d.atdo){const i=d.atdo.indexOf(':');atDo(d.atdo.slice(0,i),d.atdo.slice(i+1));return}
+ if(d.atact){const i=d.atact.indexOf(':'),k=d.atact.slice(0,i),id=d.atact.slice(i+1),x=attAll().find(y=>y.id===id);if(!x)return;ATV.p='one';ATV.cur=id;ATV.act={k,id,h:x.h||x.h0||60,why:'',no:null};render(true);const c=document.querySelector('.atact');if(c)c.scrollIntoView({block:'center'});return}
+ if(d.atnew){if(d.atnew==='pick'){ATV.pick=!ATV.pick;render(true)}else atNew(d.atnew);return}
+ if(d.atm){ATV.m=atMAdd(atM(),+d.atm);render(true);return}
+ if(d.attab){ATV.tab=d.attab;render(true);return}
+ if(d.atw){ATV.w=d.atw;render();return}
+ if(d.atback!=null){atLeave();return}
+ if(d.ath){const T=ATV.act||ATV.f;T.h=Math.min(1440,Math.max(15,(Math.round(T.h/15)*15)+ +d.ath));render(true);return}
+ if(d.atno){ATV.act.no=+d.atno;render(true);return}
+ if(d.atcx!=null){if(rec)stopAudio();ATV.act=null;render(true);return}
+ if(d.atsend!=null){atSend();return}
+ if(d.atrec!=null){startAudio('A:'+ATV.act.id);return}
+ if(d.atpic!=null){const inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.multiple=true;inp.style.display='none';document.body.appendChild(inp);inp.onchange=async()=>{const fs=[...(inp.files||[])];inp.remove();for(const f of fs)await attAddMedia('image',f,f.name)};inp.click();return}
+ if(d.attype){ATV.f.type=d.attype;render(true);return}
+ if(d.atd){ATV.f.d=d.atd;render(true);return}
+ if(d.atpart){const[a,c]=d.atpart.split(':').map(Number);ATV.f.f=a;ATV.f.t=c%1440;render(true);return}
+ if(d.atsave!=null){atSave();return}
+ if(d.atedit){const x=attAll().find(y=>y.id===d.atedit);if(!x)return;ATV.p=x.kind;ATV.f={id:x.id,d:x.d,d2:x.d2,f:x.f,t:x.kind==='ot'?x.t%1440:0,oid:x.oid||'',type:x.type||'',h:x.h||60,why:x.why||'',worker:x.worker};render();return}
+ if(d.atx){atExport(d.atx);return}});
+document.addEventListener('input',e=>{const t=e.target,k=t.dataset&&t.dataset.atf;if(k==='why'&&view==='att'){(ATV.act||ATV.f||{}).why=t.value}});
+document.addEventListener('change',e=>{const t=e.target,k=t.dataset&&t.dataset.atf;if(t.dataset&&t.dataset.atwn!=null&&ATV.f){ATV.f.wn=t.checked;t.blur();render(true);return}if(!k||k==='why'||view!=='att'||!ATV.f)return;const f=ATV.f;f[k]=k==='f'||k==='t'?+t.value:k==='oid'?(t.value==='?'?null:t.value):t.value;if(k==='d'&&f.d2&&f.d2<f.d)f.d2=f.d;t.blur();render(true)});
+
+/* ---------- the month on paper: PDF (seen first, then shared) and Excel ---------- */
+function atRows(){const m=atM(),A=attAll(),ids=(ATV.w?[ATV.w]:(staff.workers||[]).map(w=>w.id).concat(A.filter(x=>atIn(x,m)&&x.status!=='x').map(x=>x.worker))).filter((x,i,L)=>L.indexOf(x)===i),n=x=>+atNum(x);
+ const head=['العامل','ساعات إضافية','منها يوم الراحة','إجازة (يوم)','غياب بعذر','غياب بدون عذر','مرض','تأخير (ساعة)','إنذار','خصم (يوم)','خصم (ساعة)','غير محسوم'];
+ const rows=ids.map(w=>{const s=atSum(A.filter(x=>x.worker===w),m);return[wName(w)||'عامل محذوف',n(s.ot),n(s.rest),s.leave,s.excused,s.unexcused,s.sick,n(s.late),s.warn,s.dd,n(s.dh),s.wait+s.obj]});
+ const L=A.filter(x=>x.status!=='x'&&atIn(x,m)&&ids.includes(x.worker)).sort((a,b)=>ids.indexOf(a.worker)-ids.indexOf(b.worker)||(a.d<b.d?-1:1));
+ const list=L.map(x=>{const a=atAck(x);return[wName(x.worker)||'عامل محذوف',atKind(x),x.d2&&x.d2!==x.d?`${atDM(x.d)}-${atDM(x.d2)}`:atDM(x.d),x.kind==='ot'?`${atT(x.f)}-${atT(x.t)}`:'',x.kind==='ot'?(x.oid?'#'+String(x.ono??'').padStart(3,'0'):'عمل عام'):'',x.kind==='ot'||x.type==='late'?atHx(x.h||0):`${atWork(x.d,x.d2,m)} يوم`,(x.wn?'إنذار · ':'')+(x.ded?'خصم · ':'')+AT_ST[x.status][0]+(a?' · '+a[0]:'')]});
+ return{m,head,rows,list,lh:['العامل','النوع','اليوم','الوقت','الطلبية','المدة','الحالة']}}
+async function atExport(k){const R=atRows(),nm=`الحضور ${ATV.w?safeName(wName(ATV.w))+' ':''}${R.m}`;
+ try{if(k==='xls'){await DL.save({filename:nm+'.xlsx',data:await xlsxBuild([{name:'الملخص',rows:[R.head,...R.rows]},{name:'التفاصيل',rows:[R.lh,...R.list]}])});toast('تم الحفظ');return}
+  const P=pdfNew(),blocks=[...tblBlocks('الملخص',[.14,.08,.08,.07,.08,.08,.07,.08,.08,.08,.08,.08],R.head,R.rows.map(r=>r.map(String))),bGap(10),...(R.list.length?tblBlocks('التفاصيل',[.12,.16,.13,.16,.1,.11,.22],R.lh,R.list):[])];
+  try{P.img=await pImg(logoDoc())}catch(e){}paginate(P,[{hd:{title:'الحضور'+(ATV.w?' · '+wName(ATV.w):''),l2:'شهر: '+atMName(R.m),l3:'ساعات وأيام فقط'},blocks}]);pHeaderFooter(P);pvOpen({title:'الحضور '+atMName(R.m),bytes:await pdfBytes(P,{title:'الحضور'}),filename:nm+'.pdf',share:'Asalat-attendance-'+R.m+(ATV.w?'-'+latin(wName(ATV.w)):'')+'.pdf'})}
+ catch(e){console.warn(e);toast(e&&e.code==='declined'?'تم الإلغاء':'تعذّر إنشاء الملف')}}
+
+/* ---------- «الإعدادات ← الدوام»: the hours of each day, the rest days, and a temporary schedule with dates (Ramadan) ---------- */
+let ATS=null;const AT_ORD=[6,0,1,2,3,4,5];
+const atCfgDays=(days,base)=>Object.fromEntries(AT_WD.map((_,i)=>[i,JSON.parse(JSON.stringify((days&&days[i])||(base&&base[i])||AT_D[i]||AT_STD))]));
+function atsLoad(){const c=ATC||{};const days=atCfgDays(c.days);return{days,periods:(c.periods||[]).map(p=>({from:p.from,to:p.to,days:atCfgDays(p.days,days)})),pen:{...atPen()},open:null,dirty:false}}
+function attSetHtml(){if(!ATS||!ATS.dirty&&!ATS.open)ATS=atsLoad();const S=ATS;
+ const row=(p,i)=>{const L=(p<0?S.days:S.periods[p].days)[i],id=p+':'+i,op=S.open===id;return `<div class="ats"><button class="atsh" data-atso="${id}" aria-expanded="${op}"><b>${AT_WD[i]}</b><span>${L.length?`<bdi dir="ltr">${L.map(([a,b])=>atT(a)+' – '+atT(b)).join(' · ')}</bdi>`:'يوم راحة'}</span></button>${op?`<div class="atsb">${L.map(([a,b],n)=>`<div class="atsl"><span>${L.length>1?(n?'بعد الاستراحة':'قبل الاستراحة'):'العمل'}</span>${atsSel(`${id}:${n}:0`,a)}${atsSel(`${id}:${n}:1`,b)}</div>`).join('')}<div class="segc atseg"><button data-atsk="${id}:2" aria-pressed="${L.length===2}">فترتان</button><button data-atsk="${id}:1" aria-pressed="${L.length===1}">فترة واحدة</button><button data-atsk="${id}:0" aria-pressed="${!L.length}">يوم راحة</button></div>${L.length?`<button class="btn" data-atsall="${id}">تطبيق على كل أيام العمل</button>`:''}</div>`:''}</div>`};
+ return `<p class="note">ما يُسجَّل خارج هذه الأوقات يُحتسب ساعات إضافية. في يوم الراحة تُحتسب كل الساعات. التغيير لا يمس ما سُجّل من قبل.</p><h3 class="stg-h">الدوام العادي</h3><div class="xl">${AT_ORD.map(i=>row(-1,i)).join('')}</div>
+ ${S.periods.map((p,n)=>`<h3 class="stg-h">دوام مؤقت</h3><div class="grid2"><div><label class="lbl">من يوم</label><input type="date" data-atsp="${n}:from" value="${p.from}"></div><div><label class="lbl">إلى يوم</label><input type="date" data-atsp="${n}:to" value="${p.to}"></div></div><div class="xl" style="margin-top:10px">${AT_ORD.map(i=>row(n,i)).join('')}</div><button class="btn" data-atspx="${n}" style="margin-top:8px"><i data-lucide="trash-2"></i>حذف الدوام المؤقت</button>`).join('')}
+ <h3 class="stg-h">غياب لم يسجّله العامل</h3><div class="side"><p class="note" style="margin:0">عندما تكتشف الغياب وتسجّله أنت يصل العامل إنذار مع رقم المرة. لا يوجد أي خصم تلقائي: الخصم تسجّله أنت بيدك من صفحة الغياب.</p><label class="lbl">يُحسب التكرار خلال (أشهر)</label><select data-atpn="months" class="atsel">${[1,3,6,12].map(n=>`<option value="${n}"${n===S.pen.months?' selected':''}>${n}</option>`).join('')}</select></div>
+ <button class="btn atsave" data-atspn><i data-lucide="plus"></i>دوام مؤقت (رمضان مثلاً)</button>
+ <div class="stg-bar"><button class="btn${S.dirty?' main':''}" data-atss aria-disabled="${!S.dirty}"><i data-lucide="save"></i>حفظ التغييرات</button>${S.dirty?'<button class="btn" data-atsu>تراجع</button>':''}</div>`}
+const atsSel=(k,v)=>`<select data-atst="${k}" dir="ltr" class="atsel">${Array.from({length:97},(_,i)=>i*15).map(m=>`<option value="${m}"${m===v?' selected':''}>${m===1440?'24:00':atT(m)}</option>`).join('')}</select>`;
+const atsDays=p=>+p<0?ATS.days:ATS.periods[+p].days;
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-atso],[data-atsk],[data-atsall],[data-atspn],[data-atspx],[data-atss],[data-atsu]');if(!b||!b.closest('#app')||view!=='settings'||!CANW())return;const d=b.dataset;
+ if(d.atso){ATS.open=ATS.open===d.atso?null:d.atso;render(true);return}
+ if(d.atsk){const[p,i,n]=d.atsk.split(':'),D=atsDays(p),c=D[i];D[i]=n==='0'?[]:n==='1'?[c.length?[c[0][0],c[c.length-1][1]]:[480,1080]]:c.length===2?c:c.length&&c[0][0]<780&&c[0][1]>840?[[c[0][0],780],[840,c[0][1]]]:JSON.parse(JSON.stringify(AT_STD));ATS.dirty=true;render(true);return}
+ if(d.atsall){const[p,i]=d.atsall.split(':'),D=atsDays(p);Object.keys(D).forEach(k=>{if(D[k].length)D[k]=JSON.parse(JSON.stringify(D[i]))});ATS.dirty=true;ATS.open=null;render(true);return}
+ if(d.atspn!=null){const t=atToday();ATS.periods.push({from:t,to:atAdd(t,29),days:JSON.parse(JSON.stringify(ATS.days))});ATS.dirty=true;render(true);return}
+ if(d.atspx){ATS.periods.splice(+d.atspx,1);ATS.open=null;ATS.dirty=true;render(true);return}
+ if(d.atsu!=null){ATS=null;render(true);return}
+ if(d.atss!=null){if(!ATS.dirty)return;const all=[ATS.days,...ATS.periods.map(p=>p.days)];if(all.some(D=>Object.values(D).some(L=>L.some(([a,b])=>b<=a)||(L.length===2&&L[1][0]<L[0][1])))){toast('وقت النهاية يجب أن يكون بعد البداية');return}
+  const P=ATS.periods;if(P.some(p=>!p.from||!p.to||p.to<p.from)){toast('راجع تاريخ الدوام المؤقت');return}if(P.some((p,i)=>P.some((q,j)=>j>i&&p.from<=q.to&&q.from<=p.to))){toast('يوجد دوامان مؤقتان في نفس الأيام');return}
+  const doc={id:'att',days:ATS.days,periods:P.map(p=>({from:p.from,to:p.to,days:p.days})),pen:ATS.pen,upd:Date.now()};if(!DB){toast('غير متصل بقاعدة البيانات');return}try{await DB.doc('meta/att').set(JSON.parse(JSON.stringify(doc)));ATC=doc;store('asalat-att-cfg',ATC);ATS=null;render(true);toast('تم الحفظ')}catch(x){toast('تعذّر الحفظ، حاول مرة أخرى')}}});
+document.addEventListener('change',e=>{const d=(e.target.dataset)||{};if(!ATS||view!=='settings')return;if(d.atst){const[p,i,n,j]=d.atst.split(':');atsDays(p)[i][n][j]=+e.target.value;ATS.dirty=true;e.target.blur();render(true)}
+ if(d.atpn){ATS.pen[d.atpn]=+e.target.value;ATS.dirty=true;e.target.blur();render(true)}
+ if(d.atsp){const[n,k]=d.atsp.split(':');ATS.periods[+n][k]=e.target.value;ATS.dirty=true;e.target.blur();render(true)}});
+/* the tile and the home button always open the first page of the section */
+document.addEventListener('click',e=>{const b=e.target.closest('[data-view=att]');if(b){ATV.p='';ATV.w='';ATV.act=null;ATV.f=null;ATV.pick=0;ATV.m='';ATV.tab='w'}},true);
 
 /* ======================================================================
    The client's identity card (19/12): front, back and number, in the client form. The manager only:

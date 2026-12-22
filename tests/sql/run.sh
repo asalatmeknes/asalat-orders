@@ -2,11 +2,11 @@
 # local check of supabase/*.sql + permissions (needs a local PostgreSQL on port 5499)
 P="psql -h /tmp/pg -p 5499 -U postgres"
 D="$(dirname $0)"
-for T in rls_test follow_test push_test irep_test chat_test pushgate_test istep_test steps_order_test draft_test purge_test accounts_test approve_test client_link_test creq_test; do
+for T in rls_test follow_test push_test irep_test chat_test pushgate_test istep_test steps_order_test draft_test purge_test accounts_test approve_test client_link_test creq_test att_test; do
 $P -q -c "drop database if exists t" -c "create database t" 2>/dev/null
 $P -d t -q -f "$D/mock_supabase.sql" >/dev/null 2>&1
-for S in schema followups push push_lang ireports chat pushgate isteps steps_order drafts purge accounts approve_notify client_link client_requests cids; do
+for S in schema followups push push_lang ireports chat pushgate isteps steps_order drafts purge accounts approve_notify client_link client_requests cids attendance; do
 $P -d t -q -v ON_ERROR_STOP=1 -f "$D/../../supabase/$S.sql" >/tmp/fu.log 2>&1 || { echo "$S failed"; cat /tmp/fu.log; exit 1; }
 done
-$P -d t -q -t -A -F' | ' -f "$D/$T.sql" 2>&1 | grep -E "[TFPRQGSDUABLO][0-9]+|ERROR" | sed 's/^psql:[^ ]* NOTICE:  //'
+$P -d t -q -t -A -F' | ' -f "$D/$T.sql" 2>&1 | grep -E "[TFPRQGSDUABLOH][0-9]+|ERROR" | sed 's/^psql:[^ ]* NOTICE:  //'
 done

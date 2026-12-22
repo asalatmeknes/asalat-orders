@@ -53,7 +53,7 @@ const fOpenOf=o=>follows.reduce((n,f)=>n+(f.order===o.id&&FOPEN(f.status)?1:0),0
 /* an amount still to collect on an order (its follow-ups with a fee not received, or a debt) */
 const fMoneyOf=o=>follows.find(f=>f.order===o.id&&!f.deleted&&f.status!=='canceled'&&(fFeeOpen(f)||fDebt(f)));
 const fMine=f=>{const me=fMe();return !!me&&(f.worker===me||f.deliver===me)};
-const fMediaAll=()=>[...follows,...ftrash].flatMap(f=>f.media||[]).concat(CHATS.map(c=>c.media).filter(Boolean),CH.att,fq.filter(e=>e.fn==='_cmedia').flatMap(e=>e.media),typeof crMedia==='function'?crMedia():[]);
+const fMediaAll=()=>[...follows,...ftrash].flatMap(f=>f.media||[]).concat(CHATS.map(c=>c.media).filter(Boolean),CH.att,fq.filter(e=>e.fn==='_cmedia').flatMap(e=>e.media),typeof crMedia==='function'?crMedia():[],typeof attMedia==='function'?attMedia():[]);
 const fTxt=h=>{const d=document.createElement('div');d.innerHTML=h;return d.textContent.replace(/\s+/g,' ').trim()};
 
 /* ---------- the steps: same rules as follow_act() in the database ---------- */
@@ -85,7 +85,7 @@ function fRebuild(){const L=JSON.parse(JSON.stringify(fRemote));fq.forEach(e=>{t
 function fSave(){store('asalat-follows-r',fRemote);store('asalat-fq',fq);store('asalat-ffin',ffin)}
 function fUpsert(d){if(!d||!d.id)return;const i=fRemote.findIndex(x=>x.id===d.id);if(i>=0){if((fRemote[i].rev||0)>(d.rev||0))return;fRemote[i]=d}else fRemote.unshift(d)}
 const fRenderViews=['follows','follow','order','home','more','orders','trash','stats','creq'];
-function fRender(){if(fRenderViews.includes(view)&&!document.querySelector('#v6dlg:not([hidden])')&&![...document.querySelectorAll('audio,video')].some(m=>!m.paused)&&!(view==='follow'&&document.activeElement&&document.activeElement.matches('textarea,input'))&&!rec)render(true);updMoreBadge()}
+function fRender(){if(view==='att'){attRender();return}if(fRenderViews.includes(view)&&!document.querySelector('#v6dlg:not([hidden])')&&![...document.querySelectorAll('audio,video')].some(m=>!m.paused)&&!(view==='follow'&&document.activeElement&&document.activeElement.matches('textarea,input'))&&!rec)render(true);updMoreBadge()}
 function fCall(fn,args,fid,local,extra){/* a double tap sends one call */const fk=fn+fid+JSON.stringify(args||{})+JSON.stringify(extra&&extra.media?extra.media.map(m=>m.id):'');if(fCall.last&&fCall.last.k===fk&&Date.now()-fCall.last.t<800)return;fCall.last={k:fk,t:Date.now()};
  const e={eid:'e'+Date.now().toString(36)+rid(6),fn,args:args||{},fid,local,at:Date.now(),...(extra||{})};if(fn==='follow_act'||'p_eid' in e.args)e.args.p_eid=e.eid;fq.push(e);fSave();fRebuild();fRender();fFlush();return e}
 const fErr=e=>{const m=(e&&e.message)||'';return /step_locked/.test(m)?'المنتج مُسلَّم أو موقوف: المراحل مقفلة':/earlier_group/.test(m)?'أنهِ مراحل المجموعة السابقة أولاً':/not_yours/.test(m)?'لا يمكنك إلغاء مرحلة أبلغ بها عامل آخر':/not_concerned|no_step/.test(m)?'هذه المرحلة لم تعد موجودة، أعد فتح الطلبية':/not_collector/.test(m)?'هذا العامل غير مخوّل بتحصيل المبالغ':/forbidden/.test(m)?'لا تملك صلاحية هذا الإجراء':/bad_step/.test(m)?'لا يمكن الانتقال إلى هذه المرحلة الآن':/no_order/.test(m)?'الطلبية غير موجودة':/locked/.test(m)?'المحادثة مقفلة: الطلبية مُسلَّمة':/no_dept/.test(m)?'لم يُحدَّد قسمك. اطلب من المدير تحديده.':/no_item/.test(m)?'المنتج غير موجود في الطلبية':/not_found/.test(m)?'المتابعة غير موجودة':/empty/.test(m)?'اكتب ملاحظة أو أضف ملفاً':'تعذّر تنفيذ العملية على الخادم'};
@@ -98,13 +98,17 @@ async function fFlush(){if(fFlush.busy||!navigator.onLine||!window.AUTH||!AUTH.s
    if(e.fn==='_media'){/* photos and recordings: upload first, then attach them with a note */
     try{for(const m of e.media){if(mDone(m))continue;const b=mediaMem[m.id]||await IDB.get(m.id);if(!b){m.fail='lost';continue}await mUpload(m,b,{prefix:'f'},()=>store('asalat-fq',fq))}}catch(x){break}
     e.fn='follow_act';e.args={p_id:e.fid,p_act:'note',p_to:null,p_note:e.note||'',p_media:e.media.filter(mDone).map(m=>({id:m.id,kind:m.kind,type:m.type,name:m.name,size:m.size,dur:m.dur||0,ts:m.ts,parts:m.parts})),p_eid:e.eid};store('asalat-fq',fq)}
+   if(e.fn==='_amedia'){/* «الحضور»: the photos / recordings of an objection, then the objection itself */
+    try{for(const m of e.media){if(mDone(m))continue;const b=mediaMem[m.id]||await IDB.get(m.id);if(!b){m.fail='lost';continue}await mUpload(m,b,{prefix:'f'},()=>store('asalat-fq',fq))}}catch(x){break}
+    e.fn='att_answer';e.args={...e.ans,p_media:e.media.filter(mDone).map(m=>({id:m.id,kind:m.kind,type:m.type,name:m.name,size:m.size,dur:m.dur||0,ts:m.ts,parts:m.parts})),p_eid:e.eid};store('asalat-fq',fq)}
    let r;try{r=await AUTH.sb.rpc(e.fn,e.args)}catch(x){break}
-   if(r.error){if(/fetch|network|offline|Failed/i.test(r.error.message||''))break;fq.shift();changed=true;toast(fErr(r.error));continue}
+   if(r.error){if(/fetch|network|offline|Failed/i.test(r.error.message||''))break;fq.shift();changed=true;toast(/^att_/.test(e.fn)?attErr(r.error):fErr(r.error));continue}
    const d=r.data||{};changed=true;
    if(d.conflict){fUpsert(d.data);fSave();fRebuild();fRender();const mine=await askDlg({title:'تعارض في تعديل متابعة',msg:`عُدّلت المتابعة ${fNo(d.data)} من جهاز آخر بعد أن بدأت تعديلها. أي نسخة تعتمد؟`,ok:'اعتماد نسختي',cancel:'اعتماد النسخة الأخرى'});
     if(mine){e.args.p_rev=d.data.rev||0;store('asalat-fq',fq);continue}fq.shift();toast('تم اعتماد النسخة الأخرى');fSave();continue}
    fq.shift();
    if(e.fn==='follow_purge'){fRemote=fRemote.filter(x=>x.id!==e.fid);delete ffin[e.fid];(d.media||[]).forEach(m=>dropMedia(m))}
+   else if(d.att)attUpsert(d.att);
    else if(d.data)fUpsert(d.data);
    if(e.fn==='follow_save'&&e.args.p_fin)ffin[e.fid]=e.args.p_fin;fSave()}}
  finally{fFlush.busy=0;if(changed){fSave();fRebuild();fRender()}}}

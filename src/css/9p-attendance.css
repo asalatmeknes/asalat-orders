@@ -1,0 +1,25 @@
+/* 23/12 — «الحضور» (src/js/app/24b-attendance.js) */
+.atnew{margin-top:12px}.at3 .btn.main{grid-column:1/-1}.atnew .btn{width:100%;padding:0 8px}
+.ath{margin:20px 4px 0;font-size:calc(17px*var(--fs,1))}
+.atc{flex-direction:column;align-items:stretch;gap:0;padding:0;overflow:hidden}.atc.on{border-color:var(--gold)}.atc.off{opacity:.55}
+.atcb{display:flex;gap:12px;align-items:flex-start;width:100%;padding:14px;background:none;border:0;color:var(--ink);font:inherit;text-align:start;cursor:pointer}
+.atcb .grow{min-width:0;display:flex;flex-direction:column;gap:3px}.atcb .meta{font-size:calc(15px*var(--fs,1));color:var(--mut)}
+.atcb .atl{display:flex;justify-content:space-between;gap:10px;align-items:baseline}.atq{white-space:nowrap}.atq b{display:inline}.atq s,.frow s{color:var(--mut);font-weight:400;font-size:.88em}
+.atw{overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.atbs{display:flex;flex-wrap:wrap;gap:8px;padding:0 14px 14px}.atbs .btn{flex:1 1 auto;min-height:48px;padding:0 12px}.atbs .btn.main{flex-grow:2}
+.atone .atbs,.atact .atbs{padding:14px 0 0}
+.atwarn{display:flex;gap:6px;align-items:flex-start;margin:6px 0 0;color:var(--draft);font-size:calc(15px*var(--fs,1))}.atwarn>svg{flex:none;width:17px;height:17px;margin-top:3px}
+p.atwarn{text-align:start}.atwhy{margin:8px 4px 0;font-size:calc(16px*var(--fs,1));overflow-wrap:anywhere}.atwhy span:first-child{color:var(--mut)}
+.atm{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:20px 0 10px}.atm .btn{width:48px;min-height:44px;padding:0}html[dir=ltr] .atm svg{transform:scaleX(-1)}
+.atks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.atk{border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;background:var(--bg)}.atk small{display:block;color:var(--mut)}.atk.big{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center}.atk.big b{font-size:calc(22px*var(--fs,1))}.atk em{color:var(--bad);font-style:normal}
+.atone h2{margin:0}.atone .frow{padding:9px 0}.atone .frow b{text-align:end}.atact,.atone{margin-top:12px}.atact h3{margin:0 0 4px}
+.atstep{display:flex;align-items:center;justify-content:center;gap:18px;margin:10px 0}.atstep .btn{width:56px;padding:0;font-size:26px}.atstep b{min-width:110px;text-align:center;font-size:calc(20px*var(--fs,1))}
+.atpen{color:var(--bad);font-weight:600}p.atpen{margin:8px 4px 0}.atwn{margin-top:14px}.atwn small span,.atwn small bdi{display:inline}.stg-h+.side .grid2{align-items:end}.atl>span:first-child{min-width:0}.atwn small{display:block;color:var(--mut)}.atseg{margin-top:6px}.atseg button{flex:1 1 40%}.atdays button{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:56px}.atdays small{font-weight:400;opacity:.85}
+.atsel{width:100%;text-align:center;text-align-last:center}
+.atres{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;margin-top:14px;padding:12px 14px;border-radius:14px;background:var(--okbg);color:var(--good)}.atres b{font-size:calc(20px*var(--fs,1))}.atres small{width:100%}
+.athit{margin-top:4px}.atpart{width:100%;margin-top:8px;height:auto;flex-wrap:wrap;padding:10px}.atsave{width:100%;margin-top:16px}
+.athist{border-inline-start:2px solid var(--line);margin:10px 8px 0;padding-inline-start:14px}.ath1{padding:0 0 14px}.ath1 b{display:block}.ath1 small{color:var(--mut)}.ath1 p{margin:4px 0 0;overflow-wrap:anywhere}
+.atlist{margin-top:4px}.atr small{display:block;color:var(--mut);font-weight:400}.atr>svg:last-child{flex:none;width:18px;height:18px;color:var(--mut)}html[dir=ltr] .atr>svg:last-child{transform:scaleX(-1)}
+.atthome{margin:0 0 12px}.atthome.on{border-color:var(--bad)}.atthome .cnt{background:var(--bad);color:#fff}
+.ats{border-top:1px solid var(--line)}.ats:first-child{border-top:0}.atsh{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:50px;padding:8px 14px;border:0;background:none;color:var(--ink);font:inherit;cursor:pointer}.atsh span{color:var(--mut);font-size:.9em}
+.atsb{padding:4px 14px 14px;background:var(--soft)}.atsl{display:grid;grid-template-columns:minmax(0,1.1fr) 1fr 1fr;gap:8px;align-items:center;margin-top:8px}.atsb>.btn{width:100%;margin-top:8px}.atsl .atsel{padding:0 4px;min-width:0}.stg-bar [data-atss]{flex:2;padding:0 10px;white-space:nowrap}

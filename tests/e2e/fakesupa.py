@@ -22,7 +22,7 @@ class FakeSupa:
     def reset(s):
         root = os.path.abspath(HERE + '/../..')
         subprocess.run(['psql', '-h', '/tmp/pg', '-p', '5499', '-U', 'postgres', '-q', '-c', 'drop database if exists t', '-c', 'create database t'], capture_output=True)
-        for f in [root + '/tests/sql/mock_supabase.sql', root + '/supabase/schema.sql', root + '/supabase/followups.sql', root + '/supabase/push.sql', root + '/supabase/push_lang.sql', root + '/supabase/ireports.sql', root + '/supabase/chat.sql', root + '/supabase/pushgate.sql', root + '/supabase/isteps.sql', root + '/supabase/steps_order.sql', root + '/supabase/drafts.sql', root + '/supabase/purge.sql', root + '/supabase/accounts.sql', root + '/supabase/approve_notify.sql', root + '/supabase/client_link.sql', root + '/supabase/client_requests.sql', root + '/supabase/cids.sql']:
+        for f in [root + '/tests/sql/mock_supabase.sql', root + '/supabase/schema.sql', root + '/supabase/followups.sql', root + '/supabase/push.sql', root + '/supabase/push_lang.sql', root + '/supabase/ireports.sql', root + '/supabase/chat.sql', root + '/supabase/pushgate.sql', root + '/supabase/isteps.sql', root + '/supabase/steps_order.sql', root + '/supabase/drafts.sql', root + '/supabase/purge.sql', root + '/supabase/accounts.sql', root + '/supabase/approve_notify.sql', root + '/supabase/client_link.sql', root + '/supabase/client_requests.sql', root + '/supabase/cids.sql', root + '/supabase/attendance.sql']:
             r = subprocess.run(PSQL + ['-f', f], capture_output=True, text=True)
             if r.returncode: raise RuntimeError(r.stderr)
         subprocess.run(PSQL + ['-c', "update public.push_cfg set vapid_public='BEl62iUYgUivxIkv69yViEuiBIa', vapid_private='test' where id=1"], capture_output=True)   # keys as on the live server (t14 makes its own)
@@ -73,14 +73,14 @@ class FakeSupa:
         if op == 'query': return s.query(r, tok, role)
         if op == 'rpc':
             args = ','.join(f"{k} => {lit(v)}" for k, v in r['args'].items())
-            fol = r['fn'].startswith(('follow', 'fnotes', 'order_notify', 'notify_me', 'item_', 'chat_', 'push_lost', 'client_req', 'creq_'))
+            fol = r['fn'].startswith(('follow', 'fnotes', 'order_notify', 'notify_me', 'item_', 'chat_', 'push_lost', 'client_req', 'creq_', 'att_'))
             if fol:
                 t0, _ = s.sql("select extract(epoch from clock_timestamp())")
-                before, _ = s.j("select path from public.docs where col in ('follows','follow_fin','fnotes','ireps','chats','creqs')")
+                before, _ = s.j("select path from public.docs where col in ('follows','follow_fin','fnotes','ireps','chats','creqs','att')")
             out, e = s.sql(f"select to_jsonb(public.{r['fn']}({args}))::text", tok, role)
             if e: return {'error': e}
             if fol:
-                after, _ = s.j(f"select path, updated_at > to_timestamp({t0}) ch from public.docs where col in ('follows','follow_fin','fnotes','ireps','chats','creqs')")
+                after, _ = s.j(f"select path, updated_at > to_timestamp({t0}) ch from public.docs where col in ('follows','follow_fin','fnotes','ireps','chats','creqs','att')")
                 ap = {x['path'] for x in after}
                 for x in after:
                     if x['ch']: s.note(x['path'])
