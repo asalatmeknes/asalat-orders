@@ -25,6 +25,8 @@
         select(c) { q.action = q.action || 'select'; q.cols = c; return b; },
         eq(c, v) { q.filters.push([c, v]); return b; },
         in(c, v) { q.filters.push([c, v, 'in']); return b; },
+        is(c, v) { q.filters.push([c, v, 'is']); return b; },
+        not(c, op, v) { q.filters.push([c, v, 'not']); return b; },
         order(c) { q.order = c; return b; },
         range(a, z) { q.range = [a, z]; return b; },
         maybeSingle() { q.single = true; return b; },

@@ -20,7 +20,7 @@ function chPresence(oid,on){try{if(AUTH.sb&&navigator.onLine)AUTH.sb.rpc('chat_p
 setInterval(()=>{const open=view==='chat'&&curChat&&!document.hidden;if(open){if(CH.on!==curChat){if(CH.on)chPresence(CH.on,false);CH.on=curChat;CH.tm=0}if(!CH.tm||Date.now()-CH.tm>30000){CH.tm=Date.now();chPresence(curChat,true)}}else if(CH.on){chPresence(CH.on,false);CH.on=null}},2000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&CH.on){chPresence(CH.on,false);CH.on=null}});
 /* a month after delivery the manager's app deletes the chat and its files */
-async function chClean(){if(!fMgr()||!DB||Date.now()-CH.clean<6*36e5)return;CH.clean=Date.now();const lim=Date.now()-30*864e5;
+async function chClean(){if(!fMgr()||!DB||!ARC_OK||Date.now()-CH.clean<6*36e5)return;CH.clean=Date.now();const lim=Date.now()-30*864e5;
  const old=CHATS.filter(c=>{const o=orders.find(x=>x.id===c.order)||(trash.o||[]).find(x=>x.id===c.order);if(!o)return (c.at||0)<lim;return stageOf(o)==='done'&&((o.dates||{}).delivered||o.ts||0)<lim});
  for(const c of old){try{for(const p of ((c.media||{}).parts||[]))await ASSETS.delete(p).catch(()=>{});await DB.collection('chats').doc(c.id).delete()}catch(e){}}}
 function chOpen(oid){if(typeof cnClear==='function')cnClear(oid);curChat=oid;CH.att=[];view='chat';chSeen();render()}

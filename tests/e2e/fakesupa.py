@@ -106,6 +106,10 @@ class FakeSupa:
         return {'error': {'message': 'unknown op ' + op}}
     # ------------------------------------------------------------------ tables
     def where(s, f):
+        sp = [x for x in (f or []) if len(x) > 2 and x[2] in ('is', 'not')]   # only «is null» / «not is null» on data->>key, as the app asks
+        if sp:
+            assert all(x[0] == 'data->>arc' and x[1] is None for x in sp)
+            return ' and '.join([s.where([x for x in f if x not in sp])] + ["data->>'arc' is " + ('null' if x[2] == 'is' else 'not null') for x in sp])
         return ' and '.join((f"{x[0]} in ({','.join(lit(v) for v in x[1])})" if len(x) > 2 else f"{x[0]} = {lit(x[1])}") for x in f) if f else 'true'
     def query(s, r, tok, role):
         t = r['table']; assert t in ('docs', 'profiles')
@@ -142,7 +146,7 @@ class FakeSupa:
             if table == 'docs':
                 if kind == 'DELETE': out.append({'ts': ts, 'table': 'docs', 'eventType': 'DELETE', 'old': {'path': path}})
                 else:
-                    rows, _ = s.j(f"select path,col,data from public.docs where path={lit(path)}", tok, role)
+                    rows, _ = s.j(f"select path,col,data,updated_at from public.docs where path={lit(path)}", tok, role)
                     if rows: out.append({'ts': ts, 'table': 'docs', 'eventType': 'UPDATE', 'new': rows[0]})
             else:
                 rows, _ = s.j("select * from public.profiles", tok, role)

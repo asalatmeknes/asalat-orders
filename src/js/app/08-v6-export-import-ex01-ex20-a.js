@@ -31,7 +31,7 @@ return{out,map}}
 /* export */
 let XS={sel:{orders:1,trash:1,clients:1,follows:1,meta:1},from:'',to:'',fmt:'xlsx',media:1,pw:'',busy:0,last:null};
 function periodList(){const f=XS.from?new Date(XS.from+'T00:00:00').getTime():-Infinity,t=XS.to?new Date(XS.to+'T23:59:59').getTime():Infinity;return o=>{const c=oCreated(o);return c>=f&&c<=t}}
-async function buildExport(){const S0=XS.sel,S={...S0,orders:S0.orders||S0.trash},inP=periodList(),d=appSnapshot(false,S);if(d.orders){if(!S0.orders)d.orders=[];if(!S0.trash)d.trashOrders=[];d.orders=d.orders.filter(inP);d.trashOrders=d.trashOrders.filter(inP)}if(XS.from||XS.to)d.period={from:XS.from||null,to:XS.to||null};
+async function buildExport(){await arcWait();const S0=XS.sel,S={...S0,orders:S0.orders||S0.trash},inP=periodList(),d=appSnapshot(false,S);if(d.orders){if(!S0.orders)d.orders=[];if(!S0.trash)d.trashOrders=[];d.orders=d.orders.filter(inP);d.trashOrders=d.trashOrders.filter(inP)}if(XS.from||XS.to)d.period={from:XS.from||null,to:XS.to||null};
  const T=tables(d),stamp=today(),miss=[];let name,data;const sheets=Object.entries(T).map(([k,rows])=>({name:TBN[k],rows}));if(!sheets.length&&!d.staff)throw Object.assign(new Error('x'),{code:'empty'});
  if(XS.fmt==='json'){name=`asalat-data-${stamp}.json`;data=enc8(JSON.stringify(d,null,1))}
  else if(XS.fmt==='xlsx'){name=`asalat-${stamp}.xlsx`;data=await xlsxBuild(sheets)}
@@ -42,7 +42,7 @@ async function buildExport(){const S0=XS.sel,S={...S0,orders:S0.orders||S0.trash
  if(XS.pw&&!XS.pwDone){data=await zipBuild([{name,data}],XS.pw);name=name.replace(/\.[a-z]+$/,'')+'.zip'}delete XS.pwDone;return{name,data,miss}}
 async function doExport(btn){if(!(await needAdmin()))return;if(!DL){toast('الحفظ غير متاح هنا');return}btn.disabled=true;const t0=btn.textContent;btn.textContent='جارٍ التصدير…';
  try{const r=await buildExport();await DL.save({filename:r.name,data:r.data});XS.last={name:r.name,size:r.data.length,miss:r.miss.length};toast(r.miss.length?`تم التصدير · ${r.miss.length} ملف غير متوفر على هذا الهاتف`:'تم التصدير')}
- catch(e){toast(e&&e.code==='declined'?'تم الإلغاء':e&&e.code==='empty'?'اختر بيانات للتصدير':'تعذّر التصدير');console.error(e)}btn.disabled=false;btn.textContent=t0;if(view==='xport')render(true)}
+ catch(e){toast(e&&e.code==='declined'?'تم الإلغاء':e&&e.code==='archive'?'لم يكتمل تحميل الأرشيف، تحقق من الاتصال وحاول مرة أخرى':e&&e.code==='empty'?'اختر بيانات للتصدير':'تعذّر التصدير');console.error(e)}btn.disabled=false;btn.textContent=t0;if(view==='xport')render(true)}
 /* single order with all its details (EX09) */
 async function exportOrder(id){if(!(await needAdmin()))return;const o=orders.find(x=>x.id===id);if(!o||!DL)return;const pw=await askDlg({title:'تصدير الطلبية',msg:'ملف ZIP يضم بيانات الطلبية وجدول Excel وورقة التصنيع والتسجيلات بصيغتها الأصلية. كلمة مرور اختيارية:',input:'password',ok:'تصدير'});if(pw==null)return;
  toast('جارٍ تجهيز الملف…');try{const c=JSON.parse(JSON.stringify(o)),d={app:'asalat-meknes',kind:'order',v:1,version:APPV,at:Date.now(),orders:[c],trashOrders:[]},T=tables(d),miss=[],mf=await mediaFiles(d,miss);
@@ -75,7 +75,7 @@ function findDups(r){const oIds=new Set([...orders,...trash.o].map(o=>o.id)),cId
  r.dup={orders:r.orders.filter(o=>oIds.has(o.id)),clients:r.clients.filter(c=>cIds.has(c.id)||[digits(c.phone),digits(c.phone2)].some(x=>x.length>=8&&phones.has(x)))};
  r.newO=r.orders.filter(o=>!r.dup.orders.includes(o));r.newC=r.clients.filter(c=>!r.dup.clients.includes(c));r.renum=r.newO.filter(o=>o.noFinal&&nos.has(+o.no)).length;return r}
 async function pickImport(){if(!(await needAdmin()))return;const i=document.createElement('input');i.type='file';i.accept='.json,.zip,.xlsx,.csv,application/json,application/zip,text/csv';i.style.display='none';document.body.appendChild(i);
- i.onchange=async()=>{const f=i.files&&i.files[0];i.remove();if(!f)return;try{IMP=findDups(await readImport(f));IMP.upd=false;render(true);toast('راجع المعاينة قبل الاستيراد')}catch(e){IMP=null;if(e&&e.code==='cancel')return;toast(e&&e.code==='badpw'?'كلمة المرور غير صحيحة':e&&e.code==='cols'?'لم أجد أعمدة الزبائن أو المنتجات في الملف':'الملف تالف أو غير متوافق، لم يُستورد شيء');console.warn(e)}};i.click()}
+ i.onchange=async()=>{const f=i.files&&i.files[0];i.remove();if(!f)return;try{await arcWait();IMP=findDups(await readImport(f));IMP.upd=false;render(true);toast('راجع المعاينة قبل الاستيراد')}catch(e){IMP=null;if(e&&e.code==='cancel')return;toast(e&&e.code==='archive'?'لم يكتمل تحميل الأرشيف، تحقق من الاتصال وحاول مرة أخرى':e&&e.code==='badpw'?'كلمة المرور غير صحيحة':e&&e.code==='cols'?'لم أجد أعمدة الزبائن أو المنتجات في الملف':'الملف تالف أو غير متوافق، لم يُستورد شيء');console.warn(e)}};i.click()}
 async function applyImport(btn){const r=IMP;if(!r)return;if(!(await needAdmin()))return;
  if(r.upd&&!(await askDlg({title:'تحديث البيانات الموجودة؟',msg:`ستُستبدل ${r.dup.orders.length+r.dup.clients.length} عناصر موجودة بنسختها المستوردة. لا يُحذف أي شيء آخر.`,ok:'نعم، حدّث المكررات',danger:1})))return;
  btn.disabled=true;btn.textContent='جارٍ إنشاء نسخة أمان…';

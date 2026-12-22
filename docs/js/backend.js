@@ -173,6 +173,29 @@
   AUTH.logout = async () => { try { await sb.auth.signOut(); } catch (e) {} try { localStorage.removeItem('asalat-profile'); } catch (e) {} location.reload(); };
   AUTH.loadProfiles = loadProfiles;
 
+  /* ------------------------------------------------------------------ archived orders kept on the phone (22/12)
+     The archive is not read again at each opening: its rows stay in IndexedDB with the time of their last change on the server
+     (u), and only those that changed are downloaded. saved = the paths surely written there: only these may leave localStorage
+     (00-core.js ordKeep). The copy belongs to one account: another account on the same phone starts it again. */
+  const ARC = (() => {
+    let dbp = null; const saved = new Set(), UK = 'asalat-arc-uid';
+    const open = () => dbp || (dbp = new Promise((res, rej) => { try { const r = indexedDB.open('asalat-arc', 1); r.onupgradeneeded = () => r.result.createObjectStore('o', { keyPath: 'path' }); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); r.onblocked = () => rej(new Error('blocked')); } catch (e) { rej(e); } }).then(own));
+    const tx = (d, mode, f) => new Promise((res, rej) => { const t = d.transaction('o', mode), q = f(t.objectStore('o')); t.oncomplete = () => res(q && q.result); t.onerror = t.onabort = () => rej(t.error || new Error('idb')); });
+    async function own(d) {
+      const me = AUTH.user && AUTH.user.id; if (!me) throw new Error('nouser');
+      if (localStorage.getItem(UK) !== me) { await tx(d, 'readwrite', s => { s.clear(); }); localStorage.setItem(UK, me); }
+      return d;
+    }
+    const go = f => open().then(f).catch(e => { if (e && e.message === 'nouser') dbp = null; throw e; });
+    return {
+      saved,
+      async rows() { const L = await go(d => tx(d, 'readonly', s => s.getAll())), m = new Map(); (L || []).forEach(r => { m.set(r.path, r); saved.add(r.path); }); return m; },
+      async write(put, del) { const drop = [...(del || [])]; drop.forEach(p => saved.delete(p)); put.forEach(r => saved.delete(r.path)); if (!put.length && !drop.length) return;
+        await go(d => tx(d, 'readwrite', s => { put.forEach(r => { s.put(r); }); drop.forEach(p => { s.delete(p); }); })); put.forEach(r => saved.add(r.path)); }
+    };
+  })();
+  window.asalatArc = { has: id => ARC.saved.has('orders/' + id), cached: async () => [...(await ARC.rows()).values()].map(r => r.data) };
+
   /* ------------------------------------------------------------------ db */
   function mkDB() {
     const docL = new Map();   // path → Set(listener)
@@ -180,7 +203,7 @@
     let ch = null, subscribedOnce = false;
     const parent = p => p.slice(0, p.lastIndexOf('/'));
     const snap = (path, data) => ({ id: path.slice(path.lastIndexOf('/') + 1), exists: data !== undefined && data !== null, ref: { path }, metadata: { fromCache: false }, data: () => data == null ? undefined : clone(data) });
-    const colSnap = (rows) => { const docs = [...rows.entries()].map(([p, d]) => snap(p, d)); return { docs, size: docs.length, empty: !docs.length, metadata: { fromCache: false }, forEach: f => docs.forEach(f) }; };
+    const colSnap = (rows, partial, same) => { const docs = [...rows.entries()].map(([p, d]) => snap(p, d)); return { docs, size: docs.length, empty: !docs.length, metadata: { fromCache: false, partial: !!partial, same: !!same }, forEach: f => docs.forEach(f) }; };
     async function fetchCol(col) {
       const out = new Map(); let from = 0;
       for (;;) {
@@ -197,14 +220,49 @@
       return data ? data.data : undefined;
     }
     function emitDoc(path, data) { const s = docL.get(path); if (s) s.forEach(l => l.cb(snap(path, data))); }
-    function emitCol(col) { const c = colL.get(col); if (c && c.loaded) { const s = colSnap(c.rows); c.cbs.forEach(l => l.cb(s)); } }
-    function apply(path, data) {
+    function emitCol(col, same) { const c = colL.get(col); if (c && c.loaded) { const s = colSnap(c.rows, col === 'orders' && !c.full, same); c.cbs.forEach(l => l.cb(s)); } }
+    function apply(path, data, u) {
       const col = parent(path), c = colL.get(col);
+      if (c && c.live) c.live.set(path, data);   // a change that arrives while the orders are being read
+      if (col === 'orders') { const a = data && data.arc; if (a || ARC.saved.has(path)) (a ? ARC.write([{ path, data: clone(data), u: u || '' }]) : ARC.write([], [path])).catch(() => {}); }
       if (c && c.loaded) { if (data === undefined) c.rows.delete(path); else c.rows.set(path, data); emitCol(col); }
       emitDoc(path, data);
     }
+    /* orders in two steps (22/12): first those that are not archived, shown at once; then the archive in the background:
+       only the list of its paths and times is read, and the orders that changed since the copy on this phone.
+       A snapshot with metadata.partial = the archive is not checked yet (mergeCol keeps the archived orders it has). */
+    async function rowsOf(make) { const out = []; let from = 0; for (;;) { const { data, error } = await make().order('path').range(from, from + 999); if (error) throw pgErr(error); out.push(...data); if (data.length < 1000) break; from += 1000; } return out; }
+    const docsQ = cols => sb.from('docs').select(cols).eq('col', 'orders');
+    let ordRun = null, ordAgain = 0;
+    const syncOrders = c => ordRun || (ordRun = readOrders(c).finally(() => { ordRun = null; }));
+    async function readOrders(c) {
+      const live = c.live = new Map(), redo = m => { live.forEach((d, p) => { if (d === undefined) m.delete(p); else m.set(p, d); }); return m; };
+      try {
+        let act;
+        try { act = await rowsOf(() => docsQ('path,data').is('data->>arc', null)); }
+        catch (e) { if (e.code === 'offline' || e.code === 'denied') throw e; c.rows = redo(await fetchCol('orders')); c.loaded = c.full = true; emitCol('orders'); return; }   // the old way, everything at once
+        const rows = new Map(act.map(r => [r.path, r.data])), had = [...c.rows].filter(([, d]) => d && d.arc);
+        had.forEach(([p, d]) => { if (!rows.has(p)) rows.set(p, d); });
+        c.rows = redo(rows); c.loaded = true; const full = c.full; c.full = false; emitCol('orders'); c.full = full;
+        const idx = new Map((await rowsOf(() => docsQ('path,updated_at').not('data->>arc', 'is', null))).map(r => [r.path, r.updated_at]));
+        let old = new Map(); try { old = await ARC.rows(); } catch (e) {}
+        const need = [...idx].filter(([p, u]) => !(old.get(p) && old.get(p).u === u)).map(x => x[0]);
+        const active = new Set(act.map(r => r.path)), lost = [...new Set([...old.keys(), ...had.map(x => x[0])])].filter(p => !idx.has(p));
+        const ask = need.concat(lost.filter(p => !active.has(p))), got = [];   // «lost»: deleted, or taken out of the archive meanwhile
+        for (let i = 0; i < ask.length; i += 100) { const part = ask.slice(i, i + 100); got.push(...await rowsOf(() => sb.from('docs').select('path,data,updated_at').in('path', part))); }
+        const now = new Map(c.rows); lost.forEach(p => { if (!active.has(p)) now.delete(p); });
+        idx.forEach((u, p) => { if (old.get(p) && old.get(p).u === u) now.set(p, old.get(p).data); });
+        got.forEach(r => now.set(r.path, r.data));
+        const arcd = got.filter(r => r.data && r.data.arc && !live.has(r.path)).map(r => ({ path: r.path, data: r.data, u: r.updated_at }));
+        try { await ARC.write(arcd, lost.filter(p => !live.has(p))); } catch (e) {}
+        c.rows = redo(now); c.full = true; emitCol('orders', !got.length && !lost.length && !live.size);   // same = the archive did not change: nothing new to draw
+      } catch (e) {
+        if (c.loaded) { clearTimeout(ordAgain); ordAgain = setTimeout(() => { if (navigator.onLine) syncOrders(c).catch(() => {}); }, 15000); }   // the archive is asked again
+        throw e;
+      } finally { c.live = null; }
+    }
     async function refetchAll() {
-      for (const [col, c] of colL) { if (!c.cbs.size) continue; try { c.rows = await fetchCol(col); c.loaded = true; emitCol(col); } catch (e) { c.cbs.forEach(l => l.err && l.err(e)); } }
+      for (const [col, c] of colL) { if (!c.cbs.size) continue; if (col === 'orders') { try { await syncOrders(c); } catch (e) { if (!c.loaded) c.cbs.forEach(l => l.err && l.err(e)); } continue; } try { c.rows = await fetchCol(col); c.loaded = true; emitCol(col); } catch (e) { c.cbs.forEach(l => l.err && l.err(e)); } }
       for (const [path, s] of docL) { if (!s.size) continue; try { emitDoc(path, await fetchDoc(path)); } catch (e) {} }
     }
     function ensureChannel() {
@@ -214,7 +272,7 @@
         const r = p.new || {};
         if (!r.path) return;
         if (r.data === undefined || (p.errors && p.errors.length)) { try { apply(r.path, await fetchDoc(r.path)); } catch (e) {} return; }
-        apply(r.path, r.data);
+        apply(r.path, r.data, r.updated_at);
       }).subscribe(st => {
         if (st === 'SUBSCRIBED') { if (subscribedOnce) refetchAll(); subscribedOnce = true; }
       });
@@ -260,7 +318,8 @@
           let c = colL.get(col);
           if (!c) { c = { rows: new Map(), cbs: new Set(), loaded: false }; colL.set(col, c); }
           c.cbs.add(l);
-          if (c.loaded) cb(colSnap(c.rows));
+          if (c.loaded) cb(colSnap(c.rows, col === 'orders' && !c.full));
+          else if (col === 'orders') syncOrders(c).catch(e => { if (!c.loaded && onErr) onErr(e); });
           else fetchCol(col).then(rows => { c.rows = rows; c.loaded = true; emitCol(col); }, e => onErr && onErr(e));
           return () => c.cbs.delete(l);
         }
@@ -275,7 +334,7 @@
         part.forEach(p => apply(p, undefined));
       }
     }
-    return Object.freeze({ doc: docRef, collection: colRef, refresh: refetchAll, deleteMany });
+    return Object.freeze({ doc: docRef, collection: colRef, refresh: refetchAll, syncOrders: () => { const c = colL.get('orders'); return c ? syncOrders(c) : Promise.resolve(); }, deleteMany });
   }
 
   /* ------------------------------------------------------------------ assets (Storage) */

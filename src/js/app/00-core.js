@@ -51,7 +51,10 @@ const ICON={
 
 /* ---------- storage ---------- */
 const load=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k)||'null');return v??d}catch(e){return d}};
-const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(k==='asalat-orders'?ordKeep(v):v))}catch(e){}};
+/* 22/12: an archived order kept in the phone's big storage (asalatArc, backend.js) and already sent is not written again in the
+   small one (localStorage, about 5 MB): opening and saving stay as quick with a thousand archived orders as with none */
+function ordKeep(L){try{return L.filter(o=>!(o.arc&&!dirty[keyOf('orders',o.id)]&&window.asalatArc&&asalatArc.has(o.id)))}catch(e){return L}}
 let settings=Object.assign({depth:'75',height:'27',corner:'80',arm:'10',box:'40',backT:'4',backH:'78',frontH:'17',frontGap:'3',company:'أصالة مكناس'},load('asalat-settings',{}));
 let orders=load('asalat-orders',[]);if(!settings.font)settings.font='l';
 const FZ={n:1,l:1.15,xl:1.32};function applyFont(){document.documentElement.style.setProperty('--fs',String(FZ[prefs.font]||1));document.body.style.zoom=''}
@@ -145,8 +148,9 @@ let DB=null,dbReady=false,cliReady=false,migrated=false,writing=Promise.resolve(
 const DEV=(()=>{let d=load('asalat-dev','');if(!d){d='d'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);store('asalat-dev',d)}return d})();
 let dirty=load('asalat-dirty',{}),conflicts=load('asalat-conflicts',{}),orphans=load('asalat-orphans',[]);
 const keyOf=(col,id)=>col+'/'+id,isDirty=(col,id)=>!!dirty[keyOf(col,id)];
-function markDirty(col,id){dirty[keyOf(col,id)]=1;store('asalat-dirty',dirty)}
-function clearDirty(col,id){delete dirty[keyOf(col,id)];store('asalat-dirty',dirty)}
+const arcTouch=(col,id)=>{if(col==='orders'&&orders.some(o=>o.id===id&&o.arc))store('asalat-orders',orders)};
+function markDirty(col,id){const was=dirty[keyOf(col,id)];dirty[keyOf(col,id)]=1;if(!was)arcTouch(col,id);store('asalat-dirty',dirty)}
+function clearDirty(col,id){const was=dirty[keyOf(col,id)];delete dirty[keyOf(col,id)];store('asalat-dirty',dirty);if(was)arcTouch(col,id)}
 function upsertLocal(o){const c=JSON.parse(JSON.stringify(o)),i=orders.findIndex(x=>x.id===o.id);if(i>=0){const ex=orders[i];if(ex.noFinal&&!c.noFinal){c.no=ex.no;c.noFinal=true}if((ex.rev||0)>(c.rev||0))c.rev=ex.rev;orders[i]=c}else orders.unshift(c);orders.sort((a,b)=>(b.ts||0)-(a.ts||0));store('asalat-orders',orders)}
 function findLocal(col,id){const k=col==='orders'?'o':'c',arr=k==='o'?orders:clients;return arr.find(x=>x.id===id)||trash[k].find(x=>x.id===id)||null}
 function setLocal(col,id,f){const k=col==='orders'?'o':'c';[k==='o'?orders:clients,trash[k]].forEach(a=>a.forEach(x=>{if(x.id===id)f(x)}));if(col==='orders'&&order.id===id){f(order);store('asalat-draft',order)}store(k==='o'?'asalat-orders':'asalat-clients',k==='o'?orders:clients);store('asalat-trash',trash)}
@@ -165,9 +169,18 @@ function writeDoc(col,o,now){if(!CANW())return;if(o&&o.id)markDirty(col,o.id);if
  const go=()=>{delete pendGo[key];delete pends[key];inflight++;updSync();chain[key]=(chain[key]||Promise.resolve()).then(()=>pushDoc(col,o.id)).then(()=>{fails.delete(key)}).catch(e=>{fails.set(key,{col,id:o.id});if(e&&e.code==='quota_exceeded')toast('المساحة ممتلئة، احذف بيانات قديمة')}).finally(()=>{inflight--;updSync()});writing=Promise.all([writing,chain[key]]).then(()=>{},()=>{})};
  if(now)go();else{pendGo[key]=go;pends[key]=setTimeout(go,1200);updSync()}}
 function flushWrites(){Object.values(pendGo).forEach(f=>{try{f()}catch(e){}});if(DB)Object.keys(dirty).forEach(k=>{if(pendGo[k]||conflicts[k])return;const i=k.indexOf('/');writeDoc(k.slice(0,i),{id:k.slice(i+1)},true)});return Promise.all(Object.values(chain).map(p=>p.catch(()=>{})))}
-function mergeCol(col,remote){const k=col==='orders'?'o':'c',local=[...(k==='o'?orders:clients),...trash[k]],lm=new Map(local.map(x=>[x.id,x])),ids=new Set(),out=[],push=[];
+/* the archive: ARC_OK = every archived order is here and checked with the server; what needs the whole list (backup, export,
+   import, cleaning of old chats) waits for it */
+let ARC_OK=false;
+async function arcWait(ms=60000){const t=Date.now();while(!ARC_OK){if(!navigator.onLine||Date.now()-t>ms)throw Object.assign(new Error('archive'),{code:'archive'});await sleep(200)}}
+function arcCached(){if(ARC_OK||!window.asalatArc||!window.AUTH||!AUTH.active())return;asalatArc.cached().then(L=>{if(ARC_OK||!L.length)return;const M=CANW(),have=new Set([...orders,...trash.o].map(o=>o.id)),raw=L.filter(o=>o&&o.id&&o.client&&Array.isArray(o.items)&&!have.has(o.id));if(!raw.length)return;
+ if(!M){const s=new Set((CRAW.o||[]).map(o=>o.id));CRAW.o=[...(CRAW.o||orders),...raw.filter(o=>!s.has(o.id))]}
+ raw.forEach(o=>{if(o.deleted)trash.o.push(M?o:cMaskOrders([o])[0])});orders=[...orders,...cMaskOrders(raw.filter(o=>!o.deleted))].sort((a,b)=>(b.ts||0)-(a.ts||0));store('asalat-orders',orders);
+ if(['orders','clients','stats'].includes(view)&&!document.querySelector('#v6dlg:not([hidden])'))render(true)}).catch(()=>{})}
+if(window.AUTH&&AUTH.ready)AUTH.ready.then(()=>{arcCached();AUTH.onChange(w=>{if(w==='signin')arcCached()})});
+function mergeCol(col,remote,partial){const k=col==='orders'?'o':'c',local=[...(k==='o'?orders:clients),...trash[k]],lm=new Map(local.map(x=>[x.id,x])),ids=new Set(),out=[],push=[];
  remote.forEach(r=>{if(GONE.has(r.id))return;ids.add(r.id);const l=lm.get(r.id);out.push(l&&isDirty(col,r.id)?l:JSON.parse(JSON.stringify(r)))});
- local.forEach(l=>{if(ids.has(l.id))return;if(isDirty(col,l.id)||!l.rev){out.push(l);push.push(l)}});
+ local.forEach(l=>{if(ids.has(l.id))return;if(isDirty(col,l.id)||!l.rev){out.push(l);push.push(l)}else if(partial&&l.arc)out.push(l)});
  const live=out.filter(x=>!x.deleted),del=out.filter(x=>x.deleted).sort((a,b)=>b.deleted-a.deleted);trash[k]=del;
  if(k==='o'){orders=live.sort((a,b)=>(b.ts||0)-(a.ts||0));store('asalat-orders',orders)}else{clients=live;store('asalat-clients',clients)}store('asalat-trash',trash);try{purge()}catch(e){}return push}
 function resolveConflict(key,choice){const cf=conflicts[key];if(!cf)return;delete conflicts[key];store('asalat-conflicts',conflicts);
@@ -208,18 +221,19 @@ function syncOrdersFromClient(c){const s=snap(c),same=o=>JSON.stringify(snap(o.c
 function migrate(){if(migrated)return;migrated=true;setTimeout(fixCnos,800);orders.forEach(o=>{if(o.clientId||(!o.client.name&&!o.client.nick&&!o.client.phone))return;let c=findClient(o.client);if(!c){c=newClient(o.client);persistClient(c)}o.clientId=c.id;upsertLocal(o);writeDoc('orders',o)})}
 const save=()=>{lastEdit={id:order.id,t:Date.now()};refreshMissing(order);order.updated=new Date().toLocaleString('ar-MA');order.ts=Date.now();store('asalat-draft',order);persist(order)};
 try{if(window.claude&&claude.use)claude.use('db').then(d=>{DB=d;if(!DB)return;if(WM)return;subStaff();subSettings();subBackups();subUsers();subFollows();if(session){const u=me();if(u)acTouch(u)}let tm=setTimeout(()=>{if(!dbReady&&view!=='new')toast('تعذّر الوصول إلى الطلبيات المحفوظة الآن')},10000);
- DB.collection('orders').onSnapshot(snap=>{const remote=cMaskOrders(snap.docs.map(x=>x.data()).filter(o=>o&&o.id&&o.client&&Array.isArray(o.items)),!CANW());const push=mergeCol('orders',remote);
+ DB.collection('orders').onSnapshot(snap=>{const part=!!snap.metadata.partial;let raw=snap.docs.map(x=>x.data()).filter(o=>o&&o.id&&o.client&&Array.isArray(o.items));if(!CANW()&&part&&CRAW.o){const s=new Set(raw.map(o=>o.id));raw=[...raw,...CRAW.o.filter(o=>o.arc&&!s.has(o.id))]}
+  if(!part)ARC_OK=true;const remote=cMaskOrders(raw,!CANW());const push=mergeCol('orders',remote,part);
   if(!snap.metadata.fromCache&&!dbReady){dbReady=true;clearTimeout(tm);setTimeout(bkAuto,6000);push.forEach(o=>writeDoc('orders',o,true));flushWrites();setTimeout(assignNos,500);retryMedia();cleanOrphans()}
   if(dbReady&&cliReady)migrate();
-  if((['home','orders','clients','trash','stats','more'].includes(view)||(view==='order'&&DT.sig!==dtSig(orders.find(x=>x.id===curOrder))&&![...document.querySelectorAll('audio,video')].some(m=>!m.paused)&&!rec))&&!document.querySelector('#v6dlg:not([hidden])'))render(true);updSync()},()=>{clearTimeout(tm);updSync()});
+  if(!(snap.metadata.same&&view!=='stats'&&!(view==='orders'&&ofGrp()==='arc'))&&(['home','orders','clients','trash','stats','more'].includes(view)||(view==='order'&&DT.sig!==dtSig(orders.find(x=>x.id===curOrder))&&![...document.querySelectorAll('audio,video')].some(m=>!m.paused)&&!rec))&&!document.querySelector('#v6dlg:not([hidden])'))render(true);updSync()},()=>{clearTimeout(tm);updSync()});
  DB.collection('clients').onSnapshot(snap=>{const remote=cMaskClients(snap.docs.map(x=>x.data()).filter(c=>c&&c.id&&!c.items),!CANW());const push=mergeCol('clients',remote);
   if(!snap.metadata.fromCache&&!cliReady){cliReady=true;push.forEach(c=>writeDoc('clients',c,true))}
   if(dbReady&&cliReady)migrate();
   if(['home','orders','clients','trash'].includes(view))render(true);updSync()},()=>{updSync()})}).catch(()=>{})}catch(e){}
 setTimeout(()=>{if(!DB){migrate();if(view==='home')render(true)}},3000);
 async function doRefresh(){const pt=$('#ptr');pt.style.transform='translateY(0)';pt.classList.add('spin');try{await flushWrites();retryMedia();
- if(DB&&navigator.onLine){const[os,cs]=await Promise.all([DB.collection('orders').get(),DB.collection('clients').get()]);
-  mergeCol('orders',os.docs.map(x=>x.data()).filter(o=>o&&o.id&&o.client&&Array.isArray(o.items)));mergeCol('clients',cs.docs.map(x=>x.data()).filter(c=>c&&c.id&&!c.items));await flushWrites();assignNos();prefs.lastSync=Date.now();savePrefs();toast('تم التحديث')}
+ if(DB&&navigator.onLine){const[cs]=await Promise.all([DB.collection('clients').get(),DB.syncOrders()]);
+  mergeCol('clients',cs.docs.map(x=>x.data()).filter(c=>c&&c.id&&!c.items));await flushWrites();assignNos();prefs.lastSync=Date.now();savePrefs();toast('تم التحديث')}
  else toast(navigator.onLine?'محفوظة على هذا الجهاز فقط':'لا يوجد اتصال بالإنترنت، البيانات المحلية محفوظة')}catch(e){toast('تعذّر التحديث الآن')}
  pt.classList.remove('spin');pt.style.transform='';if(['home','orders','clients','trash','settings','stats'].includes(view))render(true);updSync()}
 (()=>{let y0=null,dy=0;const ok=()=>['home','orders','clients'].includes(view)&&window.scrollY<=0&&$('#osheet').hidden;

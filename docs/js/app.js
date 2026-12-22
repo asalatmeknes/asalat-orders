@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261222115758 from src/js/app (53 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261222190737 from src/js/app (53 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -53,7 +53,10 @@ const ICON={
 
 /* ---------- storage ---------- */
 const load=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k)||'null');return v??d}catch(e){return d}};
-const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(k==='asalat-orders'?ordKeep(v):v))}catch(e){}};
+/* 22/12: an archived order kept in the phone's big storage (asalatArc, backend.js) and already sent is not written again in the
+   small one (localStorage, about 5 MB): opening and saving stay as quick with a thousand archived orders as with none */
+function ordKeep(L){try{return L.filter(o=>!(o.arc&&!dirty[keyOf('orders',o.id)]&&window.asalatArc&&asalatArc.has(o.id)))}catch(e){return L}}
 let settings=Object.assign({depth:'75',height:'27',corner:'80',arm:'10',box:'40',backT:'4',backH:'78',frontH:'17',frontGap:'3',company:'أصالة مكناس'},load('asalat-settings',{}));
 let orders=load('asalat-orders',[]);if(!settings.font)settings.font='l';
 const FZ={n:1,l:1.15,xl:1.32};function applyFont(){document.documentElement.style.setProperty('--fs',String(FZ[prefs.font]||1));document.body.style.zoom=''}
@@ -147,8 +150,9 @@ let DB=null,dbReady=false,cliReady=false,migrated=false,writing=Promise.resolve(
 const DEV=(()=>{let d=load('asalat-dev','');if(!d){d='d'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);store('asalat-dev',d)}return d})();
 let dirty=load('asalat-dirty',{}),conflicts=load('asalat-conflicts',{}),orphans=load('asalat-orphans',[]);
 const keyOf=(col,id)=>col+'/'+id,isDirty=(col,id)=>!!dirty[keyOf(col,id)];
-function markDirty(col,id){dirty[keyOf(col,id)]=1;store('asalat-dirty',dirty)}
-function clearDirty(col,id){delete dirty[keyOf(col,id)];store('asalat-dirty',dirty)}
+const arcTouch=(col,id)=>{if(col==='orders'&&orders.some(o=>o.id===id&&o.arc))store('asalat-orders',orders)};
+function markDirty(col,id){const was=dirty[keyOf(col,id)];dirty[keyOf(col,id)]=1;if(!was)arcTouch(col,id);store('asalat-dirty',dirty)}
+function clearDirty(col,id){const was=dirty[keyOf(col,id)];delete dirty[keyOf(col,id)];store('asalat-dirty',dirty);if(was)arcTouch(col,id)}
 function upsertLocal(o){const c=JSON.parse(JSON.stringify(o)),i=orders.findIndex(x=>x.id===o.id);if(i>=0){const ex=orders[i];if(ex.noFinal&&!c.noFinal){c.no=ex.no;c.noFinal=true}if((ex.rev||0)>(c.rev||0))c.rev=ex.rev;orders[i]=c}else orders.unshift(c);orders.sort((a,b)=>(b.ts||0)-(a.ts||0));store('asalat-orders',orders)}
 function findLocal(col,id){const k=col==='orders'?'o':'c',arr=k==='o'?orders:clients;return arr.find(x=>x.id===id)||trash[k].find(x=>x.id===id)||null}
 function setLocal(col,id,f){const k=col==='orders'?'o':'c';[k==='o'?orders:clients,trash[k]].forEach(a=>a.forEach(x=>{if(x.id===id)f(x)}));if(col==='orders'&&order.id===id){f(order);store('asalat-draft',order)}store(k==='o'?'asalat-orders':'asalat-clients',k==='o'?orders:clients);store('asalat-trash',trash)}
@@ -167,9 +171,18 @@ function writeDoc(col,o,now){if(!CANW())return;if(o&&o.id)markDirty(col,o.id);if
  const go=()=>{delete pendGo[key];delete pends[key];inflight++;updSync();chain[key]=(chain[key]||Promise.resolve()).then(()=>pushDoc(col,o.id)).then(()=>{fails.delete(key)}).catch(e=>{fails.set(key,{col,id:o.id});if(e&&e.code==='quota_exceeded')toast('المساحة ممتلئة، احذف بيانات قديمة')}).finally(()=>{inflight--;updSync()});writing=Promise.all([writing,chain[key]]).then(()=>{},()=>{})};
  if(now)go();else{pendGo[key]=go;pends[key]=setTimeout(go,1200);updSync()}}
 function flushWrites(){Object.values(pendGo).forEach(f=>{try{f()}catch(e){}});if(DB)Object.keys(dirty).forEach(k=>{if(pendGo[k]||conflicts[k])return;const i=k.indexOf('/');writeDoc(k.slice(0,i),{id:k.slice(i+1)},true)});return Promise.all(Object.values(chain).map(p=>p.catch(()=>{})))}
-function mergeCol(col,remote){const k=col==='orders'?'o':'c',local=[...(k==='o'?orders:clients),...trash[k]],lm=new Map(local.map(x=>[x.id,x])),ids=new Set(),out=[],push=[];
+/* the archive: ARC_OK = every archived order is here and checked with the server; what needs the whole list (backup, export,
+   import, cleaning of old chats) waits for it */
+let ARC_OK=false;
+async function arcWait(ms=60000){const t=Date.now();while(!ARC_OK){if(!navigator.onLine||Date.now()-t>ms)throw Object.assign(new Error('archive'),{code:'archive'});await sleep(200)}}
+function arcCached(){if(ARC_OK||!window.asalatArc||!window.AUTH||!AUTH.active())return;asalatArc.cached().then(L=>{if(ARC_OK||!L.length)return;const M=CANW(),have=new Set([...orders,...trash.o].map(o=>o.id)),raw=L.filter(o=>o&&o.id&&o.client&&Array.isArray(o.items)&&!have.has(o.id));if(!raw.length)return;
+ if(!M){const s=new Set((CRAW.o||[]).map(o=>o.id));CRAW.o=[...(CRAW.o||orders),...raw.filter(o=>!s.has(o.id))]}
+ raw.forEach(o=>{if(o.deleted)trash.o.push(M?o:cMaskOrders([o])[0])});orders=[...orders,...cMaskOrders(raw.filter(o=>!o.deleted))].sort((a,b)=>(b.ts||0)-(a.ts||0));store('asalat-orders',orders);
+ if(['orders','clients','stats'].includes(view)&&!document.querySelector('#v6dlg:not([hidden])'))render(true)}).catch(()=>{})}
+if(window.AUTH&&AUTH.ready)AUTH.ready.then(()=>{arcCached();AUTH.onChange(w=>{if(w==='signin')arcCached()})});
+function mergeCol(col,remote,partial){const k=col==='orders'?'o':'c',local=[...(k==='o'?orders:clients),...trash[k]],lm=new Map(local.map(x=>[x.id,x])),ids=new Set(),out=[],push=[];
  remote.forEach(r=>{if(GONE.has(r.id))return;ids.add(r.id);const l=lm.get(r.id);out.push(l&&isDirty(col,r.id)?l:JSON.parse(JSON.stringify(r)))});
- local.forEach(l=>{if(ids.has(l.id))return;if(isDirty(col,l.id)||!l.rev){out.push(l);push.push(l)}});
+ local.forEach(l=>{if(ids.has(l.id))return;if(isDirty(col,l.id)||!l.rev){out.push(l);push.push(l)}else if(partial&&l.arc)out.push(l)});
  const live=out.filter(x=>!x.deleted),del=out.filter(x=>x.deleted).sort((a,b)=>b.deleted-a.deleted);trash[k]=del;
  if(k==='o'){orders=live.sort((a,b)=>(b.ts||0)-(a.ts||0));store('asalat-orders',orders)}else{clients=live;store('asalat-clients',clients)}store('asalat-trash',trash);try{purge()}catch(e){}return push}
 function resolveConflict(key,choice){const cf=conflicts[key];if(!cf)return;delete conflicts[key];store('asalat-conflicts',conflicts);
@@ -210,18 +223,19 @@ function syncOrdersFromClient(c){const s=snap(c),same=o=>JSON.stringify(snap(o.c
 function migrate(){if(migrated)return;migrated=true;setTimeout(fixCnos,800);orders.forEach(o=>{if(o.clientId||(!o.client.name&&!o.client.nick&&!o.client.phone))return;let c=findClient(o.client);if(!c){c=newClient(o.client);persistClient(c)}o.clientId=c.id;upsertLocal(o);writeDoc('orders',o)})}
 const save=()=>{lastEdit={id:order.id,t:Date.now()};refreshMissing(order);order.updated=new Date().toLocaleString('ar-MA');order.ts=Date.now();store('asalat-draft',order);persist(order)};
 try{if(window.claude&&claude.use)claude.use('db').then(d=>{DB=d;if(!DB)return;if(WM)return;subStaff();subSettings();subBackups();subUsers();subFollows();if(session){const u=me();if(u)acTouch(u)}let tm=setTimeout(()=>{if(!dbReady&&view!=='new')toast('تعذّر الوصول إلى الطلبيات المحفوظة الآن')},10000);
- DB.collection('orders').onSnapshot(snap=>{const remote=cMaskOrders(snap.docs.map(x=>x.data()).filter(o=>o&&o.id&&o.client&&Array.isArray(o.items)),!CANW());const push=mergeCol('orders',remote);
+ DB.collection('orders').onSnapshot(snap=>{const part=!!snap.metadata.partial;let raw=snap.docs.map(x=>x.data()).filter(o=>o&&o.id&&o.client&&Array.isArray(o.items));if(!CANW()&&part&&CRAW.o){const s=new Set(raw.map(o=>o.id));raw=[...raw,...CRAW.o.filter(o=>o.arc&&!s.has(o.id))]}
+  if(!part)ARC_OK=true;const remote=cMaskOrders(raw,!CANW());const push=mergeCol('orders',remote,part);
   if(!snap.metadata.fromCache&&!dbReady){dbReady=true;clearTimeout(tm);setTimeout(bkAuto,6000);push.forEach(o=>writeDoc('orders',o,true));flushWrites();setTimeout(assignNos,500);retryMedia();cleanOrphans()}
   if(dbReady&&cliReady)migrate();
-  if((['home','orders','clients','trash','stats','more'].includes(view)||(view==='order'&&DT.sig!==dtSig(orders.find(x=>x.id===curOrder))&&![...document.querySelectorAll('audio,video')].some(m=>!m.paused)&&!rec))&&!document.querySelector('#v6dlg:not([hidden])'))render(true);updSync()},()=>{clearTimeout(tm);updSync()});
+  if(!(snap.metadata.same&&view!=='stats'&&!(view==='orders'&&ofGrp()==='arc'))&&(['home','orders','clients','trash','stats','more'].includes(view)||(view==='order'&&DT.sig!==dtSig(orders.find(x=>x.id===curOrder))&&![...document.querySelectorAll('audio,video')].some(m=>!m.paused)&&!rec))&&!document.querySelector('#v6dlg:not([hidden])'))render(true);updSync()},()=>{clearTimeout(tm);updSync()});
  DB.collection('clients').onSnapshot(snap=>{const remote=cMaskClients(snap.docs.map(x=>x.data()).filter(c=>c&&c.id&&!c.items),!CANW());const push=mergeCol('clients',remote);
   if(!snap.metadata.fromCache&&!cliReady){cliReady=true;push.forEach(c=>writeDoc('clients',c,true))}
   if(dbReady&&cliReady)migrate();
   if(['home','orders','clients','trash'].includes(view))render(true);updSync()},()=>{updSync()})}).catch(()=>{})}catch(e){}
 setTimeout(()=>{if(!DB){migrate();if(view==='home')render(true)}},3000);
 async function doRefresh(){const pt=$('#ptr');pt.style.transform='translateY(0)';pt.classList.add('spin');try{await flushWrites();retryMedia();
- if(DB&&navigator.onLine){const[os,cs]=await Promise.all([DB.collection('orders').get(),DB.collection('clients').get()]);
-  mergeCol('orders',os.docs.map(x=>x.data()).filter(o=>o&&o.id&&o.client&&Array.isArray(o.items)));mergeCol('clients',cs.docs.map(x=>x.data()).filter(c=>c&&c.id&&!c.items));await flushWrites();assignNos();prefs.lastSync=Date.now();savePrefs();toast('تم التحديث')}
+ if(DB&&navigator.onLine){const[cs]=await Promise.all([DB.collection('clients').get(),DB.syncOrders()]);
+  mergeCol('clients',cs.docs.map(x=>x.data()).filter(c=>c&&c.id&&!c.items));await flushWrites();assignNos();prefs.lastSync=Date.now();savePrefs();toast('تم التحديث')}
  else toast(navigator.onLine?'محفوظة على هذا الجهاز فقط':'لا يوجد اتصال بالإنترنت، البيانات المحلية محفوظة')}catch(e){toast('تعذّر التحديث الآن')}
  pt.classList.remove('spin');pt.style.transform='';if(['home','orders','clients','trash','settings','stats'].includes(view))render(true);updSync()}
 (()=>{let y0=null,dy=0;const ok=()=>['home','orders','clients'].includes(view)&&window.scrollY<=0&&$('#osheet').hidden;
@@ -1738,7 +1752,7 @@ function ntPrefsHtml(){const off=ntPrefsOff(),L=CANW()?NT_MGR:NT_WRK;
  return `<div class="side"><h3>أنواع الإشعارات التي تصل إلى أجهزتي</h3>${L.map(k=>`<label class="aopt"><input type="checkbox" data-ntpref="${k}" data-ffree ${off.includes(k)?'':'checked'}><span><b>${esc(NK[k])}</b></span></label>`).join('')}<p class="note">تبقى كل الإشعارات ظاهرة في الجرس داخل التطبيق.</p></div>`}
 
 /* ---------- events ---------- */
-window.addEventListener('click',async e=>{const c=e.target.closest('[data-cnopen]');if(c&&c.closest('#app')){e.stopPropagation();if(Date.now()-(NT.swiped||0)<500)return;if(!orders.some(x=>x.id===c.dataset.cnopen)){toast('هذه الطلبية لم تعد موجودة');if(CANW())NT_PEND.set(c.dataset.cnid,setTimeout(()=>{NT_PEND.delete(c.dataset.cnid);NT_DEL.add(c.dataset.cnid);ntBadge();if(view==='notes')render(true);DB&&DB.doc('fnotes/'+c.dataset.cnid).delete().catch(()=>{})},0));return}ntOpen('c-'+c.dataset.cnopen);return}const b=e.target.closest('[data-ntopen],[data-ntall],[data-nton],[data-ntoff],[data-nttest]');if(!b||!b.closest('#app'))return;const d=b.dataset;e.stopPropagation();
+window.addEventListener('click',async e=>{const c=e.target.closest('[data-cnopen]');if(c&&c.closest('#app')){e.stopPropagation();if(Date.now()-(NT.swiped||0)<500)return;if(!orders.some(x=>x.id===c.dataset.cnopen)){if(DB&&!ARC_OK){toast('جارٍ تحميل الأرشيف، حاول بعد لحظة');return}toast('هذه الطلبية لم تعد موجودة');if(CANW())NT_PEND.set(c.dataset.cnid,setTimeout(()=>{NT_PEND.delete(c.dataset.cnid);NT_DEL.add(c.dataset.cnid);ntBadge();if(view==='notes')render(true);DB&&DB.doc('fnotes/'+c.dataset.cnid).delete().catch(()=>{})},0));return}ntOpen('c-'+c.dataset.cnopen);return}const b=e.target.closest('[data-ntopen],[data-ntall],[data-nton],[data-ntoff],[data-nttest]');if(!b||!b.closest('#app'))return;const d=b.dataset;e.stopPropagation();
  if(d.ntopen!=null){if(Date.now()-(NT.swiped||0)<500)return;const n=fnotes.find(x=>x.id===d.ntopen);if(!n)return;ntRead([n.id]);if(n.k==='newacc'){view='staff';STV.tab='w';STV.sel=null;render();window.scrollTo(0,0);return}if(!ntOpen(n.crid?'r-'+n.crid:n.fid?'f-'+n.fid:n.oid?'o-'+n.oid:''))render(true);return}
  if(d.ntall!=null){ntRead(fnotes.map(n=>n.id));render(true);return}
  if(d.nton!=null){ntOn();return}if(d.ntoff!=null){ntOff();return}if(d.nttest!=null){ntTest();return}});
@@ -1806,7 +1820,7 @@ function chPresence(oid,on){try{if(AUTH.sb&&navigator.onLine)AUTH.sb.rpc('chat_p
 setInterval(()=>{const open=view==='chat'&&curChat&&!document.hidden;if(open){if(CH.on!==curChat){if(CH.on)chPresence(CH.on,false);CH.on=curChat;CH.tm=0}if(!CH.tm||Date.now()-CH.tm>30000){CH.tm=Date.now();chPresence(curChat,true)}}else if(CH.on){chPresence(CH.on,false);CH.on=null}},2000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&CH.on){chPresence(CH.on,false);CH.on=null}});
 /* a month after delivery the manager's app deletes the chat and its files */
-async function chClean(){if(!fMgr()||!DB||Date.now()-CH.clean<6*36e5)return;CH.clean=Date.now();const lim=Date.now()-30*864e5;
+async function chClean(){if(!fMgr()||!DB||!ARC_OK||Date.now()-CH.clean<6*36e5)return;CH.clean=Date.now();const lim=Date.now()-30*864e5;
  const old=CHATS.filter(c=>{const o=orders.find(x=>x.id===c.order)||(trash.o||[]).find(x=>x.id===c.order);if(!o)return (c.at||0)<lim;return stageOf(o)==='done'&&((o.dates||{}).delivered||o.ts||0)<lim});
  for(const c of old){try{for(const p of ((c.media||{}).parts||[]))await ASSETS.delete(p).catch(()=>{});await DB.collection('chats').doc(c.id).delete()}catch(e){}}}
 function chOpen(oid){if(typeof cnClear==='function')cnClear(oid);curChat=oid;CH.att=[];view='chat';chSeen();render()}
@@ -2145,7 +2159,7 @@ return{out,map}}
 /* export */
 let XS={sel:{orders:1,trash:1,clients:1,follows:1,meta:1},from:'',to:'',fmt:'xlsx',media:1,pw:'',busy:0,last:null};
 function periodList(){const f=XS.from?new Date(XS.from+'T00:00:00').getTime():-Infinity,t=XS.to?new Date(XS.to+'T23:59:59').getTime():Infinity;return o=>{const c=oCreated(o);return c>=f&&c<=t}}
-async function buildExport(){const S0=XS.sel,S={...S0,orders:S0.orders||S0.trash},inP=periodList(),d=appSnapshot(false,S);if(d.orders){if(!S0.orders)d.orders=[];if(!S0.trash)d.trashOrders=[];d.orders=d.orders.filter(inP);d.trashOrders=d.trashOrders.filter(inP)}if(XS.from||XS.to)d.period={from:XS.from||null,to:XS.to||null};
+async function buildExport(){await arcWait();const S0=XS.sel,S={...S0,orders:S0.orders||S0.trash},inP=periodList(),d=appSnapshot(false,S);if(d.orders){if(!S0.orders)d.orders=[];if(!S0.trash)d.trashOrders=[];d.orders=d.orders.filter(inP);d.trashOrders=d.trashOrders.filter(inP)}if(XS.from||XS.to)d.period={from:XS.from||null,to:XS.to||null};
  const T=tables(d),stamp=today(),miss=[];let name,data;const sheets=Object.entries(T).map(([k,rows])=>({name:TBN[k],rows}));if(!sheets.length&&!d.staff)throw Object.assign(new Error('x'),{code:'empty'});
  if(XS.fmt==='json'){name=`asalat-data-${stamp}.json`;data=enc8(JSON.stringify(d,null,1))}
  else if(XS.fmt==='xlsx'){name=`asalat-${stamp}.xlsx`;data=await xlsxBuild(sheets)}
@@ -2156,7 +2170,7 @@ async function buildExport(){const S0=XS.sel,S={...S0,orders:S0.orders||S0.trash
  if(XS.pw&&!XS.pwDone){data=await zipBuild([{name,data}],XS.pw);name=name.replace(/\.[a-z]+$/,'')+'.zip'}delete XS.pwDone;return{name,data,miss}}
 async function doExport(btn){if(!(await needAdmin()))return;if(!DL){toast('الحفظ غير متاح هنا');return}btn.disabled=true;const t0=btn.textContent;btn.textContent='جارٍ التصدير…';
  try{const r=await buildExport();await DL.save({filename:r.name,data:r.data});XS.last={name:r.name,size:r.data.length,miss:r.miss.length};toast(r.miss.length?`تم التصدير · ${r.miss.length} ملف غير متوفر على هذا الهاتف`:'تم التصدير')}
- catch(e){toast(e&&e.code==='declined'?'تم الإلغاء':e&&e.code==='empty'?'اختر بيانات للتصدير':'تعذّر التصدير');console.error(e)}btn.disabled=false;btn.textContent=t0;if(view==='xport')render(true)}
+ catch(e){toast(e&&e.code==='declined'?'تم الإلغاء':e&&e.code==='archive'?'لم يكتمل تحميل الأرشيف، تحقق من الاتصال وحاول مرة أخرى':e&&e.code==='empty'?'اختر بيانات للتصدير':'تعذّر التصدير');console.error(e)}btn.disabled=false;btn.textContent=t0;if(view==='xport')render(true)}
 /* single order with all its details (EX09) */
 async function exportOrder(id){if(!(await needAdmin()))return;const o=orders.find(x=>x.id===id);if(!o||!DL)return;const pw=await askDlg({title:'تصدير الطلبية',msg:'ملف ZIP يضم بيانات الطلبية وجدول Excel وورقة التصنيع والتسجيلات بصيغتها الأصلية. كلمة مرور اختيارية:',input:'password',ok:'تصدير'});if(pw==null)return;
  toast('جارٍ تجهيز الملف…');try{const c=JSON.parse(JSON.stringify(o)),d={app:'asalat-meknes',kind:'order',v:1,version:APPV,at:Date.now(),orders:[c],trashOrders:[]},T=tables(d),miss=[],mf=await mediaFiles(d,miss);
@@ -2189,7 +2203,7 @@ function findDups(r){const oIds=new Set([...orders,...trash.o].map(o=>o.id)),cId
  r.dup={orders:r.orders.filter(o=>oIds.has(o.id)),clients:r.clients.filter(c=>cIds.has(c.id)||[digits(c.phone),digits(c.phone2)].some(x=>x.length>=8&&phones.has(x)))};
  r.newO=r.orders.filter(o=>!r.dup.orders.includes(o));r.newC=r.clients.filter(c=>!r.dup.clients.includes(c));r.renum=r.newO.filter(o=>o.noFinal&&nos.has(+o.no)).length;return r}
 async function pickImport(){if(!(await needAdmin()))return;const i=document.createElement('input');i.type='file';i.accept='.json,.zip,.xlsx,.csv,application/json,application/zip,text/csv';i.style.display='none';document.body.appendChild(i);
- i.onchange=async()=>{const f=i.files&&i.files[0];i.remove();if(!f)return;try{IMP=findDups(await readImport(f));IMP.upd=false;render(true);toast('راجع المعاينة قبل الاستيراد')}catch(e){IMP=null;if(e&&e.code==='cancel')return;toast(e&&e.code==='badpw'?'كلمة المرور غير صحيحة':e&&e.code==='cols'?'لم أجد أعمدة الزبائن أو المنتجات في الملف':'الملف تالف أو غير متوافق، لم يُستورد شيء');console.warn(e)}};i.click()}
+ i.onchange=async()=>{const f=i.files&&i.files[0];i.remove();if(!f)return;try{await arcWait();IMP=findDups(await readImport(f));IMP.upd=false;render(true);toast('راجع المعاينة قبل الاستيراد')}catch(e){IMP=null;if(e&&e.code==='cancel')return;toast(e&&e.code==='archive'?'لم يكتمل تحميل الأرشيف، تحقق من الاتصال وحاول مرة أخرى':e&&e.code==='badpw'?'كلمة المرور غير صحيحة':e&&e.code==='cols'?'لم أجد أعمدة الزبائن أو المنتجات في الملف':'الملف تالف أو غير متوافق، لم يُستورد شيء');console.warn(e)}};i.click()}
 async function applyImport(btn){const r=IMP;if(!r)return;if(!(await needAdmin()))return;
  if(r.upd&&!(await askDlg({title:'تحديث البيانات الموجودة؟',msg:`ستُستبدل ${r.dup.orders.length+r.dup.clients.length} عناصر موجودة بنسختها المستوردة. لا يُحذف أي شيء آخر.`,ok:'نعم، حدّث المكررات',danger:1})))return;
  btn.disabled=true;btn.textContent='جارٍ إنشاء نسخة أمان…';
@@ -2213,14 +2227,14 @@ async function bkSaveIdx(f){const ref=DB.doc('meta/backups');let ls=null;try{for
  const s=await ref.get(),cur=s.exists?s.data():{list:[],pinned:null};const nx=f({list:Array.isArray(cur.list)?cur.list:[],pinned:cur.pinned||null,lastOk:cur.lastOk||0,lastErr:cur.lastErr||null});await ref.set(JSON.parse(JSON.stringify(nx)));bkIdx=nx;store('asalat-bkindex',bkIdx);return nx}
 function mediaRefs(){const ids=[];[...clients,...trash.c].forEach(c=>(c.files||[]).forEach(f=>ids.push(...(f.parts||[]))));[...orders,...trash.o].forEach(o=>allMedia(o).forEach(m=>ids.push(...(m.parts||[]),...(m.asset?[m.asset]:[]))));return[...new Set(ids)]}
 async function bkMake(kind,reason){if(!DB||!ASSETS||!navigator.onLine)throw Object.assign(new Error('offline'),{code:'offline'});bkBusy=true;updSync();
- try{await flushWrites();const snap=appSnapshot(true),json=enc8(JSON.stringify(snap)),sha=await sha256(json),z=await deflateRaw(json),plain=z||json,key=await bkKey(),iv=crypto.getRandomValues(new Uint8Array(12));
+ try{await arcWait();await flushWrites();const snap=appSnapshot(true),json=enc8(JSON.stringify(snap)),sha=await sha256(json),z=await deflateRaw(json),plain=z||json,key=await bkKey(),iv=crypto.getRandomValues(new Uint8Array(12));
   const ct=b64e(new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,plain))),id='bk'+Date.now().toString(36)+rid(4),CH=12*1024*1024,n=Math.max(1,Math.ceil(ct.length/CH)),parts=[];
   for(let i=0;i<n;i++){const r=await ASSETS.upload(new Blob([JSON.stringify({kind:'asalat-backup',v:1,id,part:i,parts:n,iv:b64e(iv),z:!!z,data:ct.slice(i*CH,(i+1)*CH)})],{type:'application/json'}));parts.push(r.id)}
   const e={id,at:Date.now(),kind,reason:reason||'',size:ct.length,parts,sha,app:APPV,counts:{orders:snap.orders.length,trash:snap.trashOrders.length,clients:snap.clients.length,follows:(snap.follows||[]).length},media:mediaRefs(),by:DEV};
   e.verified=await bkVerify(e).then(()=>Date.now()).catch(()=>0);if(!e.verified)throw Object.assign(new Error('verify'),{code:'verify'});
   let drop=[];await bkSaveIdx(ix=>{const list=[e,...ix.list.filter(x=>x.id!==e.id)],keep=bkKeep(list,ix.pinned);drop=list.filter(x=>!keep.has(x.id));return{...ix,list:list.filter(x=>keep.has(x.id)),lastOk:e.at,lastErr:null}});
   for(const x of drop)for(const p of x.parts||[])try{await ASSETS.delete(p)}catch(er){}cleanOrphans();return e}
- catch(err){const msg=err&&err.code==='offline'?'لا يوجد اتصال':err&&err.code==='verify'?'فشل التحقق من النسخة':'تعذّر رفع النسخة';try{await bkSaveIdx(ix=>({...ix,lastErr:{at:Date.now(),msg,kind}}))}catch(e2){bkIdx.lastErr={at:Date.now(),msg,kind};store('asalat-bkindex',bkIdx)}
+ catch(err){const msg=err&&err.code==='offline'?'لا يوجد اتصال':err&&err.code==='archive'?'لم يكتمل تحميل الأرشيف':err&&err.code==='verify'?'فشل التحقق من النسخة':'تعذّر رفع النسخة';try{await bkSaveIdx(ix=>({...ix,lastErr:{at:Date.now(),msg,kind}}))}catch(e2){bkIdx.lastErr={at:Date.now(),msg,kind};store('asalat-bkindex',bkIdx)}
   if((settings.notif||{}).backup!==false)toast('فشل النسخ الاحتياطي: '+msg);if(!(err&&err.code==='offline'))fCall('notify_me',{p_kind:'backup',p_text:msg,p_eid:null},null,null);throw err}finally{bkBusy=false;updSync();if(['backup','more','home'].includes(view))render(true)}}
 async function bkLoad(e){const chunks=[];let iv,z;for(const id of e.parts){const j=await(await assetFetch(id)).json();if(j.kind!=='asalat-backup'||j.id!==e.id)throw new Error('pkg');iv=j.iv;z=j.z;chunks[j.part]=j.data}
  const pl=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64d(iv)},await bkKey(),b64d(chunks.join(''))));const json=z?await inflateRaw(pl):pl;if(await sha256(json)!==e.sha)throw new Error('sha');const d=JSON.parse(dec8(json));if(!validApp(d))throw new Error('app');return d}
@@ -2536,7 +2550,7 @@ const ofGrp=()=>{if(ofilt&&ofilt!=='all'){const g=OGRP.find(x=>x[2]&&x[2].includ
 const ofMatch=o=>{/* 21/12: archived orders only under «الأرشيف» */if((ofGrp()==='arc')!==oArc(o))return false;if(ofilt&&ofilt!=='all'){if(ostOf(o)!==ofilt)return false}else{const g=OGRP.find(x=>x[0]===ofGrp());if(g&&g[2]&&!g[2].includes(ostOf(o)))return false}if(OF.type!=='all'&&!(o.items||[]).some(it=>it.type===OF.type))return false;
  if(OF.per!=='all'){const[a,b]=perRange(OF.per,OF.from,OF.to);if(!inRange(o,[a,b]))return false}return!OF.q.trim()||hMatch(o,OF.q)||cMatch(o.client||{},OF.q)};
 const ofLabel=()=>OF.per==='custom'?`${OF.from||'…'} ← ${OF.to||'…'}`:PERS.find(x=>x[0]===OF.per)[1];
-function ordersList(){const L=orders.filter(ofMatch).sort((a,b)=>(b.ts||0)-(a.ts||0));return L.map(homeCard).join('')||`<div class="empty">${orders.length?'لا توجد طلبيات بهذه الشروط.':'لا توجد طلبيات محفوظة بعد.'}</div>`}
+function ordersList(){const L=orders.filter(ofMatch).sort((a,b)=>(b.ts||0)-(a.ts||0));return L.map(homeCard).join('')||`<div class="empty">${ofGrp()==='arc'&&DB&&!ARC_OK?'جارٍ تحميل الأرشيف…':orders.length?'لا توجد طلبيات بهذه الشروط.':'لا توجد طلبيات محفوظة بعد.'}</div>`}
 function vOrders(){if(ofilt==='active')ofilt='all';const st=OFST.find(x=>x[0]===ofilt)||OFST[0],ty=TYPES.find(x=>x[0]===OF.type);
  const fOn=OF.per!=='all'||OF.type!=='all',gr=ofGrp(),G=OGRP.find(x=>x[0]===gr),ocnt=k=>orders.filter(o=>ostOf(o)===k).length,sum=[OF.per!=='all'?ofLabel():'',OF.type!=='all'?ty[1]:''].filter(Boolean).map(esc).join(' · ');
  return `${back('home','الرئيسية')}<h2 style="margin-top:10px">الطلبيات</h2><div class="row" style="margin-top:8px;gap:8px;align-items:center;flex-wrap:nowrap"><input data-oq type="search" value="${esc(OF.q)}" placeholder="اسم، هاتف، رقم طلبية" aria-label="بحث في الطلبيات" style="flex:1;min-width:0;margin:0">
