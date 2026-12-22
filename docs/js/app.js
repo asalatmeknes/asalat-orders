@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261222113425 from src/js/app (53 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261222115758 from src/js/app (53 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -851,10 +851,10 @@ const stCur=()=>{const S=STV.sel;return S?(S[0]==='w'?staff.workers:staff.depts)
 /* compare with the keys sorted: the server may give the same object back with its keys in another order */
 const stCanon=v=>JSON.stringify(v,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.keys(x).sort().map(n=>[n,x[n]])):x);
 const stDirty=()=>{const x=stCur();if(!x)return false;if(STV.orig==null)return !!String(x.name||'').trim();return stCanon(x)!==stCanon(JSON.parse(STV.orig))};
-function stSaveNow(){const x=stCur();if(x&&!String(x.name||'').trim()){toast('اكتب الاسم أولاً');return false}if(x&&STV.sel&&(STV.sel[0]==='d'||STV.sel[0]==='sp')){if(!x.steps)x.steps=stepSeed(x.name);stClean(x)}if(x&&STV.sel&&STV.sel[0]==='w'){const p=acOf(x.id),o=STV.orig?JSON.parse(STV.orig):{};if(p&&o.name!==x.name&&String(x.name||'').trim())AUTH.setProfile(p.uid,{name:x.name.trim()}).catch(()=>{})}STV.orig=x?JSON.stringify(x):null;store('asalat-staff',staff);saveStaff();const b=document.querySelector('[data-stsave2]');if(b)b.disabled=true;return true}
+function stSaveNow(){const x=stCur();if(x&&!String(x.name||'').trim()){toast('اكتب الاسم أولاً');return false}if(x&&STV.sel&&(STV.sel[0]==='d'||STV.sel[0]==='sp')){if(!x.steps)x.steps=stepSeed(x.name);if(STV.sel[0]==='sp'&&STV.orig){const m=ssMap(x);if(m)return ssSave(x,m)}stClean(x)}if(x&&STV.sel&&STV.sel[0]==='w'){const p=acOf(x.id),o=STV.orig?JSON.parse(STV.orig):{};if(p&&o.name!==x.name&&String(x.name||'').trim())AUTH.setProfile(p.uid,{name:x.name.trim()}).catch(()=>{})}STV.orig=x?JSON.stringify(x):null;store('asalat-staff',staff);saveStaff();const b=document.querySelector('[data-stsave2]');if(b)b.disabled=true;return true}
 function stDiscard(){const S=STV.sel;if(!S)return;const k=S[0]==='w'?'workers':'depts',i=staff[k].findIndex(x=>x.id===S[1]);if(i<0)return;if(STV.orig==null)staff[k].splice(i,1);else staff[k][i]=JSON.parse(STV.orig)}
 /* leaving a worker / department page with unsaved changes: ask (save / don't save) */
-async function stLeave(go){if(view!=='staff'||!STV.sel||!stDirty()){STV.sel=null;go();return}const y=await askDlg({title:'حفظ التغييرات؟',msg:'عدّلت بيانات '+(stCur().name||'')+' ولم تحفظها.',ok:'حفظ',cancel:'عدم الحفظ'});if(y){if(!stSaveNow())return}else stDiscard();STV.sel=null;STV.orig=null;go()}
+async function stLeave(go){if(view!=='staff'||!STV.sel||!stDirty()){STV.sel=null;go();return}const y=await askDlg({title:'حفظ التغييرات؟',msg:'عدّلت بيانات '+(stCur().name||'')+' ولم تحفظها.',ok:'حفظ',cancel:'عدم الحفظ'});if(y){if(!(await stSaveNow()))return}else stDiscard();STV.sel=null;STV.orig=null;go()}
 function stQuiet(){store('asalat-staff',staff);clearTimeout(stTm);stTm=setTimeout(async()=>{if(!CANW()||!DB)return;try{await DB.doc('meta/staff').set(JSON.parse(JSON.stringify(staff)))}catch(e){toast('تعذّر الحفظ الآن، حاول لاحقاً')}},500)}
 const stSw=(on,a,lbl)=>`<button class="stsw" role="switch" aria-checked="${!!on}" aria-label="${esc(lbl)}" data-stsw="${a}"></button>`;
 const stSaveBar=()=>`<div class="stsavebar"><button class="btn main" data-stsave2 ${stDirty()?'':'disabled'}><i data-lucide="check"></i>حفظ التغييرات</button></div>`;
@@ -890,7 +890,7 @@ function spOpen(dep){const D=(staff.depts||[]).filter(d=>d.name);const id=dep||(
  view='staff';STV.sel=['sp',id];const x=stCur();if(x&&!x.steps)x.steps=stepSeed(x.name);STV.orig=x?JSON.stringify(x):null;render();window.scrollTo(0,0)}
 function vSteps(d){const D=(staff.depts||[]).filter(x=>x.name);
  return `<div class="srow"><button class="nav prev" data-stback><i data-lucide="chevron-right"></i>الإعدادات</button></div><h2 style="margin-top:10px">مراحل العمل</h2>
- <div class="spdeps" role="group" aria-label="القسم">${D.map(x=>`<button data-spdep="${esc(x.id)}" aria-pressed="${x.id===d.id}">${esc(x.name)}</button>`).join('')}</div>${stStepsEd(d).replace('<div class="stct">مراحل العمل</div>','')}${stSaveBar()}`}
+ <div class="spdeps" role="group" aria-label="القسم">${D.map(x=>`<button data-spdep="${esc(x.id)}" aria-pressed="${x.id===d.id}">${esc(x.name)}</button>`).join('')}</div>${stStepsEd(d)}${stSaveBar()}`}
 window.addEventListener('click',e=>{const b=e.target.closest('[data-spdep],[data-spgo]');if(!b||!b.closest('#app')||view!=='staff')return;e.stopPropagation();const d=b.dataset;
  if(d.spgo){stLeave(()=>spOpen(d.spgo));return}
  if(d.spdep===STV.sel[1])return;stLeave(()=>spOpen(d.spdep))},true);
@@ -2860,24 +2860,62 @@ function stSeedAll(){if(!CANW())return false;let ch=false;(staff.depts||[]).forE
 /* clean a department's steps before saving: no empty names, no empty groups */
 function stClean(d){if(!d||!d.steps)return;SKINDS.forEach(([k])=>{const g=d.steps[k];if(!Array.isArray(g))return;d.steps[k]=g.map(x=>(x||[]).map(s=>String(s||'').trim()).filter(Boolean)).filter(x=>x.length)})}
 
-/* the steps editor in a department's page */
-function stStepsEd(d){if(!d.steps)d.steps=stepSeed(d.name);const k=STV.sk||'salon',g=d.steps[k],on=!Array.isArray(g)||g.length>0,G=Array.isArray(g)?g:STEP_ONE;
- return `<div class="stct">مراحل العمل</div><div class="stcard"><div class="segc">${SKINDS.map(([x,n])=>`<button data-sskind="${x}" aria-pressed="${k===x}">${n}</button>`).join('')}</div>
- <div class="stit" style="margin-top:8px"><span>يعمل القسم على هذا النوع</span><button class="stsw" role="switch" aria-checked="${on}" aria-label="يعمل القسم على هذا النوع" data-sson="${k}"></button></div>
- ${on?`<p class="note">المجموعات تُنفذ بالترتيب، والمراحل داخل المجموعة الواحدة بأي ترتيب.</p>${G.map((grp,gi)=>`<div class="ssgrp${grp.length>1?' multi':''}">${grp.length>1?'<small>بأي ترتيب</small>':''}${grp.map((s,i)=>`<div class="ssrow"><input data-sstep="${k}:${gi}:${i}" value="${esc(s)}" placeholder="اسم المرحلة" aria-label="اسم المرحلة">
-  ${grp.length>1?`<button class="btn sm" data-sssplit="${k}:${gi}:${i}" title="فصلها في مجموعة وحدها">فصل</button>`:gi>0?`<button class="btn sm" data-ssjoin="${k}:${gi}" title="ضمّها للمجموعة السابقة لتُنفذ بأي ترتيب معها">ضمّ للسابقة</button>`:''}<button class="btn sm" data-ssx="${k}:${gi}:${i}" aria-label="حذف المرحلة"><i data-lucide="x"></i></button></div>`).join('')}
-  ${grp.length>1?`<button class="btn sm ssadd" data-ssadd="${k}:${gi}"><i data-lucide="plus"></i>مرحلة في هذه المجموعة</button>`:''}</div>`).join('')}
- <button class="btn" data-ssgrp="${k}"><i data-lucide="plus"></i>مرحلة جديدة</button>`:'<p class="note">لا تظهر لهذا القسم مراحل على هذا النوع من المنتجات.</p>'}</div>`}
-window.addEventListener('click',e=>{const b=e.target.closest('[data-sskind],[data-sson],[data-ssx],[data-ssadd],[data-ssgrp],[data-ssjoin],[data-sssplit]');if(!b||view!=='staff')return;const d=b.dataset,x=stCur();if(!x)return;e.stopPropagation();
- if(!x.steps)x.steps=stepSeed(x.name);const P=(d.ssx||d.ssadd||d.ssjoin||d.sssplit||d.ssgrp||'').split(':'),k=P[0],gi=+P[1],i=+P[2],G=()=>{if(!Array.isArray(x.steps[k]))x.steps[k]=JSON.parse(JSON.stringify(STEP_ONE));return x.steps[k]};
+/* 22/12: the workers' marks are kept by the step's number, so the editor remembers which old step each row was:
+   STV.ix[kind] has the shape of the groups and holds the old number (null = a new step) */
+const ssOrig=()=>{try{return (JSON.parse(STV.orig)||{}).steps||{}}catch(e){return {}}};
+const ssGroups=v=>Array.isArray(v)?v.map(g=>Array.isArray(g)?g:[]):STEP_ONE;
+function ssIx(x,k){if(STV.ixo!==STV.orig||STV.ixx!==x){STV.ix={};STV.ssoff={};STV.ixo=STV.orig;STV.ixx=x}/* another object = the page was opened again or the staff came again from the server */
+ const cur=ssGroups(x.steps[k]),same=v=>v&&v.length===cur.length&&v.every((g,i)=>g.length===cur[i].length);
+ if(!same(STV.ix[k])){const old=ssGroups(ssOrig()[k]).flat().map((n,i)=>({n:String(n).trim(),i}));
+  STV.ix[k]=cur.map(g=>g.map(n=>{const j=old.findIndex(o=>o.n===String(n).trim());return j<0?null:old.splice(j,1)[0].i}));
+  /* a name that is not found but whose place is free = a renamed step, not a new one */
+  let n=0;STV.ix[k]=STV.ix[k].map(g=>g.map(v=>{const at=n++;if(v!=null)return v;const j=old.findIndex(o=>o.i===at);return j<0?null:old.splice(j,1)[0].i}))}
+ return STV.ix[k]}
+/* what moved between the saved steps and the edited ones: {kind:{old:new}}, or null when every step kept its number */
+function ssMap(x){const out={};SKINDS.forEach(([k])=>{const was=ssGroups(ssOrig()[k]).flat().length,G=ssGroups(x.steps[k]);if(!was||!G.flat().length)return;
+  const ix=ssIx(x,k),m={};let n=0;G.forEach((g,gi)=>g.forEach((name,i)=>{if(!String(name||'').trim())return;if(ix[gi][i]!=null)m[ix[gi][i]]=n;n++}));
+  if(Array.from({length:was},(_,i)=>i).some(i=>m[i]!==i))out[k]=m});return Object.keys(out).length?out:null}
+/* the new order and the marks are saved together on the server (supabase/steps_order.sql), or not at all */
+async function ssSave(x,map){const S=STV.sel,orig=JSON.parse(STV.orig),id=x.id,b=document.querySelector('[data-stsave2]');if(b)b.disabled=true;
+ if(!navigator.onLine||!AUTH.sb){toast('تغيير ترتيب المراحل يحتاج اتصالاً بالإنترنت');if(b)b.disabled=false;return false}
+ const steps=JSON.parse(JSON.stringify(x.steps));
+ const keep={steps:x.steps,ix:STV.ix};stClean({steps});let error;
+ try{({error}=await AUTH.sb.rpc('dept_steps_save',{p_dept:id,p_old:orig.steps||null,p_new:steps,p_map:map}))}catch(e){error=e}
+ if(error){const m=String(error.message||'');toast(/stale/.test(m)?'تغيّرت المراحل من جهاز آخر. ارجع وافتح الصفحة من جديد':/dept_steps_save|schema cache/.test(m)?'حفظ الترتيب يحتاج تحديث قاعدة البيانات أولاً':'تعذّر الحفظ الآن، حاول لاحقاً');
+  const y=(staff.depts||[]).find(d=>d.id===id);if(y){y.steps=keep.steps;STV.ix=keep.ix}if(b)b.disabled=false;return false}
+ const y=(staff.depts||[]).find(d=>d.id===id);if(y)y.steps=steps;store('asalat-staff',staff);if(STV.sel===S&&y)STV.orig=JSON.stringify(y);toast('تم الحفظ');if(view==='staff'&&STV.sel===S)render(true);return true}
+
+/* the steps editor (chosen on the model of 22/12): the three kinds in one row, each with its own switch;
+   under them the steps as numbered cards with arrows */
+const ssCount=n=>n===1?'مرحلة واحدة':n===2?'مرحلتان':n<11?n+' مراحل':n+' مرحلة';
+function stStepsEd(d){if(!d.steps)d.steps=stepSeed(d.name);const k=STV.sk||'salon',G=ssGroups(d.steps[k]),on=G.length>0,N=G.flat().length;let f=0;SKINDS.forEach(([z])=>ssIx(d,z));
+ return `<div class="stct">المنتجات التي يعمل عليها قسم ${esc(d.name||'')}</div><div class="spks">${SKINDS.map(([x,n])=>{const g=ssGroups(d.steps[x]).flat().length;
+  return `<div class="spk${k===x?' s':''}${g?'':' off'}"><button data-sskind="${x}" aria-pressed="${k===x}" aria-label="${n}: ${g?ssCount(g):'لا يعمل عليه'}">${n}</button><button class="spsw" role="switch" aria-checked="${g>0}" aria-label="يعمل القسم على ${n}" data-sson="${x}"><i></i></button></div>`}).join('')}</div>
+ <div class="stct">المراحل · ${(SKINDS.find(z=>z[0]===k)||[])[1]}</div>
+ ${on?G.map((grp,gi)=>`<div class="ssgrp${grp.length>1?' multi':''}">${grp.map((s,i)=>{const p=`${k}:${gi}:${i}`,at=f++;return `<div class="sscard"><div class="ssrow"><span class="ssn">${gi+1}</span><input data-sstep="${p}" value="${esc(s)}" placeholder="اسم المرحلة" aria-label="اسم المرحلة"></div>
+  <div class="ssacts"><button class="btn sm" data-ssup="${p}" aria-label="تقديم المرحلة" ${at?'':'disabled'}><i data-lucide="arrow-up"></i></button><button class="btn sm" data-ssdn="${p}" aria-label="تأخير المرحلة" ${at<N-1?'':'disabled'}><i data-lucide="arrow-down"></i></button>
+  ${i>0?`<button class="btn sm ssj on" data-sssplit="${p}" title="تُنفذ مع السابقة. المس لفصلها">معاً، بأي ترتيب</button>`:gi>0?`<button class="btn sm ssj" data-ssjoin="${k}:${gi}" title="تُنفذ مع المرحلة السابقة بأي ترتيب">مع السابقة</button>`:'<span class="ssj"></span>'}
+  <button class="btn sm ssdel" data-ssx="${p}" aria-label="حذف المرحلة"><i data-lucide="trash-2"></i></button></div></div>`}).join('')}</div>`).join('')+`<button class="btn ssnew" data-ssgrp="${k}"><i data-lucide="plus"></i>مرحلة جديدة</button>`:'<p class="note">لا تظهر لهذا القسم مراحل على هذا النوع من المنتجات.</p>'}`}
+function ssUndoToast(m){const t=$('#toast');if(!t)return;toast(m);t.insertAdjacentHTML('beforeend',' <button class="arcundo" data-ssundo>تراجع</button>');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),5000)}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-ssundo]');if(!b)return;e.stopPropagation();const U=STV.ssu,x=stCur();$('#toast').classList.remove('on');if(!U||view!=='staff'||!x||x!==U.x)return;
+ x.steps[U.k]=U.g;STV.ix[U.k]=U.ix;STV.sk=U.k;STV.ssu=null;render(true);stMark()},true);
+window.addEventListener('click',e=>{const b=e.target.closest('[data-sskind],[data-sson],[data-ssx],[data-ssup],[data-ssdn],[data-ssgrp],[data-ssjoin],[data-sssplit]');if(!b||view!=='staff')return;const d=b.dataset,x=stCur();if(!x)return;e.stopPropagation();
+ if(!x.steps)x.steps=stepSeed(x.name);const mv=d.ssup||d.ssdn,P=(d.ssx||mv||d.ssjoin||d.sssplit||d.ssgrp||'').split(':'),k=P[0],gi=+P[1],i=+P[2],cp=v=>JSON.parse(JSON.stringify(v));
  if(d.sskind){STV.sk=d.sskind;render(true);return}
- if(d.sson){const kk=d.sson,on=!Array.isArray(x.steps[kk])||x.steps[kk].length>0;x.steps[kk]=on?[]:(stepSeed(x.name)[kk]||[]).length?stepSeed(x.name)[kk]:JSON.parse(JSON.stringify(STEP_ONE))}
- else if(d.ssx){const g=G();g[gi].splice(i,1);if(!g[gi].length)g.splice(gi,1)}
- else if(d.ssadd){G()[gi].push('')}
- else if(d.ssgrp){G().push([''])}
- else if(d.ssjoin){const g=G();g[gi-1]=g[gi-1].concat(g[gi]);g.splice(gi,1)}
- else if(d.sssplit){const g=G(),s=g[gi].splice(i,1)[0];g.splice(gi+1,0,[s])}
- render(true);stMark();if(d.ssadd||d.ssgrp){setTimeout(()=>{const f=[...document.querySelectorAll('[data-sstep]')].filter(n=>!n.value).pop();f&&f.focus()},60)}},true);
+ if(d.sson){const kk=d.sson,ix=ssIx(x,kk),cur=ssGroups(x.steps[kk]);STV.sk=kk;
+  if(cur.length){STV.ssoff[kk]={g:cp(cur),ix:cp(ix)};x.steps[kk]=[];STV.ix[kk]=[]}
+  else{const o=STV.ssoff[kk],sd=stepSeed(x.name)[kk]||[];x.steps[kk]=o?o.g:cp(sd.length?sd:STEP_ONE);if(o)STV.ix[kk]=o.ix;else delete STV.ix[kk]}
+  render(true);stMark();return}
+ if(!Array.isArray(x.steps[k]))x.steps[k]=cp(STEP_ONE);const g=x.steps[k],ix=ssIx(x,k),both=f=>{f(g);f(ix)};
+ if(d.ssx){if(g.flat().length<2){toast('هذه آخر مرحلة. لإيقاف النوع كله استعمل المفتاح');return}
+  const n=g[gi][i];STV.ssu={x,k,g:cp(g),ix:cp(ix)};both(v=>{v[gi].splice(i,1);if(!v[gi].length)v.splice(gi,1)});render(true);stMark();ssUndoToast(`حُذفت «${n||'مرحلة'}»`);return}
+ if(mv){const at=[];g.forEach((q,a)=>q.forEach((_,c)=>at.push([a,c])));const n=at.findIndex(q=>q[0]===gi&&q[1]===i),t=at[n+(d.ssup?-1:1)];if(!t)return;
+  both(v=>{const z=v[gi][i];v[gi][i]=v[t[0]][t[1]];v[t[0]][t[1]]=z});render(true);stMark();
+  const q=`${k}:${t[0]}:${t[1]}`,f=[...document.querySelectorAll('[data-ssup],[data-ssdn]')].find(z=>(d.ssup?z.dataset.ssup:z.dataset.ssdn)===q&&!z.disabled);if(f)f.focus({preventScroll:true});return}
+ if(d.ssgrp){g.push(['']);ix.push([null])}
+ else if(d.ssjoin)both(v=>{v[gi-1]=v[gi-1].concat(v[gi]);v.splice(gi,1)});
+ else if(d.sssplit)both(v=>{v.splice(gi+1,0,v[gi].splice(i))});
+ render(true);stMark();if(d.ssgrp){setTimeout(()=>{const f=[...document.querySelectorAll('[data-sstep]')].filter(n=>!n.value).pop();f&&f.focus()},60)}},true);
 document.addEventListener('input',e=>{const t=e.target;if(!t.dataset||t.dataset.sstep==null||view!=='staff')return;const x=stCur();if(!x||!x.steps)return;const[k,gi,i]=t.dataset.sstep.split(':');if(Array.isArray(x.steps[k])&&x.steps[k][+gi])x.steps[k][+gi][+i]=t.value;stMark()});
 /* =====================================================================
    The client's tracking link (decision of 13/12). The manager makes a secret link for one approved order

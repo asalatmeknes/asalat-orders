@@ -19,16 +19,29 @@
 .sjrow .btn{min-height:40px;padding:0 12px;flex:none}
 .sjrow .sjun{color:var(--bad)}
 .sjgrp{border:1.5px dashed var(--line);border-radius:14px;padding:6px 6px 0;margin-bottom:6px}
-.sjgrp>small,.ssgrp>small{display:block;color:var(--mut);font-size:calc(12px*var(--fs,1));margin:0 4px 4px}
-.ssgrp{margin-top:8px}.ssgrp.multi{border:1.5px dashed var(--line);border-radius:14px;padding:6px}
-.ssrow{display:flex;gap:6px;align-items:center;margin-bottom:6px}.ssrow input{flex:1;min-width:0;margin:0}
-.ssrow .btn{min-height:40px;padding:0 10px;flex:none;font-size:calc(13px*var(--fs,1))}
-.ssadd{min-height:36px;font-size:calc(13px*var(--fs,1));color:var(--mut)}
+.sjgrp>small{display:block;color:var(--mut);font-size:calc(12px*var(--fs,1));margin:0 4px 4px}
+/* 22/12: step cards with arrows; steps done together share one frame */
+.ssgrp{margin-top:8px;border:1.5px solid var(--line);border-radius:14px;overflow:hidden}
+.sscard{padding:10px}.sscard+.sscard{border-top:2px dashed var(--gold)}
+.ssrow,.ssacts{display:flex;gap:8px;align-items:center}.ssacts{margin-top:8px}.ssrow input{flex:1;min-width:0;margin:0}
+.ssn{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--pri);color:var(--onpri);font-weight:700;font-size:14px}
+.ssacts .btn{min-height:44px;padding:0 12px;flex:none;justify-content:center;font-size:calc(13px*var(--fs,1))}.ssacts .btn:disabled{opacity:.35}
+.ssacts .ssj{flex:1;min-width:0}.ssacts .ssj.on{background:light-dark(#F5EBDC,#3a2c18);border-color:var(--gold);color:light-dark(#694B22,#e8cfa8)}
+.ssacts .ssdel{color:light-dark(#7D351F,#f3c3b1)}.ssnew{width:100%;justify-content:center;margin-top:12px}
 .stchoose{display:flex;flex-direction:column;gap:8px;margin-top:12px}.stchoose .btn{width:100%;justify-content:center}
 
 /* the work steps page (settings ← مراحل العمل): departments as pills on top */
-.spdeps{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 4px}.spdeps button{border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:20px;padding:8px 16px;min-height:40px;cursor:pointer}
-.spdeps button[aria-pressed=true]{background:var(--pri);color:var(--onpri);border-color:var(--pri);font-weight:700}
+.spdeps{display:flex;flex-wrap:wrap;gap:4px;margin:12px 0 4px;padding:4px;background:var(--soft);border-radius:14px}
+.spdeps button{flex:1 1 auto;border:0;background:transparent;color:var(--ink);font:inherit;font-size:calc(15px*var(--fs,1));border-radius:11px;padding:6px 8px;min-height:44px;cursor:pointer}
+.spdeps button[aria-pressed=true]{background:var(--pri);color:var(--onpri);font-weight:700}
+/* the product kinds in one row (model 3): the name, a small switch under it */
+.spks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.spk{border:1.5px solid var(--line);border-radius:12px;overflow:hidden;text-align:center}.spk.s{border-color:var(--pri);background:light-dark(#E1EBE8,#16393a)}
+.spk button{display:block;width:100%;border:0;background:none;color:var(--ink);font:inherit;font-size:calc(14px*var(--fs,1));cursor:pointer;padding:0 2px;min-height:38px}
+.spk.s [data-sskind]{font-weight:700}.spk.off:not(.s) [data-sskind]{color:var(--mut)}
+.spk .spsw{min-height:36px;padding-bottom:6px}.spsw i{display:block;position:relative;width:36px;height:21px;margin:auto;border-radius:11px;background:light-dark(#c9c4b6,#4a5a58)}
+.spsw i::after{content:'';position:absolute;top:3px;inset-inline-start:3px;width:15px;height:15px;border-radius:50%;background:#fff;transition:inset .15s}
+.spsw[aria-checked=true] i{background:light-dark(#0A4040,#D1AF82)}.spsw[aria-checked=true] i::after{inset-inline-start:18px}
 .bkdrow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0 4px}
 .bkts{background:var(--bg2,#f6f1e7);border-radius:10px;padding:4px 10px;margin:4px 0 8px}
 .bkts .dfrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0}
