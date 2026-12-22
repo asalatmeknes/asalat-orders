@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261222190737 from src/js/app (53 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261222194207 from src/js/app (54 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -1993,6 +1993,49 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-crsw
  if(d.crswd){const r=CREQ.find(x=>x.id===d.crswd);if(r&&await crTrashIt(r))render(true);else render(true);return}
  if(d.crrestore){try{const x=await crRpc('creq_set',{p_id:d.crrestore,p_act:'restore'});crPut(x.data);toast('تم استرجاع الطلب')}catch(er){toast(crErr(er))}render(true);return}
  if(d.crpurge)crPurge(d.crpurge)},true);
+/* 22/12: the names of the notifications in every language, for the page «الإشعارات» inside the app: the same texts as on the lock
+   screen (TR in supabase/functions/push-send/index.ts; t82 checks that both are equal). [am, ar-MA, ar-EG, en, fr]
+   A text the dictionaries already have is kept. */
+const NTR={
+  chat:['','','','New message in order chat','Nouveau message sur la commande'],
+oassign:['አዲስ ትዕዛዝ ተሰጥቶሃል', 'عندك طلبية جديدة', 'طلبية جديدة ليك', 'New order assigned to you', 'Nouvelle commande pour vous'],
+osheet:['የምርት ወረቀት ታድሷል', 'تبدلات ورقة التصنيع', 'ورقة التصنيع اتحدثت', 'Production sheet updated', 'Fiche de fabrication mise à jour'],
+oedit:['በተሰጠህ ትዕዛዝ ላይ ለውጥ', 'تبدلات طلبية عندك', 'تعديل في طلبية معاك', 'Change to an order assigned to you', 'Commande modifiée'],
+orec:['አዲስ መመሪያ ወይም ቅጂ', 'تعليمات ولا تسجيل جديد', 'تعليمات أو تسجيل جديد', 'New instruction or recording', 'Nouvelle consigne ou enregistrement'],
+opause:['ትዕዛዝ ቆሟል', 'توقفات طلبية', 'الطلبية وقفت', 'Order paused', 'Commande suspendue'],
+oresume:['ትዕዛዝ ቀጥሏል', 'رجعات الطلبية للخدمة', 'الطلبية رجعت تشتغل', 'Order resumed', 'Commande reprise'],
+ocancel:['ትዕዛዝ ተሰርዟል', 'تلغات طلبية', 'الطلبية اتلغت', 'Order cancelled', 'Commande annulée'],
+assign:['አዲስ ክትትል ተሰጥቶሃል', 'عندك متابعة جديدة', 'متابعة جديدة ليك', 'New follow-up assigned to you', 'Nouveau suivi pour vous'],
+edit:['የክትትል ለውጥ', 'تبدلات متابعة', 'المتابعة اتعدلت', 'Follow-up changed', 'Suivi modifié'],
+reply:['ሥራ አስኪያጁ ለክትትሉ መልስ ሰጥቷል', 'المدير جاوب على المتابعة', 'المدير رد على المتابعة', 'The manager replied to a follow-up', 'Le gérant a répondu à un suivi'],
+note:['ሠራተኛው ለክትትሉ መልስ ሰጥቷል', 'العامل جاوب على المتابعة', 'العامل رد على المتابعة', 'A worker replied to a follow-up', 'Un ouvrier a répondu à un suivi'],
+problem:['ችግር ሪፖርት ተደርጓል', 'كاين مشكل', 'فيه مشكلة', 'Problem reported', 'Problème signalé'],
+postpone:['ክትትሉ እንዲዘገይ ተጠይቋል', 'طلب تأجيل متابعة', 'طلب تأجيل متابعة', 'Request to postpone a follow-up', 'Demande de report d’un suivi'],
+done:['የክትትል ሥራ ተጠናቋል', 'المتابعة سالات', 'المتابعة خلصت', 'Follow-up work finished', 'Suivi terminé'],
+ready:['ክትትሉ ለማድረስ ዝግጁ ነው', 'المتابعة واجدة للتوصيل', 'المتابعة جاهزة للتوصيل', 'Follow-up ready for delivery', 'Suivi prêt à livrer'],
+delivered:['ክትትሉ ደርሷል', 'المتابعة توصلات', 'المتابعة اتسلمت', 'Follow-up delivered', 'Suivi livré'],
+proposed:['ሠራተኛ የመዘገበው አዲስ ክትትል', 'متابعة جديدة سجلها عامل', 'متابعة جديدة سجلها عامل', 'New follow-up recorded by a worker', 'Nouveau suivi saisi par un ouvrier'],
+reopen:['ክትትሉ እንደገና ተከፍቷል', 'تعاودات تفتحات المتابعة', 'المتابعة اتفتحت تاني', 'Follow-up reopened', 'Suivi rouvert'],
+late:['ከጊዜው የዘገየ ክትትል', 'متابعة تعطلات على وقتها', 'متابعة اتأخرت عن ميعادها', 'Follow-up is late', 'Suivi en retard'],
+collect:['ከማድረስ በፊት የሚሰበሰብ ገንዘብ', 'فلوس خاصهم يتخلصو قبل التسليم', 'فلوس لازم تتحصل قبل التسليم', 'Amount to collect before delivery', 'Montant à encaisser avant la livraison'],
+collected:['የክትትል ገንዘብ ተሰብስቧል', 'تخلصو فلوس المتابعة', 'فلوس المتابعة اتحصلت', 'Follow-up amount collected', 'Montant du suivi encaissé'],
+payok:['ክትትሉን ማድረስ ይቻላል', 'تقدر تسلم المتابعة', 'ممكن تسلم المتابعة', 'The follow-up can be delivered', 'Le suivi peut être livré'],
+debt:['ያልተሰበሰበ የክትትል ገንዘብ', 'فلوس المتابعة مازال ما تخلصو', 'فلوس المتابعة لسه ما اتحصلتش', 'Follow-up amount not collected yet', 'Montant du suivi non encaissé'],
+irep:['አንድ ክፍል ሥራውን ጨርሷል', 'قسم سالا خدمتو على منتج', 'قسم خلص شغله على منتج', 'A department finished its work on a product', 'Un atelier a terminé un produit'],
+istep:['የምርት ደረጃ ተጠናቋል', 'مرحلة سالات فمنتج', 'مرحلة خلصت في منتج', 'A step is done on a product', 'Étape terminée sur un produit'],
+newacc:['አዲስ ሠራተኛ ማጽደቅ ይጠብቃል', 'عامل جديد كيتسنى الموافقة', 'عامل جديد مستني الموافقة', 'New worker waiting for approval', 'Nouvel ouvrier à approuver'],
+istepx:['ሠራተኛ ደረጃ ሰርዟል', 'عامل لغا مرحلة', 'عامل لغى مرحلة', 'A worker cancelled a step', 'Un ouvrier a annulé une étape'],
+iready:['ምርቱ ለማጽደቅ ዝግጁ ነው', 'منتج واجد للاعتماد', 'منتج جاهز للاعتماد', 'Product ready for approval', 'Produit prêt à valider'],
+irepx:['ሥራ አስኪያጁ ያሳወቅከውን ደረጃ ሰርዟል', 'المدير لغا مرحلة درتيها', 'المدير لغى مرحلة عملتها', 'The manager cancelled a step you reported', 'Le gérant a annulé une étape signalée'],
+cview:['ደንበኛው የክትትል ሊንኩን ከፍቷል', 'الكليان فتح رابط المتابعة', 'الزبون فتح رابط المتابعة', 'The client opened the tracking link', 'Le client a ouvert le lien de suivi'],
+creq:['የደንበኛ የድኅረ ሽያጭ ጥያቄ', 'طلب خدمة بعد البيع من كليان', 'طلب خدمة بعد البيع من زبون', 'After-sales request from a client', 'Demande après-vente d’un client'],
+cask:['አዲስ የደንበኛ ጥያቄ', 'سؤال جديد من كليان', 'استفسار جديد من زبون', 'New question from a client', 'Nouvelle question d’un client'],
+cfee:['ደንበኛው በክፍያው ተስማምቷል', 'الكليان وافق على الرسوم', 'الزبون وافق على الرسوم', 'The client accepted the fee', 'Le client a accepté les frais'],
+cfeex:['ደንበኛው በክፍያው አልተስማማም', 'الكليان ما وافقش على الرسوم', 'الزبون ما وافقش على الرسوم', 'The client refused the fee', 'Le client a refusé les frais'],
+backup:['ምትኬ አልተሳካም', 'النسخ الاحتياطي ما نجحش', 'النسخ الاحتياطي فشل', 'Backup failed', 'Échec de la sauvegarde'],
+test:['የሙከራ ማሳወቂያ', 'إشعار تجريبي', 'إشعار تجريبي', 'Test notification', 'Notification de test'],
+pushoff:['ሠራተኛ ማሳወቂያዎችን አጥፍቷል', 'عامل طفا الإشعارات', 'عامل قفل الإشعارات', 'A worker turned notifications off', 'Un ouvrier a désactivé les notifications']};
+Object.keys(NTR).forEach(k=>{const a=NK[k];if(a)['am','ar-MA','ar-EG','en','fr'].forEach((L,i)=>{const D=I18N[L];if(D&&!D[a]&&NTR[k][i])D[a]=NTR[k][i]})});
 /* ======================================================================
    V6 — home page, tab bar, More, trash
    ====================================================================== */

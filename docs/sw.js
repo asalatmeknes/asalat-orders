@@ -1,5 +1,5 @@
 /* Asalat Orders — service worker: the app opens without a connection; updates arrive on the next open. */
-const V = '20261222190737';
+const V = '20261222194207';
 const CACHE = 'asalat-' + V;
 const CORE = ['./', './index.html', './css/app.css', './js/config.js', './js/backend.js', './js/access.js', './js/app.js', './js/update.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 const CDN = /^https:\/\/(cdn\.jsdelivr\.net|fonts\.googleapis\.com|fonts\.gstatic\.com)\//;
@@ -19,7 +19,7 @@ self.addEventListener('fetch', e => {
 /* notifications (Web Push): show it, and open the order / follow-up when it is tapped */
 self.addEventListener('push', e => {
   let d = {}; try { d = e.data ? e.data.json() : {}; } catch (x) { d = { body: e.data ? e.data.text() : '' }; }
-  e.waitUntil(self.registration.showNotification(d.title || 'أصالة مكناس', { body: d.body || '', tag: d.tag || undefined, renotify: !!(d.tag && d.renotify), dir: 'rtl', lang: 'ar',
+  e.waitUntil(self.registration.showNotification(d.title || 'أصالة مكناس', { body: d.body || '', tag: d.tag || undefined, renotify: !!(d.tag && d.renotify), dir: d.dir || 'rtl', lang: d.lang || 'ar',
     icon: './icons/icon-192.png', badge: './icons/favicon-32.png', data: { url: d.url || '#n' } }));
 });
 self.addEventListener('notificationclick', e => {

@@ -22,7 +22,7 @@ class FakeSupa:
     def reset(s):
         root = os.path.abspath(HERE + '/../..')
         subprocess.run(['psql', '-h', '/tmp/pg', '-p', '5499', '-U', 'postgres', '-q', '-c', 'drop database if exists t', '-c', 'create database t'], capture_output=True)
-        for f in [root + '/tests/sql/mock_supabase.sql', root + '/supabase/schema.sql', root + '/supabase/followups.sql', root + '/supabase/push.sql', root + '/supabase/ireports.sql', root + '/supabase/chat.sql', root + '/supabase/pushgate.sql', root + '/supabase/isteps.sql', root + '/supabase/steps_order.sql', root + '/supabase/drafts.sql', root + '/supabase/purge.sql', root + '/supabase/accounts.sql', root + '/supabase/approve_notify.sql', root + '/supabase/client_link.sql', root + '/supabase/client_requests.sql', root + '/supabase/cids.sql']:
+        for f in [root + '/tests/sql/mock_supabase.sql', root + '/supabase/schema.sql', root + '/supabase/followups.sql', root + '/supabase/push.sql', root + '/supabase/push_lang.sql', root + '/supabase/ireports.sql', root + '/supabase/chat.sql', root + '/supabase/pushgate.sql', root + '/supabase/isteps.sql', root + '/supabase/steps_order.sql', root + '/supabase/drafts.sql', root + '/supabase/purge.sql', root + '/supabase/accounts.sql', root + '/supabase/approve_notify.sql', root + '/supabase/client_link.sql', root + '/supabase/client_requests.sql', root + '/supabase/cids.sql']:
             r = subprocess.run(PSQL + ['-f', f], capture_output=True, text=True)
             if r.returncode: raise RuntimeError(r.stderr)
         subprocess.run(PSQL + ['-c', "update public.push_cfg set vapid_public='BEl62iUYgUivxIkv69yViEuiBIa', vapid_private='test' where id=1"], capture_output=True)   # keys as on the live server (t14 makes its own)
