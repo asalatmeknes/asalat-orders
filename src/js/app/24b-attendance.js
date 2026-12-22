@@ -15,7 +15,9 @@ const AT_ABS={excused:'غياب بعذر',unexcused:'غياب بدون عذر',s
 const atPen=()=>({months:Math.min(24,Math.max(1,+((ATC&&ATC.pen)||{}).months||12))});
 const atPenN=(A,w,d,m)=>{const e=new Date(Date.UTC(+d.slice(0,4),+d.slice(5,7)-1-m,+d.slice(8,10))).toISOString().slice(0,10);return A.filter(x=>x.worker===w&&x.wn&&x.status==='m'&&x.d>e&&x.d<=d).length};
 const AT_ST={w:['بانتظار الموافقة','hot'],y:['موافق عليها','ok'],e:['مُصحّحة','fs'],n:['مرفوضة','late'],m:['سجّلها المدير','cx'],x:['ملغاة','cx']};
-const AT_NO=['الوقت غير صحيح','لم أطلب هذا العمل','مسجلة من قبل'];
+/* 23/12: each kind of request has its own reasons for a refusal; the worker reads them in his language (a reason typed by hand stays as it is) */
+const AT_NO={ot:['الوقت غير صحيح','لم أطلب هذا العمل','مسجلة من قبل'],leave:['يوجد عمل كثير في هذه الأيام','يوجد توصيل','عامل آخر في إجازة'],abs:['كان حاضراً في ذلك اليوم','التاريخ غير صحيح','مسجل من قبل']};
+const AT_NOS=new Set(Object.values(AT_NO).flat()),atWhyT=t=>`<span${AT_NOS.has(t)?'':' translate="no"'}>${esc(t)}</span>`;
 
 /* ---------- dates and hours ---------- */
 const atToday=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Dubai'});
@@ -109,7 +111,7 @@ const atBack=t=>`<div class="srow"><button class="nav prev" data-atback><i data-
 function vAtWrk(){const A=attAll().sort(atSort),me=A.filter(atMine),m=atM(),L=A.filter(x=>atIn(x,m)&&!atMine(x));
  return `${back('home','الرئيسية')}<h2 style="margin-top:10px">ساعاتي</h2>
  <div class="grid2 atnew at3"><button class="btn main" data-atnew="ot"><i data-lucide="alarm-clock-plus"></i>ساعات إضافية</button><button class="btn" data-atnew="abs"><i data-lucide="user-x"></i>تسجيل غياب</button><button class="btn" data-atnew="leave"><i data-lucide="calendar-off"></i>طلب إجازة</button></div>
- ${me.length?`<h3 class="ath">ينتظر ردك</h3>${me.map(x=>{const h=atLast(x,['e','u','n','ded','new']);return atCard(x,A,{act:1})+(h&&h.why?`<p class="atwhy"><span>سبب المدير:</span> <span translate="no">${esc(h.why)}</span></p>`:'')}).join('')}`:''}
+ ${me.length?`<h3 class="ath">ينتظر ردك</h3>${me.map(x=>{const h=atLast(x,['e','u','n','ded','new']);return atCard(x,A,{act:1})+(h&&h.why?`<p class="atwhy"><span>سبب المدير:</span> ${atWhyT(h.why)}</p>`:'')}).join('')}`:''}
  ${atMonthNav()}${atSumHtml(atSum(A,m))}
  ${L.map(x=>atCard(x,A)).join('')||(me.length?'':'<div class="empty">لا يوجد شيء مسجل في هذا الشهر.</div>')}`}
 function vAtMgr(){const A=attAll(),wait=A.filter(x=>atMine(x)&&x.status!=='x').sort((a,b)=>(b.ack==='obj')-(a.ack==='obj')||atSort(a,b)),m=atM();
@@ -137,17 +139,17 @@ function vAtOne(x){const A=attAll(),M=CANW(),W=atWarn(x,A),act=ATV.act&&ATV.act.
  ${x.kind==='ot'?r('كتب العامل',atH(x.h0)).replace('كتب العامل',x.src==='mgr'?'سجّل المدير':'كتب العامل'):''}${x.kind==='ot'?(x.status==='w'?'':r('المعتمد',atH(x.h)+(x.ack==='obj'?' <small>(<span>مؤقت</span>)</small>':''))):r(x.type==='late'?'المدة':'المدة',atQty(x))}${x.rest&&x.kind==='ot'?r('منها يوم الراحة',atH(Math.min(x.rest,x.h||x.rest))):''}
  ${x.ded&&x.status!=='x'?r('خصم',x.type==='late'?atH(x.h):atDays(x.days||0)):''}${x.wn&&x.status!=='x'?r('إنذار',`<bdi>${x.pn||1}</bdi>`)+`<p class="note"><span>لم يسجّل العامل هذا الغياب بنفسه. المرة رقم</span> <bdi>${x.pn||1}</bdi></p>`:''}
  ${x.why?`<p class="atwhy"><span>السبب:</span> <span translate="no">${esc(x.why)}</span></p>`:''}
- ${!M&&dec&&dec.why?`<p class="atwhy"><span>سبب المدير:</span> <span translate="no">${esc(dec.why)}</span></p>`:''}
+ ${!M&&dec&&dec.why?`<p class="atwhy"><span>سبب المدير:</span> ${atWhyT(dec.why)}</p>`:''}
  ${W.map(w=>`<p class="atwarn"><i data-lucide="triangle-alert"></i><span>${w}</span></p>`).join('')}
  ${x.ack==='ask'&&!M?'<p class="note">يمكنك الرد خلال 3 أيام. بعدها يبقى قرار المدير.</p>':''}${B?`<div class="atbs">${B}</div>`:''}</div>
  ${act?atActHtml(x,act):''}
  ${steps.length?`<div class="side"><h3>ما سجّله العامل في ذلك اليوم</h3>${steps.map(s=>`<div class="frow"><bdi>${s.t}</bdi><span class="grow"><span translate="no">${esc(s.n)}</span>${s.o?` · <bdi>${esc(s.o)}</bdi>`:''}</span></div>`).join('')}</div>`:M&&x.kind==='ot'&&x.ack==='obj'?'<div class="side"><h3>ما سجّله العامل في ذلك اليوم</h3><p class="note">لم يسجّل أي مرحلة في ذلك اليوم.</p></div>':''}
- <h3 class="ath">ما حدث</h3><div class="athist">${[...(x.hist||[])].reverse().map(h=>`<div class="ath1"><b><span>${h.k==='new'&&h.mgr?'سجّلها المدير':h.k==='new'?'سجّلها العامل':h.k==='edit'&&h.mgr?'عدّلها المدير':h.k==='cancel'?(h.mgr?'ألغاها المدير':'حذفها العامل'):AT_HK[h.k]||h.k}</span>${h.to!=null?` · ${atH(h.from)} ← ${atH(h.to)}`:''}</b><small><bdi>${dtm(h.at)}</bdi>${h.by?` · <span translate="no">${esc(h.by)}</span>`:''}</small>${h.why?`<p translate="no">${esc(h.why)}</p>`:''}${fMediaHtml(h.media)}</div>`).join('')}</div>`}
+ <h3 class="ath">ما حدث</h3><div class="athist">${[...(x.hist||[])].reverse().map(h=>`<div class="ath1"><b><span>${h.k==='new'&&h.mgr?'سجّلها المدير':h.k==='new'?'سجّلها العامل':h.k==='edit'&&h.mgr?'عدّلها المدير':h.k==='cancel'?(h.mgr?'ألغاها المدير':'حذفها العامل'):AT_HK[h.k]||h.k}</span>${h.to!=null?` · ${atH(h.from)} ← ${atH(h.to)}`:''}</b><small><bdi>${dtm(h.at)}</bdi>${h.by?` · <span translate="no">${esc(h.by)}</span>`:''}</small>${h.why?`<p>${atWhyT(h.why)}</p>`:''}${fMediaHtml(h.media)}</div>`).join('')}</div>`}
 /* the steps this worker marked that day in any order (day of Dubai) */
 function atSteps(x){const out=[];Object.values(IREP).forEach(r=>{const o=orders.find(y=>y.id===r.id);Object.values(r.items||{}).forEach(it=>Object.entries(it).forEach(([,d])=>{if(!d||typeof d!=='object')return;Object.values(d.s||{}).forEach(s=>{if(s.by!==x.worker||!s.at)return;const at=new Date(s.at);if(at.toLocaleDateString('en-CA',{timeZone:'Asia/Dubai'})!==x.d)return;out.push({at:s.at,t:at.toLocaleTimeString('en-GB',{timeZone:'Asia/Dubai',hour:'2-digit',minute:'2-digit'}),n:s.n||'',o:o?oNo(o):''})})}))});return out.sort((a,b)=>a.at-b.at)}
 function atActHtml(x,a){const T={e:'تصحيح عدد الساعات',c:'عدد آخر',u:'غياب بدون عذر',n:'رفض الطلب',ded:'تسجيل خصم',k:'إبقاء قراري',obj:'اعتراض'}[a.k],num=a.k==='e'||a.k==='c',on=rec&&rec.tgt==='A:'+x.id;
  return `<div class="card atact"><h3>${T}</h3>${num?`<div class="atstep"><button class="btn" data-ath="-15" aria-label="أقل">−</button><b>${atH(a.h)}</b><button class="btn" data-ath="15" aria-label="أكثر">+</button></div>`:''}
- ${a.k==='n'?`<div class="segc atseg">${AT_NO.concat('سبب آخر').map((t,i)=>`<button data-atno="${i}" aria-pressed="${a.no===i}">${t}</button>`).join('')}</div>`:''}
+ ${a.k==='n'?`<div class="segc atseg">${AT_NO[x.kind].concat('سبب آخر').map((t,i)=>`<button data-atno="${i}" aria-pressed="${a.no===i}">${t}</button>`).join('')}</div>`:''}
  ${a.k!=='n'||a.no===3?`<label class="lbl" for="atwhy">${a.k==='obj'?'لماذا لا توافق؟':'السبب'}</label><textarea id="atwhy" data-ffree data-atf="why" rows="2" maxlength="500">${esc(a.why||'')}</textarea>`:''}
  ${a.k==='obj'?`<div class="grid2 atnew"><button class="btn" data-atrec><i data-lucide="${on?'square':'mic'}"></i>${on?'إيقاف التسجيل':'تسجيل صوت'}</button><button class="btn" data-atpic><i data-lucide="image-plus"></i>صورة</button></div>${on?'<div class="recbar" role="status"><span class="dot"></span>جارٍ التسجيل <span id="rect">0:00</span></div>':''}${fMediaHtml(a.media)}`:''}
  <div class="atbs"><button class="btn main" data-atsend>${a.k==='obj'?'إرسال الاعتراض':'حفظ القرار'}</button><button class="btn" data-atcx>إلغاء</button></div></div>`}
@@ -201,7 +203,7 @@ async function atDo(k,id){const x=attAll().find(y=>y.id===id);if(!x)return;
  if(k==='agree'){fCall('att_answer',{p_id:id,p_ok:true,p_why:'',p_media:[],p_eid:null},id,null);toast('سُجّلت موافقتك');return}
  if(k==='re'&&!(await askDlg({title:'إعادة فتح القرار؟',msg:'يرجع الطلب إلى قائمة الانتظار لتقرر من جديد.',ok:'إعادة الفتح'})))return;
  fCall('att_decide',{p_id:id,p_act:k,p_h:null,p_why:'',p_eid:null},id,null);ATV.act=null;toast(k==='re'?'أُعيد فتح الطلب':k==='unded'?'أُلغي الخصم':k==='ok'&&x.ded?'أُلغي الخصم':'تمت الموافقة')}
-function atSend(){const a=ATV.act,x=a&&attAll().find(y=>y.id===a.id);if(!x)return;if(rec){toast('أوقف التسجيل أولاً');return}const why=a.k==='n'&&a.no!==3?(AT_NO[a.no]||''):(a.why||'').trim();if(a.k==='n'&&a.no==null){toast('اختر سبب الرفض');return}if(!why){toast('اكتب السبب');return}
+function atSend(){const a=ATV.act,x=a&&attAll().find(y=>y.id===a.id);if(!x)return;if(rec){toast('أوقف التسجيل أولاً');return}const why=a.k==='n'&&a.no!==3?(AT_NO[x.kind][a.no]||''):(a.why||'').trim();if(a.k==='n'&&a.no==null){toast('اختر سبب الرفض');return}if(!why){toast('اكتب السبب');return}
  if(a.k==='obj'){const ans={p_id:x.id,p_ok:false,p_why:why};if((a.media||[]).length)fCall('_amedia',{},x.id,null,{ans,media:a.media});else fCall('att_answer',{...ans,p_media:[],p_eid:null},x.id,null);ATV.act=null;toast('أُرسل اعتراضك إلى المدير');render(true);return}
  if((a.k==='e'||a.k==='c')&&a.h===x.h&&x.status!=='w'&&a.k==='e'){toast('العدد لم يتغيّر');return}
  fCall('att_decide',{p_id:x.id,p_act:a.k,p_h:a.k==='e'||a.k==='c'?a.h:null,p_why:why,p_eid:null},x.id,null);ATV.act=null;toast('تم حفظ القرار');render(true)}
