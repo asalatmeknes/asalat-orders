@@ -1,0 +1,11 @@
+/* 24/12 — speaking to the app (src/js/app/24c-voice.js) */
+#vofab{position:fixed;inset-inline-start:16px;bottom:calc(96px + env(safe-area-inset-bottom));z-index:4;width:60px;height:60px;border-radius:50%;border:3px solid var(--bg);background:var(--green);color:#fff;display:grid;place-items:center;padding:0;cursor:pointer;box-shadow:0 4px 14px rgba(10,64,64,.35);transition:transform .2s,opacity .2s}
+#vofab[hidden]{display:none}#vofab svg{width:28px;height:28px}#vofab.off{transform:translateY(24px) scale(.6);opacity:0;pointer-events:none}#vofab:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+body.vo #app{padding-bottom:88px}
+.osheet .voh{display:flex;align-items:center;gap:10px;min-height:56px}.voh .grow{flex:1}.vohush{width:44px;height:44px;border-radius:50%;border:1px solid #fff8;background:none;color:#fff;display:grid;place-items:center;padding:0;flex:none}.vohush[hidden]{display:none}.vohush svg{width:22px;height:22px}
+.vobox{max-height:88vh;display:flex;flex-direction:column}.vob{padding:14px 16px 4px;overflow:auto}.vob p{margin:0 0 12px}
+.vosaid{background:var(--soft);border-radius:14px;padding:10px 14px;font-weight:700}.vosaid small{display:block;font-weight:400;color:var(--mut)}
+.vochg{border:2px solid var(--pri);border-radius:16px;padding:12px 14px}.vochg>b{display:block;font-size:calc(20px*var(--fs,1))}.vochg>small{color:var(--mut)}
+.vowave{display:flex;justify-content:center;align-items:center;gap:6px;height:84px}.vowave i{width:7px;height:70px;border-radius:4px;background:var(--pri);transform:scaleY(.12);transition:transform .09s linear}
+.vowait{text-align:center;padding:24px 0}.volist{display:grid;gap:8px;margin-bottom:12px}#toast .arcundo[data-vo]{pointer-events:auto}
+@media (prefers-reduced-motion:reduce){#vofab,.vowave i{transition:none}}
