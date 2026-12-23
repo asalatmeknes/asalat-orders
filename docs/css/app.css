@@ -16,6 +16,8 @@ h1,h2,h3{margin:0;line-height:1.2;font-weight:700}
 button,input,select,textarea{font:inherit;color:inherit}
 input,select,textarea{width:100%;min-height:50px;border:1.5px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--bg);font-size:calc(18px*var(--fs,1))}
 input[dir=ltr]{text-align:right}
+/* iPhone: a date or a time keeps its own width and came out of its place */
+input[type=date],input[type=time],input[type=month]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;text-align:start}input::-webkit-date-and-time-value{text-align:start;margin:0;min-height:1.4em}
 input[readonly]{background:var(--soft);font-weight:700}
 input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid var(--pri2);outline-offset:1px}
 [data-lucide]{width:22px;height:22px;display:inline-block;vertical-align:middle}
@@ -1036,3 +1038,4 @@ p.atwarn{text-align:start}.atwhy{margin:8px 4px 0;font-size:calc(16px*var(--fs,1
 .chc>summary{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:40px;cursor:pointer;list-style:none;font-size:calc(18px*var(--fs,1))}.chc>summary::-webkit-details-marker{display:none}.dlrem{margin-top:12px}.dlrem .btn{margin-top:10px;width:100%;justify-content:center}
 .btn.wa{background:#1f8f4e;border-color:#1f8f4e;color:#fff;justify-content:center;text-decoration:none}
 body.vsed .tabbar [data-view=new]{display:none}body.vsed .tabbar{grid-template-columns:repeat(4,minmax(0,1fr))}
+.vssw .vsr{position:relative;margin:0;touch-action:pan-y;background:var(--card,var(--bg));-webkit-user-select:none;user-select:none}.vsfe{color:var(--mut);margin-top:2px}.vsfe.no{color:var(--bad)}.vshelp{margin:0 4px 8px}.vscl{margin:0}.vsol{display:grid;gap:8px}.vsol .btn{width:100%;justify-content:center}.vsol .btn[aria-pressed=true]{border-color:var(--pri);background:var(--soft);font-weight:700}
