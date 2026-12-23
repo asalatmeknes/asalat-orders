@@ -1,7 +1,7 @@
 /* =====================================================================
    The client's tracking link (decision of 13/12). The manager makes a secret link for one approved order
    and sends it by WhatsApp; the client opens docs/t/ (no app, no account). Server: supabase/client_link.sql.
-   The manager is told each time the client opens it (k='cview', at most once in 30 minutes per order).
+   The manager is told each time the client opens it (k='cview', each time; the page loaded again within a minute = the same visit).
    ===================================================================== */
 const CL={};   /* order id → {token, opens, last} | null (no link) ; undefined = not loaded yet */
 const clUrl=t=>ASALAT_CFG.shortUrl?ASALAT_CFG.shortUrl+t:(ASALAT_CFG.appUrl||location.href.replace(/[#?].*$/,'').replace(/[^/]*$/,'')).replace(/\/?$/,'/')+'t/#'+t;
@@ -36,7 +36,7 @@ window.addEventListener('click',async e=>{const b=e.target.closest('[data-clmake
    «لاحقاً» sends nothing; the card in the order stays. No phone, offline, or an error: nothing is shown. */
 const clWaHref=(o,tok)=>{const c=dtClient(o),ph=waNum((c&&c.phone)||o.client.phone||''),nm=clName(o);
  return `https://wa.me/${ph}?text=${encodeURIComponent(`السلام عليكم ${nm}، يمكنك متابعة طلبيتك من هنا:\n${clUrl(tok)}`)}`};
-async function clOffer(oid){const o0=orders.find(x=>x.id===oid);if(!o0||!CANW()||!navigator.onLine||!(window.AUTH&&AUTH.sb))return;
+async function clOffer(oid){if(dealOf(oid))return;const o0=orders.find(x=>x.id===oid);if(!o0||!CANW()||!navigator.onLine||!(window.AUTH&&AUTH.sb))return;
  const c=dtClient(o0);if(waNum((c&&c.phone)||o0.client.phone||'').length<8)return;
  let r=null;for(let i=0;i<8;i++){await new Promise(z=>setTimeout(z,i?1500:600));r=await AUTH.sb.rpc('admin_client_link',{p_order:oid});if(!r.error)break;const m=String(r.error.message||'');if(!/not_found|not_approved/.test(m))return}
  if(!r||r.error||!r.data||!r.data.token)return;CL[oid]={token:r.data.token,opens:r.data.opens||0,last_open:r.data.last_open||null};

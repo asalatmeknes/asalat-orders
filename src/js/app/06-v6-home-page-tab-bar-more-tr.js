@@ -36,7 +36,7 @@ function unsyncAlert(){const[k]=syncState(),pend=Object.keys(dirty).length||medi
  if(k==='bad'||(k==='wait'&&pend))return `<button class="warn ualert" data-syncnow role="alert"><i data-lucide="cloud-alert"></i><span><b>بيانات غير متزامنة</b><small>${k==='wait'?'محفوظة على هذا الهاتف، وستُرسل عند عودة الإنترنت.':'اضغط لإعادة المزامنة الآن.'}</small></span></button>`;return''}
 /* tab bar: right→left Home · Orders · New · Clients · More (visual order fixed in every language) */
 const MOREVIEWS=['more','staff','follows','follow','creq','fedit','trash','backup','settings','xport','stats','cnc','att'];
-function tabOf(v){return v==='client'?'clients':v==='order'||v==='orders'||v==='chat'?'home':['follows','follow','creq','fedit','fpick'].includes(v)?'follows':MOREVIEWS.includes(v)||v==='account'?'more':v}
+function tabOf(v){return v==='client'?'clients':v==='order'||v==='deal'||v==='orders'||v==='chat'?'home':['follows','follow','creq','fedit','fpick'].includes(v)?'follows':MOREVIEWS.includes(v)||v==='account'?'more':v}
 /* More */
 /* 22/12: order chosen by the manager on the model */
 const MORE=[['follows','list-checks','المتابعات','MO09'],['cnc','file-cog','ملفات CNC','MO11'],['att','calendar-clock','الحضور','MO12'],['staff','users','العمال والصلاحيات','MO10'],['stats','chart-column','الإحصائيات','MO08'],['settings','settings','الإعدادات','MO06'],['backup','archive-restore','النسخ الاحتياطي','MO05'],['xport','arrow-down-up','نقل البيانات','MO07'],['trash','trash-2','سلة المحذوفات','MO04']];

@@ -7,8 +7,8 @@
 --   table     client_links   one secret token per order (no policy: only through the functions below)
 --   functions admin_client_link(order) / admin_client_unlink(order)   manager only
 --             client_view(token)                                       anyone with the link
--- Each opening is counted; the manager is told «فتح الزبون رابط المتابعة» (k='cview'), at most once
--- every 30 minutes per order. The link stops only when the manager stops it (21/12: no more end 30 days after delivery).
+-- Each opening is counted; the manager is told «فتح الزبون رابط المتابعة» (k='cview'), each time
+-- (23/12; the page loaded again within a minute = the same visit). The link stops only when the manager stops it (21/12: no more end 30 days after delivery).
 -- What the page shows will be decided later: change client_view only.
 -- =====================================================================
 create table if not exists public.client_links(
@@ -30,7 +30,7 @@ begin
   if not public.is_manager() then raise exception 'forbidden'; end if;
   select data into o from public.docs where path = 'orders/' || p_order;
   if o is null then raise exception 'not_found'; end if;
-  if coalesce(o->>'status','') <> 'saved' then raise exception 'not_approved'; end if;
+  if coalesce(o->>'status','') <> 'saved' and not (o->>'status' = 'draft' and public.deal_client(p_order) is not null) then raise exception 'not_approved'; end if;   -- 23/12: a draft once its offer is sent
   select * into l from public.client_links where order_id = p_order;
   if l.order_id is null or p_new then
     -- 21/12: a short token for a short link: 11 characters (64 random bits, base64url); the old 64-character links still work
@@ -67,17 +67,18 @@ drop function if exists public.client_view(text);
 drop function if exists public.client_view(text, boolean);
 create or replace function public.client_view(p_token text, p_pv boolean default false) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare l public.client_links; o jsonb; s jsonb; it jsonb; g jsonb; items jsonb := '[]'::jsonb; st text; ost text; del bigint; nm text;
+declare l public.client_links; o jsonb; s jsonb; it jsonb; g jsonb; items jsonb := '[]'::jsonb; st text; ost text; del bigint; nm text; dl jsonb;
 begin
   if p_token is null or length(p_token) < 10 then return jsonb_build_object('ok', false); end if;
   select * into l from public.client_links where token = p_token;
   if l.order_id is null then return jsonb_build_object('ok', false); end if;
   select data into o from public.docs where path = 'orders/' || l.order_id;
-  if o is null or coalesce(o->>'status','') not in ('saved','canceled') then return jsonb_build_object('ok', false); end if;
+  if o is null or (coalesce(o->>'status','') not in ('saved','canceled') and not (o->>'status' = 'draft' and public.deal_client(l.order_id) is not null)) then return jsonb_build_object('ok', false); end if;
   -- 21/12: the link no longer stops 30 days after delivery (after delivery the page shows «تم التسليم» and the after-sales service)
   ost := case when o->>'status' = 'canceled' then 'canceled' when o->>'stage' = 'paused' then 'paused'
               when o->>'stage' in ('work','ready','done') then o->>'stage' else 'new' end;
-  for it in select * from jsonb_array_elements(coalesce(o->'items','[]'::jsonb)) loop
+  dl := public.deal_client(l.order_id);   -- 23/12: the offer, the contract, the payments (deals.sql); before the first payment nothing else is shown
+  for it in select * from jsonb_array_elements(case when dl is not null and dl->>'phase' <> 'open' then '[]'::jsonb else coalesce(o->'items','[]'::jsonb) end) loop
     st := coalesce(nullif(it->>'stage',''), ost);
     if st = 'canceled' then continue; end if;
     -- 19/12: the salon in 3D, only when the manager switched it on for this order (o.c3d): the fields needed to draw it,
@@ -112,10 +113,10 @@ begin
   -- nickname (it is the workshop's own label); with no full name: «زبوننا العزيز»
   nm := coalesce(nullif(btrim((select data->>'name' from public.docs where path = 'clients/' || coalesce(o->>'clientId',''))), ''),
                  nullif(btrim(o->'client'->>'name'), ''), 'زبوننا العزيز');
-  -- counted, and the manager told (not when the manager opens it himself, at most once in 30 minutes)
+  -- counted, and the manager told each time (23/12; not when he opens it himself; the page loaded again within a minute = the same visit)
   if not public.is_manager() and not coalesce(p_pv, false) then
     update public.client_links set opens = opens + 1, last_open = now() where order_id = l.order_id;
-    if l.told_at is null or l.told_at < now() - interval '30 minutes' then
+    if l.told_at is null or l.told_at < now() - interval '1 minute' then
       update public.client_links set told_at = now() where order_id = l.order_id;
       perform public.fput('fnotes/n' || replace(gen_random_uuid()::text,'-',''), jsonb_build_object(
         'k', 'cview', 'to', 'mgr', 'oid', l.order_id, 'ono', o->'no', 'title', coalesce(nullif(o->'client'->>'nick',''), nullif(o->'client'->>'name',''), ''), 'from', coalesce(nullif(o->'client'->>'nick',''), nullif(o->'client'->>'name',''), ''), 'at', public.fnow()));
@@ -123,7 +124,8 @@ begin
   end if;
   -- 21/12: his requests («خدمة ما بعد البيع», «استفسار») and the folder for their files (client_requests.sql)
   return jsonb_build_object('ok', true, 'name', nm, 'no', o->'no', 'stage', ost, 'items', items,
-    'reqs', public.creq_of_order(l.order_id), 'canreq', ost <> 'canceled',
+    'deal', case when ost <> 'canceled' then dl end,
+    'reqs', public.creq_of_order(l.order_id), 'canreq', o->>'status' = 'saved' and (dl is null or dl->>'phase' = 'open'),
     'up', case when ost <> 'canceled' then encode(sha256(convert_to(l.token, 'UTF8')), 'hex') end,
     'company', coalesce(s->>'company',''), 'phone', coalesce(s->>'cPhone',''),
     'nopre', coalesce(s->>'numPrefix',''), 'nopad', coalesce(s->>'numPad','3'), 'at', public.fnow());
@@ -140,7 +142,8 @@ begin
   select * into l from public.client_links where token = p_token;
   if l.order_id is null then return null; end if;
   select data into o from public.docs where path = 'orders/' || l.order_id;
-  if o is null or coalesce(o->>'status','') <> 'saved' then return null; end if;
+  if o is null or coalesce(o->>'status','') not in ('saved','draft') then return null; end if;
+  if coalesce(public.deal_client(l.order_id)->>'phase','open') <> 'open' then return null; end if;   -- 23/12
   if not exists (select 1 from jsonb_array_elements(coalesce(o->'items','[]'::jsonb)) it, jsonb_each(case when jsonb_typeof(it->'s3f') = 'object' then it->'s3f' else '{}'::jsonb end) f
                  where it->>'type' = 'salon' and f.key in ('A','B','C','D','W','R') and f.value->>'id' = p_id) then return null; end if;
   select data into d from public.docs where path = 's3ph/' || p_id || '.s';

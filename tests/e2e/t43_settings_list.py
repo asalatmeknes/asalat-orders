@@ -6,7 +6,7 @@ with sync_playwright() as p:
     register(A, 'المدير', '0501111111', 'secret1'); ok('in', home(A))
     E(A, "(()=>{view='settings';SET_SEC=null;render();return 1})()"); A.wait_for_timeout(400)
     ok('four groups in order (no «الصلاحيات»)', [h.inner_text() for h in A.query_selector_all('.stg-h')] == ['إعدادات التطبيق','إعدادات الشركة','إعدادات الإنتاج','إعدادات النظام'] and 'الصلاحيات' not in A.inner_text('.stg-list'), A.locator('.stg-h').count())
-    ok('eleven rows in the right order, an icon each', [r.get_attribute('data-setsec') for r in A.query_selector_all('.stg-row')] == ['look','notif','drafts','company','att','numbering','steps','defaults','labels','sync','reset'] and A.locator('.stg-row .stg-ic [data-lucide], .stg-row .stg-ic svg').count() == 11)
+    ok('twelve rows in the right order, an icon each', [r.get_attribute('data-setsec') for r in A.query_selector_all('.stg-row')] == ['look','notif','drafts','company','deal','att','numbering','steps','defaults','labels','sync','reset'] and A.locator('.stg-row .stg-ic [data-lucide], .stg-row .stg-ic svg').count() == 12)
     ok('drafts row shows its value', 'اسألني' in A.inner_text('[data-setsec=drafts]') or 'تلقائي' in A.inner_text('[data-setsec=drafts]'))
     A.screenshot(path='/tmp/stg_list.png')
     A.click('[data-setsec=drafts]'); A.wait_for_timeout(300)

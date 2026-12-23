@@ -74,11 +74,21 @@ main{max-width:520px;margin:0 auto;padding:14px 14px calc(24px + env(safe-area-i
 .att{display:flex;gap:8px;margin-top:8px}.att button{flex:1;min-height:46px;border:1.5px solid var(--line);border-radius:14px;background:#fff;font:inherit;color:var(--ink);cursor:pointer}
 .fl{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.fl span{position:relative;width:64px;height:64px;border-radius:12px;overflow:hidden;background:#e6dfd2;display:grid;place-items:center;font-size:12px;color:var(--mut)}.fl img,.fl video{width:100%;height:100%;object-fit:cover}.fl button{position:absolute;top:2px;inset-inline-start:2px;width:24px;height:24px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:14px;line-height:1;cursor:pointer}
 .er{color:#b3261e;font-size:14px;min-height:20px;margin:8px 0 0}.pg{font-size:13px;color:var(--mut);min-height:18px;margin-top:4px}
+/* 23/12: the price offer, the contract, the payments (supabase/deals.sql) */
+.ln{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #f1ece2;overflow-wrap:anywhere}.ln b{white-space:nowrap}.ln small{display:block;color:var(--mut);font-size:14px}.ln.tt{border:0;font-size:19px;padding-top:12px}
+.db{display:block;width:100%;min-height:52px;margin-top:10px;border-radius:14px;border:1.5px solid var(--line);background:#fff;color:var(--ink);font:inherit;font-weight:700;cursor:pointer}.db.pr{background:var(--g);border-color:var(--g);color:#fff}.db:disabled{opacity:.5}
+.dn{font-size:14px;color:var(--mut);margin:8px 0 0}.okb{background:var(--okbg);color:var(--ok);border-radius:12px;padding:10px 12px;margin-bottom:12px;font-weight:700}
+.ct{font-size:15.5px;line-height:1.75}.ct h3{font-size:16px;margin:18px 0 4px}.ct p{margin:0 0 8px;overflow-wrap:anywhere;white-space:pre-wrap}.ct ol{margin:0;padding-inline-start:26px}.ct li{margin-bottom:9px}.pt{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0}.pt small{color:var(--mut);display:block}.pt b{display:block}
+.fi{width:100%;min-height:50px;border:1.5px solid var(--line);border-radius:12px;padding:8px 12px;font:inherit;background:#fff;color:var(--ink)}.la{display:block;margin:14px 0 4px;font-weight:700}
+.sg{display:block;width:100%;aspect-ratio:5/2;background:#fff;border:1.5px dashed #b9ae98;border-radius:12px;touch-action:none;-webkit-user-select:none;user-select:none}.ag{display:flex;gap:10px;align-items:flex-start;margin-top:14px;min-height:44px}.ag input{width:24px;height:24px;flex:none;margin:1px 0 0}
+.pb{height:10px;border-radius:6px;background:var(--line);overflow:hidden}.pb i{display:block;height:100%;background:#2f7a52}.p2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.p2 div{background:#F7F5F0;border-radius:12px;padding:8px 12px}.p2 small{display:block;color:var(--mut);font-size:14px}.p2 b{font-size:20px}
+details.cd>summary{display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer;font-weight:700;min-height:32px;list-style:none}details.cd>summary::-webkit-details-marker{display:none}details.cd>summary::after{content:'عرض';font-weight:500;color:var(--mut);font-size:14px}details.cd[open]>summary::after{content:'إخفاء'}
+@media print{.top,.nop,.ft,#rq,#v3{display:none!important}.cd{border:0}body{background:#fff}body.pc main>*:not(#dl){display:none}body.pc #dl>*:not(.ctc){display:none}}
 .load{height:120px;border-radius:16px;background:linear-gradient(90deg,#eee8dc,#f6f2ea,#eee8dc);background-size:200% 100%;animation:sh 1.2s infinite}@keyframes sh{to{background-position:-200% 0}}
 </style>
 </head>
 <body>
-<header class="top"><div class="lg"><img src="../icons/icon-192.png" alt=""></div><b id="co">أصالة مكناس للأثاث</b><small>متابعة طلبيتك</small></header>
+<header class="top"><div class="lg"><img src="../icons/icon-192.png" alt=""></div><b id="co">أصالة مكناس للأثاث</b><small id="sb">متابعة طلبيتك</small></header>
 <main id="m" aria-live="polite"><div class="load" aria-label="جارٍ التحميل"></div></main>
 <script src="../js/config.js"></script>
 <script>
@@ -98,7 +108,7 @@ main{max-width:520px;margin:0 auto;padding:14px 14px calc(24px + env(safe-area-i
     try {
       const r = await fetch(ASALAT_CFG.url + '/rest/v1/rpc/' + fn, { method: 'POST', signal: c.signal, cache: 'no-store',
         headers: { 'Content-Type': 'application/json', apikey: ASALAT_CFG.key, Authorization: 'Bearer ' + ASALAT_CFG.key }, body: JSON.stringify(body) });
-      if (!r.ok) throw new Error('http ' + r.status);
+      if (!r.ok) throw new Error('http ' + r.status + ' ' + (await r.text().catch(() => '')).slice(0, 300));   // 23/12: with the server's reason
       return await r.json();
     } finally { clearTimeout(t); }
   };
@@ -118,15 +128,80 @@ main{max-width:520px;margin:0 auto;padding:14px 14px calc(24px + env(safe-area-i
   const no = j.no != null ? String(j.nopre || '') + String(j.no).padStart(+j.nopad || 3, '0') : '';
   const first = String(j.name || '').trim() || 'زبوننا العزيز';
   const t = new Date(j.at || Date.now()), at = String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0');
-  m.innerHTML = `${first ? `<div class="hi">مرحباً ${esc(first)}</div>` : ''}
+  /* 23/12: before the first payment the page shows only the step reached: the offer → the contract → the first payment */
+  const DP = j.deal && j.deal.phase, PG = DP && DP !== 'open';
+  if (PG || (j.deal && j.deal.contract)) document.getElementById('sb').textContent = { offer: 'عرض السعر', agreed: 'عرض السعر', wait: 'عرض السعر', contract: 'العقد', pay: 'الدفعة الأولى' }[DP] || 'متابعة طلبيتك';
+  m.innerHTML = PG && j.stage !== 'canceled' ? `<div class="hi">مرحباً ${esc(first)}</div><div id="dl"></div><div id="v3"></div><div id="rq"></div><p class="ft">${no ? 'طلبية رقم ' + esc(no) + ' · ' : ''}هذا الرابط خاص بك، لا تشاركه.</p>` : `${first ? `<div class="hi">مرحباً ${esc(first)}</div>` : ''}
   ${j.stage === 'canceled' ? '<div class="note">أُلغيت هذه الطلبية. للاستفسار تواصل معنا.</div>' : j.stage === 'paused' ? '<div class="note">العمل على طلبيتك متوقف مؤقتاً. سنتواصل معك.</div>' : ''}
   ${j.stage === 'done' ? '<section class="cd dlv"><span class="ok" aria-hidden="true">✓</span><span><b>تم التسليم</b><small>شكراً لثقتك. نحن معك بعد البيع.</small></span></section>' : j.stage === 'canceled' ? '' : `<section class="cd"><h2>حالة الطلبية <small>آخر تحديث: ${at}</small></h2>
    <ol class="tl"><span class="fill" style="width:${pct}%"></span>${STEPS.map((x, i) => `<li class="${i < cur || (j.stage === 'done' && i === 3) ? 'on' : i === cur ? 'cur' : ''}"><i>${i < cur || (j.stage === 'done' && i === 3) ? '✓' : ''}</i>${x}</li>`).join('')}</ol></section>
   <section class="cd"><h2>التسليم</h2><div class="big">${j.stage === 'done' ? 'تم تسليم طلبيتك. شكراً لثقتك.' : j.stage === 'ready' ? 'طلبيتك جاهزة، سنتواصل معك لتحديد موعد التسليم.' : 'سنتواصل معك عندما تجهز طلبيتك.'}</div></section>`}
   <div id="v3"></div>
   ${j.stage === 'done' ? '' : `<section class="cd"><h2>المنتجات <small>${(j.items || []).length}</small></h2>${(j.items || []).map(it => `<div class="it"><span class="g"><b>${esc(KIND(it))}</b>${it.room ? `<small>${esc(it.room)}</small>` : ''}</span>${j.stage === 'canceled' ? '' : `<span class="chip ${esc(it.stage)}">${IST[it.stage] || ''}</span>`}</div>`).join('') || '<div class="it"><span class="g"><small>لا توجد منتجات</small></span></div>'}</section>`}
+  <div id="dl"></div>
   <div id="rq"></div>
   <p class="ft">${no ? 'طلبية رقم ' + esc(no) + ' · ' : ''}هذا الرابط خاص بك، لا تشاركه.</p>`;
+  /* ---------- the offer, the contract, the payments ---------- */
+  const f2 = n => (+n || 0).toLocaleString('en-US', { minimumFractionDigits: (+n || 0) % 1 ? 2 : 0, maximumFractionDigits: 2 }), dd = d => String(d || '').split('-').reverse().join('/');
+  const HOW = { cash: 'نقداً', bank: 'تحويل بنكي', cheque: 'شيك', card: 'بطاقة' }, ORD = ['الأولى', 'الثانية', 'الثالثة', 'الرابعة', 'الخامسة', 'السادسة', 'السابعة', 'الثامنة', 'التاسعة', 'العاشرة', 'الحادية عشرة', 'الثانية عشرة'];
+  const D = { why: null, name: null, ag: false, S: [], err: '', busy: false, thx: '' };
+  const sgv = p => `<svg viewBox="0 0 300 120" width="200" height="80" role="img" aria-label="التوقيع">${(p || []).map(q => `<polyline points="${esc(q)}" fill="none" stroke="#111" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`).join('')}</svg>`;
+  const dtm = t => new Date(+t).toLocaleString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Dubai' });
+  const offH = q => `${q.co ? `<p class="dn" style="margin:0 0 4px">مقدَّم من ${esc(q.co)}</p>` : ''}${q.lines.map(x => `<div class="ln"><span>${esc(x.d)}${+x.q !== 1 ? `<small>${f2(x.q)} × ${f2(x.p)}</small>` : ''}</span><b>${f2(x.q * x.p)}</b></div>`).join('')}
+    ${+q.tax ? `<div class="ln"><span>المجموع</span><b>${f2(q.sub)}</b></div><div class="ln"><span>ضريبة القيمة المضافة 5%<small>الرقم الضريبي ${esc(q.trn)}</small></span><b>${f2(q.tax)}</b></div>` : ''}<div class="ln tt"><span>الإجمالي</span><b>${f2(q.total)} درهم</b></div>${q.note ? `<p class="dn" style="color:var(--ink);white-space:pre-wrap">${esc(q.note)}</p>` : ''}`;
+  const conH = c => `<div class="ct"><p class="dn">رقم العقد <bdi>${esc(c.no)}</bdi> · ${dd(c.date)}</p>
+    <div class="pt"><small>الطرف الأول</small><b>${esc(c.party.n)}</b><small>رخصة رقم ${esc(c.party.lic)} · هاتف ${esc(c.party.ph)} · ${esc(c.party.ad)}</small></div>
+    <div class="pt"><small>الطرف الثاني</small><b>${esc(c.name)}</b><small>${[c.idn && 'رقم الهوية ' + c.idn, c.phone && 'هاتف ' + c.phone, c.email].filter(Boolean).map(x => `<bdi>${esc(x)}</bdi>`).join(' · ')}</small></div>
+    ${c.terms.map(x => `<h3>${esc(x.h)}</h3>${(x.p || []).map(t => `<p>${esc(t)}</p>`).join('')}${x.b ? `<p><b>${esc(x.b)}</b></p>` : ''}${(x.t || []).map(r => `<div class="ln"><span>${esc(r[0])}<small>${esc(r[2])} · ${esc(r[3])}</small></span><b>${esc(r[1])}</b></div>`).join('')}${(x.q || []).map(t => `<p>${esc(t)}</p>`).join('')}${x.l ? `<ol>${x.l.map(t => `<li>${esc(t)}</li>`).join('')}</ol>` : ''}`).join('')}
+    ${c.sig ? `<div class="pt"><small>توقيع الطرف الثاني</small>${sgv(c.sig.p)}<b>${esc(c.sig.n)}</b><small>وُقّع إلكترونياً بتاريخ ${dtm(c.sig.at)}</small></div>` : ''}</div>`;
+  const payH = d => { let g = +d.got; const P = d.pays.map(x => { const p = Math.min(g, +x.a); g = Math.round((g - p) * 100) / 100; return { ...x, left: Math.round((x.a - p) * 100) / 100 }; }), left = Math.round((d.total - d.got) * 100) / 100;
+    return `<section class="cd"><h2>الدفعات</h2><div class="pb"><i style="width:${Math.min(100, d.got / d.total * 100)}%"></i></div><div class="p2"><div><small>المدفوع</small><b>${f2(d.got)}</b></div><div><small>الباقي</small><b>${f2(left)}</b></div></div>
+      ${P.map((x, i) => `<div class="ln"><span>الدفعة ${ORD[i]}<small>${dd(x.d)}</small></span><span style="text-align:end"><b>${f2(x.a)}</b><br><span class="chip ${x.left <= 0 ? 'done' : x.d < d.today ? 'work' : ''}">${x.left <= 0 ? 'مدفوعة' : x.left < x.a ? 'باقي ' + f2(x.left) : x.d < d.today ? 'مستحقة' : 'قادمة'}</span></span></div>`).join('')}
+      ${(d.rc || []).length ? `<p class="la">المبالغ التي استلمناها</p>${d.rc.map(x => `<div class="ln"><span>${dd(x.d)}<small>${HOW[x.how] || ''}</small></span><b>${f2(x.a)}</b></div>`).join('')}` : ''}</section>`; };
+  const pBtn = '<button type="button" class="db nop" data-dprint>طباعة العقد أو حفظه PDF</button>';
+  const dDraw = () => {
+    const box = document.getElementById('dl'), d = j.deal; if (!box || !d || j.stage === 'canceled') return;
+    const q = d.offer, c = d.contract, ph = d.phase, dis = D.busy || pv ? ' disabled' : '', er = `<p class="er" id="der" aria-live="polite">${esc(D.err)}</p>`, pvn = pv ? '<p class="dn">معاينة: الأزرار تعمل عند الزبون فقط.</p>' : '';
+    let h = D.thx ? `<div class="okb" role="status">${D.thx}</div>` : '';
+    const oD = q ? `<details class="cd"><summary>عرض السعر</summary>${offH(q)}</details>` : '', cD = c ? `<details class="cd ctc"><summary>العقد ${c.st === 'signed' ? 'الموقّع' : ''}</summary>${conH(c)}${pBtn}</details>` : '';
+    if (ph === 'wait') h += '<section class="cd"><div class="big">نحضّر لك عرض سعر جديداً</div><p class="dn">سنخبرك عندما يصبح جاهزاً.</p></section>';
+    if (q && (ph === 'offer' || (ph === 'open' && q.st !== 'ok'))) {
+      const exp = q.until < d.today;
+      h += `<section class="cd"><h2>عرض السعر ${q.st === 'sent' && !exp ? `<small>صالح حتى ${dd(q.until)}</small>` : ''}</h2>${offH(q)}
+        ${q.st === 'no' ? '<div class="note" style="margin:12px 0 0">وصلنا طلب التعديل. سنرسل لك عرضاً جديداً قريباً.</div>' : exp ? '<div class="note" style="margin:12px 0 0">انتهت صلاحية هذا العرض. تواصل معنا لتجديده.</div>'
+        : D.why != null ? `<label class="la" for="dwhy">ما الذي تريد تعديله؟</label><textarea id="dwhy" class="fi" rows="3" maxlength="1000">${esc(D.why)}</textarea>${er}<div class="fbtn"><button type="button" data-dback${D.busy ? ' disabled' : ''}>رجوع</button><button type="button" class="pr" data-dno${dis}>إرسال الطلب</button></div>`
+        : `${er}<button type="button" class="db pr" data-dyes${dis}>موافق على العرض</button><button type="button" class="db" data-dask${dis}>أريد تعديلاً</button>${pvn}`}</section>`;
+    } else if (ph === 'agreed') h += `<div class="okb">تم الاتفاق على العرض. نحضّر لك العقد الآن.</div><section class="cd"><h2>عرض السعر</h2>${offH(q)}</section>`;
+    else if (ph === 'contract') h += `<section class="cd ctc"><h2>العقد</h2>${conH(c)}</section>${oD}<section class="cd"><h2>توقيع العقد</h2><label class="la" for="dnm" style="margin-top:0">الاسم الكامل</label><input id="dnm" class="fi" maxlength="120" autocomplete="name" value="${esc(D.name == null ? c.name : D.name)}"><span class="la">وقّع بإصبعك داخل المربع</span><canvas class="sg" id="dsg" width="900" height="360" aria-label="مربع التوقيع"></canvas><button type="button" class="db" data-dclr style="min-height:44px">مسح التوقيع</button>
+      <label class="ag"><input type="checkbox" id="dag"${D.ag ? ' checked' : ''}><span>قرأت العقد وعرض السعر وأوافق عليهما.</span></label>${er}<button type="button" class="db pr" data-dsign${dis}>${D.busy ? 'جارٍ الإرسال…' : 'توقيع العقد'}</button>${pvn}</section>`;
+    else if (ph === 'pay') { const p = d.pays[0], left = Math.max(0, p.a - d.got); h += `<section class="cd"><h2>الدفعة الأولى <small>${dd(p.d)}</small></h2><div class="big" style="font-size:24px">${f2(left)} درهم</div><p class="dn">${+d.got ? `استلمنا ${f2(d.got)} درهم، وهذا الباقي من الدفعة الأولى. ` : ''}بعد استلامها تظهر لك هنا حالة طلبيتك وكل التفاصيل.</p></section>${d.pays.length > 1 ? payH(d) : ''}${cD}${oD}`; }
+    else if (ph === 'open') h += (d.pays ? payH(d) : '') + (c && c.st === 'sent' ? '' : cD) + (q && q.st === 'ok' ? oD : '');
+    box.innerHTML = h; if (document.getElementById('dsg')) sgPad();
+  };
+  const sgPad = () => { const c = document.getElementById('dsg'), x = c.getContext('2d'); x.scale(3, 3); x.lineWidth = 2; x.lineCap = x.lineJoin = 'round'; x.strokeStyle = '#111'; let cur = null;
+    const seg = (a, b) => { x.beginPath(); x.moveTo(a[0], a[1]); x.lineTo(b[0], b[1]); x.stroke(); };
+    const pt = e => { const r = c.getBoundingClientRect(), k = (v, m) => Math.max(0, Math.min(m, Math.round(v))); return [k((e.clientX - r.left) * 300 / r.width, 300), k((e.clientY - r.top) * 120 / r.height, 120)]; };
+    D.S.forEach(s => s.forEach((p, i) => i && seg(s[i - 1], p)));
+    c.onpointerdown = e => { e.preventDefault(); if (D.S.length >= 80) return; try { c.setPointerCapture(e.pointerId); } catch (z) {} cur = [pt(e)]; D.S.push(cur); };
+    c.onpointermove = e => { if (!cur) return; e.preventDefault(); const p = pt(e), l = cur[cur.length - 1]; if (Math.abs(p[0] - l[0]) + Math.abs(p[1] - l[1]) < 3 || cur.length > 400) return; cur.push(p); seg(l, p); };
+    c.onpointerup = c.onpointercancel = () => { cur = null; }; };
+  const dSend = async (act, p, thx) => { D.busy = true; D.err = ''; dDraw();
+    try { const r = await rpc('client_deal', { p_token: tk, p_act: act, p }, 25000); if (!r || !r.ok) throw new Error('deal'); j.deal = r.deal; D.busy = false; D.why = null; D.thx = thx; dDraw(); document.getElementById('sb').textContent = r.deal.phase === 'pay' ? 'الدفعة الأولى' : 'عرض السعر'; window.scrollTo({ top: 0, behavior: 'smooth' }); if (r.deal.phase === 'open') location.reload(); }
+    catch (e) { console.warn(e); const t = String((e && e.message) || ''); D.busy = false;
+      if (/changed/.test(t)) { try { const v = await rpc('client_view', { p_token: tk, p_pv: true }, 15000); if (v && v.ok && v.deal && JSON.stringify(v.deal) !== JSON.stringify(j.deal)) { j.deal = v.deal; D.S = []; D.err = 'تغيّرت هذه الصفحة. راجعها ثم أعد المحاولة.'; return dDraw(); } } catch (z) {} }
+      D.err = /expired/.test(t) ? 'انتهت صلاحية العرض. تواصل معنا لتجديده.' : /sign/.test(t) ? 'التوقيع غير واضح. وقّع مرة أخرى.' : 'تعذّر الإرسال الآن. تحقّق من الاتصال ثم حاول مرة أخرى.'; dDraw(); } };
+  document.addEventListener('input', e => { if (e.target.id === 'dwhy') D.why = e.target.value; if (e.target.id === 'dnm') D.name = e.target.value; if (e.target.id === 'dag') D.ag = e.target.checked; });
+  document.addEventListener('click', e => { const b = e.target.closest('[data-dyes],[data-dask],[data-dback],[data-dno],[data-dclr],[data-dsign],[data-dprint]'); if (!b || D.busy) return; const d = b.dataset, say = t => { D.err = t; const x = document.getElementById('der'); if (x) { x.textContent = t; x.scrollIntoView({ block: 'center', behavior: 'smooth' }); } };
+    if (d.dprint != null) { document.body.classList.add('pc'); window.print(); setTimeout(() => document.body.classList.remove('pc'), 500); return; }
+    if (d.dask != null) { D.why = ''; D.err = ''; dDraw(); document.getElementById('dwhy').focus(); return; }
+    if (d.dback != null) { D.why = null; D.err = ''; return dDraw(); }
+    if (d.dclr != null) { D.S = []; return dDraw(); }
+    if (pv) return;
+    if (d.dyes != null) { if (confirm(`الموافقة على العرض بمبلغ ${f2(j.deal.offer.total)} درهم؟`)) dSend('yes', { v: String(j.deal.offer.v) }, 'شكراً لك. وصلتنا موافقتك.'); return; }
+    if (d.dno != null) { if (!D.why.trim()) return say('اكتب ما تريد تعديله أولاً'); return dSend('no', { v: String(j.deal.offer.v), why: D.why.trim() }, 'شكراً لك. وصلنا طلبك.'); }
+    if (d.dsign != null) { const n = (D.name == null ? j.deal.contract.name : D.name).trim(), S = D.S.filter(s => s.length > 1); if (!n) return say('اكتب اسمك الكامل'); if (S.reduce((a, s) => a + s.length, 0) < 6) return say('وقّع داخل المربع أولاً'); if (!D.ag) return say('ضع علامة الموافقة على العقد أولاً');
+      dSend('sign', { at: String(j.deal.contract.at), n, p: S.map(s => s.map(p => p.join(',')).join(' ')) }, 'تم توقيع العقد. شكراً لثقتك.'); } });
+  dDraw();
   /* 21/12: «خدمة ما بعد البيع» (إصلاح أو صيانة، تعديل، إضافة قطع: نص وصور وفيديو) and «استفسار» (نص وصور، رسالة واحدة ورد واحد).
      Files go straight to storage under c/<folder of this link>/ (supabase/client_requests.sql), then the request is sent with them.
      A fee is shown only once the manager has set it; the work starts when the client accepts it. */

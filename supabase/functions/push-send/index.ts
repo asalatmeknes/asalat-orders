@@ -20,7 +20,7 @@ const TITLE: Record<string, string> = {
   delivered: 'تم تسليم متابعة', proposed: 'متابعة جديدة سجّلها عامل', reopen: 'إعادة فتح متابعة', late: 'متابعة متأخرة عن موعدها',
   collect: 'مبلغ للتحصيل قبل التسليم', collected: 'تم تحصيل مبلغ متابعة', payok: 'يمكن تسليم المتابعة', debt: 'مبلغ متابعة لم يُحصَّل بعد',
   irep: 'قسم أنهى عمله على منتج', istep: 'مرحلة منجزة في منتج', newacc: 'عامل جديد ينتظر الموافقة', istepx: 'عامل ألغى مرحلة', iready: 'منتج جاهز للاعتماد', irepx: 'ألغى المدير مرحلة أبلغت بها',
-  cview: 'الزبون فتح رابط المتابعة', creq: 'طلب خدمة ما بعد البيع من زبون', cask: 'استفسار جديد من زبون', cfee: 'الزبون وافق على الرسوم', cfeex: 'الزبون لم يوافق على الرسوم', atreq: 'ساعات إضافية للموافقة', atlv: 'طلب إجازة', atabw: 'عامل سجّل غيابه', atobj: 'اعتراض عامل على قرار', atyes: 'تمت الموافقة على طلبك', atfix: 'عدّل المدير سجلاً في حضورك', atno: 'رُفض طلبك', atfin: 'حُسم اعتراضك', atabs: 'سجّل المدير غياباً أو تأخيراً لك', atwrn: 'إنذار: غياب لم تسجّله', atded: 'سجّل المدير خصماً عليك', atadd: 'سجّل المدير ساعات أو إجازة لك', atdel: 'ألغى المدير سجلاً في حضورك', atask: 'قرار ينتظر ردك',
+  cview: 'الزبون فتح رابط المتابعة', dqyes: 'الزبون وافق على عرض السعر', dqno: 'الزبون يريد تعديل عرض السعر', dcsign: 'الزبون وقّع العقد', creq: 'طلب خدمة ما بعد البيع من زبون', cask: 'استفسار جديد من زبون', cfee: 'الزبون وافق على الرسوم', cfeex: 'الزبون لم يوافق على الرسوم', atreq: 'ساعات إضافية للموافقة', atlv: 'طلب إجازة', atabw: 'عامل سجّل غيابه', atobj: 'اعتراض عامل على قرار', atyes: 'تمت الموافقة على طلبك', atfix: 'عدّل المدير سجلاً في حضورك', atno: 'رُفض طلبك', atfin: 'حُسم اعتراضك', atabs: 'سجّل المدير غياباً أو تأخيراً لك', atwrn: 'إنذار: غياب لم تسجّله', atded: 'سجّل المدير خصماً عليك', atadd: 'سجّل المدير ساعات أو إجازة لك', atdel: 'ألغى المدير سجلاً في حضورك', atask: 'قرار ينتظر ردك',
   backup: 'فشل النسخ الاحتياطي', test: 'إشعار تجريبي', pushoff: 'عامل أوقف الإشعارات'
 };
 /* 22/12: each user is told in the language of his own interface (users/<uid>.prefs.lang, given by push_targets).
@@ -59,6 +59,9 @@ const TR: Record<string, string[]> = {
   irepx: ['ሥራ አስኪያጁ ያሳወቅከውን ደረጃ ሰርዟል', 'المدير لغا مرحلة درتيها', 'المدير لغى مرحلة عملتها', 'The manager cancelled a step you reported', 'Le gérant a annulé une étape signalée'],
   cview: ['ደንበኛው የክትትል ሊንኩን ከፍቷል', 'الكليان فتح رابط المتابعة', 'الزبون فتح رابط المتابعة', 'The client opened the tracking link', 'Le client a ouvert le lien de suivi'],
   creq: ['የደንበኛ የድኅረ ሽያጭ ጥያቄ', 'طلب خدمة بعد البيع من كليان', 'طلب خدمة بعد البيع من زبون', 'After-sales request from a client', 'Demande après-vente d’un client'],
+  dqyes: ['ደንበኛው በዋጋው ተስማምቷል', 'الكليان وافق على عرض الثمن', 'الزبون وافق على عرض السعر', 'The client accepted the price offer', 'Le client a accepté le devis'],
+  dqno: ['ደንበኛው በዋጋው ላይ ለውጥ ይፈልጋል', 'الكليان بغا تعديل فعرض الثمن', 'الزبون عايز تعديل في عرض السعر', 'The client wants a change to the offer', 'Le client demande une modification du devis'],
+  dcsign: ['ደንበኛው ውሉን ፈርሟል', 'الكليان وقّع العقد', 'الزبون وقّع العقد', 'The client signed the contract', 'Le client a signé le contrat'],
   cask: ['አዲስ የደንበኛ ጥያቄ', 'سؤال جديد من كليان', 'استفسار جديد من زبون', 'New question from a client', 'Nouvelle question d’un client'],
   cfee: ['ደንበኛው በክፍያው ተስማምቷል', 'الكليان وافق على الرسوم', 'الزبون وافق على الرسوم', 'The client accepted the fee', 'Le client a accepté les frais'],
   cfeex: ['ደንበኛው በክፍያው አልተስማማም', 'الكليان ما وافقش على الرسوم', 'الزبون ما وافقش على الرسوم', 'The client refused the fee', 'Le client a refusé les frais'],
@@ -99,7 +102,7 @@ function message(n: Record<string, any>, id: string, L = 'ar') {
   }
   const what = n.fid ? `${ltr ? t('w_follow') + ' ' : 'م-'}${pad(n.no)}${n.title ? ' · ' + String(n.title).slice(0, 60) : ''}`
     : n.oid ? `${t('w_order')} #${pad(n.ono)}${n.crid && n.title ? ' · ' + String(n.title).slice(0, 40) : ''}${n.dept ? ' · ' + String(n.dept).slice(0, 30) + (n.step ? ': ' + String(n.step).slice(0, 40) : '') : ''}` : n.k === 'pushoff' ? String(n.from || t('w_worker')).slice(0, 40) : n.k === 'test' ? t('w_works') : t('w_open');
-  return pack({ title: t(n.k), body: what, tag: id, url: n.aid ? '#a-' + n.aid : n.crid ? '#r-' + n.crid : n.fid ? '#f-' + n.fid : n.oid ? '#o-' + n.oid : '#n' });
+  return pack({ title: t(n.k), body: what, tag: id, url: n.aid ? '#a-' + n.aid : n.deal ? '#d-' + n.oid : n.crid ? '#r-' + n.crid : n.fid ? '#f-' + n.fid : n.oid ? '#o-' + n.oid : '#n' });
 }
 Deno.serve(async (req) => {
   try {
