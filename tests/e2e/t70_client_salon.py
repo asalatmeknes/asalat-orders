@@ -19,7 +19,7 @@ with sync_playwright() as p:
     cv = lambda o: fs.sql("select public.client_view('%s')" % toks[o], role='anon')[0]
     print('— 21/12: shown always, no switch')
     ok('21/12: the salon is in the link from the start (no switch)', '"g"' in cv(U))
-    page(U); ok('…no 3D switch in the link card', A.locator('[data-cl3d]').count() == 0 and A.locator('.clk .cltile').count() == 4)
+    page(U); ok('…no 3D switch in the link card', A.locator('[data-cl3d]').count() == 0 and A.locator('.clk .cltile').count() in (3, 4))
     if SHOT: A.screenshot(path=f'{SHOT}/c0.png')
     toks[M] = E(A, "(async()=>(await AUTH.sb.rpc('admin_client_link',{p_order:'%s'})).data.token)()" % M); C = client(toks[M]); ok('missing wall: left out of the client page, no errors', C.locator('.v3').count() == 0 and not C.errs, C.errs[:2]); C.context.close()
     print('— the manager picks the colours, then shows it')

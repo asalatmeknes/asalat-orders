@@ -13,7 +13,7 @@ with sync_playwright() as p:
     A.click('[data-dtmenu]'); A.wait_for_timeout(150)
     ok('21/12: ⋮ menu: no order status (changed only with the product status buttons)', A.query_selector('.ddm [data-ost]') is None and 'حالة الطلبية' not in A.inner_text('.ddm'))
     A.click('[data-dtmenu]'); A.wait_for_timeout(150)
-    E(A, f"(()=>{{const o=orders.find(x=>x.id==='{oid}');o.status='canceled';render(true);return 1}})()"); A.wait_for_timeout(200)
+    E(A, f"(()=>{{const o=orders.find(x=>x.id==='{oid}');o.status='canceled';saveOrderObj(JSON.parse(JSON.stringify(o)));render(true);return 1}})()"); A.wait_for_timeout(1500)
     ok('a cancelled order still says so', A.query_selector('.dthead .dtst .stc') is not None)
     ok('no page errors', not A.errs, A.errs[:2]); b.close()
 summary()
