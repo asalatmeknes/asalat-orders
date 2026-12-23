@@ -117,7 +117,7 @@ function vAtWrk(){const A=attAll().sort(atSort),me=A.filter(atMine),m=atM(),L=A.
 function vAtMgr(){const A=attAll(),wait=A.filter(x=>atMine(x)&&x.status!=='x').sort((a,b)=>(b.ack==='obj')-(a.ack==='obj')||atSort(a,b)),m=atM();
  if(ATV.w){const w=ATV.w,L=A.filter(x=>x.worker===w).sort(atSort);return `${atBack('الحضور')}<h2 style="margin-top:10px" translate="no">${esc(wName(w))}</h2>${atMonthNav()}${atSumHtml(atSum(L,m))}${atExp()}${L.filter(x=>atIn(x,m)).map(x=>atCard(x,A,{act:1,warn:x.status==='w'})).join('')||'<div class="empty">لا يوجد شيء مسجل في هذا الشهر.</div>'}`}
  const tabs=`<div class="tabs" role="tablist"><button role="tab" data-attab="w" aria-selected="${ATV.tab==='w'}">الطلبات${wait.length?` <span class="cnt">${wait.length}</span>`:''}</button><button role="tab" data-attab="m" aria-selected="${ATV.tab==='m'}">ملخص الشهر</button></div>`;
- const head=`${back('more','المزيد')}<h2 style="margin-top:10px">الحضور</h2><div class="grid2 atnew"><button class="btn main" data-atnew="abs"><i data-lucide="user-x"></i>تسجيل غياب</button><button class="btn" data-atnew="pick" aria-expanded="${!!ATV.pick}"><i data-lucide="plus"></i>ساعات أو إجازة</button></div>${ATV.pick?`<div class="grid2 atnew"><button class="btn" data-atnew="ot"><i data-lucide="alarm-clock-plus"></i>ساعات إضافية</button><button class="btn" data-atnew="leave"><i data-lucide="calendar-off"></i>إجازة</button></div>`:''}${tabs}`;
+ const head=`${back('more','المزيد')}<h2 style="margin-top:10px">الحضور</h2><div class="atnew at1">${/* 24/12 (chosen, model 1): one button for each, in one row */[['abs','user-x','غياب'],['ot','alarm-clock-plus','ساعات إضافية'],['leave','calendar-off','إجازة']].map(([k,i,n])=>`<button class="btn${k==='abs'?' main':''}" data-atnew="${k}"><i data-lucide="${i}"></i>${n}</button>`).join('')}</div>${tabs}`;
  if(ATV.tab==='w'){const ans=A.filter(x=>x.ack==='ask').sort(atSort);return `${head}${wait.map(x=>atCard(x,A,{who:1,act:1,warn:1})).join('')||'<div class="empty">لا توجد طلبات جديدة.</div>'}${ans.length?`<h3 class="ath">بانتظار رد العامل</h3>${ans.map(x=>atCard(x,A,{who:1})).join('')}`:''}`}
  const ids=[...new Set([...(staff.workers||[]).map(w=>w.id),...A.filter(x=>atIn(x,m)&&x.status!=='x').map(x=>x.worker)])];
  return `${head}${atMonthNav()}<div class="xl atlist">${ids.map(w=>{const s=atSum(A.filter(x=>x.worker===w),m),off=s.excused+s.unexcused+s.sick,p=[s.ot?`<span>إضافية</span>: ${atH(s.ot)}${s.obj?' *':''}`:'',s.rest?`<span>منها يوم الراحة</span>: ${atH(s.rest)}`:'',s.leave?`<span>إجازة</span>: ${atDays(s.leave)}`:'',off?`<span>غياب</span>: ${atDays(off)}`:'',s.late?`<span>تأخير</span>: ${atH(s.late)}`:'',s.warn||s.dd||s.dh?`<span class="atpen">${atPenTxt(s)}</span>`:'',s.wait?`<span>بانتظار الموافقة</span>: <bdi>${s.wait}</bdi>`:''].filter(Boolean);
@@ -155,7 +155,7 @@ function atActHtml(x,a){const T={e:'تصحيح عدد الساعات',c:'عدد 
  <div class="atbs"><button class="btn main" data-atsend>${a.k==='obj'?'إرسال الاعتراض':'حفظ القرار'}</button><button class="btn" data-atcx>إلغاء</button></div></div>`}
 
 /* ---------- recording: overtime, leave, absence ---------- */
-function atNew(k){const d=atToday();ATV.pick=0;ATV.p=k;ATV.f=k==='ot'?{id:'',d,f:1080,t:1200,oid:null,why:'',worker:''}:k==='leave'?{id:'',d:atAdd(d,1),d2:atAdd(d,1),why:'',worker:''}:{id:'',type:'',d,d2:d,h:60,why:'',worker:'',wn:CANW()};if(ATV.w&&CANW())ATV.f.worker=ATV.w;view='att';render()}
+function atNew(k){const d=atToday();ATV.p=k;ATV.f=k==='ot'?{id:'',d,f:1080,t:1200,oid:null,why:'',worker:''}:k==='leave'?{id:'',d:atAdd(d,1),d2:atAdd(d,1),why:'',worker:''}:{id:'',type:'',d,d2:d,h:60,why:'',worker:'',wn:CANW()};if(ATV.w&&CANW())ATV.f.worker=ATV.w;view='att';render()}
 /* the parts of [f,t] that no record of this worker covers yet */
 function atFree(w,d,f,t,id){const L=attAll().filter(x=>x.kind==='ot'&&x.worker===w&&x.id!==id&&x.status!=='x').map(x=>({x,a:atDiff(x.d,d)*1440+x.f,b:atDiff(x.d,d)*1440+x.t})).filter(y=>y.a<t&&y.b>f).sort((p,q)=>p.a-q.a);let P=[[f,t]];L.forEach(y=>{P=P.flatMap(([a,b])=>y.b<=a||y.a>=b?[[a,b]]:[[a,y.a],[y.b,b]].filter(z=>z[1]>z[0]))});return{hit:L.map(y=>y.x),parts:P}}
 const atEnd=f=>f.t<=f.f?f.t+1440:f.t;
@@ -212,7 +212,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-atop
  if(d.atopen){ATV.p='one';ATV.cur=d.atopen;ATV.act=null;render();return}
  if(d.atdo){const i=d.atdo.indexOf(':');atDo(d.atdo.slice(0,i),d.atdo.slice(i+1));return}
  if(d.atact){const i=d.atact.indexOf(':'),k=d.atact.slice(0,i),id=d.atact.slice(i+1),x=attAll().find(y=>y.id===id);if(!x)return;ATV.p='one';ATV.cur=id;ATV.act={k,id,h:x.h||x.h0||60,why:'',no:null};render(true);const c=document.querySelector('.atact');if(c)c.scrollIntoView({block:'center'});return}
- if(d.atnew){if(d.atnew==='pick'){ATV.pick=!ATV.pick;render(true)}else atNew(d.atnew);return}
+ if(d.atnew){atNew(d.atnew);return}
  if(d.atm){ATV.m=atMAdd(atM(),+d.atm);render(true);return}
  if(d.attab){ATV.tab=d.attab;render(true);return}
  if(d.atw){ATV.w=d.atw;render();return}
@@ -272,4 +272,4 @@ document.addEventListener('change',e=>{const d=(e.target.dataset)||{};if(!ATS||v
  if(d.atpn){ATS.pen[d.atpn]=+e.target.value;ATS.dirty=true;e.target.blur();render(true)}
  if(d.atsp){const[n,k]=d.atsp.split(':');ATS.periods[+n][k]=e.target.value;ATS.dirty=true;e.target.blur();render(true)}});
 /* the tile and the home button always open the first page of the section */
-document.addEventListener('click',e=>{const b=e.target.closest('[data-view=att]');if(b){ATV.p='';ATV.w='';ATV.act=null;ATV.f=null;ATV.pick=0;ATV.m='';ATV.tab='w'}},true);
+document.addEventListener('click',e=>{const b=e.target.closest('[data-view=att]');if(b){ATV.p='';ATV.w='';ATV.act=null;ATV.f=null;ATV.m='';ATV.tab='w'}},true);

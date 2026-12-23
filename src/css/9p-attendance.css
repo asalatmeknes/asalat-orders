@@ -23,3 +23,6 @@ p.atwarn{text-align:start}.atwhy{margin:8px 4px 0;font-size:calc(16px*var(--fs,1
 .atthome{margin:0 0 12px}.atthome.on{border-color:var(--bad)}.atthome .cnt{background:var(--bad);color:#fff}
 .ats{border-top:1px solid var(--line)}.ats:first-child{border-top:0}.atsh{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:50px;padding:8px 14px;border:0;background:none;color:var(--ink);font:inherit;cursor:pointer}.atsh span{color:var(--mut);font-size:.9em}
 .atsb{padding:4px 14px 14px;background:var(--soft)}.atsl{display:grid;grid-template-columns:minmax(0,1.1fr) 1fr 1fr;gap:8px;align-items:center;margin-top:8px}.atsb>.btn{width:100%;margin-top:8px}.atsl .atsel{padding:0 4px;min-width:0}.stg-bar [data-atss]{flex:2;padding:0 10px;white-space:nowrap}
+
+/* 24/12: the manager's three buttons in one row */
+.at1{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.at1 .btn{flex-direction:column;gap:4px;min-height:84px;padding:8px 4px;font-size:calc(16px*var(--fs,1));line-height:1.25;white-space:normal;text-align:center}.at1 .btn svg{width:24px;height:24px}
