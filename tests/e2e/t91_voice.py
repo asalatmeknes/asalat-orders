@@ -57,5 +57,12 @@ with sync_playwright() as p:
     ctx, W = device(b, fs, permissions=['microphone']); ctx.route('**/functions/v1/voice-ask', fn); register(W, 'عمر', '0502222222', 'secret2'); W.wait_for_timeout(500)
     uid = fs.j("select uid from profiles where role<>'manager'")[0][0]['uid']; E(A, f"AUTH.sb.rpc('admin_set_profile',{{p_uid:'{uid}',p_status:'active',p_role:'worker',p_name:'عمر',p_worker:'w1'}}).then(r=>JSON.stringify(r))"); W.reload(); W.wait_for_timeout(3000)
     ok('a worker never sees the button', W.locator('#vofab:visible').count() == 0)
+    # the first render may come before the module: the app must open all the same
+    src = open(OUT + '/js/app.js', encoding='utf-8').read()
+    ok('render() asks for the module first', 'fabLabel();if(window.VO_READY)voSync();' in src and src.count('voSync()') >= 3)
+    bad = 0
+    for i in range(6): A.errs.clear(); A.reload(); bad += (not home(A)) or bool(A.errs)
+    ok('opened again six times, no error', not bad, A.errs)
+    wait(A, "!!document.querySelector('#vofab:not([hidden])')"); ok('the button is there at once', A.locator('#vofab:visible').count() == 1)
     b.close()
 summary()

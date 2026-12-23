@@ -111,3 +111,5 @@ window.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('
  else if(k==='fedit'){const t=VO.r.text.trim(),id=VO.o;voClose();fNew(id);if(FE){FE.f.type='other';FE.f.title=t;render()}}},true);
 window.addEventListener('keydown',e=>{if(e.key==='Escape'){const el=$('#vosheet');if(el&&!el.hidden)voClose()}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&VO.mr)voClose()});
+/* the first render may come before this module has run (an account kept on the phone): render() asks for this mark first */
+window.VO_READY=1;voSync();
