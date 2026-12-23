@@ -1016,6 +1016,9 @@ p.atwarn{text-align:start}.atwhy{margin:8px 4px 0;font-size:calc(16px*var(--fs,1
 .ats{border-top:1px solid var(--line)}.ats:first-child{border-top:0}.atsh{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:50px;padding:8px 14px;border:0;background:none;color:var(--ink);font:inherit;cursor:pointer}.atsh span{color:var(--mut);font-size:.9em}
 .atsb{padding:4px 14px 14px;background:var(--soft)}.atsl{display:grid;grid-template-columns:minmax(0,1.1fr) 1fr 1fr;gap:8px;align-items:center;margin-top:8px}.atsb>.btn{width:100%;margin-top:8px}.atsl .atsel{padding:0 4px;min-width:0}.stg-bar [data-atss]{flex:2;padding:0 10px;white-space:nowrap}
 
+/* 24/12: the manager's three buttons in one row */
+.at1{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.at1 .btn{flex-direction:column;gap:4px;min-height:84px;padding:8px 4px;font-size:calc(16px*var(--fs,1));line-height:1.25;white-space:normal;text-align:center}.at1 .btn svg{width:24px;height:24px}
+
 /* 23/12 — «عرض السعر والعقد» (src/js/app/13g-deal.js) */
 .dlbtn{display:flex;align-items:center;gap:10px;width:100%;min-height:58px;margin-top:10px;padding:8px 14px;border:1.5px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);font:inherit;text-align:start;cursor:pointer}
 .dlbtn>svg{flex:none;width:22px;height:22px;color:var(--pri)}.dlbtn .grow{min-width:0}.dlbtn b,.dlbtn small{display:block}.dlbtn small{color:var(--mut)}.dlq{direction:ltr;font-size:calc(14px*var(--fs,1));white-space:nowrap}html[dir=ltr] .dlbtn>svg:last-child{transform:scaleX(-1)}
@@ -1045,3 +1048,15 @@ a.btn.dlwide{text-decoration:none;color:inherit}a.btn.wa.dlwide{color:#fff}
 /* 23/12 — did the notification reach the worker (src/js/app/05h-reach.js) */
 .rc{border:1.5px solid var(--line);border-radius:var(--r,16px);padding:4px 14px;margin-top:12px;background:var(--bg)}.rc>summary{display:flex;align-items:center;gap:8px;min-height:48px;cursor:pointer;list-style:none}.rc>summary::-webkit-details-marker{display:none}.rc>summary b{flex:1}.rc .note{margin:0 0 8px}
 .rcr{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}.rcr small{display:block;color:var(--mut)}.rcs{text-align:center;flex:none}.frow .rcs{display:flex;align-items:center;gap:8px}
+
+/* 24/12 — speaking to the app (src/js/app/24c-voice.js) */
+#vofab{position:fixed;inset-inline-start:16px;bottom:calc(96px + env(safe-area-inset-bottom));z-index:4;width:60px;height:60px;border-radius:50%;border:3px solid var(--bg);background:var(--green);color:#fff;display:grid;place-items:center;padding:0;cursor:pointer;box-shadow:0 4px 14px rgba(10,64,64,.35);transition:transform .2s,opacity .2s}
+#vofab[hidden]{display:none}#vofab svg{width:28px;height:28px}#vofab.off{transform:translateY(24px) scale(.6);opacity:0;pointer-events:none}#vofab:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+body.vo #app{padding-bottom:88px}
+.osheet .voh{display:flex;align-items:center;gap:10px;min-height:56px}.voh .grow{flex:1}.vohush{width:44px;height:44px;border-radius:50%;border:1px solid #fff8;background:none;color:#fff;display:grid;place-items:center;padding:0;flex:none}.vohush[hidden]{display:none}.vohush svg{width:22px;height:22px}
+.vobox{max-height:88vh;display:flex;flex-direction:column}.vob{padding:14px 16px 4px;overflow:auto}.vob p{margin:0 0 12px}
+.vosaid{background:var(--soft);border-radius:14px;padding:10px 14px;font-weight:700}.vosaid small{display:block;font-weight:400;color:var(--mut)}
+.vochg{border:2px solid var(--pri);border-radius:16px;padding:12px 14px}.vochg>b{display:block;font-size:calc(20px*var(--fs,1))}.vochg>small{color:var(--mut)}
+.vowave{display:flex;justify-content:center;align-items:center;gap:6px;height:84px}.vowave i{width:7px;height:70px;border-radius:4px;background:var(--pri);transform:scaleY(.12);transition:transform .09s linear}
+.vowait{text-align:center;padding:24px 0}.volist{display:grid;gap:8px;margin-bottom:12px}#toast .arcundo[data-vo]{pointer-events:auto}
+@media (prefers-reduced-motion:reduce){#vofab,.vowave i{transition:none}}
