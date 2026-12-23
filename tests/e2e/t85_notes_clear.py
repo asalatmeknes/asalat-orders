@@ -20,6 +20,6 @@ with sync_playwright() as p:
     A.click('#v6dlg [data-v6no]'); ok('cancel: nothing deleted', A.locator('.ntrow').count() == 5)
     A.click('[data-ntclear]'); A.click('#v6dlg [data-v6ok]'); A.wait_for_timeout(1200)
     ok('cleared here and on the server, no button left', A.locator('.ntrow').count() == 0 and A.locator('[data-ntclear]').count() == 0 and len(fs.j("select 1 from docs where col='fnotes'")[0]) == 0)
-    ok('the order is still there', len(fs.j("select 1 from docs where col='orders'")[0]) == 1); add(9, 'cview'); E(A, "(async()=>{await AUTH.sb.rpc('fnotes_seen',{p_ids:[]});return 1})()"); ok('a new one arrives while the page is open: read', wait(A, "document.querySelectorAll('.ntrow').length===1", 10000) and wait(A, "window.__ev('ntUnread()===0')", 4000))
+    ok('the order is still there', len(fs.j("select 1 from docs where col='orders'")[0]) == 1); add(9, 'cview'); fs.note('fnotes/n9'); ok('a new one arrives while the page is open: read', wait(A, "document.querySelectorAll('.ntrow').length===1", 10000) and wait(A, "window.__ev('ntUnread()===0')", 4000))
     ok('no page errors', not A.errs, A.errs)
 summary()
