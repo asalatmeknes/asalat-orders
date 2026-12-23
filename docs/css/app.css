@@ -1039,3 +1039,7 @@ p.atwarn{text-align:start}.atwhy{margin:8px 4px 0;font-size:calc(16px*var(--fs,1
 .btn.wa{background:#1f8f4e;border-color:#1f8f4e;color:#fff;justify-content:center;text-decoration:none}
 body.vsed .tabbar [data-view=new]{display:none}body.vsed .tabbar{grid-template-columns:repeat(4,minmax(0,1fr))}
 .vssw .vsr{position:relative;margin:0;touch-action:pan-y;background:var(--card,var(--bg));-webkit-user-select:none;user-select:none}.vsfe{color:var(--mut);margin-top:2px}.vsfe.no{color:var(--bad)}.vshelp{margin:0 4px 8px}.vscl{margin:0}.vsol{display:grid;gap:8px}.vsol .btn{width:100%;justify-content:center}.vsol .btn[aria-pressed=true]{border-color:var(--pri);background:var(--soft);font-weight:700}
+
+/* 23/12 — did the notification reach the worker (src/js/app/05h-reach.js) */
+.rc{border:1.5px solid var(--line);border-radius:var(--r,16px);padding:4px 14px;margin-top:12px;background:var(--bg)}.rc>summary{display:flex;align-items:center;gap:8px;min-height:48px;cursor:pointer;list-style:none}.rc>summary::-webkit-details-marker{display:none}.rc>summary b{flex:1}.rc .note{margin:0 0 8px}
+.rcr{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}.rcr small{display:block;color:var(--mut)}.rcs{text-align:center;flex:none}
