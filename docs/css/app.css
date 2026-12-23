@@ -1031,7 +1031,8 @@ p.atwarn{text-align:start}.atwhy{margin:8px 4px 0;font-size:calc(16px*var(--fs,1
 .dlhow{flex-wrap:wrap}.dlforce{margin-bottom:0}.dlforce .tgl[aria-checked=true]{background:var(--pri)}.warn .dlwide{margin-top:10px}
 
 /* 23/12 — «مواعيد القياس» and the client's choices (src/js/app/13h-visits.js) */
-.vsr{width:100%;text-align:start;cursor:pointer}.vsr .grow{min-width:0}.vsr small{display:block}.vsr .stc{flex:none}.vsb{margin-top:12px}.vsb .btn{width:100%;padding:0 8px}.vsw{flex-wrap:wrap}.vsx{color:var(--bad)}
+.vsr{width:100%;text-align:start;cursor:pointer}.vsr .grow{min-width:0}.vsr small{display:block}.vsr .stc{flex:none}.vsb{margin-top:12px}.vsb a{text-decoration:none;justify-content:center;color:inherit}.vsb a.wa{color:#fff}.dlr a.btn{text-decoration:none;color:inherit}.dlc .icard small{display:block}.vsb .btn{width:100%;padding:0 8px}.vsw{flex-wrap:wrap}.vsx{color:var(--bad)}
 .chi{border:1.5px solid var(--line);border-radius:14px;padding:10px;margin-top:10px}.chi p{margin:0}.chi input{margin-top:8px}.chh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
 .chc>summary{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:40px;cursor:pointer;list-style:none;font-size:calc(18px*var(--fs,1))}.chc>summary::-webkit-details-marker{display:none}.dlrem{margin-top:12px}.dlrem .btn{margin-top:10px;width:100%;justify-content:center}
 .btn.wa{background:#1f8f4e;border-color:#1f8f4e;color:#fff;justify-content:center;text-decoration:none}
+body.vsed .tabbar [data-view=new]{display:none}body.vsed .tabbar{grid-template-columns:repeat(4,minmax(0,1fr))}

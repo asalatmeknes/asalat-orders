@@ -5,7 +5,7 @@
    ===================================================================== */
 (function () {
   'use strict';
-  const ro = () => !!(window.AUTH && AUTH.active() && AUTH.role() !== 'manager');
+  const ro = () => !!(window.AUTH && AUTH.active() && AUTH.role() !== 'manager' && !window.VSEDIT);   // 23/12: VSEDIT = his own copy of the measurements of a visit is open (13h-visits.js), never an order
   /* buttons that change data */
   const BLOCK = ('add addclient addmid approve askdel askdelc asok bknow bkrestore bkverify bkpin canceledit cancelo cdraft ' +
     'cfadd cfdel clarch clarchive clmerge colorx corner cpn cs cset cshape cstat ctype cunit cush delclient delitem delmid delorder ' +
@@ -33,7 +33,7 @@
       if (el.type === 'checkbox' || el.type === 'radio' || el.tagName === 'SELECT') el.disabled = true; else el.readOnly = true;
     });
   }
-  function sync() { document.body.classList.toggle('ro', ro()); lock(document); }
+  function sync() { document.body.classList.toggle('ro', ro()); document.body.classList.toggle('vsed', !!window.VSEDIT); lock(document); }
   const mo = new MutationObserver(() => { if (ro()) { clearTimeout(mo.t); mo.t = setTimeout(sync, 0); } });
   document.addEventListener('DOMContentLoaded', () => { const app = document.getElementById('app'); if (app) mo.observe(app, { childList: true, subtree: true }); sync(); });
   if (window.AUTH) AUTH.onChange(sync);

@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261223123752 from src/js/app (58 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261223132621 from src/js/app (58 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -644,7 +644,7 @@ function sReview(it){const is=vsM()?issues(it).filter(x=>/^الضلع|شكل ا�
  return `<h2>مراجعة الصالون</h2><div class="plan"><svg data-plan="plan" role="img" aria-label="مخطط الجلسة"></svg></div>
  ${is.length?`<div class="warn"><b>تنبيهات</b><ul>${is.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:'<p class="okline">كل المقاسات مكتملة ومتوافقة.</p>'}
  ${vsM()?'':sheetHTML(it)}
- ${DL?`<div class="row"><button class="btn main" data-pdf="${edit}"><i data-lucide="file-down"></i>PDF لهذا الصالون</button></div>`:''}
+ ${DL&&!vsOn()?`<div class="row"><button class="btn main" data-pdf="${edit}"><i data-lucide="file-down"></i>PDF لهذا الصالون</button></div>`:''}
  ${tbList(it).length?`<div class="sheet"><h3>الطاولات</h3><p class="note" style="margin:0">${esc(tbLine(it))}</p></div>`:''}
  <label class="lbl" for="nt">ملاحظات (لون، قماش، للورشة)</label><textarea id="nt" data-f="note" rows="2">${esc(it.note)}</textarea>
  <span class="lbl">ملاحظات صوتية وفيديو لهذا الصالون</span>${mediaBlock(edit)}
@@ -675,7 +675,7 @@ function vCurtain(it){ensureC(it);const n=Math.min(3,+it.layers||1);
   <span class="lbl">اتجاه الفتح</span>${cSplits(it)[j]==='2'?`<p class="note">من الوسط (القطعتان)</p>`:`<div class="tiles">${[['right','إلى اليمين'],['left','إلى اليسار']].map(([k,v])=>`<button class="tile" style="min-height:52px" data-ldir="${j}:${k}" aria-pressed="${ly.dir===k}">${v}</button>`).join('')}</div>`}</div>`}).join('')}`}
  <label class="lbl" for="nt">ملاحظات الستارة</label><textarea id="nt" data-f="note" rows="2">${esc(it.note)}</textarea>
  <span class="lbl">ملاحظات صوتية وفيديو لهذه الستارة</span>${mediaBlock(edit)}
- ${DL?`<div class="row"><button class="btn main" data-pdf="${edit}"><i data-lucide="file-down"></i>PDF لهذه الستارة</button></div>`:''}
+ ${DL&&!vsOn()?`<div class="row"><button class="btn main" data-pdf="${edit}"><i data-lucide="file-down"></i>PDF لهذه الستارة</button></div>`:''}
  <div class="row"><button class="btn" data-delitem><i data-lucide="trash-2"></i>حذف</button></div>`}
 
 function text(o){o=o||order;const c=o.client;let t=`طلبية ${settings.company}\nالزبون: ${dn(c)}${c.nick&&c.name?' ('+c.name+')':''} · ${c.phone||'—'} · ${c.emirate||'—'}\n`;
@@ -2012,7 +2012,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-crsw
  if(d.crrestore){try{const x=await crRpc('creq_set',{p_id:d.crrestore,p_act:'restore'});crPut(x.data);toast('تم استرجاع الطلب')}catch(er){toast(crErr(er))}render(true);return}
  if(d.crpurge)crPurge(d.crpurge)},true);
 /* 22/12: the names of the notifications in every language, for the page «الإشعارات» inside the app: the same texts as on the lock
-   screen (TR in supabase/functions/push-send/index.ts; t82 checks that both are equal). [am, ar-MA, ar-EG, en, fr]
+   screen (TR in supabase/functions/push-send/titles.js; t82 checks that both are equal). [am, ar-MA, ar-EG, en, fr]
    A text the dictionaries already have is kept. */
 const NTR={
   chat:['','','','New message in order chat','Nouveau message sur la commande'],
@@ -3457,7 +3457,7 @@ function chAuto(o,k){const S=(o.items||[]).filter(it=>it.type==='salon'),u=a=>[.
  if(k==='cur')return u((o.items||[]).filter(it=>it.type==='curtain').flatMap(it=>it.fabrics||[]))}catch(e){}return''}
 function chForm(o,lk){const N=chNeed(o);if(!N.length)return'<p class="note">لا توجد اختيارات مطلوبة لهذه المنتجات.</p>';const au=N.filter(([k])=>!choOf(o,k).s&&chAuto(o,k));
  return `${au.length&&!lk?`<button class="btn dlwide" style="margin-top:0" data-chauto>أخذ المسجّل في المقاسات (${au.length})</button>`:''}${N.map(([k,t,ex])=>{const c=choOf(o,k);return `<div class="chi"><div class="chh"><b>${t}</b>${c.s?`<span class="stc ${CHS[c.s][1]}">${CHS[c.s][0]}</span>`:'<span class="stc late">لم يُسأل عنه</span>'}</div>
- ${lk?`<p translate="no">${esc(c.v||'')}</p>`:`<div class="segc" role="group" aria-label="${t}">${Object.entries(CHS).map(([s,[n]])=>`<button data-chs="${k}:${s}" aria-pressed="${c.s===s}">${n}</button>`).join('')}</div>${c.s==='e'||c.s==='x'?`<input data-chv="${k}" aria-label="${t}" maxlength="200" value="${esc(c.v||'')}" placeholder="${esc(chAuto(o,k)||'مثلاً: '+ex)}">`:''}`}</div>`}).join('')}`}
+ ${lk?`<p translate="no">${esc(c.v||'')}</p>`:`<div class="segc" role="group" aria-label="${t}">${Object.entries(CHS).map(([s,[n]])=>`<button data-chs="${k}:${s}" aria-pressed="${c.s===s}">${n}</button>`).join('')}</div>${c.s==='e'||c.s==='x'?`<input data-ffree data-chv="${k}" aria-label="${t}" maxlength="200" value="${esc(c.v||'')}" placeholder="${esc(chAuto(o,k)||'مثلاً: '+ex)}">`:''}`}</div>`}).join('')}`}
 const chRows=o=>chNeed(o).map(([k,t])=>{const c=choOf(o,k);return{t,v:c.s==='n'?'بدون':String(c.v||'').trim(),s:c.s||''}});
 /* the order whose choices are on the screen: the worker's copy in his visit, the order itself for the manager */
 function chHost(){if(view==='visit'&&!CANW())return VSL[VSV.id]||null;if(view==='deal')return orders.find(x=>x.id===DLV.oid)||null;return null}
@@ -3510,7 +3510,7 @@ function vVisit(){if(VSV.f)return vsForm();const v=VISITS.find(x=>x.id===VSV.id)
  <div class="atwarn" style="margin-top:12px"><i data-lucide="message-circle"></i><span>إذا سألك الزبون عن السعر: المدير سيتواصل معك.</span></div>
  <section class="card dlc"><h3>المقاسات</h3>${vsItems(L,1)}<button class="btn${L.items.length?'':' main'} dlwide" data-vsadd><i data-lucide="circle-plus"></i>${L.items.length?'إضافة منتج':'بدء المقاسات'}</button></section>
  ${v.lv==='f'?`<section class="card dlc"><h3>اختيارات الزبون</h3>${L.items.length?chForm(L):'<p class="note">سجّل المقاسات أولاً.</p>'}</section>`:''}${vsFee(v)}
- <section class="card dlc"><label class="lbl" for="vsnote" style="margin-top:0">ملاحظة للمدير (اختياري)</label><textarea id="vsnote" data-vsnote rows="2" maxlength="2000">${esc(L.note||'')}</textarea>${v.st==='sent'?`<p class="note">أُرسلت ${dlAt(v.sentAt)}. يمكنك التعديل والإرسال مرة أخرى حتى يعتمدها المدير.</p>`:''}
+ <section class="card dlc"><label class="lbl" for="vsnote" style="margin-top:0">ملاحظة للمدير (اختياري)</label><textarea id="vsnote" data-ffree data-vsnote rows="2" maxlength="2000">${esc(L.note||'')}</textarea>${v.st==='sent'?`<p class="note">أُرسلت ${dlAt(v.sentAt)}. يمكنك التعديل والإرسال مرة أخرى حتى يعتمدها المدير.</p>`:''}
  ${up?`<p class="note">بقي رفع ${up} من الصور والتسجيلات.</p>`:''}<p class="crerr" aria-live="polite">${esc(VSV.err)}</p><button class="btn main dlwide" data-vssend><i data-lucide="send"></i>${v.st==='sent'?'إرسال التعديل':'إرسال إلى المدير'}</button></section>`}
 /* in the order's page: its visit */
 function vsOrd(o){if(!CANW())return'';const v=VISITS.find(x=>x.oid===o.id&&vsLive(x));return v?`<button class="dlbtn" data-vsopen="${esc(v.id)}"><i data-lucide="ruler"></i><span class="grow"><b>موعد القياس</b><small>${vsDay(v.d)} · <bdi>${v.t}</bdi> · ${vsWho(v)}</small></span>${vsChip(v)}<i data-lucide="chevron-left"></i></button>`:''}
@@ -5504,7 +5504,7 @@ async function wOpen(code,auto){const p=wParse(),msg=t=>{const el=$('#wmsg');if(
 addEventListener('hashchange',()=>{if(/^#w-/i.test(location.hash))workerPage()});
 
 /* ---------- render ---------- */
-function render(keep){if(WM)return;vsLeave();lkTick();document.body.classList.toggle('nocli',!cCan('file'));if(['clients','client'].includes(view)&&!cCan('file'))view='home';if(acGateOn()){document.body.classList.add('gate');$('#app').innerHTML=vLogin();icons();return}if(!CANW()&&NT.dev==null)ntCheck();else if(CANW()&&!NT.mdone){NT.mdone=1;ntCheckMgr()}if(ntGateOn()){document.body.classList.add('gate');$('#app').innerHTML=vNtGate();icons();return}document.body.classList.remove('gate');if(view==='login')view='home';if(view!=='new'||step!==1||edit!=null)adding=false;if(view==='new'){order.resume={step,sstep,edit,tab,sv:5};store('asalat-draft',order)}
+function render(keep){if(WM)return;vsLeave();window.VSEDIT=!CANW()&&view==='new'&&vsOn();lkTick();document.body.classList.toggle('nocli',!cCan('file'));if(['clients','client'].includes(view)&&!cCan('file'))view='home';if(acGateOn()){document.body.classList.add('gate');$('#app').innerHTML=vLogin();icons();return}if(!CANW()&&NT.dev==null)ntCheck();else if(CANW()&&!NT.mdone){NT.mdone=1;ntCheckMgr()}if(ntGateOn()){document.body.classList.add('gate');$('#app').innerHTML=vNtGate();icons();return}document.body.classList.remove('gate');if(view==='login')view='home';if(view!=='new'||step!==1||edit!=null)adding=false;if(view==='new'){order.resume={step,sstep,edit,tab,sv:5};store('asalat-draft',order)}
  document.querySelectorAll('.tabbar button').forEach(b=>{if(b.dataset.view===tabOf(view))b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});fabLabel();
  {const fb=document.querySelector('.tabbar [data-view=follows]');if(fb){const late=follows.filter(fLate).length,n=late||fUnseen();let em=fb.querySelector('em');if(!n){em&&em.remove()}else{if(!em){em=document.createElement('em');fb.appendChild(em)}em.textContent=n;em.className=late?'bad':''}}}
  const app=$('#app'),dtOpen=keep&&view==='order'?[...app.querySelectorAll('details.dtc')].map(d=>d.open):null;
