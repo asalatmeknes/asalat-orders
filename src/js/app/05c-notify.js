@@ -16,7 +16,19 @@ const NT_WRK=['oassign','oedit','osheet','orec','opause','oresume','ocancel','ir
 const NT_ICON=k=>k==='cview'?'eye':k==='dqyes'||k==='dcsign'?'circle-check':k==='dqno'?'pencil':k==='creq'?'headset':k==='cask'?'message-circle-question':k==='cfee'?'circle-check':k==='cfeex'?'circle-x':k.startsWith('at')?'calendar-clock':k==='newacc'?'user-plus':k==='pushoff'?'bell-off':k[0]==='o'?'clipboard-list':k==='backup'?'archive':k==='test'?'bell':k==='late'?'clock':k==='problem'?'triangle-alert':'list-checks';
 const NT_DEL=new Set(),NT_PEND=new Map();
 const cnLive=()=>CNOTES.filter(n=>!NT_DEL.has(n.id));
-const ntUnread=()=>fnotes.filter(n=>!n.read).length+cnLive().filter(n=>!NT_PEND.has(n.id)).reduce((a,n)=>a+(+n.cnt||1),0);
+/* 23/12 (asked): opening the bell's page makes everything read (no «mark all» button). What was new keeps its mark until the page is left;
+   a chat row stays until its chat is opened, but no longer counts on the bell (NT_CS: chat row → the time of its last message seen here) */
+const NT_FRESH=new Set();let NT_CS=load('asalat-nt-cs',{});
+const cnNew=n=>!NT_PEND.has(n.id)&&!(NT_CS[n.id]>=(n.at||0));
+function ntSeenAll(){if(view!=='notes'||document.hidden)return;const L=fnotes.filter(n=>!n.read).map(n=>n.id),C=cnLive().filter(cnNew);if(!L.length&&!C.length)return;
+ if(C.length){const m={};CNOTES.forEach(n=>{m[n.id]=NT_CS[n.id]||0});C.forEach(n=>{m[n.id]=n.at||0});NT_CS=m;store('asalat-nt-cs',NT_CS)}L.forEach(id=>NT_FRESH.add(id));ntRead(L);ntBadge()}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)ntSeenAll()});
+async function ntClear(){if(!CANW())return;if(!navigator.onLine||!DB){toast('يحتاج اتصالاً بالإنترنت');return}
+ if(!(await askDlg({title:'مسح كل الإشعارات؟',msg:'تُحذف كل الإشعارات من هذه القائمة نهائياً. لا تُحذف الطلبيات ولا الرسائل ولا أي بيانات أخرى.',ok:'مسح الكل',danger:true})))return;
+ const ids=[...fnotes,...cnLive()].map(n=>n.id);let bad=0;ids.forEach(id=>{clearTimeout(NT_PEND.get(id));NT_PEND.delete(id);NT_DEL.add(id)});render(true);ntBadge();
+ for(let i=0;i<ids.length;i+=10)(await Promise.allSettled(ids.slice(i,i+10).map(id=>DB.doc('fnotes/'+id).delete()))).forEach((r,k)=>{if(r.status==='rejected'){bad++;NT_DEL.delete(ids[i+k])}});
+ if(view==='notes')render(true);ntBadge();toast(bad?'تعذّر مسح بعض الإشعارات. حاول مرة أخرى':'مُسحت كل الإشعارات')}
+const ntUnread=()=>fnotes.filter(n=>!n.read&&!NT_DEL.has(n.id)).length+cnLive().filter(cnNew).reduce((a,n)=>a+(+n.cnt||1),0);
 /* chat notifications (decision of 13/12, model ب): one row per order chat, in a «المحادثات» section at the top of the bell page,
    named by the client; tapping opens the chat, and opening it removes the row (the server deletes it: chat_presence) */
 const CN_GONE=new Set();
@@ -36,6 +48,7 @@ let NT={busy:false,dev:null};
 function ntRead(ids){ids=ids.filter(id=>{const n=fnotes.find(x=>x.id===id);return n&&!n.read});if(!ids.length)return;
  fnotes.forEach(n=>{if(ids.includes(n.id))n.read=true});store('asalat-fnotes',fnotes);ntBadge();if(AUTH.sb)AUTH.sb.rpc('fnotes_seen',{p_ids:ids}).then(()=>{}).catch(()=>{})}
 function ntBadge(){const n=ntUnread();document.querySelectorAll('[data-bellcnt]').forEach(e=>{e.textContent=n>9?'9+':n;e.hidden=!n});try{if(navigator.setAppBadge){if(n)navigator.setAppBadge(n);else navigator.clearAppBadge()}}catch(e){}}
+window.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-view]'))NT_FRESH.clear()},true);
 /* open what a notification is about (also used by the links that the phone notifications carry) */
 function ntOpen(target){const m=String(target||'').match(/^#?(f|o|n|c|r|a|d)-?([A-Za-z0-9_-]*)$/);if(!m)return false;
  const go=()=>{if(m[1]==='a')return attGo(m[2]);if(m[1]==='d'){if(!CANW()||!orders.some(o=>o.id===m[2]))return false;dlGo(m[2]);return true}if(m[1]==='r'){if(!CREQ.some(x=>x.id===m[2]))return false;crGo(m[2]);return true}if(m[1]==='c'){if(!orders.some(o=>o.id===m[2]))return false;cnClear(m[2]);chPresence(m[2],true);CH.back='home';backView='home';chOpen(m[2]);return true}if(m[1]==='f'){if(!follows.some(f=>f.id===m[2])&&!ftrash.some(f=>f.id===m[2]))return false;FD={menu:false,pdf:null,from:'follows'};curFollow=m[2];view='follow';render();return true}
@@ -84,9 +97,9 @@ function ntPrefSet(k,on){const u=me();if(!u)return;const s=new Set(u.pushOff||[]
 function bellBtn(){return `<button class="ib bell" data-view="notes" aria-label="الإشعارات"><i data-lucide="bell"></i><em class="bellcnt" data-bellcnt ${ntUnread()?'':'hidden'}>${ntUnread()>9?'9+':ntUnread()}</em></button>`}
 /* read ones stay a week; a test notification goes once it is read (the server removes them too) */
 const ntShown=n=>!NT_DEL.has(n.id)&&!(n.read&&(n.k==='test'||(n.at||0)<Date.now()-7*864e5));
-function vNotes(){const L=fnotes.filter(ntShown).sort((a,b)=>(b.at||0)-(a.at||0));
- return `${back('home','الرئيسية')}<div class="sechead nt-head"><h2>الإشعارات</h2>${fnotes.some(n=>!n.read)?'<button class="btn" data-ntall><i data-lucide="check-check"></i>تحديد الكل كمقروء</button>':''}</div>
- ${cnHtml()}${L.map(n=>NT_PEND.has(n.id)?`<div class="ntghost" role="status"><span>مُسح الإشعار</span><button class="btn" data-ntundo="${esc(n.id)}">تراجع</button></div>`:`${CANW()?`<div class="ntsw" data-ntsw="${esc(n.id)}"><div class="ntswbg" aria-hidden="true"><i data-lucide="trash-2"></i>مسح</div>`:''}<button class="item ntrow${n.read?'':' unread'}" data-ntopen="${esc(n.id)}"${CANW()?' aria-describedby="ntswhelp"':''}><span class="ic"><i data-lucide="${NT_ICON(n.k||'')}"></i></span><span class="grow"><b>${esc(NK[n.k]||'إشعار')}</b><small>${esc(ntWhat(n))}${n.aid&&n.from&&CANW()?` · <span translate="no">${esc(n.from)}</span>`:''}</small><small>${n.from?esc(n.from)+' · ':''}${fmtDay(n.at)} ${n.at?new Date(n.at).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):''}</small></span></button>${CANW()?'</div>':''}`).join('')||(CNOTES.length?'<div class="empty">لا توجد إشعارات أخرى.</div>':'<div class="empty">لا توجد إشعارات.</div>')}${CANW()&&L.length?'<span id="ntswhelp" hidden>اسحب الإشعار إلى اليسار لمسحه</span>':''}
+function vNotes(){setTimeout(ntSeenAll,0);const L=fnotes.filter(ntShown).sort((a,b)=>(b.at||0)-(a.at||0));
+ return `${back('home','الرئيسية')}<div class="sechead nt-head"><h2>الإشعارات</h2>${CANW()&&(L.length||cnLive().length)?'<button class="btn ntclr" data-ntclear><i data-lucide="trash-2"></i>مسح الكل</button>':''}</div>
+ ${cnHtml()}${L.map(n=>NT_PEND.has(n.id)?`<div class="ntghost" role="status"><span>مُسح الإشعار</span><button class="btn" data-ntundo="${esc(n.id)}">تراجع</button></div>`:`${CANW()?`<div class="ntsw" data-ntsw="${esc(n.id)}"><div class="ntswbg" aria-hidden="true"><i data-lucide="trash-2"></i>مسح</div>`:''}<button class="item ntrow${n.read&&!NT_FRESH.has(n.id)?'':' unread'}" data-ntopen="${esc(n.id)}"${CANW()?' aria-describedby="ntswhelp"':''}><span class="ic"><i data-lucide="${NT_ICON(n.k||'')}"></i></span><span class="grow"><b>${esc(NK[n.k]||'إشعار')}</b><small>${esc(ntWhat(n))}${n.aid&&n.from&&CANW()?` · <span translate="no">${esc(n.from)}</span>`:''}</small><small>${n.from?esc(n.from)+' · ':''}${fmtDay(n.at)} ${n.at?new Date(n.at).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):''}</small></span></button>${CANW()?'</div>':''}`).join('')||(CNOTES.length?'<div class="empty">لا توجد إشعارات أخرى.</div>':'<div class="empty">لا توجد إشعارات.</div>')}${CANW()&&L.length?'<span id="ntswhelp" hidden>اسحب الإشعار إلى اليسار لمسحه</span>':''}
  <p class="note nt-foot">تبقى الإشعارات المقروءة أسبوعاً. وصول الإشعار إلى الهاتف لا يعني أنه قُرئ.</p>`}
 function ntDeviceHtml(){if(NT.dev==null)ntDevice().then(()=>{if(['account','settings'].includes(view))render(true)});const st=NT.dev;
  const txt={on:'مفعّلة على هذا الجهاز',off:'غير مفعّلة على هذا الجهاز',denied:'ممنوعة من إعدادات الهاتف أو المتصفح','ios-install':'على iPhone تعمل فقط من أيقونة التطبيق على الشاشة الرئيسية',unsupported:'هذا المتصفح لا يدعم الإشعارات'}[st]||'جارٍ التحقق…';
@@ -109,9 +122,9 @@ function ntPrefsHtml(){const off=ntPrefsOff(),L=CANW()?NT_MGR:NT_WRK;
  return `<div class="side"><h3>أنواع الإشعارات التي تصل إلى أجهزتي</h3>${L.map(k=>`<label class="aopt"><input type="checkbox" data-ntpref="${k}" data-ffree ${off.includes(k)?'':'checked'}><span><b>${esc(NK[k])}</b></span></label>`).join('')}<p class="note">تبقى كل الإشعارات ظاهرة في الجرس داخل التطبيق.</p></div>`}
 
 /* ---------- events ---------- */
-window.addEventListener('click',async e=>{const c=e.target.closest('[data-cnopen]');if(c&&c.closest('#app')){e.stopPropagation();if(Date.now()-(NT.swiped||0)<500)return;if(!orders.some(x=>x.id===c.dataset.cnopen)){if(DB&&!ARC_OK){toast('جارٍ تحميل الأرشيف، حاول بعد لحظة');return}toast('هذه الطلبية لم تعد موجودة');if(CANW())NT_PEND.set(c.dataset.cnid,setTimeout(()=>{NT_PEND.delete(c.dataset.cnid);NT_DEL.add(c.dataset.cnid);ntBadge();if(view==='notes')render(true);DB&&DB.doc('fnotes/'+c.dataset.cnid).delete().catch(()=>{})},0));return}ntOpen('c-'+c.dataset.cnopen);return}const b=e.target.closest('[data-ntopen],[data-ntall],[data-nton],[data-ntoff],[data-nttest]');if(!b||!b.closest('#app'))return;const d=b.dataset;e.stopPropagation();
+window.addEventListener('click',async e=>{const c=e.target.closest('[data-cnopen]');if(c&&c.closest('#app')){e.stopPropagation();if(Date.now()-(NT.swiped||0)<500)return;if(!orders.some(x=>x.id===c.dataset.cnopen)){if(DB&&!ARC_OK){toast('جارٍ تحميل الأرشيف، حاول بعد لحظة');return}toast('هذه الطلبية لم تعد موجودة');if(CANW())NT_PEND.set(c.dataset.cnid,setTimeout(()=>{NT_PEND.delete(c.dataset.cnid);NT_DEL.add(c.dataset.cnid);ntBadge();if(view==='notes')render(true);DB&&DB.doc('fnotes/'+c.dataset.cnid).delete().catch(()=>{})},0));return}ntOpen('c-'+c.dataset.cnopen);return}const b=e.target.closest('[data-ntopen],[data-ntclear],[data-nton],[data-ntoff],[data-nttest]');if(!b||!b.closest('#app'))return;const d=b.dataset;e.stopPropagation();
  if(d.ntopen!=null){if(Date.now()-(NT.swiped||0)<500)return;const n=fnotes.find(x=>x.id===d.ntopen);if(!n)return;ntRead([n.id]);if(n.k==='newacc'){view='staff';STV.tab='w';STV.sel=null;render();window.scrollTo(0,0);return}if(!ntOpen(n.aid?'a-'+n.aid:n.deal?'d-'+n.oid:n.crid?'r-'+n.crid:n.fid?'f-'+n.fid:n.oid?'o-'+n.oid:''))render(true);return}
- if(d.ntall!=null){ntRead(fnotes.map(n=>n.id));render(true);return}
+ if(d.ntclear!=null){ntClear();return}
  if(d.nton!=null){ntOn();return}if(d.ntoff!=null){ntOff();return}if(d.nttest!=null){ntTest();return}});
 window.addEventListener('change',e=>{const t=e.target;if(t.matches&&t.matches('[data-ntpref]'))ntPrefSet(t.dataset.ntpref,t.checked)});
 

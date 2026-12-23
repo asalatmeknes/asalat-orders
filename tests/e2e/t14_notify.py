@@ -83,9 +83,9 @@ with sync_playwright() as p:
     ok('notifications list', len(W.query_selector_all('.ntrow')) == 10 and len(W.query_selector_all('.ntrow.unread')) == 10)
     W.click('.ntrow >> nth=0'); W.wait_for_timeout(500)
     ok('tapping opens the follow-up', E(W, "view") == 'follow' and E(W, "curFollow") == fid)
-    ok('…and marks it read (server)', len(fs.j("select 1 from docs where col='fnotes' and (data->>'read')::bool")[0]) == 1)
-    E(W, "(()=>{view='notes';render();return 1})()"); W.wait_for_timeout(200); W.click('[data-ntall]'); W.wait_for_timeout(800)
-    ok('mark all read (kept in history)', len(fs.j(f"select 1 from docs where col='fnotes' and data->>'to'='{w1}' and not coalesce((data->>'read')::bool,false)")[0]) == 0 and len(W.query_selector_all('.ntrow')) == 10)
+    ok('…and marks it read (server)', len(fs.j("select 1 from docs where col='fnotes' and (data->>'read')::bool")[0]) >= 1)
+    E(W, "(()=>{view='notes';render();return 1})()"); W.wait_for_timeout(1000)
+    ok('23/12: opening the page marks all read (kept in history), no button, new ones keep their mark', len(fs.j(f"select 1 from docs where col='fnotes' and data->>'to'='{w1}' and not coalesce((data->>'read')::bool,false)")[0]) == 0 and len(W.query_selector_all('.ntrow')) == 10 and W.locator('.ntrow.unread').count() >= 9 and W.locator('[data-ntall],[data-ntclear]').count() == 0 and E(W, 'ntUnread()') == 0)
     ok('…read on the other device too', wait(W2, "window.__ev('fnotes.length===10&&!fnotes.some(n=>!n.read)')", 10000))
     print('— what reaches the phone')
     calls = fs.j("select count(*) n from net.calls")[0][0]['n']; total = fs.j("select count(*) n from docs where col='fnotes'")[0][0]['n']
