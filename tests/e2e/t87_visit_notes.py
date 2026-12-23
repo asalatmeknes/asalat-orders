@@ -14,7 +14,7 @@ with sync_playwright() as p:
         go(); A.click('[data-vsnew]'); A.click('[data-vsnnew]'); A.fill('#vsn_nick', nick); A.fill('#vsn_phone', ph); A.click('[data-vsnsave]'); A.fill('#vs_ad', ad)
         if fee: A.click('[data-vspd="1"]'); A.fill('#vs_fee', fee)
         if who: A.click(f'[data-vswho="{who}"]')
-        A.click('[data-vssave]'); return wait(A, "document.querySelector('#app').innerText.includes('تأكيد الموعد')", 10000)
+        A.click('[data-vssave]'); return wait(A, "document.querySelector('#app').innerText.includes('تأكيد الزبون')", 10000)
     cur = lambda: E(A, 'VSV.id')
     print('— the client, the fee in the list'); ok('made with a nickname only', new('أبو سالم', '0501234567', 'w1', '500')); v1 = cur(); shot(A, 'n1')
     go(); ok('the fee in the list, not paid', '500' in app() and 'لم تُدفع' in app()); ok('the newest first', new('الثاني', '0507654321') and (go() or True) and E(A, "[...document.querySelectorAll('.vsr b')][0].textContent") == 'الثاني'); shot(A, 'n2')

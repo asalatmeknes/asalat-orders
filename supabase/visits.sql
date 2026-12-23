@@ -69,6 +69,7 @@ begin
   if (p->>'d')::date < td and (v is null or v->>'d' <> p->>'d') then raise exception 'dates'; end if;
   n := coalesce(v, jsonb_build_object('id', i, 'st', 'new', 'feeAt', '', 'at', public.fnow())) || jsonb_build_object('oid', p->>'oid', 'ono', p->'ono', 'name', left(btrim(p->>'name'),120), 'ph', left(btrim(p->>'ph'),40), 'ad', left(btrim(p->>'ad'),300),
     'map', case when length(p->>'map') <= 500 and p->>'map' ~ '^https://[^\s"''<>`]+$' then p->>'map' else '' end, 'wk', coalesce(p->'wk','[]'::jsonb), 'd', (p->>'d')::date::text, 't', p->>'t', 'fee', f, 'who', p->>'who', 'lv', p->>'lv');
+  if v is not null and (v->>'d', v->>'t') is distinct from (n->>'d', n->>'t') then n := n - array['cf','cfBy','cfAt','ask','no']; end if;   -- another time: the client confirms again
   perform public.fput('visits/' || i, n);
   perform public.fput('visitn/' || i, coalesce((select data from public.docs where path = 'visitn/' || i), '{}'::jsonb) || jsonb_build_object('id', i, 'name', n->>'name', 'ph', n->>'ph', 'ad', n->>'ad', 'map', n->>'map', 'wk', n->'wk',
     'cid', left(coalesce(p->>'cid',''),60), 'mk', coalesce((p->>'mk')::boolean,false)));
@@ -129,6 +130,19 @@ begin
     if v->>'feeAt' = 'agent' and v->>'who' <> 'mgr' then raise exception 'held'; end if;
     if v->>'feeAt' in ('agent','mgr','bank') then v := v || '{"hid":true}'::jsonb;
     else delete from public.docs where path in ('visits/' || p_id, 'visitn/' || p_id); return jsonb_build_object('ok', true, 'gone', p_id); end if;
+  elsif p_act in ('lk','cfok','cfyes','cfno') then      -- the client's confirmation (client_visit.sql): sent to him, confirmed by phone, his time accepted, not possible
+    if v->>'st' <> 'new' then raise exception 'step'; end if;
+    if p_act = 'lk' then v := v || jsonb_build_object('lk', (v->>'d') || ' ' || (v->>'t'));
+    elsif p_act = 'cfok' then v := (v - 'ask' - 'no') || jsonb_build_object('cf','ok','cfBy','mgr','cfAt',public.fnow());
+    else
+      if coalesce(v->>'cf','') not in ('ask','xr') or (p_act = 'cfyes' and v->>'cf' <> 'ask') then raise exception 'step'; end if;
+      if p_act = 'cfno' then v := (v - 'ask' - 'cf') || '{"no":true}'::jsonb;
+      else
+        if (v->'ask'->>'d')::date < (now() at time zone 'Asia/Dubai')::date then raise exception 'dates'; end if;
+        v := (v - 'ask' - 'no') || (v->'ask') || jsonb_build_object('cf','ok','cfBy','client','cfAt',public.fnow());
+        if v->>'who' <> 'mgr' then perform public.visit_note(v, 'vsch', v->>'who'); end if;
+      end if;
+    end if;
   elsif v->>'st' not in ('new','sent') then raise exception 'step';
   elsif p_act = 'x' then
     delete from public.docs where col = 'fnotes' and data->>'vid' = p_id and data->>'to' <> 'mgr';

@@ -9,7 +9,7 @@ export const TITLE = {
   collect: 'مبلغ للتحصيل قبل التسليم', collected: 'تم تحصيل مبلغ متابعة', payok: 'يمكن تسليم المتابعة', debt: 'مبلغ متابعة لم يُحصَّل بعد',
   irep: 'قسم أنهى عمله على منتج', istep: 'مرحلة منجزة في منتج', newacc: 'عامل جديد ينتظر الموافقة', istepx: 'عامل ألغى مرحلة', iready: 'منتج جاهز للاعتماد', irepx: 'ألغى المدير مرحلة أبلغت بها',
   cview: 'الزبون فتح رابط المتابعة', vsnew: 'موعد قياس جديد لك', vsch: 'تغيّر موعد قياس', vsx: 'أُلغي موعد قياس', vssent: 'المندوب أرسل المقاسات', dqwait: 'الزبون لم يرد على عرض السعر', dprem: 'ذكّر الزبون بالدفعة', dpday: 'اليوم موعد دفعة', dplate: 'دفعة متأخرة', dqyes: 'الزبون وافق على عرض السعر', dqno: 'الزبون يريد تعديل عرض السعر', dcsign: 'الزبون وقّع العقد', creq: 'طلب خدمة ما بعد البيع من زبون', cask: 'استفسار جديد من زبون', cfee: 'الزبون وافق على الرسوم', cfeex: 'الزبون لم يوافق على الرسوم', atreq: 'ساعات إضافية للموافقة', atlv: 'طلب إجازة', atabw: 'عامل سجّل غيابه', atobj: 'اعتراض عامل على قرار', atyes: 'تمت الموافقة على طلبك', atfix: 'عدّل المدير سجلاً في حضورك', atno: 'رُفض طلبك', atfin: 'حُسم اعتراضك', atabs: 'سجّل المدير غياباً أو تأخيراً لك', atwrn: 'إنذار: غياب لم تسجّله', atded: 'سجّل المدير خصماً عليك', atadd: 'سجّل المدير ساعات أو إجازة لك', atdel: 'ألغى المدير سجلاً في حضورك', atask: 'قرار ينتظر ردك',
-  backup: 'فشل النسخ الاحتياطي', test: 'إشعار تجريبي', pushoff: 'عامل أوقف الإشعارات', pmiss: 'عامل لم يصله ما أرسلته', pgone: 'عامل مسح التطبيق أو أوقف الإشعارات'
+  backup: 'فشل النسخ الاحتياطي', test: 'إشعار تجريبي', pushoff: 'عامل أوقف الإشعارات', vcok: 'الزبون أكّد الموعد', vcask: 'الزبون يقترح وقتاً آخر', vcx: 'الزبون يطلب إلغاء الموعد', vcwait: 'الزبون لم يؤكد الموعد', pmiss: 'عامل لم يصله ما أرسلته', pgone: 'عامل مسح التطبيق أو أوقف الإشعارات'
 };
 /* 22/12: each user is told in the language of his own interface (users/<uid>.prefs.lang, given by push_targets).
    [Amharic, Moroccan Darija, Egyptian, English, French]; Arabic = TITLE. An empty or missing text: English for Amharic and French, Arabic for
@@ -77,6 +77,10 @@ export const TR = {
   atdel: ['ሥራ አስኪያጁ አንድ የሰዓት መዝገብህን ሰርዟል', 'المدير لغا تسجيل فالساعات ديالك', 'المدير لغى تسجيل من ساعاتك', 'The manager cancelled one of your records', 'Le gérant a annulé un de vos relevés'],
   atask: ['መልስህን የሚጠብቅ ውሳኔ', 'قرار كيتسنى الجواب ديالك', 'قرار مستني ردك', 'A decision is waiting for your answer', 'Une décision attend votre réponse'],
   test: ['የሙከራ ማሳወቂያ', 'إشعار تجريبي', 'إشعار تجريبي', 'Test notification', 'Notification de test'],
+  vcok: ['ደንበኛው ቀጠሮውን አረጋግጧል', 'الكليان أكّد الموعد', 'الزبون أكّد المعاد', 'The client confirmed the appointment', 'Le client a confirmé le rendez-vous'],
+  vcask: ['ደንበኛው ሌላ ጊዜ ይጠይቃል', 'الكليان بغا وقت آخر', 'الزبون عايز معاد تاني', 'The client suggests another time', 'Le client propose un autre horaire'],
+  vcx: ['ደንበኛው ቀጠሮውን መሰረዝ ይፈልጋል', 'الكليان بغا يلغي الموعد', 'الزبون عايز يلغي المعاد', 'The client asks to cancel the appointment', 'Le client demande l’annulation du rendez-vous'],
+  vcwait: ['ደንበኛው ቀጠሮውን አላረጋገጠም', 'الكليان مازال ما أكّد الموعد', 'الزبون لسه ما أكدش المعاد', 'The client has not confirmed the appointment', 'Le client n’a pas confirmé le rendez-vous'],
   pmiss: ['ሠራተኛው የላክኸው አልደረሰውም', 'عامل ما وصلو داكشي اللي صيفطتي', 'عامل ما وصلوش اللي بعته', 'A worker did not receive what you sent', 'Un ouvrier n’a pas reçu vos envois'],
   pgone: ['ሠራተኛ መተግበሪያውን ሰርዟል ወይም ማሳወቂያ አጥፍቷል', 'عامل مسح التطبيق ولا طفا الإشعارات', 'عامل مسح التطبيق أو قفل الإشعارات', 'A worker deleted the app or turned notifications off', 'Un ouvrier a supprimé l’app ou coupé les notifications'],
   pushoff: ['ሠራተኛ ማሳወቂያዎችን አጥፍቷል', 'عامل طفا الإشعارات', 'عامل قفل الإشعارات', 'A worker turned notifications off', 'Un ouvrier a désactivé les notifications'],

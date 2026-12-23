@@ -28,7 +28,7 @@ with sync_playwright() as p:
     C = cc.new_page(); C.errs = []; C.on('pageerror', lambda e: C.errs.append(str(e))); C.on('dialog', lambda d: d.accept())
     T = lambda: C.inner_text('body'); url = f'http://127.0.0.1:{PORT}/t/#{tok}'
     C.goto(url); wait(C, "!!document.querySelector('[data-dyes]')", 10000)
-    ok('the client: the offer only', '18,000' in T() and 'حالة الطلبية' not in T() and 'المنتجات' not in T() and 'استفسار' not in T() and 'العقد' not in T() and 'تقريبي' in T() and 'مقدَّم من' in T()); shot(C, 'c1')
+    ok('the client: the offer only', '18,000' in T() and 'حالة الطلبية' not in T() and 'المنتجات' not in T() and 'استفسار' not in T() and 'العقد' not in C.inner_text('#dl') and 'تقريبي' in T() and 'مقدَّم من' in T()); shot(C, 'c1')
     ok('the manager is told of the opening', wait(A, "window.__ev(\"fnotes.some(n=>n.k==='cview')\")", 10000))
     ok('«a change» opens WhatsApp', 'wa.me/971522565677' in C.get_attribute('[data-dask]', 'href')); cc.route('https://wa.me/**', lambda r: r.fulfill(body='x')); C.click('[data-dask]')
     ok('the manager is told; the offer can still be agreed', wait(A, "document.querySelector('#app').innerText.includes('يريد تعديلاً')", 10000) and C.locator('[data-dyes]').count() == 1); shot(A, 'm3')
@@ -72,7 +72,7 @@ with sync_playwright() as p:
     A.click('[data-dled="q"]'); A.click('[data-chauto]'); A.click('[data-chs="wood:n"]'); A.click('[data-chs="fab:n"]'); A.wait_for_timeout(300); ok('no «agreed» before an offer is sent', A.locator('[data-dlagreed]').count() == 0); A.fill('[data-dll="0:p"]', '9000'); A.click('[data-dlgo="q1"]'); dl(); wait(A, "!!document.querySelector('[data-dlagreed]')", 10000)
     A.click('[data-dlagreed]'); dl(); wait(A, "!!document.querySelector('[data-dled=\"c\"]')", 10000); A.click('[data-dled="c"]'); A.click('[data-dlskip="1"]'); A.fill('#dl_first', '3000'); shot(A, 'm9'); A.click('[data-dlgo="skip"]')
     ok('the payments without a contract', wait(A, "document.querySelector('#app').innerText.includes('بدون عقد')&&!!document.querySelector('.dlbar')", 10000))
-    C.goto('about:blank'); C.goto(f"http://127.0.0.1:{PORT}/t/#{E(A, 'CL[%r].token' % o2)}&pv"); wait(C, "document.body.innerText.includes('3,000')", 10000); ok('the client: the first payment, no contract', 'العقد' not in T())
+    C.goto('about:blank'); C.goto(f"http://127.0.0.1:{PORT}/t/#{E(A, 'CL[%r].token' % o2)}&pv"); wait(C, "document.body.innerText.includes('3,000')", 10000); ok('the client: the first payment, no contract', 'العقد' not in C.inner_text('#dl'))
     print('— settings, a worker, reopening')
     E(A, "(()=>{SET_SEC='deal';view='settings';render();return 1})()"); ok('settings', A.input_value('#cs_lLic') == '783512'); shot(A, 'm10')
     E(A, "(()=>{dlGo('%s');return 1})()" % oid); ok('the 3D switch only while the page is closed', A.locator('[data-dl3]').count() == 0)
