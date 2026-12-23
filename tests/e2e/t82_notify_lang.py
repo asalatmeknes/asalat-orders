@@ -53,7 +53,7 @@ with sync_playwright() as p:
     m = push(N('أبيبي', k='chat', cnt=3))['am']; ok('chat: sender name as it is, the line in Amharic, never the text', m['title'] == 'محمد' and m['body'] == 'አዲስ መልእክት · #012 (3)' and m['tag'] == 'chat-o1', m)
     m = push(N('أبيبي', k='reply', fid='f1', no=5, title='إصلاح مسند'))['am']; ok('follow-up: what the manager wrote is kept', m['body'] == 'ክትትል 005 · إصلاح مسند' and m['url'] == '#f-f1', m)
     pick(A, 'en'); m = push(N('mgr', k='newacc', oid=None))['m']; ok('the manager too, in his own language', m['title'] == 'New worker waiting for approval' and m['body'] == 'Open the app for details', m); pick(A, 'ar')
-    src = open(ROOT + '/supabase/functions/push-send/index.ts', encoding='utf-8').read(); kinds = re.findall(r"(\w+): '", src[src.index('const TITLE'):src.index('};', src.index('const TITLE'))])
+    src = open(ROOT + '/supabase/functions/push-send/titles.js', encoding='utf-8').read(); kinds = re.findall(r"(\w+): '", src[src.index('const TITLE'):src.index('};', src.index('const TITLE'))])
     ntr = open(ROOT + '/src/js/app/05f-notify-langs.js', encoding='utf-8').read()
     ok('lock screen and app use the same texts', all(re.search(r'\b' + k + r': ?(\[.*?\])', ntr).group(1) == re.search(r'  ' + k + r': (\[.*?\])', src).group(1) for k in kinds))
     bad = [k for k in kinds if ARB.search(push(N('أبيبي', k=k))['am'].get('title', 'ا'))]; ok(f'all {len(kinds)} kinds have an Amharic title', not bad, bad)

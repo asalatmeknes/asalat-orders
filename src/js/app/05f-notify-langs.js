@@ -1,5 +1,5 @@
 /* 22/12: the names of the notifications in every language, for the page «الإشعارات» inside the app: the same texts as on the lock
-   screen (TR in supabase/functions/push-send/index.ts; t82 checks that both are equal). [am, ar-MA, ar-EG, en, fr]
+   screen (TR in supabase/functions/push-send/titles.js; t82 checks that both are equal). [am, ar-MA, ar-EG, en, fr]
    A text the dictionaries already have is kept. */
 const NTR={
   chat:['','','','New message in order chat','Nouveau message sur la commande'],
