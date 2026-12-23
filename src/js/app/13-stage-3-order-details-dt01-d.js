@@ -19,7 +19,7 @@ function vOrderView(){const o=orders.find(x=>x.id===curOrder);if(!o)return `<div
  <div class="dthead"><h2>${oNo(o)?`<span class="dtno">${oNo(o)}</span> `:''}${dtClient(o)&&cCan('file')?`<button class="dtcli" data-oclient="${o.id}">${esc(dn(o.client))}<i data-lucide="contact-round"></i></button>`:esc(dn(o.client))}</h2>${o.client.phone?`<small><bdi dir="ltr">${esc(o.client.phone)}</bdi></small>`:''}
  <div class="dtst">${o.status==='canceled'?stChip(o):saved?'':`<span class="stc dr">مسودة</span>`}${dtSync(o)}</div>
  ${saved||o.status==='canceled'?`<div class="dtbar2"><button class="btn chatb" data-chat="${o.id}"><i data-lucide="message-circle"></i><span>المحادثة</span>${chUnread(o.id)?`<span class="ccnt">${chUnread(o.id)}</span>`:''}</button>${typeof clCard==='function'&&CANW()&&saved?`<button class="btn" data-dtcl aria-expanded="${!!DT.cl}"><i data-lucide="link"></i><span>${CL[o.id]&&CL[o.id].token?'رابط الزبون':'إنشاء رابط الزبون'}</span></button>`:''}</div>`:''}
- ${vsOrd(o)}${dlBtn(o)}
+ ${vsOrd(o)}${rcHtml('oid',o.id)}${dlBtn(o)}
  ${DT.cl&&typeof clCard==='function'?clCard(o):''}
  ${typeof arcBar==='function'?arcBar(o):''}${lkBar(o)}${lkLinks(o)}
  ${saved&&o.status!=='canceled'&&(o.stage!=='done'||o.stage==='paused')&&CANW()?`<label class="dtpz${o.stage==='paused'?' on':''}"><span><i data-lucide="pause"></i>إيقاف الطلبية مؤقتاً${o.stage==='paused'?`<small>موقوفة · عند الإطفاء ترجع إلى «${esc(ostName(o.prevStage||'new'))}»</small>`:'<small>تتوقف كل منتجاتها، وعند الإطفاء ترجع كما كانت</small>'}</span><button class="tgl" role="switch" data-dtpz="${o.id}" aria-checked="${o.stage==='paused'}" aria-label="إيقاف الطلبية مؤقتاً"></button></label>`:''}

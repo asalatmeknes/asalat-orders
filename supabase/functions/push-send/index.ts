@@ -16,20 +16,24 @@ async function rpc(fn: string, args: Record<string, unknown>) {
 const AR: Record<string, string> = { ...TITLE, w_order: 'طلبية', w_follow: 'متابعة', w_chat: 'رسالة جديدة في محادثة طلبية', w_works: 'الإشعارات تعمل على هذا الجهاز', w_open: 'افتح التطبيق للتفاصيل', w_worker: 'عامل' };
 function tx(k: string, L: string) { const r = TR[k] || [], i = LG.indexOf(L); return (i >= 0 && r[i]) || (L === 'am' || L === 'fr' ? r[3] : '') || AR[k] || 'أصالة مكناس'; }
 const pad = (n: unknown) => String(n ?? '').padStart(3, '0');
-function message(n: Record<string, any>, id: string, L = 'ar') {
+function message(n: Record<string, any>, id: string, L = 'ar', a: unknown = null) {
   const ltr = L === 'am' || L === 'en' || L === 'fr', t = (k: string) => tx(k, L);
-  const pack = (m: Record<string, unknown>) => JSON.stringify({ ...m, dir: ltr ? 'ltr' : 'rtl', lang: ['am', 'en', 'fr'].includes(L) ? L : 'ar' });
+  const pack = (m: Record<string, unknown>) => JSON.stringify({ ...m, ...(a ? { a } : {}), dir: ltr ? 'ltr' : 'rtl', lang: ['am', 'en', 'fr'].includes(L) ? L : 'ar' });
   if (n.k === 'chat') {   // one notification per order, replaced (and ringing) at each new message; never the text
     const c = Number(n.cnt) || 1;
     return pack({ title: String(n.from || t('w_chat')).slice(0, 40), body: `${t('w_chat')}${n.ono ? ` · #${pad(n.ono)}` : ''}${c > 1 ? ` (${c})` : ''}`, tag: 'chat-' + n.oid, renotify: true, url: '#c-' + n.oid });
   }
   const what = n.fid ? `${ltr ? t('w_follow') + ' ' : 'م-'}${pad(n.no)}${n.title ? ' · ' + String(n.title).slice(0, 60) : ''}`
-    : n.oid ? `${t('w_order')} #${pad(n.ono)}${n.crid && n.title ? ' · ' + String(n.title).slice(0, 40) : ''}${n.dept ? ' · ' + String(n.dept).slice(0, 30) + (n.step ? ': ' + String(n.step).slice(0, 40) : '') : ''}` : n.k === 'pushoff' ? String(n.from || t('w_worker')).slice(0, 40) : n.k === 'test' ? t('w_works') : t('w_open');
+    : n.oid ? `${t('w_order')} #${pad(n.ono)}${n.crid && n.title ? ' · ' + String(n.title).slice(0, 40) : ''}${n.dept ? ' · ' + String(n.dept).slice(0, 30) + (n.step ? ': ' + String(n.step).slice(0, 40) : '') : ''}` : ['pushoff', 'pmiss', 'pgone'].includes(n.k) ? String(n.from || t('w_worker')).slice(0, 40) : n.k === 'test' ? t('w_works') : t('w_open');
   return pack({ title: t(n.k), body: what, tag: id, url: n.aid ? '#a-' + n.aid : n.vid ? '#v-' + n.vid : n.deal ? '#d-' + n.oid : n.crid ? '#r-' + n.crid : n.fid ? '#f-' + n.fid : n.oid ? '#o-' + n.oid : '#n' });
 }
 Deno.serve(async (req) => {
   try {
     const body = await req.json().catch(() => ({}));
+    if (body.ack) {     // a worker's phone received a notification (reach.sql checks the token)
+      await rpc('push_ack', { p_id: String(body.ack).slice(0, 60), p_t: String(body.t || ''), p_e: String(body.e || '') });
+      return new Response(null, { status: 204 });
+    }
     if (body.setup) {   // the app asks for the public key the first time a device turns notifications on
       if (!(await rpc('push_has_keys', {}))) { const k = await genVapid(); await rpc('push_set_keys', { p_public: k.public, p_private: k.private }); }
       return Response.json({ ok: true });
@@ -38,7 +42,7 @@ Deno.serve(async (req) => {
     if (!t.subs?.length || !t.vapid?.public) return Response.json({ sent: 0 });
     const ok: string[] = [], gone: string[] = [];
     await Promise.all(t.subs.map(async (s: any) => {
-      try { const st = await sendPush(s, message(t.note, t.id, s.lang || 'ar'), t.vapid, { topic: String(t.id).slice(-30) });
+      try { const st = await sendPush(s, message(t.note, t.id, s.lang || 'ar', s.a), t.vapid, { topic: String(t.id).slice(-30) });
         if (st === 404 || st === 410) gone.push(s.endpoint); else if (st < 300) ok.push(s.endpoint); } catch (_) { /* try again with the next notification */ }
     }));
     await rpc('push_done', { p_secret: req.headers.get('x-push-secret') || '', p_ok: ok, p_gone: gone });

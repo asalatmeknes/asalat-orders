@@ -21,4 +21,4 @@ globalThis.fetch = async (url, o) => {
 };
 await import('../../supabase/functions/push-send/index.ts');
 const res = await handler(new Request('https://p.supabase.co/functions/v1/push-send', { method: 'POST', headers: { 'x-push-secret': secret, 'Content-Type': 'application/json' }, body }));
-fs.writeFileSync(out, JSON.stringify({ status: res.status, reply: await res.json(), sent }));
+fs.writeFileSync(out, JSON.stringify({ status: res.status, reply: await res.json().catch(() => null), sent }));

@@ -64,5 +64,7 @@ atadd:['ሥራ አስኪያጁ ሰዓት ወይም እረፍት መዝግቦል�
 atdel:['ሥራ አስኪያጁ አንድ የሰዓት መዝገብህን ሰርዟል', 'المدير لغا تسجيل فالساعات ديالك', 'المدير لغى تسجيل من ساعاتك', 'The manager cancelled one of your records', 'Le gérant a annulé un de vos relevés'],
 atask:['መልስህን የሚጠብቅ ውሳኔ', 'قرار كيتسنى الجواب ديالك', 'قرار مستني ردك', 'A decision is waiting for your answer', 'Une décision attend votre réponse'],
 test:['የሙከራ ማሳወቂያ', 'إشعار تجريبي', 'إشعار تجريبي', 'Test notification', 'Notification de test'],
+pmiss:['ሠራተኛው የላክኸው አልደረሰውም', 'عامل ما وصلو داكشي اللي صيفطتي', 'عامل ما وصلوش اللي بعته', 'A worker did not receive what you sent', 'Un ouvrier n’a pas reçu vos envois'],
+pgone:['ሠራተኛ መተግበሪያውን ሰርዟል ወይም ማሳወቂያ አጥፍቷል', 'عامل مسح التطبيق ولا طفا الإشعارات', 'عامل مسح التطبيق أو قفل الإشعارات', 'A worker deleted the app or turned notifications off', 'Un ouvrier a supprimé l’app ou coupé les notifications'],
 pushoff:['ሠራተኛ ማሳወቂያዎችን አጥፍቷል', 'عامل طفا الإشعارات', 'عامل قفل الإشعارات', 'A worker turned notifications off', 'Un ouvrier a désactivé les notifications']};
 Object.keys(NTR).forEach(k=>{const a=NK[k];if(a)['am','ar-MA','ar-EG','en','fr'].forEach((L,i)=>{const D=I18N[L];if(D&&!D[a]&&NTR[k][i])D[a]=NTR[k][i]})});

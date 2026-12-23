@@ -137,7 +137,7 @@ function vsItems(o,open){return (o.items||[]).map((it,i)=>`<div class="item icar
 function vVisit(){if(VSV.f)return vsForm();const v=VISITS.find(x=>x.id===VSV.id),M=CANW(),head=`<div class="srow"><button class="nav prev" data-vsback><i data-lucide="chevron-right"></i>المواعيد</button></div>`;
  if(!v||(!M&&!vsLive(v)))return head+'<div class="empty">أُغلقت هذه الزيارة.</div>';const o=orders.find(x=>x.id===v.oid),live=vsLive(v);
  if(M){const ph=waNum(v.ph||'');return head+vsInfo(v,`<div class="frow"><span>من يذهب</span><b><span translate="no">${vsWho(v)}</span>${v.who!=='mgr'?` · ${v.lv==='m'?'المقاسات فقط':'المقاسات والاختيارات'}`:''}</b></div>`)
-  +(VSV.re===v.id&&live?'<div class="warn" style="margin-top:12px">تغيّر رقم الزبون. أرسل له تأكيد الموعد من جديد.</div>':'')
+  +(v.who!=='mgr'?rcHtml('vid',v.id):'')+(VSV.re===v.id&&live?'<div class="warn" style="margin-top:12px">تغيّر رقم الزبون. أرسل له تأكيد الموعد من جديد.</div>':'')
   +(live?`<div class="grid2 vsb">${ph.length>7?`<a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/${ph}?text=${encodeURIComponent(vsWaMsg(v))}"><i data-lucide="send"></i>تأكيد الموعد</a>`:''}<button class="btn" data-vsedit><i data-lucide="pencil"></i>تعديل الموعد</button></div>`:'')
   +(live&&v.who==='mgr'?`<section class="card dlc"><h3>المقاسات</h3><button class="btn main dlwide" data-vsmy ${o?'':'disabled'}><i data-lucide="ruler"></i>${o&&o.items.length?'متابعة المقاسات':'بدء المقاسات'}</button>${o&&o.items.length?`<button class="btn dlwide" data-vsok><i data-lucide="check"></i>انتهت الزيارة</button>`:''}</section>`:'')
   +(v.st==='new'&&v.who!=='mgr'?'<p class="note" style="margin-top:12px">يصلك إشعار عندما يرسل المقاسات.</p>':'')
