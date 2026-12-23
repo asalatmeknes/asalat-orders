@@ -39,7 +39,8 @@ function crTellHtml(r){if(!CRTOLD.includes(r.status))return'';const o=crOrder(r)
  if(L===undefined)return'<div class="card"><p class="note">…</p></div>';
  if(!L||!L.token)return'<div class="card"><p class="note">لا يوجد رابط متابعة لهذه الطلبية الآن. أنشئه من صفحة الطلبية ثم أبلغ الزبون.</p></div>';
  if(ph.length<8)return'<div class="card"><p class="note">لا يوجد رقم هاتف للزبون في الطلبية.</p></div>';
- return `<div class="card"><a class="btn wa crtell" data-crtold href="https://wa.me/${esc(ph)}?text=${encodeURIComponent(crMsg(r,clUrl(L.token)))}" target="_blank" rel="noopener"><i data-lucide="message-circle"></i>${t?'إبلاغ الزبون مرة أخرى':'إبلاغ الزبون عبر واتساب'}</a>
+ const au=ctSub(o.id)&&ctRow(o.id,'a|'+r.id+'|'+r.status);if(au&&!au.wa&&au.ok&&!t)return`<div class="card"><p class="note crtold" style="margin:0">✓ ${ctLine(au)}</p></div>`;
+ return `<div class="card">${au&&!au.wa?`<p class="note" style="margin-top:0">${ctLine(au)}</p>`:''}<a class="btn wa crtell" data-crtold href="https://wa.me/${esc(ph)}?text=${encodeURIComponent(crMsg(r,clUrl(L.token)))}" target="_blank" rel="noopener"><i data-lucide="message-circle"></i>${t?'إبلاغ الزبون مرة أخرى':'إبلاغ الزبون عبر واتساب'}</a>
   ${t?`<p class="note crtold">✓ أُبلغ الزبون ${new Date(t).toDateString()===new Date().toDateString()?'اليوم':fmtDay(t)} ${new Date(t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}</p>`:''}</div>`}
 const crDh=v=>`${(+v).toLocaleString('en-US',{maximumFractionDigits:2})} درهم`;
 function crSort(L){return [...L].sort((a,b)=>(crOpen(b)-crOpen(a))||((a.status==='new'?0:1)-(b.status==='new'?0:1))||(b.created||0)-(a.created||0))}

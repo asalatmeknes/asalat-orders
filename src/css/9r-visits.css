@@ -6,3 +6,4 @@
 body.vsed .tabbar [data-view=new]{display:none}body.vsed .tabbar{grid-template-columns:repeat(4,minmax(0,1fr))}
 .vssw .vsr{position:relative;margin:0;touch-action:pan-y;background:var(--card,var(--bg));-webkit-user-select:none;user-select:none}.vsfe{color:var(--mut);margin-top:2px}.vsfe.no{color:var(--bad)}.vshelp{margin:0 4px 8px}.vscl{margin:0}.vsol{display:grid;gap:8px}.vsol .btn{width:100%;justify-content:center}.vsol .btn[aria-pressed=true]{border-color:var(--pri);background:var(--soft);font-weight:700}
 a.btn.dlwide{text-decoration:none;color:inherit}a.btn.wa.dlwide{color:#fff}
+.ctl{margin:8px 0 0}.ctc .warn{margin:0}.cltl:not(:has(.wa)){grid-template-columns:repeat(auto-fit,minmax(80px,1fr))}

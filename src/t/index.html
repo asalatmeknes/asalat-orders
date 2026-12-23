@@ -23,6 +23,12 @@
 <meta property="og:image:alt" content="أصالة مكناس للأثاث — متابعة طلبيتك">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="../icons/favicon-32.png">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="أصالة مكناس">
+<!-- 23/12: on an iPhone the page is added with its own address (his link); elsewhere the last link opened here is kept -->
+<script>(function(){var i=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1),l=document.createElement("link");l.rel="manifest";l.href=i?"ios.webmanifest":"app.webmanifest";document.head.appendChild(l);window.ASL_IOS=i;addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.ASL_BIP=e;dispatchEvent(new Event("asl-bip"))})})()</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../css/salon3d.css?v=__BUILD__">
@@ -89,6 +95,7 @@ details.cd>summary{display:flex;justify-content:space-between;align-items:center
 @media print{.top,.nop,.ft,#rq,#v3{display:none!important}.cd{border:0}body{background:#fff}body.pc main>*:not(#dl){display:none}body.pc #dl>*:not(.ctc){display:none}}
 .stp{display:flex;list-style:none;margin:4px 0 14px;padding:0}.stp li{flex:1;text-align:center;font-size:14px;color:var(--mut);position:relative}.stp li:not(:first-child)::before{content:'';position:absolute;top:13px;right:-50%;width:100%;height:3px;background:var(--line)}.stp i{position:relative;z-index:1;display:grid;place-items:center;width:28px;height:28px;margin:0 auto 2px;border-radius:50%;background:var(--line);font-style:normal;font-size:14px;color:var(--ink)}.stp .on i{background:#2f7a52;color:#fff}.stp .on:not(:first-child)::before,.stp .cur:not(:first-child)::before{background:#2f7a52}.stp .cur i{background:var(--gold);box-shadow:0 0 0 4px #d1af8244}.stp .cur{color:var(--ink);font-weight:700}
 input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;text-align:start}input::-webkit-date-and-time-value{text-align:start}.db.rd{color:#b3261e}
+.isp{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid #f1ece2}.isp svg{flex:none;width:44px;height:44px;border:1.5px solid var(--line);border-radius:12px;padding:9px;color:#0a66d6;background:#fff}.inl{display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--mut);font-size:15px;margin:0 2px 12px}.inl button{min-height:44px;border:0;background:none;font:inherit;color:var(--g);text-decoration:underline;cursor:pointer}
 .load{height:120px;border-radius:16px;background:linear-gradient(90deg,#eee8dc,#f6f2ea,#eee8dc);background-size:200% 100%;animation:sh 1.2s infinite}@keyframes sh{to{background-position:-200% 0}}
 </style>
 </head>
@@ -101,7 +108,7 @@ input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;displa
   const m = document.getElementById('m');
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const fail = (t, s) => { m.innerHTML = `<div class="msg"><b>${t}</b>${s || ''}</div>`; };
-  const h0 = decodeURIComponent((location.hash || '').slice(1)).trim(), pv = /&pvc?$/.test(h0), pvc = /&pvc$/.test(h0), tk = h0.replace(/&pvc?$/, '');   /* 23/12: «&pvc» = the signed contract, from the client's WhatsApp message */
+  const h0 = decodeURIComponent((location.hash || '').slice(1)).trim(), pv = /&pvc?$/.test(h0), pvc = /&pvc$/.test(h0), KT = () => { try { return localStorage.getItem('asl-tk') || ''; } catch (e) { return ''; } }, tk = h0.replace(/&pvc?$/, '') || KT();   /* 23/12: «&pvc» = the signed contract, from the client's WhatsApp message */
   /* 21/12: «&pv» = the manager's «معاينة» from the app: not counted */
   if (!tk) return fail('الرابط غير مكتمل', 'افتح الرابط كما وصلك في واتساب.');
   /* 21/12: a direct call (no library to download first), up to 3 tries with a time limit, then a button to try again */
@@ -124,6 +131,7 @@ input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;displa
   }
   if (!j) { fail('تعذّر التحميل الآن', 'تحقّق من الاتصال بالإنترنت ثم حاول مرة أخرى.<br><button class="retry" type="button" onclick="location.reload()">إعادة المحاولة</button>'); return; }
   if (!j || !j.ok) return fail(j && j.expired ? 'انتهت صلاحية هذا الرابط' : 'هذا الرابط غير صالح', 'للاستفسار تواصل معنا مباشرة.');
+  if (!pv) { try { localStorage.setItem('asl-tk', tk); } catch (e) {} if (!h0) try { history.replaceState(null, '', '#' + tk); } catch (e) {} }
   if (j.company) document.getElementById('co').textContent = j.company;
   const STEPS = ['مؤكدة', 'قيد التنفيذ', 'جاهزة', 'مُسلّمة'], IDX = { new: 0, work: 1, ready: 2, done: 3 };
   const IST = { new: 'في الانتظار', work: 'قيد التنفيذ', ready: 'جاهز', done: 'تم التسليم', paused: 'متوقف' };
@@ -171,7 +179,7 @@ input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;displa
     try { const r = await rpc('client_visit', { p_token: tk, p_act: a, p }, 20000); if (!r || !r.ok) throw new Error('visit'); j.visit = r.visit; VF.form = false; VF.d = VF.t = ''; }
     catch (x) { console.warn(x); const s = String((x && x.message) || ''); VF.err = 'تعذّر الإرسال الآن. تحقّق من الاتصال ثم حاول مرة أخرى.';
       if (/changed/.test(s)) { try { const n = await rpc('client_view', { p_token: tk, p_pv: true }, 15000); if (n && n.ok) { if (!n.pre || !n.visit) return location.reload(); j.visit = n.visit; VF.form = false; VF.err = 'تغيّر الموعد. راجعه ثم أكّده.'; } } catch (z) {} } else if (/dates/.test(s)) VF.err = 'اختر يوماً وساعة قادمين.'; else if (/many/.test(s)) VF.err = 'للتغيير مرة أخرى تواصل معنا مباشرة.'; }
-    VF.busy = false; vDraw(); });
+    VF.busy = false; vDraw(); inDraw(); });
   vDraw();
   /* ---------- the offer, the contract, the payments ---------- */
   const f2 = n => (+n || 0).toLocaleString('en-US', { minimumFractionDigits: (+n || 0) % 1 ? 2 : 0, maximumFractionDigits: 2 }), dd = d => String(d || '').split('-').reverse().join('/');
@@ -235,7 +243,7 @@ input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;displa
     c.onpointermove = e => { if (!cur) return; e.preventDefault(); const p = pt(e), l = cur[cur.length - 1]; if (Math.abs(p[0] - l[0]) + Math.abs(p[1] - l[1]) < 3 || cur.length > 400) return; cur.push(p); seg(l, p); };
     c.onpointerup = c.onpointercancel = () => { cur = null; }; };
   const dSend = async (act, p, thx) => { D.busy = true; D.err = ''; dDraw();
-    try { const r = await rpc('client_deal', { p_token: tk, p_act: act, p }, 25000); if (!r || !r.ok) throw new Error('deal'); j.deal = r.deal; D.busy = false; D.thx = thx; dDraw(); document.getElementById('sb').textContent = r.deal.phase === 'pay' ? 'الدفعة الأولى' : 'عرض السعر'; window.scrollTo({ top: 0, behavior: 'smooth' }); { const s = document.getElementById('stp'); if (s && r.deal.phase !== DP) { s.dataset.p = r.deal.phase; s.innerHTML = stp(r.deal.phase); } } if (r.deal.phase === 'open') location.reload(); }
+    try { const r = await rpc('client_deal', { p_token: tk, p_act: act, p }, 25000); if (!r || !r.ok) throw new Error('deal'); j.deal = r.deal; D.busy = false; D.thx = thx; dDraw(); inDraw(); document.getElementById('sb').textContent = r.deal.phase === 'pay' ? 'الدفعة الأولى' : 'عرض السعر'; window.scrollTo({ top: 0, behavior: 'smooth' }); { const s = document.getElementById('stp'); if (s && r.deal.phase !== DP) { s.dataset.p = r.deal.phase; s.innerHTML = stp(r.deal.phase); } } if (r.deal.phase === 'open') location.reload(); }
     catch (e) { console.warn(e); const t = String((e && e.message) || ''); D.busy = false;
       if (/changed/.test(t)) { try { const v = await rpc('client_view', { p_token: tk, p_pv: true }, 15000); if (v && v.ok && v.deal && JSON.stringify(v.deal) !== JSON.stringify(j.deal)) { j.deal = v.deal; D.S = []; D.read = false; D.err = 'تغيّرت هذه الصفحة. راجعها ثم أعد المحاولة.'; return dDraw(); } } catch (z) {} }
       D.err = /expired/.test(t) ? 'انتهت صلاحية العرض. تواصل معنا لتجديده.' : /sign/.test(t) ? 'التوقيع غير واضح. وقّع مرة أخرى.' : 'تعذّر الإرسال الآن. تحقّق من الاتصال ثم حاول مرة أخرى.'; dDraw(); } };
@@ -251,6 +259,36 @@ input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;displa
       dSend('sign', { at: String(j.deal.contract.at), n, p: S.map(s => s.map(p => p.join(',')).join(' ')) }, 'تم توقيع العقد. شكراً لثقتك.'); } });
   dDraw();
   if (pvc) { const x = document.querySelector('details.ctc'); if (x) { x.open = true; x.scrollIntoView({ block: 'start' }); } }
+  /* ---------- the page on his phone, and its reminders (supabase/client_push.sql) ---------- */
+  const IN = { sub: null, busy: false, err: '', help: false }, ios = !!window.ASL_IOS, sa = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true, sup = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && isSecureContext;
+  const LS = (k, v) => { try { if (v === undefined) return localStorage.getItem(k) || ''; localStorage.setItem(k, v); } catch (e) { return ''; } };
+  const inB = () => { let b = document.getElementById('ins'); if (!b) { b = document.createElement('div'); b.id = 'ins'; const a = document.getElementById(j.pre ? 'vis' : 'dl'); if (!a) return null; a.after(b); } return b; };
+  const I = { sh: '<path d="M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2"/>', ad: '<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/>', ok: '<path d="M4 13l5 5L20 6"/>' }, isp = (i, t) => `<div class="isp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[i]}</svg><span>${t}</span></div>`;
+  const inDraw = () => { const b = inB(); if (!b) return; const ph = j.deal && j.deal.phase, late = ph === 'pay' || ph === 'open' || (!j.deal && !j.pre), grp = late ? 'b' : 'a', v = j.visit;
+    if (pv || j.stage === 'canceled' || ph === 'closed' || (j.pre && (!v || v.st === 'x' || (v.st === 'new' && v.cf !== 'ok')))) { b.innerHTML = ''; return; }
+    const er = `<p class="er" aria-live="polite">${esc(IN.err)}</p>`, on = IN.sub && sup && Notification.permission === 'granted';
+    if (on) { b.innerHTML = '<div class="inl"><span>التذكيرات مفعّلة على هذا الهاتف</span><button type="button" data-in="off">إيقاف</button></div>'; return; }
+    if (LS('asl-ins') === grp && !sa) { b.innerHTML = ''; return; }
+    if (ios && !sa) b.innerHTML = `<section class="cd"><h2>أضف صفحتك إلى هاتفك</h2><p class="dn" style="margin:0">أيقونة على شاشتك تفتح طلبك مباشرة، ثم تصلك التذكيرات. اختياري ومجاني.</p>${IN.help ? `<div style="margin-top:8px">${isp('sh', 'اضغط زر المشاركة. إذا لم تجده، اضغط ⋯ أولاً')}${isp('ad', 'اختر «إضافة إلى الشاشة الرئيسية»')}${isp('ok', 'اضغط «إضافة»، ثم افتح الصفحة من الأيقونة الجديدة')}</div>` : '<button type="button" class="db pr" data-in="help">كيف أضيفها؟</button>'}<button type="button" class="db" data-in="later">لاحقاً</button></section>`;
+    else if (!sup) b.innerHTML = '';
+    else if (Notification.permission === 'denied') b.innerHTML = sa ? '<div class="inl"><span>التذكيرات ممنوعة. اسمح بها من إعدادات الهاتف.</span></div>' : '';
+    else b.innerHTML = `<section class="cd"><h2>تذكيرات على هاتفك</h2><p class="dn" style="margin:0">نذكّرك بالموعد، ونخبرك عندما يجهز العرض أو العقد أو طلبيتك. اختياري ومجاني.</p>${er}<button type="button" class="db pr" data-in="on"${IN.busy ? ' disabled' : ''}>${IN.busy ? 'جارٍ التفعيل…' : 'تفعيل التذكيرات'}</button>${window.ASL_BIP && !sa ? '<button type="button" class="db" data-in="add">إضافة الصفحة إلى الهاتف</button>' : ''}${sa ? '' : '<button type="button" class="db" data-in="later">لاحقاً</button>'}</section>`; };
+  const b64 = s => { s = String(s).replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return Uint8Array.from(atob(s), c => c.charCodeAt(0)); };
+  const inSave = async s => { const k = s.toJSON(); await rpc('client_push_sub', { p_token: tk, p_endpoint: k.endpoint, p_p256dh: k.keys.p256dh, p_auth: k.keys.auth, p_ua: navigator.userAgent.slice(0, 200) }, 20000); IN.sub = s; LS('asl-on', LS('asl-on').split(',').filter(x => x && x !== tk).concat(tk).slice(-6).join(',')); };
+  const inOn = async () => { const p = await Notification.requestPermission(); if (p !== 'granted') { IN.err = 'لم يُسمح بالتذكيرات.'; return; } const key = await rpc('client_push_key', { p_token: tk }, 15000); if (!key) throw new Error('key');
+    const reg = await navigator.serviceWorker.ready; let s = await reg.pushManager.getSubscription(); if (s && s.options && s.options.applicationServerKey && new Uint8Array(s.options.applicationServerKey).join() !== b64(key).join()) { await s.unsubscribe(); s = null; }
+    await inSave(s || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(key) })); };
+  document.addEventListener('click', async e => { const b = e.target.closest('[data-in]'); if (!b || IN.busy) return; const a = b.dataset.in; IN.err = '';
+    if (a === 'later') { LS('asl-ins', (j.deal && ['pay', 'open'].includes(j.deal.phase)) || (!j.deal && !j.pre) ? 'b' : 'a'); inDraw(); return; } if (a === 'help') { IN.help = true; inDraw(); return; }
+    if (a === 'add') { const q = window.ASL_BIP; window.ASL_BIP = null; if (q) { q.prompt(); await q.userChoice.catch(() => 0); } inDraw(); return; }
+    if (a === 'off') { try { await rpc('client_push_unsub', { p_token: tk, p_endpoint: IN.sub.endpoint }, 15000); LS('asl-on', LS('asl-on').split(',').filter(x => x !== tk).join(',')); IN.sub = null; LS('asl-ins', ''); } catch (x) { console.warn(x); } inDraw(); return; }
+    IN.busy = true; inDraw(); try { await inOn(); } catch (x) { console.warn(x); IN.err = 'تعذّر التفعيل الآن. حاول مرة أخرى.'; } IN.busy = false; inDraw(); });
+  addEventListener('asl-bip', () => inDraw());
+  if (sup && !pv) (async () => { try { await navigator.serviceWorker.register('sw.js'); navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.type === 'open') { if (e.data.url && e.data.url !== location.hash) location.hash = e.data.url; location.reload(); } });
+    if (Notification.permission === 'granted' && LS('asl-on').split(',').includes(tk)) { const r = await navigator.serviceWorker.ready, s = await r.pushManager.getSubscription(); if (s) await inSave(s); else await inOn(); } } catch (e) { console.warn(e); } inDraw(); })();
+  inDraw();
+  /* back on the screen after a while: what is new */
+  let hid = 0; document.addEventListener('visibilitychange', () => { if (document.hidden) hid = Date.now(); else if (hid && Date.now() - hid > 6e5 && !VF.form && !D.S.length && !D.busy) location.reload(); });
   /* 21/12: «خدمة ما بعد البيع» (إصلاح أو صيانة، تعديل، إضافة قطع: نص وصور وفيديو) and «استفسار» (نص وصور، رسالة واحدة ورد واحد).
      Files go straight to storage under c/<folder of this link>/ (supabase/client_requests.sql), then the request is sent with them.
      A fee is shown only once the manager has set it; the work starts when the client accepts it. */

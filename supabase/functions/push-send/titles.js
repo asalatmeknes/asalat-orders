@@ -14,6 +14,12 @@ export const TITLE = {
 /* 22/12: each user is told in the language of his own interface (users/<uid>.prefs.lang, given by push_targets).
    [Amharic, Moroccan Darija, Egyptian, English, French]; Arabic = TITLE. An empty or missing text: English for Amharic and French, Arabic for
    the two dialects (the same rule as in the app, 04b-langs.js). Names, numbers and what people wrote are never translated. */
+/* 23/12: what the client reads on his phone (client_push.sql): never an amount, an address or a name. {w} = the day and the time */
+export const CT = {
+  vtime: ['تغيّر موعد القياس', 'الموعد الجديد: {w}'], vyes: ['تأكّد موعدك الجديد', '{w}'], vno: ['الوقت الآخر غير متاح', 'افتح صفحتك لتأكيد الموعد: {w}'], vx: ['أُلغي موعد القياس', 'افتح صفحتك للتفاصيل'], vrem: ['غداً موعد أخذ المقاسات', '{w}'],
+  vdone: ['أُخذت المقاسات', 'نجهّز لك عرض السعر'], offer: ['عرض السعر جاهز', 'افتح صفحتك لرؤيته'], contract: ['العقد جاهز للتوقيع', 'اقرأه ثم وقّع من هاتفك'], payrem: ['تذكير بالدفعة', 'موعدها: {w}'], paid: ['استلمنا دفعتك', 'شكراً لك'],
+  work: ['بدأ العمل على طلبيتك', 'تابع المراحل من صفحتك'], ready: ['طلبيتك جاهزة', 'سنتواصل معك لتحديد موعد التسليم'], done: ['تم التسليم', 'شكراً لثقتك. نحن معك بعد البيع'], reply: ['وصلك رد على طلبك', 'افتح صفحتك لقراءته'], rdone: ['تم إنجاز طلبك', 'شكراً لثقتك']
+};
 export const LG = ['am', 'ar-MA', 'ar-EG', 'en', 'fr'];
 export const TR = {
   oassign: ['አዲስ ትዕዛዝ ተሰጥቶሃል', 'عندك طلبية جديدة', 'طلبية جديدة ليك', 'New order assigned to you', 'Nouvelle commande pour vous'],

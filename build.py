@@ -20,6 +20,7 @@ shutil.copytree(SRC + '/icons', OUT + '/icons')
 shutil.copytree(SRC + '/t', OUT + '/t')   # the client's tracking page (public, no app)
 th = open(SRC + '/t/index.html', encoding='utf-8').read().replace('__BUILD__', build)
 open(OUT + '/t/index.html', 'w', encoding='utf-8').write(th)
+ts = open(SRC + '/t/sw.js', encoding='utf-8').read().replace('__BUILD__', build); open(OUT + '/t/sw.js', 'w', encoding='utf-8').write(ts)
 # the 3D salon for the client's page: the same measuring functions and the same viewer as the app, copied from the modules by name
 # (so the two can never differ); the build stops if one of them is renamed
 NEED = '''esc num f1 rc SHAPES CORNERS cjoin GDEF syncR LET pN sidesOf cornersOf endsOf eKind eDecor ENDS SIDEC CUSH_MIN CUSH_MAX CUSH_X CUSH_MIN2 backOK hasBack backTk backT
