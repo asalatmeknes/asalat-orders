@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261223170634 from src/js/app (59 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261223174023 from src/js/app (60 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -1918,7 +1918,8 @@ function crTellHtml(r){if(!CRTOLD.includes(r.status))return'';const o=crOrder(r)
  if(L===undefined)return'<div class="card"><p class="note">…</p></div>';
  if(!L||!L.token)return'<div class="card"><p class="note">لا يوجد رابط متابعة لهذه الطلبية الآن. أنشئه من صفحة الطلبية ثم أبلغ الزبون.</p></div>';
  if(ph.length<8)return'<div class="card"><p class="note">لا يوجد رقم هاتف للزبون في الطلبية.</p></div>';
- return `<div class="card"><a class="btn wa crtell" data-crtold href="https://wa.me/${esc(ph)}?text=${encodeURIComponent(crMsg(r,clUrl(L.token)))}" target="_blank" rel="noopener"><i data-lucide="message-circle"></i>${t?'إبلاغ الزبون مرة أخرى':'إبلاغ الزبون عبر واتساب'}</a>
+ const au=ctSub(o.id)&&ctRow(o.id,'a|'+r.id+'|'+r.status);if(au&&!au.wa&&au.ok&&!t)return`<div class="card"><p class="note crtold" style="margin:0">✓ ${ctLine(au)}</p></div>`;
+ return `<div class="card">${au&&!au.wa?`<p class="note" style="margin-top:0">${ctLine(au)}</p>`:''}<a class="btn wa crtell" data-crtold href="https://wa.me/${esc(ph)}?text=${encodeURIComponent(crMsg(r,clUrl(L.token)))}" target="_blank" rel="noopener"><i data-lucide="message-circle"></i>${t?'إبلاغ الزبون مرة أخرى':'إبلاغ الزبون عبر واتساب'}</a>
   ${t?`<p class="note crtold">✓ أُبلغ الزبون ${new Date(t).toDateString()===new Date().toDateString()?'اليوم':fmtDay(t)} ${new Date(t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}</p>`:''}</div>`}
 const crDh=v=>`${(+v).toLocaleString('en-US',{maximumFractionDigits:2})} درهم`;
 function crSort(L){return [...L].sort((a,b)=>(crOpen(b)-crOpen(a))||((a.status==='new'?0:1)-(b.status==='new'?0:1))||(b.created||0)-(a.created||0))}
@@ -2853,7 +2854,7 @@ function vOrderView(){const o=orders.find(x=>x.id===curOrder);if(!o)return `<div
  <div class="dthead"><h2>${oNo(o)?`<span class="dtno">${oNo(o)}</span> `:''}${dtClient(o)&&cCan('file')?`<button class="dtcli" data-oclient="${o.id}">${esc(dn(o.client))}<i data-lucide="contact-round"></i></button>`:esc(dn(o.client))}</h2>${o.client.phone?`<small><bdi dir="ltr">${esc(o.client.phone)}</bdi></small>`:''}
  <div class="dtst">${o.status==='canceled'?stChip(o):saved?'':`<span class="stc dr">مسودة</span>`}${dtSync(o)}</div>
  ${saved||o.status==='canceled'?`<div class="dtbar2"><button class="btn chatb" data-chat="${o.id}"><i data-lucide="message-circle"></i><span>المحادثة</span>${chUnread(o.id)?`<span class="ccnt">${chUnread(o.id)}</span>`:''}</button>${typeof clCard==='function'&&CANW()&&saved?`<button class="btn" data-dtcl aria-expanded="${!!DT.cl}"><i data-lucide="link"></i><span>${CL[o.id]&&CL[o.id].token?'رابط الزبون':'إنشاء رابط الزبون'}</span></button>`:''}</div>`:''}
- ${vsOrd(o)}${rcHtml('oid',o.id)}${dlBtn(o)}
+ ${vsOrd(o)}${dlBtn(o)}${ctCard(o)}${rcHtml('oid',o.id)}
  ${DT.cl&&typeof clCard==='function'?clCard(o):''}
  ${typeof arcBar==='function'?arcBar(o):''}${lkBar(o)}${lkLinks(o)}
  ${saved&&o.status!=='canceled'&&(o.stage!=='done'||o.stage==='paused')&&CANW()?`<label class="dtpz${o.stage==='paused'?' on':''}"><span><i data-lucide="pause"></i>إيقاف الطلبية مؤقتاً${o.stage==='paused'?`<small>موقوفة · عند الإطفاء ترجع إلى «${esc(ostName(o.prevStage||'new'))}»</small>`:'<small>تتوقف كل منتجاتها، وعند الإطفاء ترجع كما كانت</small>'}</span><button class="tgl" role="switch" data-dtpz="${o.id}" aria-checked="${o.stage==='paused'}" aria-label="إيقاف الطلبية مؤقتاً"></button></label>`:''}
@@ -3100,7 +3101,7 @@ document.addEventListener('input',e=>{const t=e.target;if(!t.dataset||t.dataset.
 const CL={};   /* order id → {token, opens, last} | null (no link) ; undefined = not loaded yet */
 const clUrl=t=>ASALAT_CFG.shortUrl?ASALAT_CFG.shortUrl+t:(ASALAT_CFG.appUrl||location.href.replace(/[#?].*$/,'').replace(/[^/]*$/,'')).replace(/\/?$/,'/')+'t/#'+t;
 function clLoad(oid){if(CL[oid]!==undefined||clLoad.busy[oid]||!(window.AUTH&&AUTH.sb)||!navigator.onLine)return;clLoad.busy[oid]=1;
- AUTH.sb.rpc('admin_client_link_info',{p_order:oid}).then(r=>{delete clLoad.busy[oid];if(r.error)return;CL[oid]=r.data&&r.data.token?r.data:null;if((view==='order'&&curOrder===oid)||view==='creq')render(true);if(clAuto.want[oid]&&DT.cl&&curOrder===oid)clAuto(oid)},()=>{delete clLoad.busy[oid]})}
+ AUTH.sb.rpc('admin_client_link_info',{p_order:oid}).then(r=>{delete clLoad.busy[oid];if(r.error)return;CL[oid]=r.data&&r.data.token?r.data:null;if((view==='order'&&curOrder===oid)||['creq','deal','visit'].includes(view))render(true);if(clAuto.want[oid]&&DT.cl&&curOrder===oid)clAuto(oid)},()=>{delete clLoad.busy[oid]})}
 clLoad.busy={};
 /* 19/12: the client is addressed by the full name entered, never the nickname; none → «زبوننا العزيز» (same in client_link.sql) */
 function clName(o){const c=dtClient(o);return String((c&&c.name)||(o.client&&o.client.name)||'').trim()||'زبوننا العزيز'}
@@ -3111,7 +3112,7 @@ function clCard(o){if(!CANW()||o.status!=='saved')return'';const L=CL[o.id];if(L
  /* 21/12 (model هـ): the numbers, then square buttons: واتساب · نسخ · معاينة · إيقاف. The 3D is always shown to the client (no switch). */
  return `<div class="clk"><span class="clic"><i data-lucide="link"></i></span><span class="grow"><b>رابط المتابعة للزبون</b><small data-clinfo>${esc(L&&L.opens?'الرابط يعمل · '+L.opens+' '+(L.opens===1?'مرة':L.opens<11?'مرات':'مرة'):info)}</small></span>
  ${L&&L.token?`${L.opens?`<div class="clst"><div><b>${L.opens}</b><small>${L.opens===1?'مرة':L.opens<11?'مرات':'مرة'} فتحه</small></div><div><b>${new Date(L.last_open).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}</b><small>آخر فتح · ${dtDay(L.last_open)}</small></div></div>`:''}
- <div class="cltl"><a class="cltile wa" href="https://wa.me/${esc(ph)}?text=${encodeURIComponent(txt)}" target="_blank" rel="noopener"><i data-lucide="send"></i>واتساب</a><button class="cltile" data-clcopy="${esc(o.id)}"><i data-lucide="copy"></i>نسخ</button><a class="cltile" data-clpv href="${esc(clUrl(L.token))}&pv" target="_blank" rel="noopener"><i data-lucide="eye"></i>معاينة</a><button class="cltile red" data-clstop="${esc(o.id)}" aria-label="إيقاف الرابط"><i data-lucide="circle-x"></i>إيقاف</button></div>`
+ <div class="cltl">${ctHas(o)?'':`<a class="cltile wa" href="https://wa.me/${esc(ph)}?text=${encodeURIComponent(txt)}" target="_blank" rel="noopener"><i data-lucide="send"></i>واتساب</a>`}<button class="cltile" data-clcopy="${esc(o.id)}"><i data-lucide="copy"></i>نسخ</button><a class="cltile" data-clpv href="${esc(clUrl(L.token))}&pv" target="_blank" rel="noopener"><i data-lucide="eye"></i>معاينة</a><button class="cltile red" data-clstop="${esc(o.id)}" aria-label="إيقاف الرابط"><i data-lucide="circle-x"></i>إيقاف</button></div>`
   :L===null?`<button class="btn" data-clmake="${esc(o.id)}"><i data-lucide="link"></i>إنشاء رابط جديد</button>`:''}</div>`}
 /* 21/12: «إنشاء رابط الزبون» (the button at the top) makes the link straight away when there is none */
 function clAuto(oid){if(!CANW())return;if(CL[oid]===undefined){clAuto.want[oid]=1;return}delete clAuto.want[oid];if(CL[oid]===null){const b=document.querySelector(`[data-clmake="${oid}"]`);if(b)b.click()}}
@@ -3130,7 +3131,7 @@ window.addEventListener('click',async e=>{const b=e.target.closest('[data-clmake
    «لاحقاً» sends nothing; the card in the order stays. No phone, offline, or an error: nothing is shown. */
 const clWaHref=(o,tok)=>{const c=dtClient(o),ph=waNum((c&&c.phone)||o.client.phone||''),nm=clName(o);
  return `https://wa.me/${ph}?text=${encodeURIComponent(`السلام عليكم ${nm}، يمكنك متابعة طلبيتك من هنا:\n${clUrl(tok)}`)}`};
-async function clOffer(oid){if(dealOf(oid))return;const o0=orders.find(x=>x.id===oid);if(!o0||!CANW()||!navigator.onLine||!(window.AUTH&&AUTH.sb))return;
+async function clOffer(oid){if(dealOf(oid)||VISITS.some(v=>v.oid===oid&&v.lk))return;const o0=orders.find(x=>x.id===oid);if(!o0||!CANW()||!navigator.onLine||!(window.AUTH&&AUTH.sb))return;
  const c=dtClient(o0);if(waNum((c&&c.phone)||o0.client.phone||'').length<8)return;
  let r=null;for(let i=0;i<8;i++){await new Promise(z=>setTimeout(z,i?1500:600));r=await AUTH.sb.rpc('admin_client_link',{p_order:oid});if(!r.error)break;const m=String(r.error.message||'');if(!/not_found|not_approved/.test(m))return}
  if(!r||r.error||!r.data||!r.data.token)return;CL[oid]={token:r.data.token,opens:r.data.opens||0,last_open:r.data.last_open||null};
@@ -3324,7 +3325,7 @@ function vDeal(){const o=orders.find(x=>x.id===DLV.oid);if(!o||!CANW())return `$
  const qc=`<section class="card dlc"><div class="dlhd"><h3>عرض السعر</h3>${q.st==='draft'?chip('لم يُرسل','cx'):q.st==='sent'?late?chip('انتهت صلاحيته','late'):chip(q.chg?'يريد تعديلاً':'أُرسل','hot'):q.st==='ok'?chip('موافق عليه','ok'):chip('يريد تعديلاً','late')}</div>
   ${q.lines.map(x=>`<div class="frow"><span translate="no">${esc(x.d)}${x.q!=1?` × ${dlF(x.q)}`:''}</span><b>${dlF(x.q*x.p)}</b></div>`).join('')}<div class="dltot">${dlTot({s:+q.sub,v:+q.tax,w:+q.fee||0,t:+q.total})}</div>
   ${q.st==='no'?`<p class="atwhy"><span>طلب الزبون: </span><b translate="no">${esc(q.why)}</b></p>`:''}${q.st==='ok'?`<p class="note">${q.okBy==='mgr'?'سجّلتَ الاتفاق عبر واتساب':'وافق الزبون من صفحته'} · ${dtDay(q.okAt)}</p>`:q.st==='sent'?`<p class="note">صالح حتى ${dlD(q.until)}</p>`:''}
-  ${q.st==='sent'||q.st==='no'?`<button class="btn main dlwide" data-dlagreed><i data-lucide="check"></i>اتفقنا عبر واتساب</button>`:''}${q.st==='sent'&&atDiff(atToday(),new Date(q.at).toLocaleDateString('en-CA',{timeZone:'Asia/Dubai'}))>=3?`<div class="warn dlrem">لم يرد الزبون منذ ${atDiff(atToday(),new Date(q.at).toLocaleDateString('en-CA',{timeZone:'Asia/Dubai'}))} أيام.${dlAsk(o,'هل اطلعت على عرض السعر؟ نحن جاهزون لأي سؤال.','تذكيره عبر واتساب')}</div>`:''}
+  ${q.st==='sent'||q.st==='no'?`<button class="btn main dlwide" data-dlagreed><i data-lucide="check"></i>اتفقنا عبر واتساب</button>`:''}
   <div class="grid2"><button class="btn" data-dlpdf="q"><i data-lucide="file-text"></i>PDF</button>${!c||c.st==='draft'?`<button class="btn${q.st==='no'||!sent?' main':''}" data-dled="q"><i data-lucide="pencil"></i>${sent?'تعديل':'متابعة'}</button>`:''}</div>${sent&&(!c||c.st!=='signed'&&c.st!=='skip')&&!cx?'<button class="btn dlwide vsx" data-dllost><i data-lucide="archive"></i>لم يتم الاتفاق</button>':''}</section>`;
  const done=c&&(c.st==='signed'||c.st==='skip');
  const cc=q.st!=='ok'?'':!c?`<section class="card dlc"><h3>العقد</h3><p class="note">بعد الاتفاق، راجع بيانات العقد ثم أرسله ليوقّعه الزبون.</p><button class="btn main dlwide" data-dled="c"><i data-lucide="file-text"></i>تحضير العقد</button></section>`
@@ -3336,22 +3337,17 @@ function vDeal(){const o=orders.find(x=>x.id===DLV.oid);if(!o||!CANW())return `$
   <div class="dlbar"><i style="width:${Math.min(100,got/q.total*100)}%"></i></div><div class="dl2"><div><small>المدفوع</small><b>${dlF(got)}</b></div><div><small>الباقي</small><b>${dlF(left)}</b></div></div>
   ${dlDue(d).map((x,k)=>`<div class="dlp ro"><span>الدفعة ${DL_ORD[k]}<small>${dlD(x.d)}</small></span><b>${dlF(x.a)}</b>${x.left<=0?chip('مدفوعة','ok'):x.d<atToday()?chip(x.left<x.a?'باقي '+dlF(x.left):'متأخرة','late'):x.left<x.a?chip('باقي '+dlF(x.left),'hot'):chip('قادمة','cx')}</div>`).join('')}
   ${left>0&&!cx?`<button class="btn main dlwide" data-dled="p"><i data-lucide="circle-plus"></i>تسجيل دفعة</button>`:''}
-  ${(d.rc||[]).length?`<h4>المبالغ المستلمة</h4>${d.rc.slice().reverse().map(x=>`<div class="dlr${x.x?' x':''}"><span class="grow"><b>${dlF(x.a)}</b> <small>${dlD(x.d)} · ${DL_HOW[x.how]}${x.note?` · <span translate="no">${esc(x.note)}</span>`:''}${x.x?` · ملغاة: <span translate="no">${esc(x.xwhy)}</span>`:''}</small></span>${x.x?'':`${dlAsk(o,`استلمنا منك ${dlF(x.a)} درهم بتاريخ ${dlD(x.d)}. الباقي: ${dlF(left)} درهم. شكراً لك.`,'تأكيد',1)}<button class="btn" data-dlunpay="${esc(x.id)}">إلغاء</button>`}</div>`).join('')}`:''}</section>`;
+  ${(d.rc||[]).length?`<h4>المبالغ المستلمة</h4>${d.rc.slice().reverse().map(x=>`<div class="dlr${x.x?' x':''}"><span class="grow"><b>${dlF(x.a)}</b> <small>${dlD(x.d)} · ${DL_HOW[x.how]}${x.note?` · <span translate="no">${esc(x.note)}</span>`:''}${x.x?` · ملغاة: <span translate="no">${esc(x.xwhy)}</span>`:''}</small></span>${x.x?'':`<button class="btn" data-dlunpay="${esc(x.id)}">إلغاء</button>`}</div>`).join('')}`:''}</section>`;
  const lk=!sent||cx?'':`<section class="card dlc"><h3>صفحة الزبون</h3><p class="note">${ph==='open'?'يرى كل شيء: حالة الطلبية والدفعات والعقد والعرض.':ph==='pay'?'يرى العقد والدفعة الأولى المطلوبة.':ph==='contract'?'يرى العقد ليوقّعه، والعرض.':ph==='none'?'يرى أنك تحضّر له عرضاً جديداً.':'يرى عرض السعر فقط.'}${L&&L.opens?` فتحها ${L.opens} ${L.opens>2&&L.opens<11?'مرات':'مرة'}، آخرها ${dlAt(L.last_open)}.`:''}</p>
-  ${L&&L.token?`<div class="cltl"><a class="cltile wa" data-dlwa href="${esc(dlWa(o,L.token))}" target="_blank" rel="noopener"><i data-lucide="send"></i>واتساب</a><button class="cltile" data-clcopy="${esc(o.id)}"><i data-lucide="copy"></i>نسخ</button><a class="cltile" href="${esc(clUrl(L.token))}&pv" target="_blank" rel="noopener"><i data-lucide="eye"></i>معاينة</a></div>`:L===null?`<button class="btn dlwide" data-dllink><i data-lucide="link"></i>إنشاء رابط الزبون</button>`:''}
+  ${L&&L.token?`<div class="cltl"><button class="cltile" data-clcopy="${esc(o.id)}"><i data-lucide="copy"></i>نسخ</button><a class="cltile" href="${esc(clUrl(L.token))}&pv" target="_blank" rel="noopener"><i data-lucide="eye"></i>معاينة</a></div>`:L===null?`<button class="btn dlwide" data-dllink><i data-lucide="link"></i>إنشاء رابط الزبون</button>`:''}
   ${ph!=='open'?`<label class="dtpz dlforce${d.d3?' on':''}"><span>إظهار الـ3D مع العرض<small>الـ3D وحده، وبقية الصفحة مغلقة</small></span><button class="tgl" role="switch" data-dl3 aria-checked="${!!d.d3}" aria-label="إظهار الـ3D مع العرض"></button></label>`:''}
   ${ph!=='open'||d.force?`<label class="dtpz dlforce${d.force?' on':''}"><span>فتح الصفحة كاملة الآن<small>${d.force?'مفتوحة يدوياً، دون انتظار المراحل':'تخطي المراحل الباقية لهذا الزبون'}</small></span><button class="tgl" role="switch" data-dlforce aria-checked="${!!d.force}" aria-label="فتح الصفحة كاملة الآن"></button></label>`:''}</section>`;
  const appr=ph==='open'&&isDraft(o)?`<div class="warn">الطلبية ما زالت مسودة، ولا يراها العمال. راجعها ثم اعتمدها ليبدأ العمل.<button class="btn main dlwide" data-editorder="${esc(o.id)}"><i data-lucide="clipboard-check"></i>مراجعة الطلبية واعتمادها</button></div>`:'';
- const R=cx?null:dlRem(d),rem=R?`<div class="warn dlrem">${R.late?`الدفعة ${DL_ORD[R.i]} متأخرة منذ ${dlD(R.d)}`:R.n===0?`اليوم موعد الدفعة ${DL_ORD[R.i]}`:`ذكّر الزبون: الدفعة ${DL_ORD[R.i]} يوم ${dlD(R.d)}`} · ${dlDh(R.a)}${dlAsk(o,`تذكير بالدفعة ${DL_ORD[R.i]}: ${dlF(R.a)} درهم، ${R.late?'وكان موعدها':'موعدها'} يوم ${dlD(R.d)}.`,'فتح واتساب والرسالة جاهزة')}</div>`:'';
- return head+rem+appr+(!done?chCard(o):'')+(done?pc+lk+cc+qc:lk&&c&&c.st==='sent'?lk+cc+qc:cc+qc+lk)}
-/* a WhatsApp message ready to send */
-function dlAsk(o,t,n,sm){const c=dtClient(o),ph=waNum((c&&c.phone)||o.client.phone||'');return ph.length<8?'':`<a class="btn${sm?'':' wa'}" target="_blank" rel="noopener" href="https://wa.me/${ph}?text=${encodeURIComponent(`السلام عليكم ${clName(o)}، ${t}`)}"><i data-lucide="send"></i>${n}</a>`}
+ return head+ctCard(o)+appr+(!done?chCard(o):'')+(done?pc+lk+cc+qc:lk&&c&&c.st==='sent'?lk+cc+qc:cc+qc+lk)}
 /* what each payment still waits for: the money received fills them in order */
 function dlDue(d){let g=dlGot(d);return d.c.pays.map(x=>{const p=Math.min(g,+x.a);g=dlR(g-p);return{a:+x.a,d:x.d,left:dlR(x.a-p)}})}
 const dlAt=t=>{const d=new Date(+t);return `${d.toLocaleDateString('en-GB',{day:'2-digit',month:'2-digit',timeZone:'Asia/Dubai'})} ${d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Dubai'})}`};
 const dlSvg=p=>`<svg viewBox="0 0 300 120" role="img" aria-label="توقيع الزبون">${(p||[]).map(q=>`<polyline points="${esc(q)}" fill="none" stroke="#111" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`).join('')}</svg>`;
-function dlWa(o,tok){const c=dtClient(o),ph=dlPhase(dealOf(o.id)),t=ph==='contract'?'العقد جاهز. يرجى الاطلاع عليه وتوقيعه من هنا:':ph==='pay'?'تفاصيل الدفعة الأولى من هنا:':ph==='open'?'يمكنك متابعة طلبيتك ودفعاتك من هنا:':'عرض السعر الخاص بك جاهز. يمكنك الاطلاع عليه والموافقة من هنا:';
- return `https://wa.me/${waNum((c&&c.phone)||o.client.phone||'')}?text=${encodeURIComponent(`السلام عليكم ${clName(o)}، ${t}\n${clUrl(tok)}`)}`}
 
 /* ---------- the contract: his text, word for word ---------- */
 const dlParty=()=>({n:settings.lName,lic:settings.lLic,ph:settings.lPhone,ad:settings.lAddr});
@@ -3577,11 +3573,12 @@ const vsWaMsg=(v,u)=>`السلام عليكم ${v.name}، ${v.cf==='ok'?'تأك�
 /* his link is ready when the appointment is opened: the same one until the delivery */
 async function vsLink(oid){if(CL[oid]===undefined){clLoad(oid);if(!vsLink.t)vsLink.t=setTimeout(()=>{vsLink.t=0;if(view==='visit')render(true)},900);return}if(CL[oid]||vsLink.b||!navigator.onLine||!window.AUTH||!AUTH.sb)return;vsLink.b=1;
  try{for(let i=0;i<5;i++){const r=await AUTH.sb.rpc('admin_client_link',{p_order:oid});if(!r.error&&r.data&&r.data.token){CL[oid]={token:r.data.token,opens:r.data.opens||0,last_open:r.data.last_open||null};break}if(!/not_found|not_approved/.test(String((r.error||{}).message||'')))break;await new Promise(z=>setTimeout(z,1500))}}catch(e){}finally{vsLink.b=0}if(view==='visit')render(true)}
+const vsAuto=v=>{const r=ctSub(v.oid)&&(v.no?CT.filter(x=>x.oid===v.oid&&x.k==='vno').sort((a,b)=>b.at-a.at)[0]:ctRow(v.oid,'v|'+v.d+' '+v.t));return r?`<p class="note ctl">${ctLine(r)}</p>`:''};
 function vsClient(v){const ph=waNum(v.ph||'');if(v.st!=='new'||v.d<atToday())return'';if(!CL[v.oid])setTimeout(()=>vsLink(v.oid),0);const L=CL[v.oid],a=t=>ph.length>7?`<a class="btn wa dlwide" data-vslk target="_blank" rel="noopener" href="https://wa.me/${ph}?text=${encodeURIComponent(vsWaMsg(v,L&&clUrl(L.token)))}"><i data-lucide="send"></i>${t}</a>`:'',sent=v.lk===v.d+' '+v.t,pv=L?`<a class="btn dlwide" target="_blank" rel="noopener" href="${esc(clUrl(L.token))}&pv"><i data-lucide="eye"></i>معاينة صفحته</a>`:'';
  return `<section class="card dlc"><h3>تأكيد الزبون</h3>${v.cf==='ask'?`<div class="warn">يقترح: <b>${vsDay(v.ask.d)} · <bdi>${esc(v.ask.t)}</bdi></b></div>${v.ask.d>=atToday()?'<button class="btn main dlwide" data-vscf="cfyes"><i data-lucide="check"></i>موافق على الوقت الجديد</button>':''}<button class="btn dlwide" data-vscf="cfno">إبقاء الموعد الأول</button>`
   :v.cf==='xr'?`<div class="warn">الزبون يطلب إلغاء الموعد.</div><button class="btn dlwide vsx" data-vscancel><i data-lucide="ban"></i>إلغاء الموعد</button><button class="btn dlwide" data-vscf="cfno">إبقاء الموعد</button>`
-  :v.cf==='ok'?`<p style="margin:0">${v.cfBy==='mgr'?'سجّلت أنت تأكيده.':'أكّد الموعد من صفحته.'} ${v.cfAt?`<bdi>${dlAt(v.cfAt)}</bdi>`:''}</p>${sent?'':a('إخباره بالموعد الجديد')}${pv}`
-  :`<p class="note" style="margin-top:0">${sent?'أُرسل له الرابط، ولم يؤكد بعد.':v.no?'أخبره أن الوقت الآخر غير متاح.':'يؤكد الموعد من صفحته، ويتابع عليها كل المراحل.'}</p>${a(sent?'إرسال الرابط مرة أخرى':'إرسال رابط التأكيد')}<button class="btn dlwide" data-vscf="cfok"><i data-lucide="phone"></i>أكّد لي بالهاتف</button>${pv}`}</section>`}
+  :v.cf==='ok'?`<p style="margin:0">${v.cfBy==='mgr'?'سجّلت أنت تأكيده.':'أكّد الموعد من صفحته.'} ${v.cfAt?`<bdi>${dlAt(v.cfAt)}</bdi>`:''}</p>${sent?'':vsAuto(v)||a('إخباره بالموعد الجديد')}${pv}`
+  :`<p class="note" style="margin-top:0">${sent?'أُرسل له الرابط، ولم يؤكد بعد.':v.no?'أخبره أن الوقت الآخر غير متاح.':'يؤكد الموعد من صفحته، ويتابع عليها كل المراحل.'}</p>${vsAuto(v)||a(sent?'إرسال الرابط مرة أخرى':'إرسال رابط التأكيد')}<button class="btn dlwide" data-vscf="cfok"><i data-lucide="phone"></i>أكّد لي بالهاتف</button>${pv}`}</section>`}
 const VS_WHY={client:'الزبون ألغى',noans:'الزبون لا يرد',other:'سبب آخر',swap:'تغيّر من يذهب'};
 const vsInfo=(v,o)=>`<section class="card dlc"><div class="dlhd"><h3 translate="no">${esc(vsName(v))}</h3>${vsChip(v)}</div><div class="frow"><span>الموعد</span><b>${vsDay(v.d)} · <bdi>${v.t}</bdi></b></div>${v.ad?`<div class="frow"><span>العنوان</span><b translate="no">${esc(v.ad)}</b></div>`:''}${(v.wk||[]).length?`<div class="frow"><span>العمل</span><b>${v.wk.map(esc).join('، ')}</b></div>`:''}<div class="frow"><span>الرسوم</span><b>${!+v.fee?'مجانية':v.st==='x'?vsFeeT(v):dlDh(v.fee)}</b></div>${v.st==='x'&&vsPaid(v)?'<p class="note">تُخصم الرسوم إذا رجع الزبون واتفقتم.</p>':''}${v.st==='x'&&CANW()?`<div class="frow"><span>سبب الإلغاء</span><b>${VS_WHY[v.why]||'سبب آخر'}${(VSN[v.id]||{}).why?`: <span translate="no">${esc(VSN[v.id].why)}</span>`:''}</b></div>`:''}${o||''}</section>`;
 function vsFee(v){if(!+v.fee)return'';const M=CANW(),cur=!M&&VSL[v.id]?VSL[v.id].feeAt:v.feeAt,opt=M?(v.who==='mgr'?['mgr','bank','no']:['agent','mgr','bank','no']):['agent','bank','no'];
@@ -3714,6 +3711,34 @@ document.addEventListener('input',e=>{const t=e.target,d=t.dataset||{};if(d.chv)
 document.addEventListener('change',e=>{const t=e.target,d=t.dataset||{};if(d.vsmap)VSV.map[d.vsmap]=t.value;else if(d.vsn){const x=VSQ.n||(VSV.f&&VSV.f.fix);if(x)x[d.vsn]=t.value}});
 /* a text still waiting is saved before the next press is handled */
 document.addEventListener('focusout',e=>{if(e.target.dataset&&e.target.dataset.chv&&chSet.p){clearTimeout(chSet.t);chSet.p();if(view==='deal')setTimeout(()=>{if(!(document.activeElement&&document.activeElement.matches('input,textarea,select')))render(true)},250)}});
+/* =====================================================================
+   23/12 (agreed) — «إخبار الزبون»: one place for what the client has to know, instead of a WhatsApp button in every section.
+   When he asked for the reminders on his page, his phone is told by itself (supabase/client_push.sql) and there is no button;
+   otherwise one button, with the message of the step reached. What was told is kept (CT). The free WhatsApp chat in his file stays.
+   ===================================================================== */
+let CT=load('asalat-ct',[]);
+function subTell(){if(!DB||subTell.on||!CANW()||!window.AUTH||!AUTH.active())return;subTell.on=1;
+ try{DB.collection('cpush').onSnapshot(s=>{CT=s.docs.map(d=>d.data()).filter(x=>x&&x.oid);store('asalat-ct',CT);if(['order','deal','visit','creq'].includes(view)&&!(document.activeElement&&document.activeElement.matches('input,textarea,select')))render(true)},()=>{})}catch(e){}}
+if(window.AUTH&&AUTH.ready)AUTH.ready.then(()=>{let n=0;const go=()=>{if(DB&&AUTH.active())subTell();else if(++n<120)setTimeout(go,700)};go()});
+const ctSub=oid=>((CT.find(x=>x.u&&x.oid===oid)||{}).n||0)>0;
+const ctRow=(oid,s)=>CT.filter(x=>!x.u&&x.oid===oid&&String(x.s||'').startsWith(s)).sort((a,b)=>b.at-a.at)[0]||null;
+const ctLine=r=>r.wa?`أخبرته عبر واتساب <bdi>${dlAt(r.at)}</bdi>`:r.ok?`وصله تلقائياً <bdi>${dlAt(r.ok)}</bdi>`:`أُرسل له تلقائياً <bdi>${dlAt(r.at)}</bdi>، ولم يؤكد هاتفه وصوله بعد`;
+/* the step reached: what he has to know now */
+function ctCur(o){const d=dealOf(o.id);if(o.status==='canceled')return null;const q=d&&d.q,c=d&&d.c,sub=ctSub(o.id);if(d&&d.lost)return null;
+ const R=d?dlRem(d):null;if(R)return{k:'payrem',s:`p|${R.i}|${R.d}`,t:`${R.late?`الدفعة ${DL_ORD[R.i]} متأخرة منذ ${dlD(R.d)}`:R.n===0?`اليوم موعد الدفعة ${DL_ORD[R.i]}`:`الدفعة ${DL_ORD[R.i]} يوم ${dlD(R.d)}`} · ${dlDh(R.a)}`,warn:1,day:R.n<=0,m:`تذكير بالدفعة ${DL_ORD[R.i]}: ${dlF(R.a)} درهم، ${R.late?'وكان موعدها':'موعدها'} يوم ${dlD(R.d)}. التفاصيل من هنا:`};
+ if(c&&c.st==='sent')return{k:'contract',s:'c|'+c.at,t:'العقد جاهز ليوقّعه.',m:'العقد جاهز. يرجى الاطلاع عليه وتوقيعه من هنا:'};
+ if(q&&q.st==='sent'){const n=atDiff(atToday(),new Date(q.at).toLocaleDateString('en-CA',{timeZone:'Asia/Dubai'}));return n>=3&&!q.chg?{k:'offer',s:'q|'+q.v,t:`لم يرد على عرض السعر منذ ${n} أيام.`,warn:1,nudge:1,m:'هل اطلعت على عرض السعر؟ نحن جاهزون لأي سؤال:'}:{k:'offer',s:'q|'+q.v,t:'عرض السعر جاهز.',m:'عرض السعر الخاص بك جاهز. يمكنك الاطلاع عليه والموافقة من هنا:'}}
+ const st=o.status==='saved'&&{work:'بدأ العمل على طلبيته.',ready:'طلبيته جاهزة.',done:'تم التسليم.'}[o.stage];return st&&sub&&ctRow(o.id,'s|'+o.stage)?{k:o.stage,s:'s|'+o.stage,t:st}:null}
+function ctCard(o){if(!CANW())return'';const x=ctCur(o);if(!x)return'';const L=CL[o.id];if(L===undefined)clLoad(o.id);const sub=ctSub(o.id),r=ctRow(o.id,x.s),c=dtClient(o),ph=waNum((c&&c.phone)||o.client.phone||''),td=r&&new Date(r.at).toDateString()===new Date().toDateString();
+ const open=!r||(x.day&&!td)||(x.nudge&&Date.now()-r.at>2*864e5),wa=(t,m)=>x.m&&L&&L.token&&ph.length>7?`<a class="btn${m?' wa':''} dlwide" data-ctwa="${x.k}" data-cts="${esc(x.s)}" data-dlwa data-cto="${esc(o.id)}" target="_blank" rel="noopener" href="https://wa.me/${ph}?text=${encodeURIComponent(`السلام عليكم ${clName(o)}، ${x.m}\n${clUrl(L.token)}`)}"><i data-lucide="send"></i>${t}</a>`:'';
+ const push=sub&&x.k==='payrem'&&open?`<button class="btn main dlwide" data-ctpush="${esc(x.s)}" data-cto="${esc(o.id)}"><i data-lucide="bell-ring"></i>إرسال تذكير إلى هاتفه</button>`:'';
+ return `<section class="card dlc ctc"><div class="dlhd"><h3>إخبار الزبون</h3>${sub?'<span class="stc ok">تلقائي</span>':'<span class="stc">عبر واتساب</span>'}</div>${x.warn?`<div class="warn">${x.t}</div>`:`<p style="margin:0">${x.t}</p>`}
+ ${r?`<p class="note ctl">${ctLine(r)}</p>`:''}${push||(open?wa('إخباره عبر واتساب',1):r&&!r.wa&&r.ok?'':wa(r&&r.wa?'إرسال مرة أخرى':'إخباره عبر واتساب',0))}${!L&&L!==undefined&&x.m?`<button class="btn dlwide" data-clmake="${esc(o.id)}"><i data-lucide="link"></i>إنشاء رابط الزبون</button>`:''}</section>`}
+/* he already has his link: from his appointment or his offer, or he opened it */
+const ctHas=o=>!!(dealOf(o.id)||VISITS.some(v=>v.oid===o.id&&v.lk)||(CL[o.id]&&CL[o.id].opens)||ctSub(o.id));
+async function ctTold(oid,k,s,push){try{const r=await crRpc('client_told',{p_order:oid,p_k:k,p_s:s,p_push:!!push});if(r===false)return false;if(!push&&!ctRow(oid,s)){CT.push({oid,k,s,at:Date.now(),wa:true});store('asalat-ct',CT)}return true}catch(e){console.warn(e);return null}}
+document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('[data-ctwa]');if(!a)return;const d=a.dataset;setTimeout(async()=>{await ctTold(d.cto,d.ctwa,d.cts);render(true)},300)});
+window.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-ctpush]');if(!b)return;e.stopPropagation();e.preventDefault();if(b.disabled)return;b.disabled=true;const r=await ctTold(b.dataset.cto,'payrem',b.dataset.ctpush,true);toast(r?'أُرسل التذكير إلى هاتف الزبون':r===false?'أُرسل تذكير اليوم من قبل':'تعذّر الإرسال الآن');render(true)},true);
 /* ======================================================================
    V7 · stage 4 — clients (CL01–CL32). Rejected: CL03, CL04, CL06, CL10, CL21, CL29.
    ====================================================================== */
