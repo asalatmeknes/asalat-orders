@@ -1042,4 +1042,4 @@ body.vsed .tabbar [data-view=new]{display:none}body.vsed .tabbar{grid-template-c
 
 /* 23/12 — did the notification reach the worker (src/js/app/05h-reach.js) */
 .rc{border:1.5px solid var(--line);border-radius:var(--r,16px);padding:4px 14px;margin-top:12px;background:var(--bg)}.rc>summary{display:flex;align-items:center;gap:8px;min-height:48px;cursor:pointer;list-style:none}.rc>summary::-webkit-details-marker{display:none}.rc>summary b{flex:1}.rc .note{margin:0 0 8px}
-.rcr{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}.rcr small{display:block;color:var(--mut)}.rcs{text-align:center;flex:none}
+.rcr{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}.rcr small{display:block;color:var(--mut)}.rcs{text-align:center;flex:none}.frow .rcs{display:flex;align-items:center;gap:8px}
