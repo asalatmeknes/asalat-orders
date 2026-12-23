@@ -12,21 +12,21 @@ const PART=4*1024*1024,PART0=12*1024*1024,MAXMEDIA=300*1024*1024,mediaMem={},mur
 const mPsz=m=>m.psz||((m.parts&&m.parts.length)?PART0:PART);
 const mParts=m=>Math.max(1,Math.ceil((m.size||0)/mPsz(m)));
 const mDone=m=>!!(m.asset||(m.parts&&m.parts.length>=mParts(m)));
-function allMediaOrders(){/* orders containing media */const mp=new Map();[...orders,...trash.o].forEach(o=>mp.set(o.id,o));mp.set(order.id,order);return[...mp.values()]}
+function allMediaOrders(){/* orders containing media */const mp=new Map();[...orders,...trash.o].forEach(o=>mp.set(o.id,o));mp.set(order.id,order);if(typeof VISITS!=='undefined')VISITS.forEach(v=>{if(v.items&&CANW())mp.set('v~'+v.id,v)});Object.values(typeof VSL!=='undefined'?VSL:{}).forEach(v=>{if(!mp.has(v.id))mp.set(v.id,v)});return[...mp.values()]}
 function mediaFailed(){return allMediaOrders().some(o=>allMedia(o).some(x=>!mDone(x)&&x.fail==='err'))}
 function mediaPending(){return allMediaOrders().some(o=>allMedia(o).some(x=>!mDone(x)&&x.fail!=='big'&&x.local!==false))}
-function syncMediaMeta(oid,m){setLocal('orders',oid,o=>{const mm=allMedia(o).find(x=>x.id===m.id);if(mm){mm.parts=(m.parts||[]).slice();if(m.psz)mm.psz=m.psz;if(m.fail)mm.fail=m.fail;else delete mm.fail}});writeDoc('orders',{id:oid},true);const el=document.querySelector(`[data-mst="${m.id}"]`);if(el)el.textContent=mstate(m)}
+function syncMediaMeta(oid,m){if(vsIs(oid)){vsMedia(oid,m);return}setLocal('orders',oid,o=>{const mm=allMedia(o).find(x=>x.id===m.id);if(mm){mm.parts=(m.parts||[]).slice();if(m.psz)mm.psz=m.psz;if(m.fail)mm.fail=m.fail;else delete mm.fail}});writeDoc('orders',{id:oid},true);const el=document.querySelector(`[data-mst="${m.id}"]`);if(el)el.textContent=mstate(m)}
 const b64=blob=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]||'');r.onerror=()=>rej(r.error);r.readAsDataURL(blob)});
 /* upload one recording or photo as JSON packages; used by orders and by follow-ups (prefix 'f') */
 async function mUpload(m,blob,opt,onPart){const sz=mPsz(m);m.psz=sz;const n=mParts(m);m.parts=m.parts||[];for(let i=m.parts.length;i<n;i++){const part=blob.slice(i*sz,Math.min(blob.size,(i+1)*sz));
   const pkg=new Blob([JSON.stringify({kind:'asalat-media',v:1,mid:m.id,name:m.name||'',type:m.type||blob.type||'',size:m.size,part:i,parts:n,data:await b64(part)})],{type:'application/json'});
   /* decision of 11/12: a part that gets no answer in 2 minutes counts as failed, so the file is retried instead of staying «جارٍ الرفع» forever */
   const r=await Promise.race([ASSETS.upload(pkg,opt),new Promise((_,rej)=>setTimeout(()=>rej(new Error("timeout")),UPTO))]);m.parts.push(r.id);if(onPart)onPart()}}
-async function uploadMedia(oid,m){if(!CANW()||!ASSETS||mDone(m)||m.busy||!navigator.onLine)return;if((m.size||0)>MAXMEDIA){m.fail='big';syncMediaMeta(oid,m);return}
+async function uploadMedia(oid,m){if(!(CANW()||vsIs(oid))||!ASSETS||mDone(m)||m.busy||!navigator.onLine)return;if((m.size||0)>MAXMEDIA){m.fail='big';syncMediaMeta(oid,m);return}
  const blob=mediaMem[m.id]||await IDB.get(m.id);if(!blob)return;m.busy=1;mediaBusy++;updSync();m.parts=m.parts||[];
- try{await mUpload(m,blob,null,()=>{delete m.fail;syncMediaMeta(oid,m)})}
+ try{await mUpload(m,blob,vsIs(oid)?{prefix:'f'}:null,()=>{delete m.fail;syncMediaMeta(oid,m)})}
  catch(e){m.fail='err';syncMediaMeta(oid,m)}finally{delete m.busy;mediaBusy--;updSync();const el=document.querySelector(`[data-mst="${m.id}"]`);if(el)el.textContent=mstate(m)}}
-function retryMedia(){if(!CANW()||!ASSETS||!navigator.onLine)return;allMediaOrders().forEach(o=>allMedia(o).forEach(m=>{if(!mDone(m)&&m.fail!=='big')uploadMedia(o.id,m)}))}
+function retryMedia(){if(!ASSETS||!navigator.onLine)return;if(!CANW()){Object.values(VSL).forEach(o=>allMedia(o).forEach(m=>{if(!mDone(m)&&m.fail!=='big')uploadMedia(o.id,m)}));return}allMediaOrders().forEach(o=>allMedia(o).forEach(m=>{if(!mDone(m)&&m.fail!=='big')uploadMedia(o.id,m)}))}
 const mb=n=>(n/1048576).toFixed(n<10485760?1:0)+' MB';
 const mstate=m=>mDone(m)?'محفوظ ومتزامن':m.fail==='big'?`أكبر من ${mb(MAXMEDIA)} · على هذا الجهاز فقط`:m.busy?`جارٍ الرفع ${(m.parts||[]).length}/${mParts(m)}…`:m.fail==='err'?'فشل الرفع · ستُعاد المحاولة':!navigator.onLine?'محفوظ محلياً · بانتظار الاتصال':ASSETS?'في انتظار الرفع':'على هذا الجهاز فقط';
 async function addMedia(kind,blob,name,tgt){if(String(tgt).startsWith('F:'))return fAddMedia(kind,blob,name,String(tgt).slice(2));if(String(tgt).startsWith('C:'))return chAddMedia(kind,blob,name);if(String(tgt).startsWith('A:'))return attAddMedia(kind,blob,name);const T=mTarget(tgt)||order;if(!blob||!blob.size)return;if(kind==='image'&&/^image\//.test(blob.type||'')){try{const r=await imgKeep(blob);if(r&&r.size)blob=r}catch(e){}}const m={id:'m'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),kind,type:blob.type||'',name:name||blob.name||'',size:blob.size,ts:Date.now(),parts:[],title:'',to:['all'],dur:kind==='image'?0:await probeDur(blob,kind)};mediaMem[m.id]=blob;

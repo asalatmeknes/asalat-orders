@@ -25,7 +25,7 @@ function vHome(){const last=orders.filter(o=>!oArc(o)).sort((a,b)=>(b.ts||0)-(a.
  <label class="hsearch" ${HSO?'':'hidden'}><span class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">بحث سريع</span><i data-lucide="search"></i><input data-hsearch type="search" placeholder="اسم، هاتف، رقم طلبية" aria-label="بحث بالاسم أو الهاتف أو رقم الطلبية" autocomplete="off" enterkeyhint="search"><button class="hclear" data-hclear aria-label="مسح البحث" hidden><i data-lucide="x"></i></button></label></div>
  <div id="ualert">${unsyncAlert()}</div><div id="hres"></div>
  <div id="hmain">
- ${attHome()}${hSum()}<div class="sechead"><h3>آخر الطلبيات</h3>${orders.length?'<button class="btn" data-allorders>عرض الكل<i data-lucide="chevron-left"></i></button>':''}</div>
+ ${vsHome()}${attHome()}${hSum()}<div class="sechead"><h3>آخر الطلبيات</h3>${orders.length?'<button class="btn" data-allorders>عرض الكل<i data-lucide="chevron-left"></i></button>':''}</div>
  ${last.map(homeCard).join('')||'<div class="empty">لا توجد طلبيات بعد. اضغط «طلبية جديدة» لتسجيل أول طلبية.</div>'}</div>`}
 /* search: instant, one mixed list (no grouping by type), clients without orders included */
 function homeSearch(q){const box=$('#hres'),main=$('#hmain'),cl=document.querySelector('[data-hclear]');if(cl)cl.hidden=!q;if(!box)return;if(!q.trim()){box.innerHTML='';main.hidden=false;return}main.hidden=true;
@@ -35,11 +35,11 @@ function homeSearch(q){const box=$('#hres'),main=$('#hmain'),cl=document.querySe
 function unsyncAlert(){const[k]=syncState(),pend=Object.keys(dirty).length||mediaPending();if(!(settings.notif||{}).unsynced&&settings.notif)return'';
  if(k==='bad'||(k==='wait'&&pend))return `<button class="warn ualert" data-syncnow role="alert"><i data-lucide="cloud-alert"></i><span><b>بيانات غير متزامنة</b><small>${k==='wait'?'محفوظة على هذا الهاتف، وستُرسل عند عودة الإنترنت.':'اضغط لإعادة المزامنة الآن.'}</small></span></button>`;return''}
 /* tab bar: right→left Home · Orders · New · Clients · More (visual order fixed in every language) */
-const MOREVIEWS=['more','staff','follows','follow','creq','fedit','trash','backup','settings','xport','stats','cnc','att'];
-function tabOf(v){return v==='client'?'clients':v==='order'||v==='deal'||v==='orders'||v==='chat'?'home':['follows','follow','creq','fedit','fpick'].includes(v)?'follows':MOREVIEWS.includes(v)||v==='account'?'more':v}
+const MOREVIEWS=['more','staff','follows','follow','creq','fedit','trash','backup','settings','xport','stats','cnc','att','visits','visit'];
+function tabOf(v){return (v==='visits'||v==='visit')&&!CANW()?'home':v==='client'?'clients':v==='order'||v==='deal'||v==='orders'||v==='chat'?'home':['follows','follow','creq','fedit','fpick'].includes(v)?'follows':MOREVIEWS.includes(v)||v==='account'?'more':v}
 /* More */
 /* 22/12: order chosen by the manager on the model */
-const MORE=[['follows','list-checks','المتابعات','MO09'],['cnc','file-cog','ملفات CNC','MO11'],['att','calendar-clock','الحضور','MO12'],['staff','users','العمال والصلاحيات','MO10'],['stats','chart-column','الإحصائيات','MO08'],['settings','settings','الإعدادات','MO06'],['backup','archive-restore','النسخ الاحتياطي','MO05'],['xport','arrow-down-up','نقل البيانات','MO07'],['trash','trash-2','سلة المحذوفات','MO04']];
+const MORE=[['visits','ruler','مواعيد القياس','MO13'],['follows','list-checks','المتابعات','MO09'],['cnc','file-cog','ملفات CNC','MO11'],['att','calendar-clock','الحضور','MO12'],['staff','users','العمال والصلاحيات','MO10'],['stats','chart-column','الإحصائيات','MO08'],['settings','settings','الإعدادات','MO06'],['backup','archive-restore','النسخ الاحتياطي','MO05'],['xport','arrow-down-up','نقل البيانات','MO07'],['trash','trash-2','سلة المحذوفات','MO04']];
 function vMore(){const bk=bkIndex(),fail=bk.lastErr&&(!bk.lastOk||bk.lastErr.at>bk.lastOk);
  return `<h2>المزيد</h2><div class="mgrid">${MORE.filter(([v])=>CANW()?v!=='follows':v==='follows'||v==='cnc'||(v==='att'&&!!fMe())).map(([v,ic,n])=>`<button class="mtile" data-view="${v}"><i data-lucide="${ic}"></i><span>${v==='att'&&!CANW()?'ساعاتي':n}</span>${v==='att'&&attWait()?`<em class="mbad">${attWait()}</em>`:''}${v==='backup'&&fail?'<em class="mbad">فشل آخر نسخ</em>':''}${v==='trash'&&(trash.o.length+itTrashAll().length)?`<em>${trash.o.length+itTrashAll().length}</em>`:''}${v==='cnc'&&cncUnseen()?`<em class="mbad">${cncUnseen()}</em>`:''}${v==='follows'&&(fUnseen()||follows.some(fLate))?`<em class="${follows.some(fLate)?'mbad':''}">${fUnseen()||follows.filter(fLate).length}</em>`:''}</button>`).join('')}</div>`}
 function itTrashHtml(q){const L=itTrashAll().filter(({o,x})=>!q||hMatch(o,q)||itemTitle(x).includes(q));if(!L.length)return'';

@@ -78,9 +78,10 @@ begin
   ost := case when o->>'status' = 'canceled' then 'canceled' when o->>'stage' = 'paused' then 'paused'
               when o->>'stage' in ('work','ready','done') then o->>'stage' else 'new' end;
   dl := public.deal_client(l.order_id);   -- 23/12: the offer, the contract, the payments (deals.sql); before the first payment nothing else is shown
-  for it in select * from jsonb_array_elements(case when dl is not null and dl->>'phase' <> 'open' then '[]'::jsonb else coalesce(o->'items','[]'::jsonb) end) loop
+  for it in select * from jsonb_array_elements(case when dl is not null and dl->>'phase' <> 'open' and not coalesce((dl->>'d3')::boolean,false) then '[]'::jsonb else coalesce(o->'items','[]'::jsonb) end) loop
     st := coalesce(nullif(it->>'stage',''), ost);
     if st = 'canceled' then continue; end if;
+    if dl is not null and dl->>'phase' <> 'open' and it->>'type' is distinct from 'salon' then continue; end if;   -- 23/12: the 3D alone, with the offer
     -- 19/12: the salon in 3D, only when the manager switched it on for this order (o.c3d): the fields needed to draw it,
     -- one by one — never notes, media, supplier fabric numbers or anything else of the product
     g := null;
@@ -143,7 +144,7 @@ begin
   if l.order_id is null then return null; end if;
   select data into o from public.docs where path = 'orders/' || l.order_id;
   if o is null or coalesce(o->>'status','') not in ('saved','draft') then return null; end if;
-  if coalesce(public.deal_client(l.order_id)->>'phase','open') <> 'open' then return null; end if;   -- 23/12
+  if coalesce(public.deal_client(l.order_id)->>'phase','open') <> 'open' and not coalesce((public.deal_client(l.order_id)->>'d3')::boolean,false) then return null; end if;   -- 23/12
   if not exists (select 1 from jsonb_array_elements(coalesce(o->'items','[]'::jsonb)) it, jsonb_each(case when jsonb_typeof(it->'s3f') = 'object' then it->'s3f' else '{}'::jsonb end) f
                  where it->>'type' = 'salon' and f.key in ('A','B','C','D','W','R') and f.value->>'id' = p_id) then return null; end if;
   select data into d from public.docs where path = 's3ph/' || p_id || '.s';

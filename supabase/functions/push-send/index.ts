@@ -20,7 +20,7 @@ const TITLE: Record<string, string> = {
   delivered: 'تم تسليم متابعة', proposed: 'متابعة جديدة سجّلها عامل', reopen: 'إعادة فتح متابعة', late: 'متابعة متأخرة عن موعدها',
   collect: 'مبلغ للتحصيل قبل التسليم', collected: 'تم تحصيل مبلغ متابعة', payok: 'يمكن تسليم المتابعة', debt: 'مبلغ متابعة لم يُحصَّل بعد',
   irep: 'قسم أنهى عمله على منتج', istep: 'مرحلة منجزة في منتج', newacc: 'عامل جديد ينتظر الموافقة', istepx: 'عامل ألغى مرحلة', iready: 'منتج جاهز للاعتماد', irepx: 'ألغى المدير مرحلة أبلغت بها',
-  cview: 'الزبون فتح رابط المتابعة', dqyes: 'الزبون وافق على عرض السعر', dqno: 'الزبون يريد تعديل عرض السعر', dcsign: 'الزبون وقّع العقد', creq: 'طلب خدمة ما بعد البيع من زبون', cask: 'استفسار جديد من زبون', cfee: 'الزبون وافق على الرسوم', cfeex: 'الزبون لم يوافق على الرسوم', atreq: 'ساعات إضافية للموافقة', atlv: 'طلب إجازة', atabw: 'عامل سجّل غيابه', atobj: 'اعتراض عامل على قرار', atyes: 'تمت الموافقة على طلبك', atfix: 'عدّل المدير سجلاً في حضورك', atno: 'رُفض طلبك', atfin: 'حُسم اعتراضك', atabs: 'سجّل المدير غياباً أو تأخيراً لك', atwrn: 'إنذار: غياب لم تسجّله', atded: 'سجّل المدير خصماً عليك', atadd: 'سجّل المدير ساعات أو إجازة لك', atdel: 'ألغى المدير سجلاً في حضورك', atask: 'قرار ينتظر ردك',
+  cview: 'الزبون فتح رابط المتابعة', vsnew: 'موعد قياس جديد لك', vsx: 'أُلغي موعد قياس', vssent: 'المندوب أرسل المقاسات', dqwait: 'الزبون لم يرد على عرض السعر', dprem: 'ذكّر الزبون بالدفعة', dpday: 'اليوم موعد دفعة', dplate: 'دفعة متأخرة', dqyes: 'الزبون وافق على عرض السعر', dqno: 'الزبون يريد تعديل عرض السعر', dcsign: 'الزبون وقّع العقد', creq: 'طلب خدمة ما بعد البيع من زبون', cask: 'استفسار جديد من زبون', cfee: 'الزبون وافق على الرسوم', cfeex: 'الزبون لم يوافق على الرسوم', atreq: 'ساعات إضافية للموافقة', atlv: 'طلب إجازة', atabw: 'عامل سجّل غيابه', atobj: 'اعتراض عامل على قرار', atyes: 'تمت الموافقة على طلبك', atfix: 'عدّل المدير سجلاً في حضورك', atno: 'رُفض طلبك', atfin: 'حُسم اعتراضك', atabs: 'سجّل المدير غياباً أو تأخيراً لك', atwrn: 'إنذار: غياب لم تسجّله', atded: 'سجّل المدير خصماً عليك', atadd: 'سجّل المدير ساعات أو إجازة لك', atdel: 'ألغى المدير سجلاً في حضورك', atask: 'قرار ينتظر ردك',
   backup: 'فشل النسخ الاحتياطي', test: 'إشعار تجريبي', pushoff: 'عامل أوقف الإشعارات'
 };
 /* 22/12: each user is told in the language of his own interface (users/<uid>.prefs.lang, given by push_targets).
@@ -59,6 +59,13 @@ const TR: Record<string, string[]> = {
   irepx: ['ሥራ አስኪያጁ ያሳወቅከውን ደረጃ ሰርዟል', 'المدير لغا مرحلة درتيها', 'المدير لغى مرحلة عملتها', 'The manager cancelled a step you reported', 'Le gérant a annulé une étape signalée'],
   cview: ['ደንበኛው የክትትል ሊንኩን ከፍቷል', 'الكليان فتح رابط المتابعة', 'الزبون فتح رابط المتابعة', 'The client opened the tracking link', 'Le client a ouvert le lien de suivi'],
   creq: ['የደንበኛ የድኅረ ሽያጭ ጥያቄ', 'طلب خدمة بعد البيع من كليان', 'طلب خدمة بعد البيع من زبون', 'After-sales request from a client', 'Demande après-vente d’un client'],
+  vsnew: ['አዲስ የልኬት ቀጠሮ አለህ', 'عندك موعد جديد ديال القياس', 'عندك معاد جديد للمقاسات', 'New measuring appointment for you', 'Nouveau rendez-vous de mesures'],
+  vsx: ['የልኬት ቀጠሮ ተሰርዟል', 'تلغا موعد ديال القياس', 'معاد المقاسات اتلغى', 'A measuring appointment was cancelled', 'Rendez-vous de mesures annulé'],
+  vssent: ['ተወካዩ ልኬቶቹን ልኳል', 'المندوب صيفط القياسات', 'المندوب بعت المقاسات', 'The measurements were sent', 'Les mesures ont été envoyées'],
+  dqwait: ['ደንበኛው ለዋጋው መልስ አልሰጠም', 'الكليان ما جاوبش على عرض الثمن', 'الزبون ما ردش على عرض السعر', 'No answer to the price offer', 'Pas de réponse au devis'],
+  dprem: ['ደንበኛውን ስለ ክፍያው አስታውስ', 'فكّر الكليان فالدفعة', 'فكّر الزبون بالدفعة', 'Remind the client of a payment', 'Rappeler un paiement au client'],
+  dpday: ['ዛሬ የክፍያ ቀን ነው', 'اليوم موعد الدفعة', 'النهارده معاد دفعة', 'A payment is due today', 'Un paiement est dû aujourd’hui'],
+  dplate: ['የዘገየ ክፍያ', 'دفعة تعطلات', 'دفعة اتأخرت', 'A payment is late', 'Un paiement est en retard'],
   dqyes: ['ደንበኛው በዋጋው ተስማምቷል', 'الكليان وافق على عرض الثمن', 'الزبون وافق على عرض السعر', 'The client accepted the price offer', 'Le client a accepté le devis'],
   dqno: ['ደንበኛው በዋጋው ላይ ለውጥ ይፈልጋል', 'الكليان بغا تعديل فعرض الثمن', 'الزبون عايز تعديل في عرض السعر', 'The client wants a change to the offer', 'Le client demande une modification du devis'],
   dcsign: ['ደንበኛው ውሉን ፈርሟል', 'الكليان وقّع العقد', 'الزبون وقّع العقد', 'The client signed the contract', 'Le client a signé le contrat'],
@@ -102,7 +109,7 @@ function message(n: Record<string, any>, id: string, L = 'ar') {
   }
   const what = n.fid ? `${ltr ? t('w_follow') + ' ' : 'م-'}${pad(n.no)}${n.title ? ' · ' + String(n.title).slice(0, 60) : ''}`
     : n.oid ? `${t('w_order')} #${pad(n.ono)}${n.crid && n.title ? ' · ' + String(n.title).slice(0, 40) : ''}${n.dept ? ' · ' + String(n.dept).slice(0, 30) + (n.step ? ': ' + String(n.step).slice(0, 40) : '') : ''}` : n.k === 'pushoff' ? String(n.from || t('w_worker')).slice(0, 40) : n.k === 'test' ? t('w_works') : t('w_open');
-  return pack({ title: t(n.k), body: what, tag: id, url: n.aid ? '#a-' + n.aid : n.deal ? '#d-' + n.oid : n.crid ? '#r-' + n.crid : n.fid ? '#f-' + n.fid : n.oid ? '#o-' + n.oid : '#n' });
+  return pack({ title: t(n.k), body: what, tag: id, url: n.aid ? '#a-' + n.aid : n.vid ? '#v-' + n.vid : n.deal ? '#d-' + n.oid : n.crid ? '#r-' + n.crid : n.fid ? '#f-' + n.fid : n.oid ? '#o-' + n.oid : '#n' });
 }
 Deno.serve(async (req) => {
   try {
