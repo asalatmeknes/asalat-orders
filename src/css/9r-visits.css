@@ -4,3 +4,4 @@
 .chc>summary{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:40px;cursor:pointer;list-style:none;font-size:calc(18px*var(--fs,1))}.chc>summary::-webkit-details-marker{display:none}.dlrem{margin-top:12px}.dlrem .btn{margin-top:10px;width:100%;justify-content:center}
 .btn.wa{background:#1f8f4e;border-color:#1f8f4e;color:#fff;justify-content:center;text-decoration:none}
 body.vsed .tabbar [data-view=new]{display:none}body.vsed .tabbar{grid-template-columns:repeat(4,minmax(0,1fr))}
+.vssw .vsr{position:relative;margin:0;touch-action:pan-y;background:var(--card,var(--bg));-webkit-user-select:none;user-select:none}.vsfe{color:var(--mut);margin-top:2px}.vsfe.no{color:var(--bad)}.vshelp{margin:0 4px 8px}.vscl{margin:0}.vsol{display:grid;gap:8px}.vsol .btn{width:100%;justify-content:center}.vsol .btn[aria-pressed=true]{border-color:var(--pri);background:var(--soft);font-weight:700}

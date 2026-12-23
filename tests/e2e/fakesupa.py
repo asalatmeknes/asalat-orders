@@ -76,11 +76,11 @@ class FakeSupa:
             fol = r['fn'].startswith(('follow', 'fnotes', 'order_notify', 'notify_me', 'item_', 'chat_', 'push_lost', 'client_req', 'creq_', 'att_', 'deal_', 'client_deal', 'client_view', 'visit_'))
             if fol:
                 t0, _ = s.sql("select extract(epoch from clock_timestamp())")
-                before, _ = s.j("select path from public.docs where col in ('follows','follow_fin','fnotes','ireps','chats','creqs','att','deals','visits','orders')")
+                before, _ = s.j("select path from public.docs where col in ('follows','follow_fin','fnotes','ireps','chats','creqs','att','deals','visits','visitn','orders')")
             out, e = s.sql(f"select to_jsonb(public.{r['fn']}({args}))::text", tok, role)
             if e: return {'error': e}
             if fol:
-                after, _ = s.j(f"select path, updated_at > to_timestamp({t0}) ch from public.docs where col in ('follows','follow_fin','fnotes','ireps','chats','creqs','att','deals','visits','orders')")
+                after, _ = s.j(f"select path, updated_at > to_timestamp({t0}) ch from public.docs where col in ('follows','follow_fin','fnotes','ireps','chats','creqs','att','deals','visits','visitn','orders')")
                 ap = {x['path'] for x in after}
                 for x in after:
                     if x['ch']: s.note(x['path'])

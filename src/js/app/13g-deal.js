@@ -67,7 +67,7 @@ function dlNewC(o){const d=dealOf(o.id),c=d.c||{},cl=dtClient(o)||{},s=o.items.f
 function dlPlan(f,total){const n=+f.n,a=n>1?dlN(f.first):total,rest=dlR(total-a),e=n>1?Math.floor(rest*100/(n-1))/100:0;
  return Array.from({length:n},(_,i)=>({a:i===0?a:i===n-1?dlR(rest-e*(n-2)):e,d:(f.D||[])[i]||dlMon(atToday(),i)}))}
 /* the visit's fee, already paid, is taken off (the server counts it again) */
-const dlFee=oid=>VISITS.filter(v=>v.oid===oid&&v.st!=='x'&&vsPaid(v)).reduce((t,v)=>t+(+v.fee||0),0);
+const dlFee=oid=>VISITS.filter(v=>v.oid===oid&&vsPaid(v)).reduce((t,v)=>t+(+v.fee||0),0);
 /* the payment to remind of: from two days before its date */
 function dlRem(d){if(!d||d.lost||!d.c||!['signed','skip'].includes(d.c.st))return null;const i=dlDue(d).findIndex(x=>x.left>0);if(i<0)return null;const x=dlDue(d)[i],n=atDiff(x.d,atToday());return n>2?null:{i,n,late:n<0,a:x.left,d:x.d}}
 function dlSum(f){const s=dlR(f.L.reduce((t,x)=>t+dlR((dlN(x.q)||0)*(dlN(x.p)||0)),0)),v=f.vat&&settings.lTrn?dlR(s*.05):0;const w=dlFee(DLV.oid);return{s,v,w,t:dlR(s+v-w)}}
@@ -206,7 +206,7 @@ window.addEventListener('click',async e=>{const b=e.target.closest&&e.target.clo
  if(d.dlvat!=null){f.vat=b.checked;dlKeep();render(true);return}
  e.preventDefault();
  if(d.dled){if(d.dled==='c'&&D.c&&D.c.st==='sent'&&!(await askDlg({title:'تعديل العقد المرسل؟',msg:'يبقى العقد الحالي في صفحة الزبون إلى أن ترسل المعدّل.',ok:'تعديل'})))return;
-  const nx=D&&D.c&&D.c.pays?dlDue(D).find(x=>x.left>0):null;DLV.err='';DLV.f=d.dled==='q'?dlNewQ(o):d.dled==='c'?dlNewC(o):{k:'p',a:nx?String(nx.left):'',d:atToday(),how:'',note:''};render(true);window.scrollTo(0,0);return}
+  if(d.dled==='q')await vsClaim(o);const nx=D&&D.c&&D.c.pays?dlDue(D).find(x=>x.left>0):null;DLV.err='';DLV.f=d.dled==='q'?dlNewQ(o):d.dled==='c'?dlNewC(o):{k:'p',a:nx?String(nx.left):'',d:atToday(),how:'',note:''};render(true);window.scrollTo(0,0);return}
  if(d.dlcancel!=null){dlDrop();render(true);window.scrollTo(0,0);return}
  if(d.dladd!=null){f.L.push({d:'',q:'1',p:''});dlKeep();render(true);const x=document.querySelector(`[data-dll="${f.L.length-1}:d"]`);if(x)x.focus();return}
  if(d.dlrm!=null){f.L.splice(+d.dlrm,1);dlKeep();render(true);return}

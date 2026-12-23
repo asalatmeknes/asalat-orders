@@ -35,6 +35,7 @@ irepx:['ሥራ አስኪያጁ ያሳወቅከውን ደረጃ ሰርዟል', '�
 cview:['ደንበኛው የክትትል ሊንኩን ከፍቷል', 'الكليان فتح رابط المتابعة', 'الزبون فتح رابط المتابعة', 'The client opened the tracking link', 'Le client a ouvert le lien de suivi'],
 creq:['የደንበኛ የድኅረ ሽያጭ ጥያቄ', 'طلب خدمة بعد البيع من كليان', 'طلب خدمة بعد البيع من زبون', 'After-sales request from a client', 'Demande après-vente d’un client'],
 vsnew:['አዲስ የልኬት ቀጠሮ አለህ', 'عندك موعد جديد ديال القياس', 'عندك معاد جديد للمقاسات', 'New measuring appointment for you', 'Nouveau rendez-vous de mesures'],
+vsch:['የልኬት ቀጠሮ ተቀይሯል', 'تبدل موعد ديال القياس', 'معاد المقاسات اتغيّر', 'A measuring appointment was changed', 'Rendez-vous de mesures modifié'],
 vsx:['የልኬት ቀጠሮ ተሰርዟል', 'تلغا موعد ديال القياس', 'معاد المقاسات اتلغى', 'A measuring appointment was cancelled', 'Rendez-vous de mesures annulé'],
 vssent:['ተወካዩ ልኬቶቹን ልኳል', 'المندوب صيفط القياسات', 'المندوب بعت المقاسات', 'The measurements were sent', 'Les mesures ont été envoyées'],
 dqwait:['ደንበኛው ለዋጋው መልስ አልሰጠም', 'الكليان ما جاوبش على عرض الثمن', 'الزبون ما ردش على عرض السعر', 'No answer to the price offer', 'Pas de réponse au devis'],
