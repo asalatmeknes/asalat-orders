@@ -25,7 +25,7 @@
 <link rel="icon" href="../icons/favicon-32.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../css/salon3d.css?v=20261223161722">
+<link rel="stylesheet" href="../css/salon3d.css?v=20261223170634">
 <!-- Asalat Orders — the client's tracking page (decision of 13/12). Public, no account: it reads ONE order
      through client_view(token) (supabase/client_link.sql). What it shows is decided in that function. -->
 <style>
@@ -87,6 +87,8 @@ a.db{display:grid;place-items:center;text-decoration:none;text-align:center}.db.
 .pb{height:10px;border-radius:6px;background:var(--line);overflow:hidden}.pb i{display:block;height:100%;background:#2f7a52}.p2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.p2 div{background:#F7F5F0;border-radius:12px;padding:8px 12px}.p2 small{display:block;color:var(--mut);font-size:14px}.p2 b{font-size:20px}
 details.cd>summary{display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer;font-weight:700;min-height:32px;list-style:none}details.cd>summary::-webkit-details-marker{display:none}details.cd>summary::after{content:'عرض';font-weight:500;color:var(--mut);font-size:14px}details.cd[open]>summary::after{content:'إخفاء'}
 @media print{.top,.nop,.ft,#rq,#v3{display:none!important}.cd{border:0}body{background:#fff}body.pc main>*:not(#dl){display:none}body.pc #dl>*:not(.ctc){display:none}}
+.stp{display:flex;list-style:none;margin:4px 0 14px;padding:0}.stp li{flex:1;text-align:center;font-size:14px;color:var(--mut);position:relative}.stp li:not(:first-child)::before{content:'';position:absolute;top:13px;right:-50%;width:100%;height:3px;background:var(--line)}.stp i{position:relative;z-index:1;display:grid;place-items:center;width:28px;height:28px;margin:0 auto 2px;border-radius:50%;background:var(--line);font-style:normal;font-size:14px;color:var(--ink)}.stp .on i{background:#2f7a52;color:#fff}.stp .on:not(:first-child)::before,.stp .cur:not(:first-child)::before{background:#2f7a52}.stp .cur i{background:var(--gold);box-shadow:0 0 0 4px #d1af8244}.stp .cur{color:var(--ink);font-weight:700}
+input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;text-align:start}input::-webkit-date-and-time-value{text-align:start}.db.rd{color:#b3261e}
 .load{height:120px;border-radius:16px;background:linear-gradient(90deg,#eee8dc,#f6f2ea,#eee8dc);background-size:200% 100%;animation:sh 1.2s infinite}@keyframes sh{to{background-position:-200% 0}}
 </style>
 </head>
@@ -134,7 +136,11 @@ details.cd>summary{display:flex;justify-content:space-between;align-items:center
   /* 23/12: before the first payment the page shows only the step reached: the offer → the contract → the first payment */
   const DP = j.deal && j.deal.phase, PG = DP && DP !== 'open';
   if (PG || (j.deal && j.deal.contract)) document.getElementById('sb').textContent = { offer: 'عرض السعر', agreed: 'عرض السعر', wait: 'عرض السعر', closed: 'عرض السعر', contract: 'العقد', pay: 'الدفعة الأولى' }[DP] || 'متابعة طلبيتك';
-  m.innerHTML = PG && j.stage !== 'canceled' ? `<div class="hi">مرحباً ${esc(first)}</div><div id="dl"></div><div id="v3"></div><div id="rq"></div><p class="ft">${no ? 'طلبية رقم ' + esc(no) + ' · ' : ''}هذا الرابط خاص بك، لا تشاركه.</p>` : `${first ? `<div class="hi">مرحباً ${esc(first)}</div>` : ''}
+  if (j.pre) document.getElementById('sb').textContent = j.visit && j.visit.st === 'done' ? 'متابعة طلبك' : 'موعد أخذ المقاسات';
+  /* 23/12: the five steps of his one link, from the appointment to the delivery */
+  const stp = (P = DP) => { if (!(j.vis || j.deal) || j.stage === 'canceled' || P === 'closed' || (j.visit && j.visit.st === 'x')) return ''; const L = ['الموعد', 'العرض', 'العقد', 'العمل', 'التسليم'], k = j.stage === 'done' ? 5 : j.pre ? (j.visit && j.visit.st === 'new' ? 0 : 1) : P === 'agreed' || P === 'contract' ? 2 : P === 'pay' || P === 'open' || !j.deal ? 3 : 1;
+    return `<ol class="stp" aria-label="المراحل">${L.map((x, i) => i === 0 && !j.vis ? '' : `<li class="${i < k ? 'on' : i === k ? 'cur' : ''}"${i === k ? ' aria-current="step"' : ''}><i>${i < k ? '✓' : i + (j.vis ? 1 : 0)}</i>${x}</li>`).join('')}</ol>`; };
+  m.innerHTML = j.pre ? `<div class="hi">مرحباً ${esc(first)}</div><div id="stp"></div><div id="vis"></div><div id="v3"></div><div id="rq"></div><p class="ft">هذا الرابط خاص بك، لا تشاركه.</p>` : PG && j.stage !== 'canceled' ? `<div class="hi">مرحباً ${esc(first)}</div><div id="stp"></div><div id="vis"></div><div id="dl"></div><div id="v3"></div><div id="rq"></div><p class="ft">${no ? 'طلبية رقم ' + esc(no) + ' · ' : ''}هذا الرابط خاص بك، لا تشاركه.</p>` : `${first ? `<div class="hi">مرحباً ${esc(first)}</div>` : ''}<div id="stp"></div><div id="vis"></div>
   ${j.stage === 'canceled' ? '<div class="note">أُلغيت هذه الطلبية. للاستفسار تواصل معنا.</div>' : j.stage === 'paused' ? '<div class="note">العمل على طلبيتك متوقف مؤقتاً. سنتواصل معك.</div>' : ''}
   ${j.stage === 'done' ? '<section class="cd dlv"><span class="ok" aria-hidden="true">✓</span><span><b>تم التسليم</b><small>شكراً لثقتك. نحن معك بعد البيع.</small></span></section>' : j.stage === 'canceled' ? '' : `<section class="cd"><h2>حالة الطلبية <small>آخر تحديث: ${at}</small></h2>
    <ol class="tl"><span class="fill" style="width:${pct}%"></span>${STEPS.map((x, i) => `<li class="${i < cur || (j.stage === 'done' && i === 3) ? 'on' : i === cur ? 'cur' : ''}"><i>${i < cur || (j.stage === 'done' && i === 3) ? '✓' : ''}</i>${x}</li>`).join('')}</ol></section>
@@ -144,6 +150,29 @@ details.cd>summary{display:flex;justify-content:space-between;align-items:center
   <div id="dl"></div>
   <div id="rq"></div>
   <p class="ft">${no ? 'طلبية رقم ' + esc(no) + ' · ' : ''}هذا الرابط خاص بك، لا تشاركه.</p>`;
+  /* ---------- the measuring appointment (supabase/client_visit.sql) ---------- */
+  const VF = { form: false, d: '', t: '', err: '', busy: false }, WD = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'], vday = d => `${WD[new Date(d + 'T12:00').getDay()]} <bdi>${+d.slice(8)}/${+d.slice(5, 7)}</bdi>`;
+  const vDraw = () => { const s = document.getElementById('stp'), b = document.getElementById('vis'), v = j.visit; if (s) s.innerHTML = stp(); if (!b || !v) return; const dis = VF.busy || pv ? ' disabled' : '', tel = String(j.phone || '').replace(/\D/g, '');
+    if (v.st === 'x') { b.innerHTML = '<section class="cd"><div class="big">أُلغي الموعد</div><p class="dn">إذا أردت موعداً جديداً، تواصل معنا.</p></section>'; return; }
+    if (v.st === 'done') { b.innerHTML = '<section class="cd"><div class="big">أُخذت المقاسات</div><p class="dn">نجهّز لك عرض السعر، ويظهر هنا على الرابط نفسه.</p></section>'; return; }
+    const past = v.d < v.today, er = `<p class="er" id="ver" aria-live="polite">${esc(VF.err)}</p>`, row = (a, x) => `<div class="ln"><span>${a}</span><span style="text-align:end;font-weight:700">${x}</span></div>`;
+    b.innerHTML = `<section class="cd"><h2>موعد أخذ المقاسات ${v.cf === 'ok' ? '<span class="chip done">مؤكّد</span>' : ''}</h2>${row('اليوم والساعة', `${vday(v.d)} · <bdi>${esc(v.t)}</bdi>`)}${v.ad ? row('العنوان', esc(v.ad)) : ''}${row('رسوم الزيارة', +v.fee ? (+v.fee).toLocaleString('en-US') + ' درهم' + (v.paid ? ' · مدفوعة' : '') : 'مجانية')}
+      ${+v.fee ? '<p class="dn">تُخصم من ثمن الطلبية، ولا تُرد إذا لم يتم الاتفاق.</p>' : ''}
+      ${past ? '<div class="note" style="margin:12px 0 0">فات هذا الموعد. تواصل معنا لتحديد موعد جديد.</div>'
+      : VF.form ? `<label class="la" for="vfd">اليوم الذي يناسبك</label><input id="vfd" class="fi" type="date" min="${v.today}" value="${esc(VF.d || v.d)}"><label class="la" for="vft">الساعة</label><input id="vft" class="fi" type="time" value="${esc(VF.t || v.t)}">${er}<button type="button" class="db pr" data-va="ask"${dis}>${VF.busy ? 'جارٍ الإرسال…' : 'إرسال الاقتراح'}</button><button type="button" class="db" data-vf="0">رجوع</button>`
+      : v.cf === 'ask' ? `<div class="note" style="margin:12px 0 0">اقترحت: ${vday(v.ask.d)} الساعة <bdi>${esc(v.ask.t)}</bdi>. سنرد عليك قريباً.</div>${er}<button type="button" class="db" data-va="ok"${dis}>أؤكد الموعد الأول</button>`
+      : v.cf === 'xr' ? `<div class="note" style="margin:12px 0 0">وصلنا طلب الإلغاء، وسنتواصل معك.</div>${er}<button type="button" class="db" data-va="ok"${dis}>تراجعت، أؤكد الموعد</button>`
+      : v.cf === 'ok' ? `<div class="okb" style="margin:12px 0 0">شكراً لك. ${v.w ? `يزورك ${esc(v.w)} في الموعد.` : 'نراك في الموعد.'}</div>${er}<button type="button" class="db" data-vf="1"${dis}>أريد وقتاً آخر</button><button type="button" class="db rd" data-va="xr"${dis}>إلغاء الموعد</button>`
+      : `${v.no ? '<div class="note" style="margin:12px 0 0">نعتذر، الوقت الآخر غير متاح لنا. هل يناسبك هذا الموعد؟</div>' : ''}${er}<button type="button" class="db pr" data-va="ok"${dis}>أؤكد الموعد</button><button type="button" class="db" data-vf="1"${dis}>أريد وقتاً آخر</button><button type="button" class="db rd" data-va="xr"${dis}>إلغاء الموعد</button>`}${pv ? '<p class="dn">معاينة: الأزرار تعمل عند الزبون فقط.</p>' : ''}</section>`; };
+  document.addEventListener('input', e => { if (e.target.id === 'vfd') VF.d = e.target.value; if (e.target.id === 'vft') VF.t = e.target.value; if (/^vf[dt]$/.test(e.target.id)) { VF.err = ''; const x = document.getElementById('ver'); if (x) x.textContent = ''; } });
+  document.addEventListener('click', async e => { const b = e.target.closest('[data-va],[data-vf]'); if (!b || VF.busy || pv) return; const v = j.visit, a = b.dataset.va; if (b.dataset.vf) { VF.form = b.dataset.vf === '1'; VF.err = ''; vDraw(); return; }
+    if (a === 'xr' && !confirm('طلب إلغاء الموعد؟')) return; const p = { d0: v.d, t0: v.t }; if (a === 'ask') { p.d = VF.d || v.d; p.t = VF.t || v.t; if (p.d < v.today) { VF.err = 'اختر يوماً قادماً'; vDraw(); return; } if (p.d === v.d && p.t === v.t) { VF.err = 'هذا هو الموعد الحالي. اختر وقتاً آخر.'; vDraw(); return; } }
+    VF.busy = true; VF.err = ''; vDraw();
+    try { const r = await rpc('client_visit', { p_token: tk, p_act: a, p }, 20000); if (!r || !r.ok) throw new Error('visit'); j.visit = r.visit; VF.form = false; VF.d = VF.t = ''; }
+    catch (x) { console.warn(x); const s = String((x && x.message) || ''); VF.err = 'تعذّر الإرسال الآن. تحقّق من الاتصال ثم حاول مرة أخرى.';
+      if (/changed/.test(s)) { try { const n = await rpc('client_view', { p_token: tk, p_pv: true }, 15000); if (n && n.ok) { if (!n.pre || !n.visit) return location.reload(); j.visit = n.visit; VF.form = false; VF.err = 'تغيّر الموعد. راجعه ثم أكّده.'; } } catch (z) {} } else if (/dates/.test(s)) VF.err = 'اختر يوماً وساعة قادمين.'; else if (/many/.test(s)) VF.err = 'للتغيير مرة أخرى تواصل معنا مباشرة.'; }
+    VF.busy = false; vDraw(); });
+  vDraw();
   /* ---------- the offer, the contract, the payments ---------- */
   const f2 = n => (+n || 0).toLocaleString('en-US', { minimumFractionDigits: (+n || 0) % 1 ? 2 : 0, maximumFractionDigits: 2 }), dd = d => String(d || '').split('-').reverse().join('/');
   const HOW = { cash: 'نقداً', bank: 'تحويل بنكي', cheque: 'شيك', card: 'بطاقة' }, ORD = ['الأولى', 'الثانية', 'الثالثة', 'الرابعة', 'الخامسة', 'السادسة', 'السابعة', 'الثامنة', 'التاسعة', 'العاشرة', 'الحادية عشرة', 'الثانية عشرة'];
@@ -206,7 +235,7 @@ details.cd>summary{display:flex;justify-content:space-between;align-items:center
     c.onpointermove = e => { if (!cur) return; e.preventDefault(); const p = pt(e), l = cur[cur.length - 1]; if (Math.abs(p[0] - l[0]) + Math.abs(p[1] - l[1]) < 3 || cur.length > 400) return; cur.push(p); seg(l, p); };
     c.onpointerup = c.onpointercancel = () => { cur = null; }; };
   const dSend = async (act, p, thx) => { D.busy = true; D.err = ''; dDraw();
-    try { const r = await rpc('client_deal', { p_token: tk, p_act: act, p }, 25000); if (!r || !r.ok) throw new Error('deal'); j.deal = r.deal; D.busy = false; D.thx = thx; dDraw(); document.getElementById('sb').textContent = r.deal.phase === 'pay' ? 'الدفعة الأولى' : 'عرض السعر'; window.scrollTo({ top: 0, behavior: 'smooth' }); if (r.deal.phase === 'open') location.reload(); }
+    try { const r = await rpc('client_deal', { p_token: tk, p_act: act, p }, 25000); if (!r || !r.ok) throw new Error('deal'); j.deal = r.deal; D.busy = false; D.thx = thx; dDraw(); document.getElementById('sb').textContent = r.deal.phase === 'pay' ? 'الدفعة الأولى' : 'عرض السعر'; window.scrollTo({ top: 0, behavior: 'smooth' }); { const s = document.getElementById('stp'); if (s && r.deal.phase !== DP) { s.dataset.p = r.deal.phase; s.innerHTML = stp(r.deal.phase); } } if (r.deal.phase === 'open') location.reload(); }
     catch (e) { console.warn(e); const t = String((e && e.message) || ''); D.busy = false;
       if (/changed/.test(t)) { try { const v = await rpc('client_view', { p_token: tk, p_pv: true }, 15000); if (v && v.ok && v.deal && JSON.stringify(v.deal) !== JSON.stringify(j.deal)) { j.deal = v.deal; D.S = []; D.read = false; D.err = 'تغيّرت هذه الصفحة. راجعها ثم أعد المحاولة.'; return dDraw(); } } catch (z) {} }
       D.err = /expired/.test(t) ? 'انتهت صلاحية العرض. تواصل معنا لتجديده.' : /sign/.test(t) ? 'التوقيع غير واضح. وقّع مرة أخرى.' : 'تعذّر الإرسال الآن. تحقّق من الاتصال ثم حاول مرة أخرى.'; dDraw(); } };
@@ -351,7 +380,7 @@ details.cd>summary{display:flex;justify-content:space-between;align-items:center
   /* 21/12: after delivery the page shows «تم التسليم», the after-sales service and the inquiries only (no 3D salon) */
   const gs = j.stage === 'done' ? [] : (j.items || []).filter(it => it.g);
   if (gs.length) {
-    const js = document.createElement('script'); js.src = '../js/salon3d.js?v=20261223161722';
+    const js = document.createElement('script'); js.src = '../js/salon3d.js?v=20261223170634';
     js.onload = () => setTimeout(async () => { for (let n = 0; n < gs.length; n++) {
       if (SALON3D.miss && SALON3D.miss(gs[n].g)) continue;  /* 21/12: shown always, so a salon with missing measurements is left out */
       const it = gs[n], im = await SALON3D.photos(it.g, id => rpc('client_photo', { p_token: tk, p_id: id }, 20000).catch(() => null));
