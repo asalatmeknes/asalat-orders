@@ -3,7 +3,7 @@
    ticked when the piece is loaded, and signatures. In the app (tab «الأوراق») the manager ticks the same list (o.loaded). */
 /* decision of 10/12: each row knows its kind (for the sheet's grouping) and a short name used under the kind's heading */
 const DLVK={kf:'القماش',kr:'الحديد والتركيب',kb:'الحديد والتركيب',ks:'الحديد والتركيب',kt:'الحديد والتركيب',w:'الخشب',cw:'الخشب',cf:'الإسفنج',c:'الزوايا',e:'المساند والبوكسات',m:'المساند والبوكسات',s:'الإسفنج',p:'المخدات',q:'المخدات',b:'الظهر',x:'الظهر',t:'الطاولات'};
-function delivRows(it){const rows=[],uid=itemUid(it),add=(code,name,n,short)=>{if(n>0)rows.push({key:uid+':'+code,name,n,kind:DLVK[String(code).replace(/[^a-z].*$/,'')]||'',short:short||name})};
+function delivRows(it){const rows=[],uid=itemUid(it),add=(code,name,n,short)=>{if(it.sv){const g=String(code).replace(/[^a-z].*$/,'');if((sW(it)?['s','p','q','cf']:['w','cw','e','m','b','x']).includes(g))return}if(n>0)rows.push({key:uid+':'+code,name,n,kind:DLVK[String(code).replace(/[^a-z].*$/,'')]||'',short:short||name})};
  if(isSimple(it)){add('item',itemTitle(it),qtyOf(it)||1);return rows}
 /* decision of 11/12 (curtains): fabric per layer; one rail per layer and per side; hook curtains: one bracket every 10 cm per layer and
     tie-backs (1 for one panel, 2 for two); wave curtains: no brackets, no tie-backs; screws & accessories as a reminder without a count */

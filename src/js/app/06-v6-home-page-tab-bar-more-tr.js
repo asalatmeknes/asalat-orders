@@ -3,7 +3,7 @@
    ====================================================================== */
 const fmtDay=t=>{if(!t)return'';const d=new Date(t),z=n=>String(n).padStart(2,'0');return `${z(d.getDate())}/${z(d.getMonth()+1)}/${d.getFullYear()}`};
 const oCreated=o=>{const m=/^o([0-9a-z]{8})/.exec(o.id||'');const t=m?parseInt(m[1],36):0;return t>1e12&&t<4e12?t:(o.ts||0)};
-const prodKinds=o=>{const n=[];(o.items||[]).forEach(it=>{const s=it.type==='salon'?'صالون '+(SHAPES[it.shape]?SHAPES[it.shape].n:''):it.type==='curtain'?'ستارة'+(cshape(it)!=='I'?' '+CSH[cshape(it)]:''):itemTitle(it);if(!n.includes(s.trim()))n.push(s.trim())});return n.join(' · ')||'بدون منتجات'};
+const prodKinds=o=>{const n=[];(o.items||[]).forEach(it=>{const s=it.type==='salon'?'صالون '+(SHAPES[it.shape]?SHAPES[it.shape].n:'')+svTail(it):it.type==='curtain'?'ستارة'+(cshape(it)!=='I'?' '+CSH[cshape(it)]:''):itemTitle(it);if(!n.includes(s.trim()))n.push(s.trim())});return n.join(' · ')||'بدون منتجات'};
 let lastEdit={id:null,t:0};const scrollMem={};let backView='home';
 /* mini diagram of the first measurable product (salon plan or curtain) */
 /* simple curtain pictogram for cards (no labels or arrows): rail + side panels + centre sheer */

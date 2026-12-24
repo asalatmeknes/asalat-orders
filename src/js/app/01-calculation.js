@@ -9,7 +9,7 @@ const cushBadSegs=it=>{const c=calc(it);return c?sidesOf(it).flatMap(k=>c[k]&&c[
    Lengths are wall lengths: a back on wall n shortens the side that meets it (wood, foam, cushions…) by its thickness.
    A panel runs 20 cm behind a corner piece, and behind an armrest/box up to the end of the wall. Extra pieces (it.back.extra) are separate. */
 const BACK_OVER=20,BACKC='#C9A46A';
-const backOK=it=>['I','L','U','O','P'].includes(it.shape);
+const backOK=it=>!sF(it)&&['I','L','U','O','P'].includes(it.shape);
 const hasBack=(it,k)=>backOK(it)&&!!(it.back&&Array.isArray(it.back.sides)&&it.back.sides.includes(k)&&sidesOf(it).includes(k));
 /* decision of 17/12: the back may have a different thickness per wall (back.diff + back.ts[k]); an empty value = the default back.t */
 const backTk=(it,k)=>{const b=it.back||{},v=b.diff&&b.ts?num(b.ts[k]):0;return v||num(b.t)||0};
@@ -19,13 +19,13 @@ function backCut(it,k){const t=backT(it);let s=0,e=0;if(t&&it.shape!=='P')(corne
 /* front panel (لوح الواجهة) — decision of 10/12: an open end with an armrest or a box has a 2 cm panel on its face; its thickness comes off
    the side (wood, foam, cushions). An end with nothing ("بدون") loses nothing. The panel is not listed as a piece. */
 const ENDP=2;
-function endCut(it,k){let s=0,e=0;(endsOf(it)||[]).forEach(([q,p])=>{if(q!==k)return;const t=(it.etype||{})[q+p]||'arm';if(t==='none')return;if(p==='s')s+=ENDP;else e+=ENDP});return{s,e}}
+function endCut(it,k){let s=0,e=0;if(sF(it))return{s,e};(endsOf(it)||[]).forEach(([q,p])=>{if(q!==k)return;const t=(it.etype||{})[q+p]||'arm';if(t==='none')return;if(p==='s')s+=ENDP;else e+=ENDP});return{s,e}}
 function woodEff(it,k){const w=num((it.wood||{})[k]);if(!w)return w;const c=backCut(it,k),f=endCut(it,k);return Math.max(0,w-c.s-c.e-f.s-f.e)}
 /* the back strip of each wall, as drawn in the plans: the same extents as backPieces (10/12) */
 /* polygon salon (10/12): each back piece = the seat length on the wall side (the wall length), straight cuts, no mitre,
    no overlap; the wood keeps its length */
 function backPanels(it){const P={};if(!backT(it))return P;if(it.shape==='P'){sidesOf(it).forEach(k=>{const w=num(it.wood[k]);if(hasBack(it,k)&&w)P[k]={a:0,b:w,len:w}});return P}const{IW,ext,cp}=backExt(it);sidesOf(it).forEach(k=>{const pc=IW[k]||[];if(!hasBack(it,k)||!num(it.wood[k])||!pc.length)return;const a=pc[0].a-ext[k].s-cp[k].s,b=pc[pc.length-1].b+ext[k].e+cp[k].e;P[k]={a,b,len:b-a}});return P}
-const backExtra=it=>((it.back||{}).extra||[]).filter(x=>x&&(num(x.len)||num(x.h)));
+const backExtra=it=>sF(it)?[]:((it.back||{}).extra||[]).filter(x=>x&&(num(x.len)||num(x.h)));
 /* back pieces — decision of 10/12: one back piece per inner-wood piece (مقاسات تفصيل الخشب); the piece at a corner gets longer:
    triangular corner + its adjacent side d(√2−1) + 20; wood box + 20; cushion corner: up to the wall end (with backs on both walls the
    longer one runs to the end, the other stops at its thickness); pass: the side next to the entering piece + the seat depth.
@@ -93,16 +93,16 @@ function issues(it){if(isSimple(it))return issuesSimple(it);const out=[];
  if(backOK(it)&&it.back&&(it.back.sides||[]).some(k=>sidesOf(it).includes(k))){if(!num(it.back.t))out.push('الظهر: السمك ناقص.');else if(it.back.diff)(it.back.sides||[]).filter(k=>sidesOf(it).includes(k)).forEach(k=>{const v=(it.back.ts||{})[k];if(v!=null&&v!==''&&!num(v))out.push(`الظهر: سمك الجهة ${k} غير صحيح.`)});if(!num(it.back.h))out.push('الظهر: الارتفاع ناقص.')}
  if(it.type!=='salon'){ensureC(it);if(!cTotal(it)||!num(it.height))out.push(cshape(it)==='R'?'أدخل طول القوس والارتفاع.':'أدخل العرض والارتفاع.');for(let i=0;i<Math.min(3,+it.layers||1);i++)if(!it.fabrics[i])out.push(`قماش ${layerName(i)} غير محدد.`);return out}
  const sh=SHAPES[it.shape];if(!sh)return['اختر شكل الجلسة.'];const c=calc(it);
- if(!String(it.color||'').trim())out.push('لون الخشب غير محدد.');
+ if(!sF(it)&&!String(it.color||'').trim())out.push('لون الخشب غير محدد.');
  (endsOf(it)||[]).forEach(([k,p])=>{const t=eKind(it,k+p);if((it.etype||{})[k+p]==='decor'&&!eDecor(it,k+p))out.push(`طول قطعة الديكور (${p==='s'?'بداية':'نهاية'} ${k}) غير محدد.`);if(t==='arm'&&!(it.eshape||{})[k+p])out.push(`شكل المسند (${p==='s'?'بداية':'نهاية'} ${k}) غير محدد.`);if(t==='box'&&!(it.bstyle||{})[k+p])out.push(`نوع البوكس (${p==='s'?'بداية':'نهاية'} ${k}) غير محدد.`)});
  sidesOf(it).forEach(k=>((it.mids||{})[k]||[]).forEach(m=>{if(!m.style)out.push(`نوع البوكس (وسط ${k}) غير محدد.`)}));
- sidesOf(it).forEach(k=>{const w=num(it.wood[k]);if(!w){out.push(`الضلع ${k}: قياس الجدار ناقص.`);return}
+ sidesOf(it).forEach(k=>{const w=num(it.wood[k]);if(!w){out.push(sF(it)?`الضلع ${k}: قياس الإسفنج ناقص.`:`الضلع ${k}: قياس الجدار ناقص.`);return}
   if(w<20)out.push(`الضلع ${k}: ${w} صغير جداً، هل هو بالمتر؟`);else if(w<60||w>2000)out.push(`الضلع ${k}: ${w}‎ cm غير معتاد.`);
   if(c[k].mat<=0)out.push(`الضلع ${k}: لا يبقى طول للإسفنج بعد الزوايا والمساند.`);
-  else c[k].segs.forEach(g=>{if(!g.cn)out.push(g.chg?`الإسفنج ${g.name}: تغيّر الطول من ${f1(g.chg)} إلى ${f1(g.len)}‎ cm، اختر عدد المخدات من جديد.`:`الإسفنج ${g.name}: اختر عدد المخدات (${f1(g.len)}‎ cm).`);else if(g.bad)out.push(`الإسفنج ${g.name}: مقاس المخدة ${f1(g.cs)}‎ cm خارج الحد 75–100.`);/* 12/12: a count written by hand is accepted; an unusual size is only a warning on the card, not a missing item */});
+  else if(!sW(it))c[k].segs.forEach(g=>{if(!g.cn)out.push(g.chg?`الإسفنج ${g.name}: تغيّر الطول من ${f1(g.chg)} إلى ${f1(g.len)}‎ cm، اختر عدد المخدات من جديد.`:`الإسفنج ${g.name}: اختر عدد المخدات (${f1(g.len)}‎ cm).`);else if(g.bad)out.push(`الإسفنج ${g.name}: مقاس المخدة ${f1(g.cs)}‎ cm خارج الحد 75–100.`);/* 12/12: a count written by hand is accepted; an unusual size is only a warning on the card, not a missing item */});
   c[k].boxes.forEach(([x,y])=>{if(x<0||y>c[k].wood)out.push(`بوكس وسط ${k} يخرج عن طول الخشب.`)})});
  /* 16/12: a new salon needs a design for each cushion (old orders are not asked) */
- if(it.cdreq){const n=cdMissing(it).length;if(n)out.push(`تصميم المخدات: ${n} ${n===1?'مخدة':'مخدات'} بدون تصميم.`)}
+ if(it.cdreq&&!sW(it)){const n=cdMissing(it).length;if(n)out.push(`تصميم المخدات: ${n} ${n===1?'مخدة':'مخدات'} بدون تصميم.`)}
  /* entrance right/left (10/12): C is shorter by nature (the entrance), so no A–C check; only warn when the open wall (B for right, D for left)
 is longer than the wall facing it */
 if(it.shape==='O'){const a=num(it.wood.A),cc=num(it.wood.C),b=num(it.wood.B),dd=num(it.wood.D),g=cjoin(it);
@@ -150,25 +150,25 @@ function drawPlan(svg,it,hi,mode){
  const P=(arr,attr)=>{arr.forEach(p=>pts.push(p));shapes.push({arr,attr})};
  /* decision of 12/12: cushions (side cushions included) are drawn after all the foam, so no foam of another side covers them */
  const LATE=[],PL=(arr,attr)=>{arr.forEach(p=>pts.push(p));LATE.push({arr,attr})};
- const MAT=mini?'#9aa0b4':'#5a6fd6',DARK='#262b3d',BOX='#6b4a2b';
+ const MAT=sW(it)?(mini?'#b3a184':'#b08a5e'):mini?'#9aa0b4':'#5a6fd6',DARK='#262b3d',BOX='#6b4a2b';
  /* 18/12 (sheet plans, technical style): the base wood of a side stops at its corner — a passing side runs to the wall and the other stops at it,
    and a corner piece is drawn in its own shape — so no crossing lines at the corners */
  const TK=!!(svg.dataset&&svg.dataset.tech),TS={},TE={};if(TK&&mode!=='inner')(cornersOf(it)||[]).forEach(([p,n],i)=>{const cn=it.corners[i]||{},a=num(cn.a)||d,b=num(cn.b)||d;if(cn.type==='poly')return;if(cn.type==='pass'){if(cn.over===n)TE[p]=d;else TS[n]=d}else{TE[p]=a;TS[n]=b}});
  /* 18/12 (sheet, inner wood plan): no faint wall frame behind the pieces and no gap between two pieces — they only added useless lines */
- const inner0=mode==='inner';if(!(TK&&inner0))sides.forEach(k=>P(quad(k,TS[k]||0,L(k)-(TE[k]||0),0,d),`fill="${mini?'#c9ccd8':'#8b6b4a'}" fill-opacity="${mini?1:inner0?.12:.55}"`));
+ const inner0=mode==='inner';if(!(TK&&inner0)&&!sF(it))sides.forEach(k=>P(quad(k,TS[k]||0,L(k)-(TE[k]||0),0,d),`fill="${mini?'#c9ccd8':'#8b6b4a'}" fill-opacity="${mini?1:inner0?.12:.55}"`));
  const inner=mode==='inner',IW=inner?innerWood(it):null;
  sides.forEach(k=>{const len=L(k),o=c[k];
   if(inner){const e1=at(k,0,0),e2=at(k,len,0);let ang=Math.atan2(e2[1]-e1[1],e2[0]-e1[0])*180/Math.PI;if(ang>90)ang-=180;if(ang<=-90)ang+=180;pts.push(at(k,len/2,-44));
    IW[k].forEach((g,j)=>{P(quad(k,g.a+(TK?0:1),g.b-(TK?0:1),0,d),'fill="#8b6b4a" stroke="#4a3520" stroke-width="1"');const m=at(k,(g.a+g.b)/2,d/2);labels.push({x:m[0],y:m[1],t:IW[k].length>1?k+'-'+(j+1):k,cls:'side'});const mp=at(k,(g.a+g.b)/2,-26);labels.push({x:mp[0],y:mp[1],t:f1(g.len)+'‎ cm',cls:'wdim',deg:F[k].arc?tang(k,(g.a+g.b)/2):ang});LN(k,g.a,g.b,-9,'w');lines.push([at(k,g.a,0),at(k,g.a,-15),'t']);lines.push([at(k,g.b,0),at(k,g.b,-15),'t'])});return}
   const ms=o.s,me=len-o.e;
-  const ins=mini?0:Math.min(6,d*.08);
+  const ins=mini||sF(it)?0:Math.min(6,d*.08);
   const gsg=o.wood?o.segs:[{a:ms,b:me,len:me-ms,cn:0,cs:0,name:k}];
-  gsg.forEach(g=>{if(g.b<=g.a)return;P(quad(k,g.a+ins,g.b-ins,ins,d-ins),`fill="${hi===k?HOT:MAT}" fill-opacity="${mini?1:.85}"`);
-   if(!mini&&!(svg.dataset&&(svg.dataset.bpieces||svg.dataset.noside))&&g.cn&&g.cs){const sq=(x)=>PL(quad(k,x+2,x+SIDEC-2,3,d*.85),'fill="#e0643a" fill-opacity=".8"');if(g.sdS)sq(g.a);if(g.sdE)sq(g.b-SIDEC);let p=g.a+SIDEC*(g.sdS||0);for(let i=0;i<g.cn&&p<g.b-1;i++){const q=Math.min(p+g.cs,g.b);PL(quad(k,p+3,q-3,3,d*.3),'fill="#ffffff" fill-opacity=".85"');p=q}}
+  gsg.forEach(g=>{if(g.b<=g.a)return;if(!sW(it)||hi===k)P(quad(k,g.a+ins,g.b-ins,ins,d-ins),`fill="${hi===k?HOT:MAT}" fill-opacity="${mini?1:.85}"`);
+   if(!mini&&!sW(it)&&!(svg.dataset&&(svg.dataset.bpieces||svg.dataset.noside))&&g.cn&&g.cs){const sq=(x)=>PL(quad(k,x+2,x+SIDEC-2,3,d*.85),'fill="#e0643a" fill-opacity=".8"');if(g.sdS)sq(g.a);if(g.sdE)sq(g.b-SIDEC);let p=g.a+SIDEC*(g.sdS||0);for(let i=0;i<g.cn&&p<g.b-1;i++){const q=Math.min(p+g.cs,g.b);PL(quad(k,p+3,q-3,3,d*.3),'fill="#ffffff" fill-opacity=".85"');p=q}}
    if(!mini){const m=at(k,(g.a+g.b)/2,d*.65);labels.push({x:m[0],y:m[1],t:g.name,cls:'side'});if(mode==='mat'&&o.wood){const e1=at(k,0,0),e2=at(k,len,0);let ang=Math.atan2(e2[1]-e1[1],e2[0]-e1[0])*180/Math.PI;if(ang>90)ang-=180;if(ang<=-90)ang+=180;const mp=at(k,(g.a+g.b)/2,-26);labels.push({x:mp[0],y:mp[1],t:f1(g.len)+'‎ cm',cls:'mdim',deg:F[k].arc?tang(k,(g.a+g.b)/2):ang});LN(k,g.a,g.b,-9,'m');lines.push([at(k,g.a,-2),at(k,g.a,-15),'t']);lines.push([at(k,g.b,-2),at(k,g.b,-15),'t'])}}});
   (o.boxes||[]).forEach(([x,y])=>P(quad(k,x,y,0,d),`fill="${BOX}"`));
 /* back plan (10/12): no cushions drawn */
-if(!mini&&!(svg.dataset&&(svg.dataset.bpieces||svg.dataset.noside)))(o.ccush||[]).forEach(g=>PL(quad(k,g.a+3,g.b-3,3,d*.3),'fill="#ffffff" fill-opacity=".85"'));
+if(!mini&&!sW(it)&&!(svg.dataset&&(svg.dataset.bpieces||svg.dataset.noside)))(o.ccush||[]).forEach(g=>PL(quad(k,g.a+3,g.b-3,3,d*.3),'fill="#ffffff" fill-opacity=".85"'));
   if(!mini){const bx=hasBack(it,k)?14:0,off=(wood?-30:(mode==='plan'||mode==='arms'||mode==='back')?-26:-24)-bx,e1=at(k,0,0),e2=at(k,len,0);let ang=Math.atan2(e2[1]-e1[1],e2[0]-e1[0])*180/Math.PI;if(ang>90)ang-=180;if(ang<=-90)ang+=180;
    const vert=Math.abs(e2[0]-e1[0])<1,lp=at(k,len/2,off);if(!wood)pts.push(at(k,len/2,-44-bx));
    /* decision of 10/12 (sheet wood plan): where the back shortens a wall, two lines — «خشب» inside, «جدار» thin and grey outside it */
@@ -210,7 +210,7 @@ if(inner){if(cn.type==='pass')return;const LW='#faf6ee',LS='#d9c9a8',L2=(u,v)=>[
  /* 18/12 (sheet): the corner's size on its two wall sides, like the other pieces — no «زاوية N» */
  [[n,0,b,1],[p,L(p)-a,L(p),0]].forEach(([k,x0,x1])=>{const e1=at(k,0,0),e2=at(k,1,0);let ang=Math.atan2(e2[1]-e1[1],e2[0]-e1[0])*180/Math.PI;if(ang>90)ang-=180;if(ang<=-90)ang+=180;const mp=at(k,(x0+x1)/2,-26);labels.push({x:mp[0],y:mp[1],t:f1(x1-x0)+'‎ cm',cls:'wdim',deg:ang});LN(k,x0,x1,-9,'w');lines.push([at(k,x0,0),at(k,x0,-15),'t']);lines.push([at(k,x1,0),at(k,x1,-15),'t']);pts.push(at(k,(x0+x1)/2,-44))});return}
   if(cn.type==='pass'){if(fillOn)P(box,`fill="${HOT}"`);return}
-  if(cn.type==='tri'){const g=triGeom(a,d),L2=(u,v)=>[C[0]+un[0]*u-up[0]*v,C[1]+un[1]*u-up[1]*v];if(g.ok){P([L2(0,0),L2(g.c,0),L2(0,g.c)],`fill="${fillOn?HOT:BOX}"`);P([[g.c,0],[a,0],[a,d],[d,a],[0,a],[0,g.c]].map(([u,v])=>L2(u,v)),`fill="${fillOn?HOT:MAT}" fill-opacity="${mini?1:.9}" stroke="#16203a" stroke-width="1" data-crn="1"`)}else P(q,`fill="${DARK}"`)}
+  if(cn.type==='tri'){const g=triGeom(a,d),L2=(u,v)=>[C[0]+un[0]*u-up[0]*v,C[1]+un[1]*u-up[1]*v];if(g.ok){P([L2(0,0),L2(g.c,0),L2(0,g.c)],sF(it)&&!fillOn?'fill="#ffffff" stroke="#9aa0b4" stroke-dasharray="4 3"':`fill="${fillOn?HOT:BOX}"`);P([[g.c,0],[a,0],[a,d],[d,a],[0,a],[0,g.c]].map(([u,v])=>L2(u,v)),`fill="${fillOn?HOT:MAT}" fill-opacity="${mini?1:.9}" stroke="#16203a" stroke-width="1" data-crn="1"`)}else P(q,`fill="${DARK}"`)}
   else if(cn.type==='cushion'&&a>d){const L2=(u,v)=>[C[0]+un[0]*u-up[0]*v,C[1]+un[1]*u-up[1]*v];P([[0,0],[a,0],[a,d],[d,a],[0,a]].map(([u,v])=>L2(u,v)),`fill="${fillOn?HOT:MAT}" fill-opacity="${mini?1:.9}" stroke="#16203a" stroke-width="1" data-crn="1"`)}
   else P(q,`fill="${fillOn?HOT:cn.type==='table'?DARK:mini?DARK:'#3e4fb8'}" data-crn="1"`)});
  const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),x0=Math.min(...xs),y0=Math.min(...ys),x1=Math.max(...xs),y1=Math.max(...ys);

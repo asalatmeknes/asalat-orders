@@ -11,7 +11,7 @@ function deptOf(aud){if(!aud||aud==='all')return null;if(aud.startsWith('d:'))re
 /* decision of 10/12: one general sheet for every department (no contact data, no QC box) */
 function secsFor(aud){return TPLS.all}
 /* ---- sheet content per product (same data & calculations as the on-screen review) ---- */
-function prodBlocks(o,i,aud,sh,secs){const it=o.items[i],on=k=>secs.includes(k),qc=on('qc'),B=[],cm=v=>f1(v)+'‎ cm';
+function prodBlocks(o,i,aud,sh,secs){const it=o.items[i];/* 24/12: wood only / foam only */if(sW(it))secs=secs.filter(k=>!['mplan','mtbl','ccut','tables'].includes(k));if(sF(it))secs=secs.filter(k=>!['wplan','iplan','wtbl','arms','back','tables'].includes(k));const on=k=>secs.includes(k),qc=on('qc'),B=[],cm=v=>f1(v)+'‎ cm';
  const T=(title,cols,head,rows)=>{if(!rows.length)return;if(qc){const k=.12,sc=(1-k);cols=[...cols.map(c=>c*sc),k];head=head?[...head,'مطابق']:null;rows=rows.map(r=>[...r,{box:true}])}const bl=tblBlocks(title,cols,head,rows);B.push(rows.length<=5?{group:true,float:true,items:bl}:bl,bGap(10));if(Array.isArray(B[B.length-2]))B.splice(B.length-2,1,...B[B.length-2])};
  if(it.type==='salon'){if(!SHAPES[it.shape]||!sidesOf(it).some(k=>num(it.wood[k])))return null;const c=calc(it);
   const dg=[];if(on('wplan'))dg.push({cap:'قياسات الخشب',w:360,h:290,mk:()=>planSvgEl(it,'plan')});if(on('mplan'))dg.push({cap:'قياسات الإسفنج',w:360,h:290,mk:()=>planSvgEl(it,'mat')});if(on('iplan'))dg.push({cap:'مقاسات تفصيل الخشب',w:360,h:290,mk:()=>planSvgEl(it,'inner')});
@@ -58,10 +58,10 @@ function prodBlocks(o,i,aud,sh,secs){const it=o.items[i],on=k=>secs.includes(k),
   const FR=frames(it),midX=(FR.W||0)/2,sideAt=(k,pos)=>{const f=FR.F[k];if(!f||f.arc)return 'r';const x=f.o[0]+f.u[0]*pos;return x>midX+1?'r':x<midX-1?'l':(f.u[0]>0?(pos?'r':'l'):(pos?'l':'r'))},LR={r:'يمين',l:'يسار'};
   const BL={blank:true,w:1,h:1},lrRows=(R,L,half)=>{const rows=[];for(let k=0;k<Math.max(R.length,L.length);k+=half){const rr=R.slice(k,k+half),ll=L.slice(k,k+half);while(rr.length<half)rr.push(BL);while(ll.length<half)ll.unshift(BL);let row=rr.concat(ll);if(MIR())row=row.reverse();if(row.some(x=>!x.blank))rows.push(row)}return rows};
   /* decision of 11/12: a polygon salon has no corners — no corners page */
-  let CRN=null;const cs=it.shape==='P'?[]:cornersOf(it)||[];if(on('corners')&&cs.length){const R=[],Lf=[];cs.forEach(([p,n],j)=>{const cn=it.corners[j],sd=sideAt(p,FR.L(p)),cap=`الزاوية ${j+1} (${p}-${n}) · ${CTYPE[cn.type].n} · ${LR[sd]}`;let cell;
+  let CRN=null;const cs=it.shape==='P'?[]:cornersOf(it)||[];if(on('corners')&&cs.length){const R=[],Lf=[];cs.forEach(([p,n],j)=>{const cn=it.corners[j],sd=sideAt(p,FR.L(p)),cap=`الزاوية ${j+1} (${p}-${n}) · ${ctN(it,cn.type)} · ${LR[sd]}`;let cell;
     if(cn.type==='pass'){const ov=cn.over||n,st=ov===n?p:n;cell={cap,w:300,h:270,mk:()=>planStrEl(passPlanSVG(it,j,300,270),'crn')}}
     else if(cn.type!=='tri'&&cn.type!=='cushion')cell={cap,text:cn.type==='poly'?String(f1(num(cn.a))):cm(num(cn.a))+' × '+cm(num(cn.b))};
-    else{const g=triGeom(num(cn.a),num(it.depth)||75);if(!g.ok)return;cell={cap,w:300,h:270,mk:()=>planStrEl(triSVG(g.S,g.d,300,270,cn.type==='cushion',sd==='r',true),'crn')}}
+    else{const g=triGeom(num(cn.a),num(it.depth)||75);if(!g.ok)return;cell={cap,w:300,h:270,mk:()=>planStrEl(svTri(it,triSVG(g.S,g.d,300,270,cn.type==='cushion',sd==='r',true)),'crn')}}
     (sd==='r'?R:Lf).push(cell)});
    /* decision of 10/12: all the corners together on one page (the section moves to the next page rather than being split) */
    /* decision of 18/12: the corners go on the page of the arms and boxes (one row under them); alone only when there is no such page */

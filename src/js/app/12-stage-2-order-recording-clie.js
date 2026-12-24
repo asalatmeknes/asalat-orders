@@ -6,7 +6,7 @@ const SIMPLE={tbig:['طاولة كبيرة','table'],tsmall:['طاولة صغي�
 const isSimple=it=>!!SIMPLE[it.type];
 const newSimple=t=>({type:t,label:'',name:'',qty:1,note:'',media:[],uid:'i'+rid(10)});
 const qtyOf=it=>Math.max(1,parseInt(it.qty)||1);
-function itemTitle(it){return it.label||(it.type==='salon'?'صالون '+(SHAPES[it.shape]?SHAPES[it.shape].n:''):it.type==='curtain'?'ستارة'+(it.room?' '+it.room:''):it.type==='other'?(it.name||'منتج آخر'):SIMPLE[it.type]?SIMPLE[it.type][0]:'منتج')}
+function itemTitle(it){return it.label||(it.type==='salon'?'صالون '+(SHAPES[it.shape]?SHAPES[it.shape].n:'')+svTail(it):it.type==='curtain'?'ستارة'+(it.room?' '+it.room:''):it.type==='other'?(it.name||'منتج آخر'):SIMPLE[it.type]?SIMPLE[it.type][0]:'منتج')}
 /* issues of simple products; salon/curtain keep their own checks */
 function issuesSimple(it){const o=[];if(it.type==='other'&&!String(it.name||'').trim())o.push('اسم المنتج ناقص.');if(!(parseInt(it.qty)>=1))o.push('الكمية ناقصة.');return o}
 function orderMissing(o){return(o.items||[]).flatMap((it,i)=>issues(it).map(t=>({i,uid:itemUid(it),t})))}

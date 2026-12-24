@@ -343,7 +343,7 @@ function cdSheet(it,c,T,B){const G=cdGroups(it,c);if(!G.length)return false;cons
   /* 17/12: the same plan again, with the cut size written on each piece laid on the foam (extensions, مضمة) */
   if(cdExt(it,c).length||cdMads(it,c).length){const sv2=cdPlanSVG(it,c,true,true);B.push(bDiag([{cap:'مقاسات القطع على الإسفنج (القياس الصافي، والسامبل بالرمادي)',w:700,h,mk:()=>planStrEl(sv2,'cush')}],1),bGap(6))}}
  B.push(...bPara('الخياطة: '+swOf(it).n+' · '+swDesc(swOf(it)),{size:PFS.body,b:swBl(it)}),bGap(4));
- if(!fsOk(it)&&!fsOld(it))B.push(...bPara('القماش غير معتمد: لا يُقص أي قماش قبل اعتماده في صفحة 3D.',{size:PFS.body+2,b:true}),bGap(4));
+ if(!sF(it)&&!fsOk(it)&&!fsOld(it))B.push(...bPara('القماش غير معتمد: لا يُقص أي قماش قبل اعتماده في صفحة 3D.',{size:PFS.body+2,b:true}),bGap(4));
  T('الأقمشة'+(it.fsel&&it.fsel.n?' · '+it.fsel.n+(fsMod(it)?' (معدّلة)':''):''),[.18,.3,.32,.2],['القماش','النوع','رقم القماش','العرض'],used.map(f=>[{t:cdLet(f),swatch:CD_FCOL[f],hatch:f},cdFN(f,two),fab[f]||'لم يُحدَّد',cdR(cdFW(it,f))+' cm']));
  B.push(...bPara(`الارتفاع ${CD_H} صافي / ${CD_HC} قص · هامش 1 سم لكل حافة تلتقي بقطعة أخرى`,{size:PFS.sm,c:PC.m}),bGap(6));
  const cells=[],BKS=new Map();G.forEach(g=>g.sizes.forEach(([l,n])=>{BKS.set(l,(BKS.get(l)||0)+n);cells.push({w:300,h:CD_SZH,mk:()=>planStrEl(cdSizeSVG(g.d,l,n,two),'cush')})}));

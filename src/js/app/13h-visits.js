@@ -50,7 +50,7 @@ function vsLeave(){if(!vsOn()||view==='new')return;vsKeep(order);order=blank();e
 function vsEdit(v,i){const L=vsLocal(v);order=JSON.parse(JSON.stringify(L));step=1;edit=i==null?null:i;sstep=i!=null&&order.items[i].shape?SLAST:0;tab='wood';view='new';store('asalat-draft',order);render()}
 
 /* ---------- the choices ---------- */
-function chNeed(o){const S=(o.items||[]).filter(it=>it.type==='salon'),C=(o.items||[]).some(it=>it.type==='curtain');return CHK.filter(([k])=>k==='cur'?C:!S.length?false:k==='corn'?S.some(it=>(cornersOf(it)||[]).length):true)}
+function chNeed(o){const S=(o.items||[]).filter(it=>it.type==='salon'),aW=S.length>0&&S.every(sW),aF=S.length>0&&S.every(sF),C=(o.items||[]).some(it=>it.type==='curtain');return CHK.filter(([k])=>k==='cur'?C:!S.length||(aW&&k==='fab')||(aF&&(k==='wood'||k==='arm'))?false:k==='corn'?S.some(it=>(cornersOf(it)||[]).length):true)}
 const choOf=(o,k)=>((o.ch||{})[k])||{s:'',v:''};
 const choMiss=o=>chNeed(o).filter(([k])=>{const c=choOf(o,k);return !c.s||(c.s!=='n'&&!String(c.v||'').trim())});
 const chApx=o=>chNeed(o).filter(([k])=>choOf(o,k).s==='x');

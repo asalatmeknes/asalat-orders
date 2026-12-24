@@ -20,7 +20,9 @@ const GDEF={B:{sides:['A','B','C','D'],corners:[['A','B'],['B','C'],['D','A']],e
  LS:{sides:['A','B','C'],corners:[['A','B']],ends:[['A','s'],['B','e'],['C','s'],['C','e']]},
  LL:{sides:['A','B','C','D'],corners:[['A','B'],['C','D']],ends:[['A','s'],['B','e'],['C','s'],['D','e']]}};
 function rGeo(it){const len=num(it.ra)||900,c=Math.min(Math.max(num(it.ro)||0,1),len*.98),k=c/len;let lo=1e-6,hi=Math.PI-1e-6;for(let i=0;i<60;i++){const m=(lo+hi)/2;if(Math.sin(m)/m>k)lo=m;else hi=m}const th=lo+hi,Rr=len/th;return{len,c,R:Rr,D:2*Rr,th,al:2*Math.PI-th}}
-function syncR(it){if(it.shape==='R'){if(it.ra==null)it.ra='900';if(it.ro==null)it.ro='120';it.wood=it.wood||{};it.wood.A=String(num(it.ra)||900)}}
+/* 24/12: the version of a salon — 'w' wood only, 'f' foam only (02b-salon-kind.js) */
+const sW=it=>!!it&&it.sv==='w',sF=it=>!!it&&it.sv==='f';
+function syncR(it){if(it.fx)fxSync(it);if(it.shape==='R'){if(it.ra==null)it.ra='900';if(it.ro==null)it.ro='120';it.wood=it.wood||{};it.wood.A=String(num(it.ra)||900)}}
 const LET='ABCDEFGHIJK',pN=it=>Math.min(12,Math.max(3,+it.pn||6));
 function polyAng(it){const n=pN(it);return 180-360/n}
 function sidesOf(it){if(it.shape==='P')return LET.slice(0,pN(it)-1).split('');return it.shape==='O'?GDEF[cjoin(it)].sides:(SHAPES[it.shape]||{sides:[]}).sides}
@@ -28,8 +30,8 @@ function cornersOf(it){if(it.shape==='P')return[];if(it.shape==='O')return GDEF[
 function endsOf(it){if(it.shape==='P'){const sd=sidesOf(it);return[[sd[0],'s'],[sd[sd.length-1],'e']]}if(it.shape==='O')return GDEF[cjoin(it)].ends;return ENDS[it.shape]}
 /* decoration space (قطعة ديكور) — decision of 10/12: an empty wooden space at an open end, part of the side's wood, with no foam;
    an armrest or a box may follow it. eKind = the piece at the end (arm, box or none), eDecor = the space length, eW = the piece width */
-const eKind=(it,e)=>{const t=(it.etype||{})[e]||'arm';return t==='decor'?((it.dafter||{})[e]||'none'):t};
-const eDecor=(it,e)=>((it.etype||{})[e]==='decor')?num((it.dlen||{})[e]):0;
+const eKind=(it,e)=>{if(sF(it))return 'none';const t=(it.etype||{})[e]||'arm';return t==='decor'?((it.dafter||{})[e]||'none'):t};
+const eDecor=(it,e)=>!sF(it)&&((it.etype||{})[e]==='decor')?num((it.dlen||{})[e]):0;
 const eW=(it,e)=>eKind(it,e)==='none'?0:num((it.ends||{})[e]);
 const ENDS={R:[['A','s'],['A','e']],I:[['A','s'],['A','e']],L:[['A','s'],['B','e']],U:[['C','s'],['B','e']],O:[]};
 const CTYPE={
@@ -250,10 +252,10 @@ const toast=m=>{if(SAVEMSG.test(m)&&Date.now()-lastBtnT<4000){const b=likeBtn(la
  const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2200)};
 /* 19/12: height = the foam (it was called «ارتفاع القاعدة»); front = the wooden front, fgap = its distance from the floor (older orders: 17 and 3) */
 const FRONT_H=17,FRONT_GAP=3;
-const newSalon=()=>({type:'salon',shape:'',depth:settings.depth,height:settings.height,front:settings.frontH||'17',fgap:settings.frontGap??'3',wood:{A:'',B:'',C:'',D:''},corners:[],ends:{},cush:{},cdreq:1,note:'',uid:'i'+rid(10),...(typeof swDef==='function'&&swDef().k!=='n'?{sew:swCopy(swDef())}:{})});
+const newSalon=()=>({type:'salon',...(settings.salonV==='wood'?{sv:'w'}:settings.salonV==='foam'?{sv:'f'}:{}),shape:'',depth:settings.depth,height:settings.height,front:settings.frontH||'17',fgap:settings.frontGap??'3',wood:{A:'',B:'',C:'',D:''},corners:[],ends:{},cush:{},cdreq:1,note:'',uid:'i'+rid(10),...(typeof swDef==='function'&&swDef().k!=='n'?{sew:swCopy(swDef())}:{})});
 function ensure(it){const cs=cornersOf(it)||[];if(it.shape==='P'){while(it.corners.length<cs.length)it.corners.push({type:'poly',a:settings.corner,b:settings.corner});it.corners.forEach(c=>{c.type='poly';c.b=c.a})}
  while(it.corners.length<cs.length)it.corners.push({type:'cushion',a:settings.corner,b:settings.corner});it.corners.length=cs.length;
  cs.forEach(([p,n],i)=>{const c=it.corners[i];if(c.over!==p&&c.over!==n)c.over=n==='A'?n:p});
- if(!it.etype)it.etype={};if(!it.mids)it.mids={};
+ if(!it.etype)it.etype={};if(it.sv)it.etype.sv=it.sv;/* 24/12: the only field of the version the client's page receives: no 3D there for wood or foam alone */if(!it.mids)it.mids={};
  (endsOf(it)||[]).forEach(([s,p])=>{if(it.ends[s+p]==null)it.ends[s+p]=settings.arm;if(!it.etype[s+p])it.etype[s+p]=num(it.ends[s+p])?'arm':'none'})}
 

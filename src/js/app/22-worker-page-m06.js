@@ -68,7 +68,7 @@ $('#app').addEventListener('input',e=>{const t=e.target,d=t.dataset;
  if(d.stntk){const[i,k]=d.stntk.split(':'),w=staff.workers[+i];if(w){const off=new Set(Array.isArray(w.pushOff)?w.pushOff:[]);t.checked?off.delete(k):off.add(k);w.pushOff=[...off];store('asalat-staff',staff)}return}
  if(d.hsearch!=null){homeSearch(t.value);return}
  if(edit==null)return;const it=order.items[edit];
- if(d.wood)it.wood[d.wood]=t.value;
+ if(d.wood){it.wood[d.wood]=t.value;fxBack(it,d.wood,t.value)}
  else if(d.corner){const[i,k]=d.corner.split(':');if(k==='s'){it.corners[i].a=t.value;it.corners[i].b=t.value}else it.corners[i][k]=t.value}
  else if(d.end)it.ends[d.end]=t.value;
  else if(d.dlen)(it.dlen=it.dlen||{})[d.dlen]=t.value;
