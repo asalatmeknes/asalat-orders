@@ -1,4 +1,4 @@
-/* Asalat Orders — the 3D salon for the client page, built 20261224185034 by build.py from src/js/app. Do not edit. */
+/* Asalat Orders — the 3D salon for the client page, built 20261224233001 by build.py from src/js/app. Do not edit. */
 (()=>{
 const settings={},load=(k,d)=>d,store=()=>{},itemUid=()=>"",itemTitle=()=>"",askDlg=async()=>false;let S3D=null;const s3get=async()=>"",s3put=()=>{};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -16,23 +16,29 @@ const GDEF={B:{sides:['A','B','C','D'],corners:[['A','B'],['B','C'],['D','A']],e
  AA:{sides:['A1','A2','B','C1','C2','D'],corners:[['A2','B'],['B','C1'],['C2','D'],['D','A1']],ends:[['A1','e'],['A2','s'],['C1','e'],['C2','s']]},
  US:{sides:['D','A','B','C'],corners:[['D','A'],['A','B']],ends:[['D','s'],['B','e'],['C','s'],['C','e']]},
  LS:{sides:['A','B','C'],corners:[['A','B']],ends:[['A','s'],['B','e'],['C','s'],['C','e']]},
- LL:{sides:['A','B','C','D'],corners:[['A','B'],['C','D']],ends:[['A','s'],['B','e'],['C','s'],['D','e']]}};
+ LL:{sides:['A','B','C','D'],corners:[['A','B'],['C','D']],ends:[['A','s'],['B','e'],['C','s'],['D','e']]},
+ /* 24/12 (his drawing): two Ls side by side, C-D on the left and A-B on the right, open between C and A; the opening is written (it.wood.gap) */
+ LF:{sides:['A','B','C','D'],corners:[['A','B'],['D','C']],ends:[['A','s'],['B','e'],['C','e'],['D','s']]}};
+const isLF=it=>it.shape==='O'&&cjoin(it)==='LF';
 function rGeo(it){const len=num(it.ra)||900,c=Math.min(Math.max(num(it.ro)||0,1),len*.98),k=c/len;let lo=1e-6,hi=Math.PI-1e-6;for(let i=0;i<60;i++){const m=(lo+hi)/2;if(Math.sin(m)/m>k)lo=m;else hi=m}const th=lo+hi,Rr=len/th;return{len,c,R:Rr,D:2*Rr,th,al:2*Math.PI-th}}
-function syncR(it){if(it.shape==='R'){if(it.ra==null)it.ra='900';if(it.ro==null)it.ro='120';it.wood=it.wood||{};it.wood.A=String(num(it.ra)||900)}}
+/* 24/12: the version of a salon — 'w' wood only, 'f' foam only (02b-salon-kind.js) */
+const sW=it=>!!it&&it.sv==='w',sF=it=>!!it&&it.sv==='f';
+function syncR(it){if(it.fx)fxSync(it);if(it.shape==='R'){if(it.ra==null)it.ra='900';if(it.ro==null)it.ro='120';it.wood=it.wood||{};it.wood.A=String(num(it.ra)||900)}}
 const LET='ABCDEFGHIJK',pN=it=>Math.min(12,Math.max(3,+it.pn||6));
 function sidesOf(it){if(it.shape==='P')return LET.slice(0,pN(it)-1).split('');return it.shape==='O'?GDEF[cjoin(it)].sides:(SHAPES[it.shape]||{sides:[]}).sides}
 function cornersOf(it){if(it.shape==='P')return[];if(it.shape==='O')return GDEF[cjoin(it)].corners;return CORNERS[it.shape]}
 function endsOf(it){if(it.shape==='P'){const sd=sidesOf(it);return[[sd[0],'s'],[sd[sd.length-1],'e']]}if(it.shape==='O')return GDEF[cjoin(it)].ends;return ENDS[it.shape]}
 /* decoration space (قطعة ديكور) — decision of 10/12: an empty wooden space at an open end, part of the side's wood, with no foam;
    an armrest or a box may follow it. eKind = the piece at the end (arm, box or none), eDecor = the space length, eW = the piece width */
-const eKind=(it,e)=>{const t=(it.etype||{})[e]||'arm';return t==='decor'?((it.dafter||{})[e]||'none'):t};
-const eDecor=(it,e)=>((it.etype||{})[e]==='decor')?num((it.dlen||{})[e]):0;
+const eKind=(it,e)=>{if(sF(it))return 'none';const t=(it.etype||{})[e]||'arm';return t==='decor'?((it.dafter||{})[e]||'none'):t};
+const eDecor=(it,e)=>!sF(it)&&((it.etype||{})[e]==='decor')?num((it.dlen||{})[e]):0;
+const eW=(it,e)=>eKind(it,e)==='none'?0:num((it.ends||{})[e]);
 const ENDS={R:[['A','s'],['A','e']],I:[['A','s'],['A','e']],L:[['A','s'],['B','e']],U:[['C','s'],['B','e']],O:[]};
 const FRONT_H=17,FRONT_GAP=3;
 const SIDEC=28,CUSH_MIN=78,CUSH_MAX=90,CUSH_X=100,CUSH_MIN2=75;
 /* 18/12: a count is recorded with the foam length it was chosen for (cush.at); if that length changes, the count is dropped and asked again.
    A cushion under 75 or over 100 cm is refused: red card, listed in the missing items, asked before going on (old orders without «at» keep their count). */
-const backOK=it=>['I','L','U','O','P'].includes(it.shape);
+const backOK=it=>!sF(it)&&['I','L','U','O','P'].includes(it.shape);
 const hasBack=(it,k)=>backOK(it)&&!!(it.back&&Array.isArray(it.back.sides)&&it.back.sides.includes(k)&&sidesOf(it).includes(k));
 /* decision of 17/12: the back may have a different thickness per wall (back.diff + back.ts[k]); an empty value = the default back.t */
 const backTk=(it,k)=>{const b=it.back||{},v=b.diff&&b.ts?num(b.ts[k]):0;return v||num(b.t)||0};
@@ -41,7 +47,7 @@ function backCut(it,k){const t=backT(it);let s=0,e=0;if(t&&it.shape!=='P')(corne
 /* front panel (لوح الواجهة) — decision of 10/12: an open end with an armrest or a box has a 2 cm panel on its face; its thickness comes off
    the side (wood, foam, cushions). An end with nothing ("بدون") loses nothing. The panel is not listed as a piece. */
 const ENDP=2;
-function endCut(it,k){let s=0,e=0;(endsOf(it)||[]).forEach(([q,p])=>{if(q!==k)return;const t=(it.etype||{})[q+p]||'arm';if(t==='none')return;if(p==='s')s+=ENDP;else e+=ENDP});return{s,e}}
+function endCut(it,k){let s=0,e=0;if(sF(it))return{s,e};(endsOf(it)||[]).forEach(([q,p])=>{if(q!==k)return;const t=(it.etype||{})[q+p]||'arm';if(t==='none')return;if(p==='s')s+=ENDP;else e+=ENDP});return{s,e}}
 function woodEff(it,k){const w=num((it.wood||{})[k]);if(!w)return w;const c=backCut(it,k),f=endCut(it,k);return Math.max(0,w-c.s-c.e-f.s-f.e)}
 /* the back strip of each wall, as drawn in the plans: the same extents as backPieces (10/12) */
 /* polygon salon (10/12): each back piece = the seat length on the wall side (the wall length), straight cuts, no mitre,
@@ -74,6 +80,7 @@ function frames(it){syncR(it);const d=num(it.depth)||75,L=k=>woodEff(it,k)||(k==
   else if(gv==='LS'){W=Math.max(L('A'),L('C'));H=L('B')+g+d;F.A={o:[W-L('A'),0],u:[1,0],n:[0,1]};F.B={o:[W,0],u:[0,1],n:[-1,0]}}
   else{W=Math.max(L('A'),L('C'))+g+d;H=Math.max(L('B'),L('D'))+g+d;F.A={o:[W-L('A'),0],u:[1,0],n:[0,1]};F.B={o:[W,0],u:[0,1],n:[-1,0]};F.D={o:[0,H],u:[0,-1],n:[1,0]}}
   F.C=gv==='LL'?{o:[L('C'),H],u:[-1,0],n:[0,-1]}:{o:[(W+L('C'))/2,H],u:[-1,0],n:[0,-1]};return{d,W,H,L,F}}
+ if(gv==='LF'){const g=num(it.wood.gap)||120,W=L('C')+g+L('A');return{d,W,H:Math.max(L('B'),L('D')),L,F:{A:{o:[L('C')+g,0],u:[1,0],n:[0,1]},B:{o:[W,0],u:[0,1],n:[-1,0]},C:{o:[0,0],u:[1,0],n:[0,1]},D:{o:[0,L('D')],u:[0,-1],n:[1,0]}}}}
  if(gv==='M'||gv==='AA'){const gap=Math.max(90,d*1.2),wA=gv==='AA'?L('A1')+L('A2')+gap:L('A'),wC=L('C1')+L('C2')+gap,W=Math.max(wA,wC),H=Math.max(L('B'),L('D'));
   const F={B:{o:[W,0],u:[0,1],n:[-1,0]},C1:{o:[W,H],u:[-1,0],n:[0,-1]},C2:{o:[L('C2'),H],u:[-1,0],n:[0,-1]},D:{o:[0,H],u:[0,-1],n:[1,0]}};
   if(gv==='AA'){F.A1={o:[0,0],u:[1,0],n:[0,1]};F.A2={o:[W-L('A2'),0],u:[1,0],n:[0,1]}}else F.A={o:[0,0],u:[1,0],n:[0,1]};
@@ -86,6 +93,9 @@ of the wall it joins (D or B); only the open end takes the difference in length 
 if(sh==='O'){F.D={o:[0,L('D')],u:[0,-1],n:[1,0]};F.C=cjoin(it)==='D'?{o:[L('C'),L('D')],u:[-1,0],n:[0,-1]}:{o:[W,L('B')],u:[-1,0],n:[0,-1]}}
  return{d,W,H,L,F}}
 const ARMSH={straight:'مستقيم',slant:'مائل',curve:'مقوّس',steps:'مدرّج'};
+function fxAdd(it,k){const c=backCut(it,k),f=endCut(it,k);let v=c.s+c.e+f.s+f.e;(endsOf(it)||[]).forEach(([q,p])=>{if(q===k)v+=eDecor(it,k+p)+eW(it,k+p)});((it.mids||{})[k]||[]).forEach(m=>{v+=num(m.w)||40});return v}
+function fxSync(it){if(!it.fx)return;sidesOf(it).forEach(k=>{const b=num(it.fx[k]);if(!b)return;const v=String(Math.round((b+fxAdd(it,k))*100)/100);it.wood[k]=v;if(it.shape==='R')it.ra=v})}
+/* a wall typed by hand after the change: the foam becomes what is left of it */
 const tbSh=t=>t.shape||(t.rd?'round':'');
 const tbList=it=>Array.isArray(it.tables)?it.tables:[];
 const CD_H=58,CD_HC=60,CD_SA=1,CD_MID=30,CD_FW=140;
@@ -335,7 +345,7 @@ function frames3(c,SD,bk,CR){const G=frames(it),T=it.shape==='P'?Math.tan(Math.P
    FR[key]={o:p,u,n:[-u[1],u[0]],w:l,js:j?t:0,je:j<M-1?t:0,sm:!m,s0:j*w/M,len:w/M};FR[key+'n']={o:p,u,n:[-u[1],u[0]],w:l};A[nm].push(key)}}});
  const pts=()=>SD.flatMap(k=>FR[k].arc?FR[k].ws.flatMap(q=>[at(q,0,0),at(q,FR[q].w,0)]):[at(k,0,-bk(k)),at(k,FR[k].w,-bk(k)),at(k,0,D),at(k,FR[k].w,D)]);
  let P=pts();const mn=[0,1].map(i=>Math.min(...P.map(p=>p[i])));Object.values(FR).forEach(f=>{const o=f.arc?f.c:f.o;if(o.mv)return;o[0]-=mn[0];o[1]-=mn[1];o.mv=1});P=pts();W0=Math.max(...P.map(p=>p[0]));ZM=Math.max(...P.map(p=>p[1]));
- const E=(endsOf(it)||[]).map(([k,p])=>at(k,p==='s'?0:FR[k].w,D/2)),e=[0,1].map(i=>E.reduce((t,p)=>t+p[i],0)/E.length);let cx,cz,rw,rl,n=0,rot=0;
+ /* LF: seen from the open bottom, not from the opening on top */const E=(endsOf(it)||[]).filter(([k])=>!isLF(it)||k==='B'||k==='D').map(([k,p])=>at(k,p==='s'?0:FR[k].w,D/2)),e=[0,1].map(i=>E.reduce((t,p)=>t+p[i],0)/E.length);let cx,cz,rw,rl,n=0,rot=0;
  if(it.shape==='O'){let x0=0,x1=W0,z0=0,z1=ZM;SD.forEach(k=>{const n=FR[k].n,q=at(k,0,D);if(n[0]>.5)x0=Math.max(x0,q[0]);if(n[0]<-.5)x1=Math.min(x1,q[0]);if(n[1]>.5)z0=Math.max(z0,q[1]);if(n[1]<-.5)z1=Math.min(z1,q[1])});cx=(x0+x1)/2;cz=(z0+z1)/2;rw=Math.max(50,(x1-x0)/2-30);rl=Math.max(50,(z1-z0)/2-30)}
  else if(it.shape==='R'){const f=FR.A;[cx,cz]=f.c;n=8;rot=Math.PI/8;rw=rl=Math.max(40,f.R-D-28)/Math.cos(Math.PI/8)}
  else{const V=[...SD.map(k=>at(k,0,0)),at(SD[SD.length-1],FR[SD[SD.length-1]].w,0)];n=pN(it);cx=V.reduce((t,p)=>t+p[0],0)/V.length;cz=V.reduce((t,p)=>t+p[1],0)/V.length;const ap=Math.min(...SD.map(k=>{const f=FR[k];return Math.abs((cx-f.o[0])*f.n[0]+(cz-f.o[1])*f.n[1])-D}));rot=Math.atan2(V[0][1]-cz,V[0][0]-cx);rw=rl=Math.max(40,ap-28)/Math.cos(Math.PI/n)}
@@ -670,5 +680,5 @@ el.addEventListener('click',e=>{const b=e.target.closest('[data-s3]');if(!b)retu
  if(ch)dirtyO=isDirty();build();ui()});
 try{if(!gl)throw 0;setup();/* the client's page hands the photos over already decoded */if(opt.im)for(const k in opt.im){const r=it.s3f[k];ED[k]=k==='R'?{im:opt.im[k],id:r.id,p:r.p}:{im:opt.im[k],id:r.id,c:r.c,w:r.w,mode:r.mode,rot:r.rot,cen:!!r.cen};bake(k)}build();ui();go('f');draw();if(it.s3f&&!opt.im)loadPh();if(!opt.shot){const h=$('hint');h.hidden=false;const off=()=>{h.hidden=true};setTimeout(off,5000);cv.addEventListener('pointerdown',()=>setTimeout(off,900),{once:true})}if(opt.shot){const u=cv.toDataURL('image/jpeg',.86);close();return u}}catch(x){if(opt.shot){close();return''}console.warn('3d',x);$('tag').hidden=false;$('tag').textContent='هذا الهاتف لا يدعم عرض 3D'}
 return{close:tryClose,get dirty(){return dirtyO},get it(){return it},PK:()=>PK,sel:()=>sel,arms:()=>Object.fromEntries((endsOf(it)||[]).filter(([k,p])=>eKind(it,k+p)==='arm').map(([k,p])=>[k+p,armKind((it.eshape||{})[k+p])])),at:(p,a,b)=>{mats();const q=proj([0,1,2].map(i=>p.o[i]+p.ax[0][i]*p.h[0]*a+p.ax[1][i]*p.h[1]*b+p.ax[2][i]*p.h[2])),r=cv.getBoundingClientRect();return[r.left+(q[0]*.5+.5)*r.width,r.top+(.5-q[1]*.5)*r.height]},H:()=>({gap:GP,wood:H,seat:SY,arm:H+AH,box:H+BH}),small:()=>PK.filter(p=>p.t==='sc').map(p=>p.key),walls:()=>({n:WL.length/4,h:SY+CH+30}),cam,TB,RD,S,RG,cu:()=>PK.filter(p=>p.t==='cu').map(p=>({key:p.key,len:p.len,w:p.h[0]*2})),seatR:()=>FR.A&&FR.A.R,RGC,rug:()=>rugD,top:()=>({cush:SY+CH,box:tbTop(),front:tbF(),sq:SY+CH+TQ.up,sqf:TQ.fh}),set:o=>{Object.assign(it,o);build();ui()},EP:()=>EP,ends:()=>EF}}
-window.SALON3D={miss:g=>{try{if(sidesOf(g).some(k=>!(num((g.wood||{})[k])>60)))return 1;const c=calc(g);return sidesOf(g).some(k=>c[k].mat<=0)?1:0}catch(e){console.warn(e);return 0}},open:(g,im)=>S3D||(S3D=s3dRun({id:"",items:[g]},0,true,{client:1,im:im||{}})),shot:(g,w,h,im)=>s3dRun({id:"",items:[g]},0,true,{client:1,shot:[w,h],im:im||{}}),photos:async(g,get)=>{const o={};for(const k in g.s3f||{})try{let u=g.s3f[k].u,w=0,h=0;if(!u&&get){const r=await get(g.s3f[k].id);if(r){u=r.u;w=+r.w||0;h=+r.h||0}}if(!u)continue;const i=new Image();i.src=u;await i.decode();if(w&&h&&(i.naturalWidth!==w||i.naturalHeight!==h)){const c=document.createElement("canvas");c.width=w;c.height=h;c.getContext("2d").drawImage(i,0,0,w,h);o[k]=c}else o[k]=i}catch(e){}return o},_calc:calc,_pieces:it=>[cdList(it,calc(it)),cdExt(it,calc(it)),cdMads(it,calc(it)),cdCorners(it)]}
+window.SALON3D={miss:g=>{try{if((g.etype||{}).sv)return 1;if(sidesOf(g).some(k=>!(num((g.wood||{})[k])>60)))return 1;const c=calc(g);return sidesOf(g).some(k=>c[k].mat<=0)?1:0}catch(e){console.warn(e);return 0}},open:(g,im)=>S3D||(S3D=s3dRun({id:"",items:[g]},0,true,{client:1,im:im||{}})),shot:(g,w,h,im)=>s3dRun({id:"",items:[g]},0,true,{client:1,shot:[w,h],im:im||{}}),photos:async(g,get)=>{const o={};for(const k in g.s3f||{})try{let u=g.s3f[k].u,w=0,h=0;if(!u&&get){const r=await get(g.s3f[k].id);if(r){u=r.u;w=+r.w||0;h=+r.h||0}}if(!u)continue;const i=new Image();i.src=u;await i.decode();if(w&&h&&(i.naturalWidth!==w||i.naturalHeight!==h)){const c=document.createElement("canvas");c.width=w;c.height=h;c.getContext("2d").drawImage(i,0,0,w,h);o[k]=c}else o[k]=i}catch(e){}return o},_calc:calc,_pieces:it=>[cdList(it,calc(it)),cdExt(it,calc(it)),cdMads(it,calc(it)),cdCorners(it)]}
 })();
