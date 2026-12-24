@@ -7,6 +7,14 @@
    If the conversation cannot start, the one-sentence way (24c-voice.js) opens in its place.
    ===================================================================== */
 const LV={ws:null,ac:null,st:null,q:[],at:0,ok:0,mute:0,last:0,t0:0,run:0,note:null,wait:0,cap:'',me:'',tick:0,paid:false,use:0,tu:0,sent:0,left:0,act:null};
+/* the rules he gives by talking to us; sent with each new conversation. A correction of his manners goes HERE (no change on the server) */
+const LV_NOTES=[
+ 'لا تكرر كلامه ولا تصف ما فعلته إذا كان يراه على الشاشة. مثال: «رجع للصفحة الرئيسية» → افتحها واسكت، ولا تقل «رجعت للصفحة الرئيسية».',
+ 'إذا كان فتح صفحة أو كتابة خانة أو ضغط زر هو كل ما طلبه، أرسل done مع الطلب ثم اسكت تماماً. إذا بقيت خطوات، أكملها دون أن تعلن كل خطوة.',
+ 'تكلم فقط لأحد هذه الأسباب: جواب عن سؤاله، سؤال عن معلومة ناقصة، سبب رفض أو مشكلة، أو زر يجب أن يضغطه بيده: قل «أكّد» فقط.',
+ 'بعد رسالة [التطبيق] عن الحفظ لا تقل شيئاً، لأن التطبيق يظهرها له. تكلم فقط إذا بقي شيء من طلبه.',
+ 'لا مقدمات ولا مجاملات: لا «واخا، غادي ندير»، ولا «واش محتاج شي حاجة أخرى».'
+].map(x=>'- '+x).join('\n');
 const LV_WS='wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained?access_token=';
 /* the microphone → 16 kHz, 16 bit, a piece every 100 ms */
 const LV_WK=`registerProcessor('lv',class extends AudioWorkletProcessor{constructor(){super();this.r=sampleRate/16000;this.p=0;this.s=0;this.n=0;this.o=new Int16Array(1600);this.i=0}
@@ -23,7 +31,7 @@ async function lvStart(){if(window.LV_ON)return;if(VD)vdShow();if(rec){toast('أ
  try{const AC=window.AudioContext||window.webkitAudioContext;LV.ac=new AC();LV.ac.resume();
   try{LV.st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}catch(e){lvEnd();voBox('الميكروفون غير متاح',`<p>اسمح للتطبيق باستعمال الميكروفون من إعدادات الهاتف، ثم أعد المحاولة.</p>${VO_AGAIN}`);return}
   if(run!==LV.run){return}
-  const r=await fetch(voUrl(),{method:'POST',headers:await voHead(),body:JSON.stringify({live:true,voice:VS.id,depts:(staff.depts||[]).map(x=>x.name).filter(Boolean)})}),d=await r.json();if(run!==LV.run)return;if(!r.ok||!d.token)throw new Error(d.error||'busy');LV.paid=d.paid===true;LV.left=Math.max(0,(+d.cap||0)-(+d.spent||0));
+  const r=await fetch(voUrl(),{method:'POST',headers:await voHead(),body:JSON.stringify({live:true,notes:LV_NOTES,voice:VS.id,depts:(staff.depts||[]).map(x=>x.name).filter(Boolean)})}),d=await r.json();if(run!==LV.run)return;if(!r.ok||!d.token)throw new Error(d.error||'busy');LV.paid=d.paid===true;LV.left=Math.max(0,(+d.cap||0)-(+d.spent||0));
   const u=URL.createObjectURL(new Blob([LV_WK],{type:'text/javascript'}));await LV.ac.audioWorklet.addModule(u);URL.revokeObjectURL(u);if(run!==LV.run)return;
   const ws=LV.ws=new WebSocket(LV_WS+encodeURIComponent(d.token));ws.binaryType='arraybuffer';
   const late=setTimeout(()=>{if(run===LV.run&&!LV.ok)lvFail()},9000);
@@ -50,7 +58,7 @@ function lvMsg(m){if(m.usageMetadata)lvUse(m.usageMetadata);if(m.serverContent&&
   if(c.inputTranscription&&c.inputTranscription.text){LV.last=Date.now();if(LV.fresh!==0){LV.me='';LV.fresh=0}LV.me=(LV.me+c.inputTranscription.text).slice(-120);if(!LV.q.length)lvBar('hear')}
   if(c.outputTranscription&&c.outputTranscription.text){if(LV.fresh===0){LV.cap='';LV.fresh=1}LV.cap=(LV.cap+c.outputTranscription.text).slice(-160)}
   ((c.modelTurn||{}).parts||[]).forEach(p=>{if(p.inlineData&&p.inlineData.data){LV.last=Date.now();lvPlay(p.inlineData.data)}})}
- if(m.toolCall)(m.toolCall.functionCalls||[]).forEach(f=>{let r;try{r=lvTool(f.name,f.args||{})}catch(e){r={error:'تعذّر ذلك'}}const S=x=>{LV.last=Date.now();lvSend({toolResponse:{functionResponses:[{id:f.id,name:f.name,response:x}]}})};if(r&&r.then)r.then(S,()=>S({error:'تعذّر ذلك'}));else S(r)})}
+ if(m.toolCall)(m.toolCall.functionCalls||[]).forEach(f=>{let r;try{r=lvTool(f.name,f.args||{})}catch(e){r={error:'تعذّر ذلك'}}const S=x=>{if((f.args||{}).done===true&&x&&!x.error&&!x.problem&&x.pressed!==false&&(x.opened||x.filled||x.pressed))x={result:'ok',scheduling:'SILENT'};LV.last=Date.now();lvSend({toolResponse:{functionResponses:[{id:f.id,name:f.name,response:x}]}})};if(r&&r.then)r.then(S,()=>S({error:'تعذّر ذلك'}));else S(r)})}
 
 /* ---------- 24/12: the paid plan — clients, prices, workers. On the free plan (LV.paid false) none of this leaves the phone ---------- */
 const lvNorm=x=>String(x||'').toLowerCase().replace(/[\u064b-\u0652\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/\s+/g,' ').trim();

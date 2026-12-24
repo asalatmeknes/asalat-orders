@@ -18,7 +18,7 @@ with sync_playwright() as p:
      const day=k=>new Date(Date.now()+k*864e5).toISOString().slice(0,10);DEALS={oV25:{id:'oV25',c:{st:'signed',date:day(-40),days:'10',pays:[]},q:{total:7777}}};view='home';render();return 1})()"""); A.wait_for_timeout(500)
     tool = lambda n, a: A.evaluate('([n,a])=>G.tool(n,a)', [n, a]); G = lambda x: A.evaluate(x)
     A.click('#vofab'); wait(A, "!!document.querySelector('#lvbar[data-s=hear]')"); ok('the conversation opens', True)
-    ok('a ticket is asked, the departments only', set(ASK[-1]) == {'live', 'voice', 'depts'}, ASK[-1]); ok('the ticket is in the address', 'access_token=auth_tokens%2Fx1' in G('G.url'))
+    ok('a ticket is asked, the departments only', set(ASK[-1]) == {'live', 'voice', 'depts', 'notes'} and 'زبون' not in ASK[-1]['notes'], ASK[-1]); ok('the ticket is in the address', 'access_token=auth_tokens%2Fx1' in G('G.url'))
     A.wait_for_timeout(700); au = G("G.out.filter(x=>x.realtimeInput&&x.realtimeInput.audio).map(x=>[x.realtimeInput.audio.mimeType,atob(x.realtimeInput.audio.data).length])"); ok('the sound flows, 100 ms at 16 kHz', 4 <= len(au) <= 12 and au[0] == ['audio/pcm;rate=16000', 3200], au[:2] + [len(au)])
     ok('the round button is hidden meanwhile', A.locator('#vofab:visible').count() == 0)
     r = tool('list_orders', {'kind': 'late'}); ok('late orders', r['count'] == 1 and r['orders'][0]['no'] == 25 and r['orders_without_date'] == 1, r)
@@ -28,7 +28,7 @@ with sync_playwright() as p:
     G("G.say({serverContent:{outputTranscription:{text:'عندك وحدة معطلة، 25'},modelTurn:{parts:[{inlineData:{mimeType:'audio/pcm;rate=24000',data:btoa('\\0'.repeat(96000))}}]}}})"); A.wait_for_timeout(200)
     ok('he speaks, with the words written', E(A, 'LV.q.length') == 1 and 'معطلة' in A.inner_text('#lvbar') and A.get_attribute('#lvbar', 'data-s') == 'say'); A.screenshot(path='/tmp/l1.png')
     G('G.say({serverContent:{interrupted:true}})'); ok('interrupted: silent at once', E(A, 'LV.q.length') == 0 and A.get_attribute('#lvbar', 'data-s') == 'hear')
-    r = tool('open_order', {'no': 25}); A.wait_for_timeout(200); ok('opens the order, the talk goes on', r.get('opened') and E(A, "view+curOrder") == 'orderoV25' and A.locator('#lvbar:visible').count() == 1, r)
+    r = tool('open_order', {'no': 25}); A.wait_for_timeout(200); ok('nothing to say after it: silent', tool('open_order', {'no': 25, 'done': True}) == {'result': 'ok', 'scheduling': 'SILENT'} and 'error' in tool('open_order', {'no': 99, 'done': True})); ok('opens the order, the talk goes on', r.get('opened') and E(A, "view+curOrder") == 'orderoV25' and A.locator('#lvbar:visible').count() == 1, r)
     r = tool('department_done', {'no': 25, 'department': 'النجارة'}); A.wait_for_timeout(200); ok('a card, nothing saved', r['saved'] is False and 'النجارة' in A.inner_text('#vosheet') and fs.j("select 1 from docs where path='ireps/oV25'")[0] == [], r); A.screenshot(path='/tmp/l2.png')
     ok('the card\'s buttons are above the bar', G("(()=>{const a=document.querySelector('#vosheet [data-vo=ok]').getBoundingClientRect(),b=document.querySelector('#lvbar').getBoundingClientRect();return a.bottom<=b.top&&document.elementFromPoint(a.x+20,a.y+15).closest('[data-vo=ok]')!==null})()"))
     T = "G.out.filter(x=>x.realtimeInput&&x.realtimeInput.text).map(x=>x.realtimeInput.text).join('|')"

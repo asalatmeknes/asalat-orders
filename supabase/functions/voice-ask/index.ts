@@ -79,6 +79,7 @@ ${PAID() ? 'الصلاحيات: عندك كل صلاحيات المدير في �
 الأقسام: ${depts.join('، ') || 'لا يوجد'}.
 إذا سلّم أو قال انتهينا، ودّعه بكلمة واستعمل end_conversation.`;
 const no = { type: 'INTEGER', description: 'order number he said' };
+const done = { type: 'BOOLEAN', description: 'true when this is all he asked for: nothing more to do or to say' };
 const TOOLS = (depts: string[]) => [
   { name: 'list_orders', description: 'Orders that are late, to deliver this week, or all open ones.', parameters: { type: 'OBJECT', properties: { kind: { type: 'STRING', enum: ['late', 'week', 'open'] } }, required: ['kind'] } },
   { name: 'order_info', description: 'Everything about one order: products with measurements, status, delivery date, steps left in each department, follow-ups and, when available, client, price and payments.', parameters: { type: 'OBJECT', properties: { no }, required: ['no'] } },
@@ -102,9 +103,9 @@ const TOOLS = (depts: string[]) => [
     { name: 'record_payment', description: 'Show a card to record money received from a client on an order.', parameters: { type: 'OBJECT', properties: { no, amount: { type: 'NUMBER', description: 'AED' }, method: { type: 'STRING', enum: ['cash', 'bank', 'cheque', 'card'] }, date: { type: 'STRING', description: 'YYYY-MM-DD, empty = today' } }, required: ['no', 'amount'] } },
     { name: 'lookup', description: 'Any list of the app, with its count: clients (names, by emirate), orders (every status, drafts and delivered too; by emirate, client, product or dates), departments and their workers, CNC files, trash, models (wood colours, tables, armrests, cushion designs).', parameters: { type: 'OBJECT', properties: { what: { type: 'STRING', enum: ['clients', 'orders', 'departments', 'files', 'trash', 'models'] }, name: { type: 'STRING' }, emirate: { type: 'STRING' }, status: { type: 'STRING', enum: ['draft', 'waiting', 'in_progress', 'ready', 'delivered', 'paused', 'canceled'] }, product: { type: 'STRING' }, from: { type: 'STRING', description: 'YYYY-MM-DD' }, to: { type: 'STRING' } }, required: ['what'] } },
     { name: 'see_page', description: 'What is on his screen now: the page, how it is used (rules), its text, and its fields and buttons with an id.' },
-    { name: 'fill', description: 'Write a value in a field of the open page, or choose in a list. Only what he said.', parameters: { type: 'OBJECT', properties: { id: { type: 'INTEGER' }, name: { type: 'STRING', description: 'the name of the field, as see_page gave it' }, value: { type: 'STRING' } }, required: ['id', 'name', 'value'] } },
-    { name: 'press', description: 'Press a button, tab, choice or row of the open page; answers with the page after it. Buttons with his_touch are only lit up for him.', parameters: { type: 'OBJECT', properties: { id: { type: 'INTEGER' }, name: { type: 'STRING' } }, required: ['id', 'name'] } },
-    { name: 'open_page', description: 'Open a page of the app on his screen. quote (price, contract, payments), chat and client need the order number.', parameters: { type: 'OBJECT', properties: { page: { type: 'STRING', enum: ['home', 'orders', 'clients', 'followups', 'attendance', 'appointments', 'workers', 'statistics', 'settings', 'files', 'trash', 'backup', 'data', 'more', 'quote', 'chat', 'client'] }, no }, required: ['page'] } },
+    { name: 'fill', description: 'Write a value in a field of the open page, or choose in a list. Only what he said.', parameters: { type: 'OBJECT', properties: { id: { type: 'INTEGER' }, name: { type: 'STRING', description: 'the name of the field, as see_page gave it' }, value: { type: 'STRING' }, done }, required: ['id', 'name', 'value'] } },
+    { name: 'press', description: 'Press a button, tab, choice or row of the open page; answers with the page after it. Buttons with his_touch are only lit up for him.', parameters: { type: 'OBJECT', properties: { id: { type: 'INTEGER' }, name: { type: 'STRING' }, done }, required: ['id', 'name'] } },
+    { name: 'open_page', description: 'Open a page of the app on his screen. quote (price, contract, payments), chat and client need the order number.', parameters: { type: 'OBJECT', properties: { page: { type: 'STRING', enum: ['home', 'orders', 'clients', 'followups', 'attendance', 'appointments', 'workers', 'statistics', 'settings', 'files', 'trash', 'backup', 'data', 'more', 'quote', 'chat', 'client'] }, no, done }, required: ['page'] } },
     { name: 'edit_order', description: 'Open an existing order for changes, on one product and stage (measurements, corners, arms, cushions, tables…).', parameters: { type: 'OBJECT', properties: { no, product: { type: 'INTEGER' }, stage: { type: 'STRING', enum: ['shape', 'back', 'corners', 'walls', 'corner_sizes', 'arms', 'color', 'cushions', 'designs', 'tables'] } }, required: ['no'] } },
     { name: 'set_price', description: 'Show a card to change the unit price of one line of the price offer of an order.', parameters: { type: 'OBJECT', properties: { no, amount: { type: 'NUMBER', description: 'AED, the new unit price' }, line: { type: 'INTEGER' } }, required: ['no', 'amount'] } },
     { name: 'apply_deduction', description: 'Show a card to deduct a recorded absence of a worker; needs the reason.', parameters: { type: 'OBJECT', properties: { worker: { type: 'STRING' }, date: { type: 'STRING', description: 'YYYY-MM-DD' }, reason: { type: 'STRING' } }, required: ['worker'] } },
@@ -115,20 +116,21 @@ const TOOLS = (depts: string[]) => [
     { name: 'draft_back', description: 'He wants to go back to the last question (رجع).' }] : []),
   ...(PAID() ? [{ name: 'find_order', description: 'Find the orders of a client by the name or nickname he said.', parameters: { type: 'OBJECT', properties: { name: { type: 'STRING' } }, required: ['name'] } }] : []),
   { name: 'late_followups', description: 'How many follow-ups (متابعات) are late, and on which orders.' },
-  { name: 'open_order', description: 'Open the page of an order on his screen.', parameters: { type: 'OBJECT', properties: { no }, required: ['no'] } },
-  { name: 'open_sheet', description: 'Open the manufacturing sheet (ورقة التصنيع) of an order on his screen.', parameters: { type: 'OBJECT', properties: { no }, required: ['no'] } },
+  { name: 'open_order', description: 'Open the page of an order on his screen.', parameters: { type: 'OBJECT', properties: { no, done }, required: ['no'] } },
+  { name: 'open_sheet', description: 'Open the manufacturing sheet (ورقة التصنيع) of an order on his screen.', parameters: { type: 'OBJECT', properties: { no, done }, required: ['no'] } },
   { name: 'department_done', description: 'Show a card to confirm that one department finished its work on an order.', parameters: { type: 'OBJECT', properties: { no, department: depts.length ? { type: 'STRING', enum: depts } : { type: 'STRING' } }, required: ['no', 'department'] } },
   { name: 'add_followup', description: 'Show a card to add a follow-up (متابعة) to an order.', parameters: { type: 'OBJECT', properties: { no, text: { type: 'STRING', description: 'the work to do, short, in his words, no names' } }, required: ['no', 'text'] } },
   { name: 'set_status', description: 'Show a card to change the status of the whole order: work = started, ready = manufacturing finished.', parameters: { type: 'OBJECT', properties: { no, status: { type: 'STRING', enum: ['work', 'ready'] } }, required: ['no', 'status'] } },
   { name: 'end_conversation', description: 'End the conversation when he says goodbye or that he is done.' },
 ].map((t) => ({ ...t, behavior: 'NON_BLOCKING' }));
-async function live(key: string, voice: string, depts: string[], day: { spent: number; cap: number }) {
+// notes: the rules of speech and work written in the app itself (LV_NOTES in 24d-live.js), so that a correction needs only the app. Only an active manager reaches this line.
+async function live(key: string, voice: string, depts: string[], day: { spent: number; cap: number }, notes: string) {
   const model = 'models/' + (Deno.env.get('GEMINI_LIVE_MODEL') || 'gemini-4-live'), at = (m: number) => new Date(Date.now() + m * 60000).toISOString();
   const g = await fetch('https://generativelanguage.googleapis.com/v1beta/auth_tokens', {
     method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, signal: AbortSignal.timeout(8000),
     body: JSON.stringify({ uses: 1, expireTime: at(Math.min(12, Math.ceil((day.cap - day.spent) / 0.023) + 1)), newSessionExpireTime: at(1), bidiGenerateContentSetup: {
       model, generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: /^[A-Z][a-z]{2,15}$/.test(voice) ? voice : 'Achird' } } } },
-      systemInstruction: { parts: [{ text: TALK(depts) }] }, tools: [{ functionDeclarations: TOOLS(depts) }], contextWindowCompression: { triggerTokens: 24000, slidingWindow: { targetTokens: 14000 } }, inputAudioTranscription: {}, outputAudioTranscription: {} } }),
+      systemInstruction: { parts: [{ text: TALK(depts) + (notes ? '\nقواعد إضافية من المدير، وهي أقوى مما سبق في طريقة الكلام والعمل:\n' + notes : '') }] }, tools: [{ functionDeclarations: TOOLS(depts) }], contextWindowCompression: { triggerTokens: 24000, slidingWindow: { targetTokens: 14000 } }, inputAudioTranscription: {}, outputAudioTranscription: {} } }),
   });
   if (g.status === 429) return json({ error: 'quota' }, 429);
   if (!g.ok) { console.error('gemini live', g.status, (await g.text()).slice(0, 400)); return json({ error: g.status < 500 ? 'setup' : 'busy' }, 502); }
@@ -146,7 +148,7 @@ Deno.serve(async (req: Request) => {
     const day = await spend(req, 0);
     if (!day) return json({ error: 'busy' }, 502);
     if (day.spent >= day.cap) return json({ error: 'cap', ...day }, 429);
-    if (b.live) return await live(key, String(b.voice || ''), names(b.depts), day);
+    if (b.live) return await live(key, String(b.voice || ''), names(b.depts), day, String(b.notes || '').slice(0, 6000));
     if (b.say) return await say(req, key, String(b.say), String(b.voice || ''), String(b.pace || 'n'));
     if (!audio || !/^[A-Za-z0-9+/=]+$/.test(audio)) return json({ error: 'no_audio' }, 400);
     if (audio.length > MAX) return json({ error: 'too_long' }, 413);
