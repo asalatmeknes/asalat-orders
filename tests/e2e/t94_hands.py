@@ -51,7 +51,7 @@ with sync_playwright() as p:
     def to(n, w, page=None):
         r = press({'id': 0, 'name': n}); A.wait_for_timeout(100); ok('«%s» → %s' % (n, w), r.get('where') == w == E(A, 'hvWhere()'), [r.get('error'), r.get('places'), r.get('where'), E(A, 'hvWhere()')]); return r
     r = to('التكايات في الإعدادات', E(A, "'الإعدادات › المقاسات والقيم الافتراضية › '+mcAll().find(c=>c.id==='arm').name")); A.screenshot(path='/tmp/n1.png')
-    to('ملفات CNC البوكسات', 'ملفات CNC › البوكسات'); r = to('واجهة الصالون', 'ملفات CNC › واجهة الصالون'); ok('its file is seen', 'نقش' in r['text'], r['text']); A.screenshot(path='/tmp/n2.png')
+    to('ملفات CNC البوكسات', 'ملفات CNC › البوكسات'); r = to('واجهة الصالون', 'ملفات CNC › واجهة الصالون'); ok('nothing is told of what is inside, until he asks', 'text' not in r and 'نقش' in tool('see_page', {})['text'], r); A.screenshot(path='/tmp/n2.png')
     to('مجلد البوكسات', 'ملفات CNC › البوكسات'); to('رجوع', 'ملفات CNC'); to('المتابعات', 'المتابعات'); to('السي ان سي', 'ملفات CNC'); to('مراحل العمل', 'العمال والصلاحيات › مراحل العمل'); to('العمال', 'العمال والصلاحيات › العمال'); to('سعيد', 'العمال والصلاحيات › سعيد'); to('الصفحة الرئيسية', 'الرئيسية'); to('الدوام', 'الإعدادات › الدوام'); to('الزبائن', 'الزبائن'); to('ألوان الخشب', 'الإعدادات › المقاسات والقيم الافتراضية › ألوان الخشب'); to('رجوع', 'الإعدادات'); to('الحضور', 'الحضور')
     r = press({'id': 0, 'name': 'المساند'}); ok('two places with one name: asked which', len(r.get('places') or []) == 2 and r['where'] == 'الحضور', [r.get('error'), r.get('places'), r.get('where')])
     r = press({'id': 0, 'name': 'مجلد الشبابيك'}); ok('no such place: said, nothing moved', 'لا يوجد' in r['error'] and r['where'] == 'الحضور', r)
