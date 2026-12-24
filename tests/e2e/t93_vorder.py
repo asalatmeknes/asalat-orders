@@ -39,6 +39,7 @@ with sync_playwright() as p:
     say_('440'); r = say_('300'); ok('then the depth', 'عمق الجلسة 75' in r['ask'], r); A.wait_for_timeout(200); A.screenshot(path='/tmp/v1.png')
     ok('fits the phone', A.evaluate("document.documentElement.scrollWidth<=innerWidth&&document.querySelector('#vdraft').scrollWidth<=innerWidth")); ok('a stage skipped is refused', 'رقم' in say_('المساند')['error'])
     for v in ('نعم', 'نعم', 'نعم', 'نعم'): r = say_(v)
+    r = tool('fill', {'id': 0, 'name': 'الجدار A', 'value': '460'}); ok('a wall corrected, the place kept', E(A, 'VD.items[0].wood.A') == '460' and 'ندوزو' in r['ask'], r); ok('443 as a correction: refused', '5' in tool('fill', {'id': 0, 'name': 'الجدار A', 'value': '443'})['error']); tool('fill', {'id': 0, 'name': 'الجدار A', 'value': '440'})
     r = say_('التالي'); ok('then the size of the corner', 'مقاس الزاوية 100' in r['ask'], r); say_('نعم'); r = say_('التالي'); ok('then the ends', 'بداية A' in r['ask'], r)
     r = say_('مسند'); ok('shape of the armrest', 'مقوّس' in r['choices'], r); r = say_('مائل'); ok('its width', 'عرض المسند' in r['ask'], r); say_('نعم'); r = say_('بوكس'); ok('kind of the box', len(r['choices']) == 2 and 'نهاية B' in r['ask'], r); r = say_('بدون درج'); say_('نعم'); r = say_('لا'); r = say_('التالي')
     ok('then the wood', 'لون' in r['ask'] and r['choices'], r); say_(r['choices'][0]); r = say_('التالي'); ok('then the cushions', 'شحال من مخدة في A' in r['ask'], r); ok('a wrong count is refused', 'غير مناسب' in say_('1')['error'])
