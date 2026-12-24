@@ -86,8 +86,8 @@ function voFail(k){VO.r=null;const T={cap:['بلغتَ سقف اليوم','وص�
 /* ---------- the answers, worked out in the app ---------- */
 const voCnt=(n,a,b,c,d)=>n===1?a:n===2?b:n<11?n+' '+c:n+' '+d,voDar=(n,a,b)=>n===1?a+' وحدة':n===2?'جوج '+b:n<11?n+' ديال ال'+b:n+' '+a,voDj=n=>voDar(n,'طلبية','طلبيات'),voOrd=n=>voCnt(n,'طلبية واحدة','طلبيتان','طلبيات','طلبية');
 const voLive=()=>orders.filter(o=>o.status==='saved'&&!o.deleted&&!oArc(o)&&!isDraft(o)&&!['done','paused','canceled'].includes(ostOf(o)));
-/* the day of delivery: the contract's date + its working days (Monday is the weekly rest); '' = no contract, no date */
-function voDue(o){const c=(dealOf(o.id)||{}).c||{},n=parseInt(c.days)||0;if(!['sent','signed'].includes(c.st)||!n||!/^\d{4}-\d\d-\d\d$/.test(c.date||''))return'';const d=new Date(c.date+'T12:00:00Z');for(let k=0;k<n;){d.setUTCDate(d.getUTCDate()+1);if(d.getUTCDay()!==1)k++}return d.toISOString().slice(0,10)}
+/* the day of delivery, as the contract says (fifth clause): its working days from the date of the first payment; Monday is the weekly rest. '' = no contract, no date */
+function voDue(o){const c=(dealOf(o.id)||{}).c||{},n=parseInt(c.days)||0;const s=((c.pays||[])[0]||{}).d||c.date||'';if(!['sent','signed','skip'].includes(c.st)||!n||!/^\d{4}-\d\d-\d\d$/.test(s))return'';const d=new Date(s+'T12:00:00Z');for(let k=0;k<n;){d.setUTCDate(d.getUTCDate()+1);if(d.getUTCDay()!==1)k++}return d.toISOString().slice(0,10)}
 const voRow=(o,x)=>`<button class="fprow" data-vo="go" data-id="${esc(o.id)}"><span class="fpno">${esc(oNo(o))}</span><span class="grow"><b>${esc(dn(o.client))}</b><small>${esc(x||prodKinds(o))}</small></span><i data-lucide="chevron-left"></i></button>`;
 function voList(kind){const L=voLive(),t=atToday(),end=(()=>{const d=new Date(t+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+6);return d.toISOString().slice(0,10)})();
  if(kind==='open_orders'){voAnswer(L.length?`الطلبيات المفتوحة: ${voOrd(L.length)}`:'لا توجد طلبيات مفتوحة',L.length?`<div class="volist">${L.map(o=>voRow(o,ostName(ostOf(o)))).join('')}</div>`:'',L.length?`عندك ${voDj(L.length)} مفتوحة.`:'ما كاين حتى طلبية مفتوحة.');return}
@@ -128,6 +128,7 @@ async function voOk(){const d=VO.r,oid=VO.o,o=orders.find(x=>x.id===oid);if(!d||
   voClose();VO.undo={k:'d',oid,dep,u:(r.data||{}).undo||[]};voToast(`الطلبية ${voNo(o)}: انتهى قسم ${nm}`)}}
 function voToast(m){const t=$('#toast');toast(m);t.insertAdjacentHTML('beforeend',' <button class="arcundo" data-vo="undo">تراجع</button>');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),7000);if(window.LV_ON){LV.wait=0;lvTell('ضغط تأكيد، وتم الحفظ.')}voSay('صافي، تسجلات.')}
 async function voUndo(){const u=VO.undo;if(!u)return;VO.undo=null;voHush();
+ if(u.k==='a'){arcSet(u.id,false);render(true);toast('أُلغيت الأرشفة');return}if(u.k==='t'){untrash('o',u.id);render(true);toast('تم الاسترجاع');return}if(u.k==='s'){try{await lvStatus(u.id,u.to);toast('تم التراجع')}catch(e){toast('تعذّر التراجع')}return}
  if(u.k==='c'){fCall('follow_act',{p_id:u.id,p_act:'set',p_to:u.st,p_note:'',p_media:null},u.id);render(true);toast('أُعيد فتح المتابعة');return}
  if(u.k==='f'){fCall('follow_delete',{p_id:u.id},u.id);render(true);toast('أُلغيت المتابعة، وهي في سلة المحذوفات');return}
  let r;try{r=await AUTH.sb.rpc('voice_dept_undo',{p_order:u.oid,p_dept:u.dep,p_undo:u.u})}catch(e){r={error:e}}toast(r.error?'تعذّر التراجع: '+fErr(r.error):'تم التراجع')}
