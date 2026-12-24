@@ -31,7 +31,7 @@
 <script>(function(){var i=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1),l=document.createElement("link");l.rel="manifest";l.href=i?"ios.webmanifest":"app.webmanifest";document.head.appendChild(l);window.ASL_IOS=i;addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.ASL_BIP=e;dispatchEvent(new Event("asl-bip"))})})()</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../css/salon3d.css?v=20261224164617">
+<link rel="stylesheet" href="../css/salon3d.css?v=20261224165808">
 <!-- Asalat Orders — the client's tracking page (decision of 13/12). Public, no account: it reads ONE order
      through client_view(token) (supabase/client_link.sql). What it shows is decided in that function. -->
 <style>
@@ -418,7 +418,7 @@ input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;displa
   /* 21/12: after delivery the page shows «تم التسليم», the after-sales service and the inquiries only (no 3D salon) */
   const gs = j.stage === 'done' ? [] : (j.items || []).filter(it => it.g);
   if (gs.length) {
-    const js = document.createElement('script'); js.src = '../js/salon3d.js?v=20261224164617';
+    const js = document.createElement('script'); js.src = '../js/salon3d.js?v=20261224165808';
     js.onload = () => setTimeout(async () => { for (let n = 0; n < gs.length; n++) {
       if (SALON3D.miss && SALON3D.miss(gs[n].g)) continue;  /* 21/12: shown always, so a salon with missing measurements is left out */
       const it = gs[n], im = await SALON3D.photos(it.g, id => rpc('client_photo', { p_token: tk, p_id: id }, 20000).catch(() => null));

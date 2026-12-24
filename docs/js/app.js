@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261224164617 from src/js/app (66 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261224165808 from src/js/app (66 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -6489,10 +6489,14 @@ const LV_NOTES=[
  'التصحيح: إذا قال إن شيئاً كُتب غلط، أو طلب تبديله أو مسحه، صححه فوراً في أي وقت قبل الحفظ: استدع fill مع name = اسم الخانة (الملاحظة، العامل، القسم، النوع، الجدار A…) و value = النص الصحيح كاملاً، و id = 0. القيمة الجديدة تحل محل القديمة، ولا تُضاف إليها. للمسح: value فارغة. لتبديل كلمة واحدة: خذ النص المكتوب (إذا لم تعرفه استعمل see_page) وأرسله كله بعد التصحيح. ثم قل النص الجديد بكلمات قليلة وأكمل من حيث كنتم. لا تقل أبداً إنك لا تقدر على التصحيح.',
  'الصور والملفات والكاميرا: لا تقل إنه لا صلاحية لك. اضغط أنت زر الصور في الصفحة بـ press (في المتابعة يظهر الزر وحده عند خطوة الصور)، فيظهر له زر كبير أسفل الشاشة. قل فقط: «اضغط الزر». هو يلمسه ويختار، لأن الهاتف لا يفتح الصور إلا بلمسة.',
  'التنقل: لتذهب إلى أي مكان في التطبيق (صفحة، قسم في الإعدادات، موديلات مثل المساند والبوكسات، مجلد CNC، عامل، قسم)، من أي صفحة كنتم: press مع id = 0 و name = اسم المكان كما قاله، ومعه الصفحة إذا ذكرها («الإعدادات المساند»، «ملفات CNC البوكسات»). و«رجع» وحدها: press مع name = رجوع. open_page للصفحات الكبيرة فقط.',
+ 'بعد فتح أي صفحة أو مجلد: لا تقل إنه فارغ، ولا كم فيه، ولا أسماء ما بداخله، ولا تصفه. قل المحتوى فقط إذا سألك عنه («شنو كاين فيه؟»)، وعندها استدع see_page.',
  'أين هو الآن: كل جواب من التطبيق فيه screen_now أو where، وهو المكان المفتوح فعلاً على شاشته. لا تقل إنك فتحت شيئاً أو رجعت أو إن مكاناً فارغ إلا إذا كان where هو ذلك المكان. lookup يبحث فقط ولا يفتح شيئاً على الشاشة. إذا تكلم عن «هنا» أو «هذه الصفحة» أو سألك ما فيها، استدع see_page أولاً، لأنه قد يكون تنقل بيده.',
  'بعد رسالة [التطبيق] عن الحفظ لا تقل شيئاً، لأن التطبيق يظهرها له. تكلم فقط إذا بقي شيء من طلبه.',
  'لا مقدمات ولا مجاملات: لا «واخا، غادي ندير»، ولا «واش محتاج شي حاجة أخرى».'
 ].map(x=>'- '+x).join('\n');
+/* he speaks the language of the app («العربية» = darija), and another one only when he is asked to (24/12) */
+const LV_LG={ar:['MOROCCAN ARABIC (DARIJA)','الدارجة المغربية'],'ar-MA':['MOROCCAN ARABIC (DARIJA)','الدارجة المغربية'],'ar-EG':['EGYPTIAN ARABIC','العامية المصرية'],en:['ENGLISH','الإنجليزية'],am:['AMHARIC','الأمهرية'],fr:['FRENCH','الفرنسية']},lvLg=()=>LV_LG[langOf(prefs.lang)]||LV_LG.ar;
+const lvNotes=()=>{const [E,A]=lvLg();return `- لغة الكلام (أقوى من أي لغة ذُكرت قبلها): RESPOND IN ${E}. YOU MUST RESPOND UNMISTAKABLY IN ${E}. تكلم بـ${A} في كل جواب، حتى لو سمعت صوتاً غير واضح أو كلاماً يشبه لغة أخرى. لا تغيّر اللغة أبداً من نفسك. تتكلم بلغة أخرى فقط إذا طلب منك المدير ذلك بوضوح، أو إذا قال لك [التطبيق] إن لغة التطبيق تغيرت. إذا لم تفهم ما سمعته، اطلب منه أن يعيد.${/^ar/.test(langOf(prefs.lang))?'':' أسئلة التطبيق (ask) وأجوبته مكتوبة بالعربية: ترجمها إلى هذه اللغة عندما تقولها.'}\n`+LV_NOTES};
 const LV_WS='wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained?access_token=';
 /* the microphone → 16 kHz, 16 bit, a piece every 100 ms */
 const LV_WK=`registerProcessor('lv',class extends AudioWorkletProcessor{constructor(){super();this.r=sampleRate/16000;this.p=0;this.s=0;this.n=0;this.o=new Int16Array(1600);this.i=0}
@@ -6504,19 +6508,19 @@ function lvBar(state){let b=$('#lvbar');if(!b){b=document.createElement('div');b
   b.innerHTML=`<span class="lvorb" aria-hidden="true"><i></i></span><span class="grow"><b id="lvst" role="status"></b><small id="lvcap"></small></span><button data-lv="mute" aria-pressed="false" aria-label="كتم الميكروفون"><i data-lucide="mic-off"></i></button><button data-lv="end" class="end" aria-label="إنهاء المحادثة"><i data-lucide="x"></i></button>`;icons()}
  b.hidden=false;b.dataset.s=state;$('#lvst').textContent=LV.mute&&state!=='say'?'الميكروفون مكتوم':{go:'لحظة…',hear:'أسمعك، تكلّم',say:'يتكلم… قاطعه متى شئت'}[state]||'';$('#lvcap').textContent=(state==='say'?LV.cap:LV.me)||(LV.paid?'اسألني عن طلبية أو زبون أو عامل':'اذكر رقم الطلبية، دون أسماء')}
 async function lvStart(){if(window.LV_ON)return;if(VD)vdShow();if(rec){toast('أوقف التسجيل الجاري أولاً');return}voClose();if(!navigator.onLine){voMic();return}
- voUnlock();window.LV_ON=1;const run=++LV.run;Object.assign(LV,{ok:0,mute:0,q:[],at:0,cap:'',me:'',note:null,wait:0,act:null,paid:false,use:0,tu:0,sent:0,left:0,t0:Date.now(),last:Date.now()});voSync();lvBar('go');
+ voUnlock();window.LV_ON=1;const run=++LV.run;Object.assign(LV,{lg:0,sn:0,lt:-1,ok:0,mute:0,q:[],at:0,cap:'',me:'',note:null,wait:0,act:null,paid:false,use:0,tu:0,sent:0,left:0,t0:Date.now(),last:Date.now()});voSync();lvBar('go');
  try{if(navigator.audioSession)navigator.audioSession.type='play-and-record'}catch(e){}
  try{const AC=window.AudioContext||window.webkitAudioContext;LV.ac=new AC();LV.ac.resume();
   try{LV.st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}catch(e){lvEnd();voBox('الميكروفون غير متاح',`<p>اسمح للتطبيق باستعمال الميكروفون من إعدادات الهاتف، ثم أعد المحاولة.</p>${VO_AGAIN}`);return}
   if(run!==LV.run){return}
-  const r=await fetch(voUrl(),{method:'POST',headers:await voHead(),body:JSON.stringify({live:true,notes:LV_NOTES,voice:VS.id,depts:(staff.depts||[]).map(x=>x.name).filter(Boolean)})}),d=await r.json();if(run!==LV.run)return;if(!r.ok||!d.token)throw new Error(d.error||'busy');LV.paid=d.paid===true;LV.left=Math.max(0,(+d.cap||0)-(+d.spent||0));
+  const r=await fetch(voUrl(),{method:'POST',headers:await voHead(),body:JSON.stringify({live:true,notes:lvNotes(),voice:VS.id,depts:(staff.depts||[]).map(x=>x.name).filter(Boolean)})}),d=await r.json();if(run!==LV.run)return;if(!r.ok||!d.token)throw new Error(d.error||'busy');LV.paid=d.paid===true;LV.left=Math.max(0,(+d.cap||0)-(+d.spent||0));
   const u=URL.createObjectURL(new Blob([LV_WK],{type:'text/javascript'}));await LV.ac.audioWorklet.addModule(u);URL.revokeObjectURL(u);if(run!==LV.run)return;
   const ws=LV.ws=new WebSocket(LV_WS+encodeURIComponent(d.token));ws.binaryType='arraybuffer';
   const late=setTimeout(()=>{if(run===LV.run&&!LV.ok)lvFail()},9000);
   ws.onopen=()=>ws.send(JSON.stringify({setup:{model:d.model}}));
   ws.onmessage=async e=>{if(run!==LV.run)return;let m;try{m=JSON.parse(typeof e.data==='string'?e.data:new TextDecoder().decode(e.data))}catch(x){return}if(m.setupComplete){clearTimeout(late);LV.ok=1;lvMic();lvBar('hear')}lvMsg(m)};
   ws.onclose=e=>{clearTimeout(late);if(run!==LV.run)return;if(!LV.ok)lvFail(e.code===1011||/quota/i.test(e.reason||'')?'quota':'');else{const q=/quota|exhaust/i.test(e.reason||'');lvEnd();toast(q?'وصلتَ إلى حد الاستعمال أو انتهى الرصيد عند Google.':'انتهت المحادثة')}};
-  LV.tick=setInterval(()=>{const n=Date.now();lvPay();if(LV.left&&lvCost()>=LV.left){lvEnd();voFail('cap');return}if(n-LV.last>45000){lvEnd();toast('أُغلقت المحادثة لعدم الكلام')}else if(n-LV.t0>9.5*60000){lvEnd();toast('انتهت المحادثة. افتحها من جديد للمتابعة.')}},1000);
+  LV.lng=prefs.lang;LV.tick=setInterval(()=>{const n=Date.now();if(LV.lng!==prefs.lang&&!hvArN){LV.lng=prefs.lang;lvTell('تغيرت لغة التطبيق. تكلم من الآن بـ'+lvLg()[1]+' فقط. لا تجب على هذه الرسالة.')}lvPay();if(LV.left&&lvCost()>=LV.left){lvEnd();voFail('cap');return}if(n-LV.last>45000){lvEnd();toast('أُغلقت المحادثة لعدم الكلام')}else if(n-LV.t0>9.5*60000){lvEnd();toast('انتهت المحادثة. افتحها من جديد للمتابعة.')}},1000);
  }catch(e){if(run===LV.run)lvFail(e.message)}}
 /* it did not start: the one-sentence way */
 function lvFail(k){lvEnd();if(k==='quota'||k==='cap'){voFail(k);return}toast('المحادثة المباشرة غير متاحة الآن. قل جملة واحدة.');voMic()}
@@ -6531,10 +6535,12 @@ function lvEnd(){if(LV.ok)lvPay(true);LV.run++;window.LV_ON=0;clearInterval(LV.t
 function lvPlay(b){const a=LV.ac;if(!a)return;const p=new Int16Array(Uint8Array.from(atob(b),c=>c.charCodeAt(0)).buffer);if(!p.length)return;const f=a.createBuffer(1,p.length,24000),c=f.getChannelData(0);for(let i=0;i<p.length;i++)c[i]=p[i]/32768;
  const s=a.createBufferSource();s.buffer=f;s.connect(a.destination);LV.at=Math.max(LV.at,a.currentTime+.06);s.start(LV.at);LV.at+=f.duration;LV.q.push(s);s.onended=()=>{LV.q=LV.q.filter(x=>x!==s);LV.last=Date.now();if(!LV.q.length&&window.LV_ON)lvBar('hear')};lvBar('say')}
 function lvQuiet(){LV.q.forEach(s=>{s.onended=null;try{s.stop()}catch(e){}});LV.q=[];LV.at=0}
-function lvMsg(m){if(m.usageMetadata)lvUse(m.usageMetadata);if(m.serverContent&&m.serverContent.turnComplete){LV.use+=LV.tu;LV.tu=0}const c=m.serverContent;if(c){
+/* 24/12 (his remark: now and then a sentence in Spanish or English): a whole sentence without one Arabic letter is cut, and asked again in darija. Three times a talk at most */
+function lvLang(){if(!/^ar/.test(langOf(prefs.lang))||LV.lg>=3||LV.lt===LV.sn||/[\u0600-\u06ff]/.test(LV.cap)||(LV.cap.match(/[a-z\u00c0-\u024f]{2,}/gi)||[]).length<4)return;LV.lg++;LV.lt=LV.sn;lvQuiet();LV.cap='';lvTell('تكلمت بلغة أخرى. أعد الجواب نفسه بـ'+lvLg()[1]+' فقط، بكلمات قليلة.')}
+function lvMsg(m){if(m.usageMetadata)lvUse(m.usageMetadata);if(m.serverContent&&m.serverContent.turnComplete){LV.use+=LV.tu;LV.tu=0;LV.sn++}const c=m.serverContent;if(c){
   if(c.interrupted){lvQuiet();LV.cap='';lvBar('hear')}
-  if(c.inputTranscription&&c.inputTranscription.text){LV.last=Date.now();if(LV.fresh!==0){LV.me='';LV.fresh=0}LV.me=(LV.me+c.inputTranscription.text).slice(-120);if(!LV.q.length)lvBar('hear')}
-  if(c.outputTranscription&&c.outputTranscription.text){if(LV.fresh===0){LV.cap='';LV.fresh=1}LV.cap=(LV.cap+c.outputTranscription.text).slice(-160)}
+  if(c.inputTranscription&&c.inputTranscription.text){LV.last=Date.now();if(LV.fresh!==0){LV.me='';LV.fresh=0}LV.me=(LV.me+c.inputTranscription.text).slice(-120);if(/(ب|تكلم|هضر|دوي|كلمني).{0,14}(انجليز|إنجليز|نجليز|نكليز|فرنس|اسبان|إسبان|سبنيول|لغة|لغه)|ترجم|english|fran[cç]ais|espa[nñ]ol/i.test(LV.me))LV.lg=9;if(!LV.q.length)lvBar('hear')}
+  if(c.outputTranscription&&c.outputTranscription.text){if(LV.fresh===0){LV.cap='';LV.fresh=1}LV.cap=(LV.cap+c.outputTranscription.text).slice(-160);lvLang()}
   ((c.modelTurn||{}).parts||[]).forEach(p=>{if(p.inlineData&&p.inlineData.data){LV.last=Date.now();lvPlay(p.inlineData.data)}})}
  if(m.toolCall)(m.toolCall.functionCalls||[]).forEach(f=>{let r;try{r=lvTool(f.name,f.args||{})}catch(e){r={error:'تعذّر ذلك'}}const S=x=>{if(LV.paid&&x&&typeof x==='object'&&!x.where)x={...x,screen_now:hvWhere()};if((f.args||{}).done===true&&x&&!x.error&&!x.problem&&x.pressed!==false&&(x.opened||x.pressed||(x.filled&&!/\d/.test(x.value||''))))x={result:'ok',scheduling:'SILENT'};LV.last=Date.now();lvSend({toolResponse:{functionResponses:[{id:f.id,name:f.name,response:x}]}})};if(r&&r.then)r.then(S,()=>S({error:'تعذّر ذلك'}));else S(r)})}
 
@@ -6787,8 +6793,8 @@ function lvExtra(n,a,o,miss){if(LV.paid&&n==='add_followup')return fqStart(o,a);
  /* 24/12 (asked): everything he can do himself. The price and the deductions with a long press; what has no card of its own opens on its page, ready for his hand */
  const BUSY={error:'هناك صفحة مفتوحة للتعديل. اطلب منه أن يحفظها أو يغلقها أولاً'};
  if(n==='open_page'){const P={home:'home',orders:'orders',clients:'clients',followups:'follows',more:'more',...Object.fromEntries(MORE.map(x=>[x[0],x[0]])),attendance:'att',appointments:'visits',settings:'settings',statistics:'stats',workers:'staff',files:'cnc',trash:'trash',backup:'backup',data:'xport'},k=String(a.page||'');if(!lvFree())return BUSY;
-  if(['quote','chat','client'].includes(k)){if(!o)return miss();voClose();if(k==='quote')dlGo(o.id);else if(k==='chat')chOpen(o.id);else{hvLeave();const c=dtClient(o);if(!c)return {error:'ملف الزبون غير موجود'};openClient(c);view='client';render();window.scrollTo(0,0)}return {opened:true,...hvSee()}}
-  if(!P[k])return hvGoto(k);hvLeave();if(k==='attendance'||k==='att')Object.assign(ATV,{p:'',tab:'w',w:'',f:null,act:null});view=P[k];render();window.scrollTo(0,0);return {opened:true,...hvSee()}}
+  if(['quote','chat','client'].includes(k)){if(!o)return miss();voClose();if(k==='quote')dlGo(o.id);else if(k==='chat')chOpen(o.id);else{hvLeave();const c=dtClient(o);if(!c)return {error:'ملف الزبون غير موجود'};openClient(c);view='client';render();window.scrollTo(0,0)}return hvOpen()}
+  if(!P[k])return hvGoto(k);hvLeave();if(k==='attendance'||k==='att')Object.assign(ATV,{p:'',tab:'w',w:'',f:null,act:null});view=P[k];render();window.scrollTo(0,0);return hvOpen()}
  if(n==='apply_deduction'||n==='remove_deduction'){const on=n==='apply_deduction',w=lvWorker(a.worker);if(w.error)return w;const L=attAll().filter(x=>x.worker===w.w.id&&x.kind==='abs'&&!x._pend&&(on?['m','y','e'].includes(x.status)&&x.ack!=='obj'&&!x.ded:x.ded&&x.status!=='x')).sort(atSort),D=lvDate(a.date),H=D?L.filter(x=>x.d<=D&&(x.d2||x.d)>=D):L;
   if(!H.length)return {error:on?'لا يوجد غياب مسجل يمكن خصمه'+(D?' في هذا اليوم':'')+'. يُسجَّل الغياب أولاً':'لا يوجد خصم لإلغائه'};if(H.length>1)return {error:'أكثر من غياب. اسأله أي يوم، ثم أعد الطلب مع date',records:H.slice(0,8).map(x=>({date:x.d,kind:lvTxt(atKind(x)),amount:lvTxt(atQty(x))}))};
   const x=H[0],why=String(a.reason||'').trim().slice(0,300);if(on&&!why)return {error:'اسأله عن سبب الخصم، لأن العامل يراه'};
@@ -6838,10 +6844,13 @@ function hvHow(){if(view==='new'){const it=edit!=null&&order.items[edit];if(it&&
 /* the window on top, or the page */
 const hvRoot=()=>[$('#v6dlg'),$('#dlg'),$('#dlg2'),...document.querySelectorAll('.sheet-bg:not(#vosheet)'),$('#pdfv'),...document.querySelectorAll('#app .tbsheet')].find(x=>x&&!x.hidden&&x.getClientRects().length)||$('#app');
 const hvTxt=e=>String(e.innerText||e.textContent||'').replace(/\s+/g,' ').trim(),HV_PRIV=/هوية|كلمة السر|كلمة المرور|كلمة مرور|الرمز السري|password|رقم الحساب|IBAN/i,hvHide=t=>t.replace(/784[-\s]?\d{4}[-\s]?\d{7}[-\s]?\d/g,'(محجوب)');
+/* the app in another language: the page is read in its first (Arabic) words, so that names, rules and «his touch» stay the same; at once back, nothing is seen */
+let hvArN=0;const hvAr=f=>{if(prefs.lang==='ar'||hvArN)return f();const L=prefs.lang;hvArN=1;try{prefs.lang='ar';trAll(document.body);return f()}finally{prefs.lang=L;hvArN=0;trAll(document.body)}};
 function hvLabel(e){const a=e.getAttribute('aria-label');if(a)return a.trim();if(/^(INPUT|SELECT|TEXTAREA)$/.test(e.tagName)){const l=(e.id&&document.querySelector('label[for="'+CSS.escape(e.id)+'"]'))||e.closest('label');if(l){const c=l.cloneNode(true);c.querySelectorAll('input,select,textarea,option,small').forEach(x=>x.remove());const t=hvTxt(c);if(t)return t}let p=e.previousElementSibling||(e.parentElement&&e.parentElement.previousElementSibling);if(p&&p.classList.contains('lbl'))return hvTxt(p);return e.placeholder||e.name||''}
  return hvTxt(e).slice(0,90)}
 const hvGroup=e=>{for(let x=e;x&&x!==document.body;x=x.parentElement){for(let p=x.previousElementSibling;p;p=p.previousElementSibling)if(p.matches('h2,h3,h4,.lbl,.stg-h')){const t=hvTxt(p).slice(0,40);return t}}return''};
-function hvSee(){const R=hvRoot(),S='button,a[href],input,select,textarea,[role=switch],.ocard[data-open],g[data-cdcu],g[data-bside],label:has(input[type=file])',vis=e=>e.getClientRects().length&&!e.disabled&&getComputedStyle(e).visibility!=='hidden';
+const hvSee=()=>hvAr(hvSee0);
+function hvSee0(){const R=hvRoot(),S='button,a[href],input,select,textarea,[role=switch],.ocard[data-open],g[data-cdcu],g[data-bside],label:has(input[type=file])',vis=e=>e.getClientRects().length&&!e.disabled&&getComputedStyle(e).visibility!=='hidden';
  HV.L=[...R.querySelectorAll(S)].filter(vis).filter(e=>!['hidden','file','password'].includes(e.type)&&!e.closest('#lvbar,#vofab,#vosheet')).map(e=>({e,n:hvLabel(e)})).filter(x=>x.n&&!HV_PRIV.test(x.n));
  const dup={};HV.L.forEach(x=>dup[x.n]=(dup[x.n]||0)+1);const all=HV.L.length,C=HV.L.slice(0,70).map((x,i)=>{const e=x.e,f=/^(INPUT|SELECT|TEXTAREA)$/.test(e.tagName),on=e.getAttribute('aria-pressed')||e.getAttribute('aria-checked')||e.getAttribute('aria-selected');
   return {id:i+1,[f&&!['checkbox','radio','button'].includes(e.type)?'field':'button']:x.n,...(dup[x.n]>1?{of:hvGroup(e)}:{}),...(f&&e.type!=='checkbox'?{value:hvHide(e.tagName==='SELECT'?hvTxt(e.selectedOptions[0]||{}):String(e.value||'')).slice(0,80)}:{}),...(e.tagName==='SELECT'?{choices:[...e.options].slice(0,20).map(hvTxt)}:{}),...(on==='true'||e.checked?{on:true}:{}),...(hvMine(x)?{his_touch:true}:{})}});
@@ -6855,7 +6864,8 @@ function hvMine(x){const e=x.e,n=x.n;if(/^(INPUT|SELECT|TEXTAREA)$/.test(e.tagNa
  if(['follow','chat','deal','client','visit','creq','staff','trash','backup','xport','account','att','visits','order'].includes(view)){if(e.getAttribute('role')==='switch'||e.type==='checkbox')return true;return !(HV_SOFT.test(n)||(view!=='staff'&&(e.hasAttribute('aria-pressed')||e.hasAttribute('aria-selected')))||e.matches('.xr,.item,.ocard,[data-view],[data-go],[data-atw],[data-atopen],[data-fopen],[data-tab],[data-dt],[data-back],[data-atnew],details>summary'))}
  return false}
 /* 24/12 (his remark: «it must know where it is, what is open, and how to move between the pages»): the place open now, in words, and the way to any place by its name */
-function hvWhere(){const A=[],n=tabName();if(view!=='home'&&MORE.some(x=>x[0]===view))A.push(n);else A.push(n||view);
+const hvWhere=()=>hvAr(hvWhere0);
+function hvWhere0(){const A=[],n=tabName();if(view!=='home'&&MORE.some(x=>x[0]===view))A.push(n);else A.push(n||view);
  try{if(view==='settings'&&SET_SEC){A.push(setSecs(isAdmin())[SET_SEC].t);if(SET_SEC==='defaults'&&DFT!=='home')A.push((hvDft().find(x=>x[0]===DFT)||[])[1]||'')}
   if(view==='cnc')A.push(...(CNX.edit?['ملف مفتوح للتعديل']:CNX.path));if(view==='staff'){const S=STV.sel;if(S&&S[0]==='w')A.push((staff.workers.find(w=>w.id===S[1])||{}).name);else if(S&&S[0]==='d')A.push('قسم '+((staff.depts.find(d=>d.id===S[1])||{}).name||''));else if(S&&S[0]==='sp')A.push('مراحل العمل');else A.push(STV.tab==='d'?'الأقسام':'العمال')}
   if(view==='order'){const o=orders.find(x=>x.id===curOrder);if(o)A.push(oNo(o),dn(o.client))}if(view==='client'){const c=clients.find(x=>x.id===curClient);if(c)A.push(dn(c))}if(view==='follow'){const f=follows.find(x=>x.id===curFollow);if(f)A.push(fNo(f))}
@@ -6872,12 +6882,14 @@ function hvPlaces(){const L=[],add=(p,go)=>L.push({p,go}),pg=v=>()=>{view=v;if(v
 const HV_SYN={'تكاي':'مساند','تكيات':'مساند','متكا':'مساند','مسند':'مساند','تكا':'مساند','تكيه':'مساند','صناديق':'بوكس','صندوق':'بوكس','خدادي':'مخد','خديه':'مخد','خداد':'مخد','وساد':'مخد','وسايد':'مخد','الوان':'لون','ملف':'','ملفات':'','سي':'cnc','ان':'','c':'','n':'','اعداد':'اعداد','ضبط':'اعداد','ريغلاج':'اعداد','زبناء':'زباين','زبائن':'زباين','كليان':'زباين','خدام':'عمال','خدامه':'عمال','طلبي':'طلب','رييسي':'رييس','رييسيه':'رييس'},
  HV_STOP=/^(ال)?(مجلد|مجلدات|صفحه|قسم|ملف|ملفات|واجهه الملف|ديال|ديالي|تاع|في|من|الي|على|علي|سير|دخل|ادخل|افتح|حل|رجع|ارجع|لي|ل|ف|و|د|موديل|موديلات|قايمه)$/;
 const hvW=s=>[...new Set(lvNorm(s).replace(/ئ/g,'ي').replace(/[‹›،,.:/()«»-]/g,' ').split(' ').filter(w=>w&&!HV_STOP.test(w)).map(w=>{let x=w.replace(/^(وال|بال|فال|لل|ال)(?=..)/,'').replace(/^ل(?=ل?.{4})/,m=>m);const y=x.replace(/(ات|ين|ون|يه|ه)$/,'');if(x in HV_SYN)return HV_SYN[x];if(y in HV_SYN)return HV_SYN[y];return y.length>1?y:x}).filter(Boolean))];
+/* a place just opened: where, and what can be pressed. Not its text: he sees it himself, and wants no word about what is in it unless he asks (24/12) */
+const hvOpen=()=>{const {text,...r}=hvSee();return {opened:true,next:'فُتح ويراه على شاشته. لا تقل ما فيه ولا إنه فارغ. إذا كان هذا كل ما طلبه، اسكت.',...r}};
 /* soft = the page has a button that may be meant: only a sure place is opened */
 function hvGoto(name,soft){const Q=hvW(name);if(!Q.length)return soft?null:{error:'أي مكان؟',...hvSee()};const eq=(a,b)=>a===b||(a.length>3&&b.length>3&&(a.startsWith(b)||b.startsWith(a))),here=hvWhere().split(' › ')[0];
  const C=hvPlaces().map(x=>{const leaf=hvW(x.p[x.p.length-1]),all=hvW(x.p.join(' ')),hit=Q.filter(q=>all.some(w=>eq(q,w))),l=leaf.filter(w=>Q.some(q=>eq(q,w))).length;return {...x,ok:l>0&&hit.length===Q.length,part:l>0,s:(l===leaf.length?4:0)+(x.p[0]===here?2:0)-(leaf.length-l)-x.p.length*.1}}).filter(x=>x.part);
  const F=C.filter(x=>x.ok).sort((a,b)=>b.s-a.s),show=x=>x.p.join(' › ');if(!F.length||(F[1]&&F[1].s>F[0].s-(F[1].p[0]===F[0].p[0]?.05:.25)))return soft?null:{error:F.length?'أكثر من مكان بهذا الاسم. اسأله أيها يريد، ثم press بالاسم الكامل':'لا يوجد مكان بهذا الاسم. لم يتغير شيء على الشاشة',...((F.length?F:C).length?{places:(F.length?F:C.sort((a,b)=>b.s-a.s)).slice(0,8).map(show)}:{}),...hvSee()};
  if(soft&&F[0].s<4)return null;if(!lvFree())return {error:'هناك صفحة فيها تعديل لم يُحفظ. اطلب منه أن يحفظها أو يتراجع أولاً. لم يتغير شيء على الشاشة',where:hvWhere()};
- hvLeave();const r=F[0].go();return Promise.resolve(r).then(()=>new Promise(z=>setTimeout(z,300))).then(()=>{window.scrollTo(0,0);return {opened:true,...hvSee()}})}
+ hvLeave();const r=F[0].go();return Promise.resolve(r).then(()=>new Promise(z=>setTimeout(z,300))).then(()=>{window.scrollTo(0,0);return hvOpen()})}
 /* pictures: a phone opens its gallery or camera only under a finger. So when the voice presses a button that opens them, one big button waits above the bar: a single touch, then the gallery */
 const hvPickOff=()=>{const b=$('#lvpick');if(b)b.remove();clearTimeout(HV.pt)};
 function hvPick(go,t,stay){hvPickOff();if(!window.LV_ON)return;const b=document.createElement('button');b.id='lvpick';b.innerHTML=`<i data-lucide="camera"></i><span>${t||'اختيار الصور'}</span>`;b.onclick=()=>{HV.pk=0;if(!stay)hvPickOff();go()};document.body.appendChild(b);icons();if(!stay)HV.pt=setTimeout(hvPickOff,60000)}
@@ -6892,11 +6904,11 @@ function hvTool(n,a){if(n==='fill'){const r=vdOn()?vqFix(a):fqOn()?fqFix(a):gfOn
  if(!x)return {error:'لم أجد ذلك في الصفحة. هذه هي الصفحة الآن',...hvSee()};const e=x.e;
  if(n==='fill')return hvPut(x,a.value);
  if(n==='press'){if(hvMine(x)){hvLight(e);return {pressed:false,shown_on_screen:x.n,next:'هذا الزر يضغطه بيده. قل له: اضغط الزر المضاء.'}}
-  if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();hvPickOff();HV.pd=0;HV.pk=Date.now();const fi=e.tagName==='LABEL'&&e.querySelector('input[type=file]');if(fi)fi.click();else if(e.click)e.click();else e.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}));return new Promise(r=>setTimeout(()=>r(HV.pd?{pressed:x.n,big_button:$('#lvpick')?hvTxt($('#lvpick')):'',next:'الهاتف لا يفتح الصور إلا بلمسة. ظهر زر كبير أسفل الشاشة. قل له فقط: اضغط الزر.'}:{pressed:x.n,...hvSee()}),350))}
+  if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();hvPickOff();HV.pd=0;HV.pk=Date.now();const w0=hvWhere();const fi=e.tagName==='LABEL'&&e.querySelector('input[type=file]');if(fi)fi.click();else if(e.click)e.click();else e.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}));return new Promise(r=>setTimeout(()=>r(HV.pd?{pressed:x.n,big_button:$('#lvpick')?hvTxt($('#lvpick')):'',next:'الهاتف لا يفتح الصور إلا بلمسة. ظهر زر كبير أسفل الشاشة. قل له فقط: اضغط الزر.'}:hvWhere()!==w0?{pressed:x.n,...hvOpen()}:{pressed:x.n,...hvSee()}),350))}
  return {error:'غير متاح'}}
 /* writes one field, with the checks of the page */
 function hvPut(x,value){const e=x.e;{if(!/^(INPUT|SELECT|TEXTAREA)$/.test(e.tagName)||['checkbox','radio','button'].includes(e.type))return {error:'هذه ليست خانة كتابة'};if(HV_PRIV.test(x.n))return {error:'هذه الخانة يكتبها بيده'};if(e.readOnly)return {error:'هذه الخانة لا تُكتب'};let v=String(value??'').trim();
-  if(e.tagName==='SELECT'){const O=[...e.options],q=lvNorm(v),o=O.find(y=>lvNorm(hvTxt(y))===q)||(L=>L.length===1?L[0]:null)(O.filter(y=>lvNorm(hvTxt(y)).includes(q)));if(!o)return {error:'ليس من الاختيارات',choices:O.map(hvTxt).slice(0,20)};v=o.value}
+  if(e.tagName==='SELECT'){const O=[...e.options],T=hvAr(()=>O.map(hvTxt)),q=lvNorm(v),o=O.find((y,i)=>lvNorm(T[i])===q)||(L=>L.length===1?L[0]:null)(O.filter((y,i)=>lvNorm(T[i]).includes(q)));if(!o)return {error:'ليس من الاختيارات',choices:T.slice(0,20)};v=o.value}
   if(e.dataset.wood!=null&&(!(+v>0)||+v%5))return {error:v+' ليس من مضاعفات 5. اسأله عن الرقم من جديد'};if((e.inputMode==='decimal'||e.inputMode==='numeric'||e.type==='number')&&v&&isNaN(+v))return {error:'أحتاج رقماً'};
   e.focus({preventScroll:true});e.value=v;if(e.value!==v)return {error:'القيمة غير مقبولة في هذه الخانة'};e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));if(e.isConnected)hvLight(e);return {filled:x.n,value:v.slice(0,80)}}}
 /* =====================================================================
@@ -6951,12 +6963,13 @@ function fqTool(n,a){const q=fqNow();if(n==='draft_back'){const s=FV.h.pop();if(
    ===================================================================== */
 let GF=null;
 const GF_ALIVE={att:()=>!!ATV.f,visit:()=>!!VSV.f,deal:()=>!!DLV.f};
-const gfSave=()=>[...hvRoot().querySelectorAll('button.main,button[data-atsave]')].filter(b=>b.getClientRects().length&&!b.closest('#lvbar,#vosheet')).reverse().find(b=>/حفظ|إرسال|إضافة|تسجيل|إنشاء|التالي/.test(hvTxt(b)));
+const gfTx=e=>hvAr(()=>hvTxt(e)),gfSave=()=>[...hvRoot().querySelectorAll('button.main,button[data-atsave]')].filter(b=>b.getClientRects().length&&!b.closest('#lvbar,#vosheet')).reverse().find(b=>/حفظ|إرسال|إضافة|تسجيل|إنشاء|التالي/.test(gfTx(b)));
 const gfOn=()=>!!GF&&view===GF.v&&(GF_ALIVE[view]?GF_ALIVE[view]():true)&&(!!gfSave()||!!(GF.first&&GF.first()));
 const gfClean=t=>String(t||'').replace(/\([^)]*\)|\*/g,'').replace(/\s+/g,' ').trim();
 const gfKey=e=>(e.id||'')+'|'+Object.entries(e.dataset).map(([k,v])=>k+(/^(INPUT|SELECT|TEXTAREA)$/.test(e.tagName)?'='+v:'')).join(',');
 /* the fields and the groups of choices, in the order of the page */
-function gfList(){const S=gfSave();if(!S)return[];const box=S.closest('.card,.stcard,section')||hvRoot(),vis=e=>e.getClientRects().length&&!e.disabled,L=[],seen=new Set();
+const gfList=()=>hvAr(gfList0);
+function gfList0(){const S=gfSave();if(!S)return[];const box=S.closest('.card,.stcard,section')||hvRoot(),vis=e=>e.getClientRects().length&&!e.disabled,L=[],seen=new Set();
  [...box.querySelectorAll('input,select,textarea,button[aria-pressed],[role=switch]')].filter(vis).forEach(e=>{const f=/^(INPUT|SELECT|TEXTAREA)$/.test(e.tagName);
   if(f&&!['checkbox','radio'].includes(e.type)){if(['file','password','hidden','search'].includes(e.type)||e.readOnly)return;const ln=(e.dataset.dll||'').split(':')[0],n=gfClean(hvLabel(e))+(ln&&DLV.f&&DLV.f.L&&DLV.f.L.length>1&&!/\d$/.test(gfClean(hvLabel(e)))?' للسطر '+(+ln+1):'');if(!n||HV_PRIV.test(n)||/بحث|ابحث/.test(hvLabel(e)+e.placeholder))return;L.push({k:gfKey(e),e,n,g:hvGroup(e),t:e.tagName==='SELECT'?'sel':e.type==='date'?'date':e.type==='time'?'time':/decimal|numeric/.test(e.inputMode)?'num':'txt',val:e.tagName==='SELECT'?(e.value&&e.value!=='?'?hvTxt(e.selectedOptions[0]||{}):''):e.value,o:e.tagName==='SELECT'?[...e.options].filter(x=>x.value!=='?'&&!/^(اختر|—|$)/.test(hvTxt(x))).map(hvTxt):[],opt:/اختياري/.test(hvLabel(e)+(e.placeholder||''))});return}
   if(e.getAttribute('role')==='switch'||e.type==='checkbox'){const n=gfClean(hvLabel(e)||hvTxt(e.closest('label')||{}));if(n)L.push({k:gfKey(e),e,n,t:'sw',val:(e.checked||e.getAttribute('aria-checked')==='true')?'نعم':'لا',o:['نعم','لا']});return}
@@ -6965,8 +6978,8 @@ function gfList(){const S=gfSave();if(!S)return[];const box=S.closest('.card,.st
 function gfQ(x){const n=x.n||'الاختيار',few=x.o.length&&x.o.length<=14?x.o:[];if(x.val&&x.t!=='sw')return {ask:`${n}: ${x.val}، نخليه؟`,choices:few.length?few:undefined};
  if(x.t==='sw')return {ask:n+'؟',choices:['نعم','لا']};return {ask:(x.t==='num'?'شحال ':x.t==='date'?'أي يوم: ':x.t==='time'?'مع شحال: ':'شنو ')+n+'؟',...(few.length?{choices:few}:x.o.length?{choices_count:x.o.length}:{}),...(x.t==='date'?{format:'YYYY-MM-DD'}:x.t==='time'?{format:'HH:MM'}:{})}}
 function gfNow(){if(!gfOn())return null;if(GF.first){const q=GF.first();if(q)return q}const x=gfList().find(y=>!GF.a[y.k]);if(x)return {id:x.k,x,...gfQ(x)};
- const S=gfSave();if(S&&/^التالي/.test(hvTxt(S))&&(GF.n=(GF.n||0)+1)<12){S.click();return gfNow()}return {id:'end',end:1}}
-function gfTell(){const q=gfNow();if(!q){GF=null;return {done:true}}GF.qt=Date.now();GF.last=q.id;if(q.end){const S=gfSave();hvLight(S);return {done:true,ask:'أكّد: '+hvTxt(S),next:'الزر مضاء. يضغطه بيده.'}}if(q.x)try{q.x.e.scrollIntoView({block:'center'})}catch(e){}
+ const S=gfSave();if(S&&/^التالي/.test(gfTx(S))&&(GF.n=(GF.n||0)+1)<12){S.click();return gfNow()}return {id:'end',end:1}}
+function gfTell(){const q=gfNow();if(!q){GF=null;return {done:true}}GF.qt=Date.now();GF.last=q.id;if(q.end){const S=gfSave();hvLight(S);return {done:true,ask:'أكّد: '+gfTx(S),next:'الزر مضاء. يضغطه بيده.'}}if(q.x)try{q.x.e.scrollIntoView({block:'center'})}catch(e){}
  return {ask:q.ask,...(q.choices?{choices:q.choices}:{}),...(q.format?{format:q.format}:{}),...(q.choices_count?{note:'اختيارات كثيرة، لا تعددها'}:{})}}
 const gfDate=s=>{const n=lvNorm(s),t=atToday(),d=lvDate(String(s).trim());return d||(/^(اليوم|هاد النهار|دابا)$/.test(n)?t:/^(غدا|غدوه|غدو|بكره|غد)$/.test(n)?atAdd(t,1):/^(امس|البارح|البارحه)$/.test(n)?atAdd(t,-1):'')};
 const gfTime=s=>{const n=lvNorm(s).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)),m=n.match(/(\d{1,2})(?::(\d\d))?/);if(!m)return'';let h=+m[1];const am=/صباح|صبح/.test(n),pm=/مساء|عصر|عشيه|ليل|ظهر/.test(n);if(h<12&&!am&&(pm||(h>0&&h<8&&!/^0/.test(m[1]))))h+=12;if(h>23)return'';return String(h).padStart(2,'0')+':'+(m[2]||(/ونص|و نص/.test(n)?'30':'00'))};
@@ -6975,16 +6988,16 @@ function gfPut(x,raw){const s=String(raw??'').trim(),n=lvNorm(s);if(!s)return {e
  if(x.val&&yes)return {v:x.val};if(!x.val&&VQ_NO.includes(n)&&x.t!=='grp'&&x.t!=='sel')return {v:''};
  if(x.t==='grp'){const N=x.o.map(lvNorm),ex=N.findIndex(y=>y===n);let I=ex>=0?[ex]:N.map((y,i)=>i).filter(i=>(' '+n+' ').includes(' '+N[i]+' ')||(' '+n+' ').includes(' و'+N[i]+' '));if(!I.length){const H=N.map((y,i)=>i).filter(i=>N[i].includes(n));if(H.length===1)I=H}if(!I.length)return {error:'ليس من الاختيارات'};
   const multi=x.B.some(b=>b.dataset.vswk!=null);if(!multi&&I.length>1)return {error:'أكثر من اختيار. اسأله أي واحد'};const lab=i=>x.o[i];
-  if(multi){x.o.forEach((o,i)=>{const b=[...hvRoot().querySelectorAll('button[aria-pressed]')].find(z=>hvTxt(z)===o&&z.dataset.vswk!=null);if(b&&(b.getAttribute('aria-pressed')==='true')!==I.includes(i))b.click()})}else if(x.B[I[0]].getAttribute('aria-pressed')!=='true')x.B[I[0]].click();return {v:I.map(lab).join(' و ')}}
+  if(multi){x.o.forEach((o,i)=>{const b=[...hvRoot().querySelectorAll('button[aria-pressed]')].find(z=>gfTx(z)===o&&z.dataset.vswk!=null);if(b&&(b.getAttribute('aria-pressed')==='true')!==I.includes(i))b.click()})}else if(x.B[I[0]].getAttribute('aria-pressed')!=='true')x.B[I[0]].click();return {v:I.map(lab).join(' و ')}}
  let v=s;if(x.t==='date'){v=gfDate(s);if(!v)return {error:'أحتاج اليوم بالشكل YYYY-MM-DD'}}else if(x.t==='time'){v=gfTime(s);if(!v)return {error:'أحتاج الساعة بالشكل HH:MM'}}
  else if(x.t==='num'){const m=n.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[،٫]/g,'.').replace(/(\d)[ ,](?=\d{3})/g,'$1').match(/\d+(\.\d+)?/);if(!m)return {error:'أحتاج رقماً'};v=m[0]}
  else if(x.t==='sel'&&x.o.every(o=>/^\d\d:\d\d/.test(o))){v=gfTime(s);if(!v)return {error:'أحتاج الساعة بالشكل HH:MM'}}
- const r=hvPut({e:x.e,n:hvLabel(x.e)},v);return r.error?r:{v:r.value}}
+ const r=hvPut({e:x.e,n:hvAr(()=>hvLabel(x.e))},v);return r.error?r:{v:r.value}}
 function gfTool(n,a){const q=gfNow();if(!q)return gfTell();if(n==='draft_back'){const k=GF.h.pop();if(!k)return {error:'هذا أول سؤال',...gfTell()};delete GF.a[k];return gfTell()}if(q.end)return {...(n==='draft_answer'?{error:'انتهت الأسئلة. إذا كان يصحح جواباً، استعمل fill باسم الخانة والقيمة الصحيحة كاملة'}:{}),...gfTell()};
  if(Date.now()-GF.qt<2000)return {error:'لم يجب بعد. اسأله هذا السؤال وانتظر جوابه',ask:q.ask};if(n==='draft_skip'){if(!q.x)return {error:'هذا السؤال لا يمكن تركه',ask:q.ask};GF.a[q.id]=1;GF.h.push(q.id);return gfTell()}
  if(n!=='draft_answer')return {error:'اسأله هذا السؤال',ask:q.ask};const r=q.x?gfPut(q.x,a.value):q.put(a.value);if(r.error){GF.qt=Date.now();return {...r,ask:q.ask,...(q.choices?{choices:q.choices}:{})}}if(q.x){GF.a[q.id]=1;GF.h.push(q.id)}return gfTell()}
 /* correct a field of the form, whatever its kind */
-function gfFix(a){const n=lvNorm(a.name),L=gfList(),x=L.find(y=>lvNorm(y.n)===n)||(M=>M.length===1?M[0]:null)(L.filter(y=>lvNorm(y.n).includes(n)||n.includes(lvNorm(y.n))));if(!x)return null;const v=String(a.value??'').trim();let r;if(!v&&['txt','num'].includes(x.t)){HV.L=[{e:x.e,n:hvLabel(x.e)}];r=hvPut(HV.L[0],'')}else r=gfPut({...x,val:x.t==='grp'||x.t==='sw'?x.val:''},v);if(r.error)return r;GF.a[x.k]=1;return {corrected:x.n,value:v,...gfTell()}}
+function gfFix(a){const n=lvNorm(a.name),L=gfList(),x=L.find(y=>lvNorm(y.n)===n)||(M=>M.length===1?M[0]:null)(L.filter(y=>lvNorm(y.n).includes(n)||n.includes(lvNorm(y.n))));if(!x)return null;const v=String(a.value??'').trim();let r;if(!v&&['txt','num'].includes(x.t)){HV.L=[{e:x.e,n:hvAr(()=>hvLabel(x.e))}];r=hvPut(HV.L[0],'')}else r=gfPut({...x,val:x.t==='grp'||x.t==='sw'?x.val:''},v);if(r.error)return r;GF.a[x.k]=1;return {corrected:x.n,value:v,...gfTell()}}
 /* open = shows the form; fill = what he already said. What «fill» changes is not asked again */
 function gfStart(open,fill,first){voClose();GF=null;const e=open();if(e&&e.then)return e.then(x=>x&&x.error?x:gfStart(()=>{},fill,first));if(e&&e.error)return e;const m=()=>Object.fromEntries(gfList().map(x=>[x.k,x.val])),A=m();GF={v:view,a:{},h:[],qt:0,first};if(fill){const r=fill();if(r&&r.error){GF=null;return r}render(true);const B=m();Object.keys(B).forEach(k=>{if(B[k]&&B[k]!==A[k])GF.a[k]=1})}
  if(!gfOn()){GF=null;return {opened:true,...hvSee()}}return gfTell()}
@@ -6994,7 +7007,7 @@ function gfForm(a,o){if(fqOn()||gfOn())return {error:'هناك صفحة مفتو
  if(['offer','contract','payment'].includes(k)){if(!o)return {error:a.no?'لا توجد طلبية بهذا الرقم':'اسأله عن رقم الطلبية'};return gfStart(()=>{dlGo(o.id);if(!DLV.f)return gfHit(`[data-dled="${{offer:'q',contract:'c',payment:'p'}[k]}"]`)})}
  if(k==='overtime'||k==='absence'||k==='leave')return gfStart(()=>atNew({overtime:'ot',absence:'abs',leave:'leave'}[k]));
  if(k==='appointment')return gfStart(()=>{localStorage.removeItem('asalat-vsf');VSQ.q='';VSQ.n=null;VSV.err='';VSV.f=vsFormNew();view='visit';render()},null,gfVisitClient);
- const B={client:['clients',/^زبون جديد$/],worker:['staff',/^عامل جديد$/],file:['cnc',/^ملف$/]}[k];if(B)return gfStart(()=>{view=B[0];render();const b=[...document.querySelectorAll('#app button')].find(z=>B[1].test(hvTxt(z)));if(!b)return {error:'لم أجد الزر',...hvSee()};b.click()});return {error:'صفحة غير معروفة'}}
+ const B={client:['clients',/^زبون جديد$/],worker:['staff',/^عامل جديد$/],file:['cnc',/^ملف$/]}[k];if(B)return gfStart(()=>{view=B[0];render();const b=[...document.querySelectorAll('#app button')].find(z=>B[1].test(gfTx(z)));if(!b)return {error:'لم أجد الزر',...hvSee()};b.click()});return {error:'صفحة غير معروفة'}}
 /* «add 2 hours to Omar»: what he said is filled in, the page asks only for the rest */
 function gfRecord(n,a,o,miss){if(gfOn()||fqOn())return gfForm(a,o);const pv=view,K={record_overtime:'ot',record_absence:'abs'}[n],m=()=>Object.fromEntries(gfList().map(x=>[x.k,x.val]));let A={};if(lvFree()){if(K){const c=ATV.p,w=ATV.w;atNew(K);A=m();ATV.p=c;ATV.w=w;ATV.f=null}else{localStorage.removeItem('asalat-vsf');const c=clients.find(x=>!x.mergedInto);if(c){VSV.f={...vsFormNew(),cid:c.id};view='visit';render();A=m();VSV.f=null}}view=pv;render()}
  const r=lvMore(n,a,o,miss);if(!r.opened)return r;GF={v:view,a:{},h:[],qt:0};gfList().forEach(x=>{const said=/atf=(d|d2)\b/.test(x.k)&&a.date||/atf=(f|t)\b/.test(x.k)||/attype/.test(x.k)&&a.type||/vsf=(d|t)\b/.test(x.k)||(x.val&&A[x.k]!==undefined&&x.val!==A[x.k]);if(said)GF.a[x.k]=1});const {next,...R}=r;return {...R,...(gfOn()?gfTell():{})}}
