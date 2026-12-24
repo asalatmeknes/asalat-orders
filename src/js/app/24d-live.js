@@ -23,6 +23,9 @@ const LV_NOTES=[
  'بعد رسالة [التطبيق] عن الحفظ لا تقل شيئاً، لأن التطبيق يظهرها له. تكلم فقط إذا بقي شيء من طلبه.',
  'لا مقدمات ولا مجاملات: لا «واخا، غادي ندير»، ولا «واش محتاج شي حاجة أخرى».'
 ].map(x=>'- '+x).join('\n');
+/* he speaks the language of the app («العربية» = darija), and another one only when he is asked to (24/12) */
+const LV_LG={ar:['MOROCCAN ARABIC (DARIJA)','الدارجة المغربية'],'ar-MA':['MOROCCAN ARABIC (DARIJA)','الدارجة المغربية'],'ar-EG':['EGYPTIAN ARABIC','العامية المصرية'],en:['ENGLISH','الإنجليزية'],am:['AMHARIC','الأمهرية'],fr:['FRENCH','الفرنسية']},lvLg=()=>LV_LG[langOf(prefs.lang)]||LV_LG.ar;
+const lvNotes=()=>{const [E,A]=lvLg();return `- لغة الكلام (أقوى من أي لغة ذُكرت قبلها): RESPOND IN ${E}. YOU MUST RESPOND UNMISTAKABLY IN ${E}. تكلم بـ${A} في كل جواب، حتى لو سمعت صوتاً غير واضح أو كلاماً يشبه لغة أخرى. لا تغيّر اللغة أبداً من نفسك. تتكلم بلغة أخرى فقط إذا طلب منك المدير ذلك بوضوح، أو إذا قال لك [التطبيق] إن لغة التطبيق تغيرت. إذا لم تفهم ما سمعته، اطلب منه أن يعيد.${/^ar/.test(langOf(prefs.lang))?'':' أسئلة التطبيق (ask) وأجوبته مكتوبة بالعربية: ترجمها إلى هذه اللغة عندما تقولها.'}\n`+LV_NOTES};
 const LV_WS='wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained?access_token=';
 /* the microphone → 16 kHz, 16 bit, a piece every 100 ms */
 const LV_WK=`registerProcessor('lv',class extends AudioWorkletProcessor{constructor(){super();this.r=sampleRate/16000;this.p=0;this.s=0;this.n=0;this.o=new Int16Array(1600);this.i=0}
@@ -34,19 +37,19 @@ function lvBar(state){let b=$('#lvbar');if(!b){b=document.createElement('div');b
   b.innerHTML=`<span class="lvorb" aria-hidden="true"><i></i></span><span class="grow"><b id="lvst" role="status"></b><small id="lvcap"></small></span><button data-lv="mute" aria-pressed="false" aria-label="كتم الميكروفون"><i data-lucide="mic-off"></i></button><button data-lv="end" class="end" aria-label="إنهاء المحادثة"><i data-lucide="x"></i></button>`;icons()}
  b.hidden=false;b.dataset.s=state;$('#lvst').textContent=LV.mute&&state!=='say'?'الميكروفون مكتوم':{go:'لحظة…',hear:'أسمعك، تكلّم',say:'يتكلم… قاطعه متى شئت'}[state]||'';$('#lvcap').textContent=(state==='say'?LV.cap:LV.me)||(LV.paid?'اسألني عن طلبية أو زبون أو عامل':'اذكر رقم الطلبية، دون أسماء')}
 async function lvStart(){if(window.LV_ON)return;if(VD)vdShow();if(rec){toast('أوقف التسجيل الجاري أولاً');return}voClose();if(!navigator.onLine){voMic();return}
- voUnlock();window.LV_ON=1;const run=++LV.run;Object.assign(LV,{ok:0,mute:0,q:[],at:0,cap:'',me:'',note:null,wait:0,act:null,paid:false,use:0,tu:0,sent:0,left:0,t0:Date.now(),last:Date.now()});voSync();lvBar('go');
+ voUnlock();window.LV_ON=1;const run=++LV.run;Object.assign(LV,{lg:0,sn:0,lt:-1,ok:0,mute:0,q:[],at:0,cap:'',me:'',note:null,wait:0,act:null,paid:false,use:0,tu:0,sent:0,left:0,t0:Date.now(),last:Date.now()});voSync();lvBar('go');
  try{if(navigator.audioSession)navigator.audioSession.type='play-and-record'}catch(e){}
  try{const AC=window.AudioContext||window.webkitAudioContext;LV.ac=new AC();LV.ac.resume();
   try{LV.st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}catch(e){lvEnd();voBox('الميكروفون غير متاح',`<p>اسمح للتطبيق باستعمال الميكروفون من إعدادات الهاتف، ثم أعد المحاولة.</p>${VO_AGAIN}`);return}
   if(run!==LV.run){return}
-  const r=await fetch(voUrl(),{method:'POST',headers:await voHead(),body:JSON.stringify({live:true,notes:LV_NOTES,voice:VS.id,depts:(staff.depts||[]).map(x=>x.name).filter(Boolean)})}),d=await r.json();if(run!==LV.run)return;if(!r.ok||!d.token)throw new Error(d.error||'busy');LV.paid=d.paid===true;LV.left=Math.max(0,(+d.cap||0)-(+d.spent||0));
+  const r=await fetch(voUrl(),{method:'POST',headers:await voHead(),body:JSON.stringify({live:true,notes:lvNotes(),voice:VS.id,depts:(staff.depts||[]).map(x=>x.name).filter(Boolean)})}),d=await r.json();if(run!==LV.run)return;if(!r.ok||!d.token)throw new Error(d.error||'busy');LV.paid=d.paid===true;LV.left=Math.max(0,(+d.cap||0)-(+d.spent||0));
   const u=URL.createObjectURL(new Blob([LV_WK],{type:'text/javascript'}));await LV.ac.audioWorklet.addModule(u);URL.revokeObjectURL(u);if(run!==LV.run)return;
   const ws=LV.ws=new WebSocket(LV_WS+encodeURIComponent(d.token));ws.binaryType='arraybuffer';
   const late=setTimeout(()=>{if(run===LV.run&&!LV.ok)lvFail()},9000);
   ws.onopen=()=>ws.send(JSON.stringify({setup:{model:d.model}}));
   ws.onmessage=async e=>{if(run!==LV.run)return;let m;try{m=JSON.parse(typeof e.data==='string'?e.data:new TextDecoder().decode(e.data))}catch(x){return}if(m.setupComplete){clearTimeout(late);LV.ok=1;lvMic();lvBar('hear')}lvMsg(m)};
   ws.onclose=e=>{clearTimeout(late);if(run!==LV.run)return;if(!LV.ok)lvFail(e.code===1011||/quota/i.test(e.reason||'')?'quota':'');else{const q=/quota|exhaust/i.test(e.reason||'');lvEnd();toast(q?'وصلتَ إلى حد الاستعمال أو انتهى الرصيد عند Google.':'انتهت المحادثة')}};
-  LV.tick=setInterval(()=>{const n=Date.now();lvPay();if(LV.left&&lvCost()>=LV.left){lvEnd();voFail('cap');return}if(n-LV.last>45000){lvEnd();toast('أُغلقت المحادثة لعدم الكلام')}else if(n-LV.t0>9.5*60000){lvEnd();toast('انتهت المحادثة. افتحها من جديد للمتابعة.')}},1000);
+  LV.lng=prefs.lang;LV.tick=setInterval(()=>{const n=Date.now();if(LV.lng!==prefs.lang&&!hvArN){LV.lng=prefs.lang;lvTell('تغيرت لغة التطبيق. تكلم من الآن بـ'+lvLg()[1]+' فقط. لا تجب على هذه الرسالة.')}lvPay();if(LV.left&&lvCost()>=LV.left){lvEnd();voFail('cap');return}if(n-LV.last>45000){lvEnd();toast('أُغلقت المحادثة لعدم الكلام')}else if(n-LV.t0>9.5*60000){lvEnd();toast('انتهت المحادثة. افتحها من جديد للمتابعة.')}},1000);
  }catch(e){if(run===LV.run)lvFail(e.message)}}
 /* it did not start: the one-sentence way */
 function lvFail(k){lvEnd();if(k==='quota'||k==='cap'){voFail(k);return}toast('المحادثة المباشرة غير متاحة الآن. قل جملة واحدة.');voMic()}
@@ -61,10 +64,12 @@ function lvEnd(){if(LV.ok)lvPay(true);LV.run++;window.LV_ON=0;clearInterval(LV.t
 function lvPlay(b){const a=LV.ac;if(!a)return;const p=new Int16Array(Uint8Array.from(atob(b),c=>c.charCodeAt(0)).buffer);if(!p.length)return;const f=a.createBuffer(1,p.length,24000),c=f.getChannelData(0);for(let i=0;i<p.length;i++)c[i]=p[i]/32768;
  const s=a.createBufferSource();s.buffer=f;s.connect(a.destination);LV.at=Math.max(LV.at,a.currentTime+.06);s.start(LV.at);LV.at+=f.duration;LV.q.push(s);s.onended=()=>{LV.q=LV.q.filter(x=>x!==s);LV.last=Date.now();if(!LV.q.length&&window.LV_ON)lvBar('hear')};lvBar('say')}
 function lvQuiet(){LV.q.forEach(s=>{s.onended=null;try{s.stop()}catch(e){}});LV.q=[];LV.at=0}
-function lvMsg(m){if(m.usageMetadata)lvUse(m.usageMetadata);if(m.serverContent&&m.serverContent.turnComplete){LV.use+=LV.tu;LV.tu=0}const c=m.serverContent;if(c){
+/* 24/12 (his remark: now and then a sentence in Spanish or English): a whole sentence without one Arabic letter is cut, and asked again in darija. Three times a talk at most */
+function lvLang(){if(!/^ar/.test(langOf(prefs.lang))||LV.lg>=3||LV.lt===LV.sn||/[\u0600-\u06ff]/.test(LV.cap)||(LV.cap.match(/[a-z\u00c0-\u024f]{2,}/gi)||[]).length<4)return;LV.lg++;LV.lt=LV.sn;lvQuiet();LV.cap='';lvTell('تكلمت بلغة أخرى. أعد الجواب نفسه بـ'+lvLg()[1]+' فقط، بكلمات قليلة.')}
+function lvMsg(m){if(m.usageMetadata)lvUse(m.usageMetadata);if(m.serverContent&&m.serverContent.turnComplete){LV.use+=LV.tu;LV.tu=0;LV.sn++}const c=m.serverContent;if(c){
   if(c.interrupted){lvQuiet();LV.cap='';lvBar('hear')}
-  if(c.inputTranscription&&c.inputTranscription.text){LV.last=Date.now();if(LV.fresh!==0){LV.me='';LV.fresh=0}LV.me=(LV.me+c.inputTranscription.text).slice(-120);if(!LV.q.length)lvBar('hear')}
-  if(c.outputTranscription&&c.outputTranscription.text){if(LV.fresh===0){LV.cap='';LV.fresh=1}LV.cap=(LV.cap+c.outputTranscription.text).slice(-160)}
+  if(c.inputTranscription&&c.inputTranscription.text){LV.last=Date.now();if(LV.fresh!==0){LV.me='';LV.fresh=0}LV.me=(LV.me+c.inputTranscription.text).slice(-120);if(/(ب|تكلم|هضر|دوي|كلمني).{0,14}(انجليز|إنجليز|نجليز|نكليز|فرنس|اسبان|إسبان|سبنيول|لغة|لغه)|ترجم|english|fran[cç]ais|espa[nñ]ol/i.test(LV.me))LV.lg=9;if(!LV.q.length)lvBar('hear')}
+  if(c.outputTranscription&&c.outputTranscription.text){if(LV.fresh===0){LV.cap='';LV.fresh=1}LV.cap=(LV.cap+c.outputTranscription.text).slice(-160);lvLang()}
   ((c.modelTurn||{}).parts||[]).forEach(p=>{if(p.inlineData&&p.inlineData.data){LV.last=Date.now();lvPlay(p.inlineData.data)}})}
  if(m.toolCall)(m.toolCall.functionCalls||[]).forEach(f=>{let r;try{r=lvTool(f.name,f.args||{})}catch(e){r={error:'تعذّر ذلك'}}const S=x=>{if(LV.paid&&x&&typeof x==='object'&&!x.where)x={...x,screen_now:hvWhere()};if((f.args||{}).done===true&&x&&!x.error&&!x.problem&&x.pressed!==false&&(x.opened||x.pressed||(x.filled&&!/\d/.test(x.value||''))))x={result:'ok',scheduling:'SILENT'};LV.last=Date.now();lvSend({toolResponse:{functionResponses:[{id:f.id,name:f.name,response:x}]}})};if(r&&r.then)r.then(S,()=>S({error:'تعذّر ذلك'}));else S(r)})}
 

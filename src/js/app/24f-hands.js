@@ -21,10 +21,13 @@ function hvHow(){if(view==='new'){const it=edit!=null&&order.items[edit];if(it&&
 /* the window on top, or the page */
 const hvRoot=()=>[$('#v6dlg'),$('#dlg'),$('#dlg2'),...document.querySelectorAll('.sheet-bg:not(#vosheet)'),$('#pdfv'),...document.querySelectorAll('#app .tbsheet')].find(x=>x&&!x.hidden&&x.getClientRects().length)||$('#app');
 const hvTxt=e=>String(e.innerText||e.textContent||'').replace(/\s+/g,' ').trim(),HV_PRIV=/هوية|كلمة السر|كلمة المرور|كلمة مرور|الرمز السري|password|رقم الحساب|IBAN/i,hvHide=t=>t.replace(/784[-\s]?\d{4}[-\s]?\d{7}[-\s]?\d/g,'(محجوب)');
+/* the app in another language: the page is read in its first (Arabic) words, so that names, rules and «his touch» stay the same; at once back, nothing is seen */
+let hvArN=0;const hvAr=f=>{if(prefs.lang==='ar'||hvArN)return f();const L=prefs.lang;hvArN=1;try{prefs.lang='ar';trAll(document.body);return f()}finally{prefs.lang=L;hvArN=0;trAll(document.body)}};
 function hvLabel(e){const a=e.getAttribute('aria-label');if(a)return a.trim();if(/^(INPUT|SELECT|TEXTAREA)$/.test(e.tagName)){const l=(e.id&&document.querySelector('label[for="'+CSS.escape(e.id)+'"]'))||e.closest('label');if(l){const c=l.cloneNode(true);c.querySelectorAll('input,select,textarea,option,small').forEach(x=>x.remove());const t=hvTxt(c);if(t)return t}let p=e.previousElementSibling||(e.parentElement&&e.parentElement.previousElementSibling);if(p&&p.classList.contains('lbl'))return hvTxt(p);return e.placeholder||e.name||''}
  return hvTxt(e).slice(0,90)}
 const hvGroup=e=>{for(let x=e;x&&x!==document.body;x=x.parentElement){for(let p=x.previousElementSibling;p;p=p.previousElementSibling)if(p.matches('h2,h3,h4,.lbl,.stg-h')){const t=hvTxt(p).slice(0,40);return t}}return''};
-function hvSee(){const R=hvRoot(),S='button,a[href],input,select,textarea,[role=switch],.ocard[data-open],g[data-cdcu],g[data-bside],label:has(input[type=file])',vis=e=>e.getClientRects().length&&!e.disabled&&getComputedStyle(e).visibility!=='hidden';
+const hvSee=()=>hvAr(hvSee0);
+function hvSee0(){const R=hvRoot(),S='button,a[href],input,select,textarea,[role=switch],.ocard[data-open],g[data-cdcu],g[data-bside],label:has(input[type=file])',vis=e=>e.getClientRects().length&&!e.disabled&&getComputedStyle(e).visibility!=='hidden';
  HV.L=[...R.querySelectorAll(S)].filter(vis).filter(e=>!['hidden','file','password'].includes(e.type)&&!e.closest('#lvbar,#vofab,#vosheet')).map(e=>({e,n:hvLabel(e)})).filter(x=>x.n&&!HV_PRIV.test(x.n));
  const dup={};HV.L.forEach(x=>dup[x.n]=(dup[x.n]||0)+1);const all=HV.L.length,C=HV.L.slice(0,70).map((x,i)=>{const e=x.e,f=/^(INPUT|SELECT|TEXTAREA)$/.test(e.tagName),on=e.getAttribute('aria-pressed')||e.getAttribute('aria-checked')||e.getAttribute('aria-selected');
   return {id:i+1,[f&&!['checkbox','radio','button'].includes(e.type)?'field':'button']:x.n,...(dup[x.n]>1?{of:hvGroup(e)}:{}),...(f&&e.type!=='checkbox'?{value:hvHide(e.tagName==='SELECT'?hvTxt(e.selectedOptions[0]||{}):String(e.value||'')).slice(0,80)}:{}),...(e.tagName==='SELECT'?{choices:[...e.options].slice(0,20).map(hvTxt)}:{}),...(on==='true'||e.checked?{on:true}:{}),...(hvMine(x)?{his_touch:true}:{})}});
@@ -38,7 +41,8 @@ function hvMine(x){const e=x.e,n=x.n;if(/^(INPUT|SELECT|TEXTAREA)$/.test(e.tagNa
  if(['follow','chat','deal','client','visit','creq','staff','trash','backup','xport','account','att','visits','order'].includes(view)){if(e.getAttribute('role')==='switch'||e.type==='checkbox')return true;return !(HV_SOFT.test(n)||(view!=='staff'&&(e.hasAttribute('aria-pressed')||e.hasAttribute('aria-selected')))||e.matches('.xr,.item,.ocard,[data-view],[data-go],[data-atw],[data-atopen],[data-fopen],[data-tab],[data-dt],[data-back],[data-atnew],details>summary'))}
  return false}
 /* 24/12 (his remark: «it must know where it is, what is open, and how to move between the pages»): the place open now, in words, and the way to any place by its name */
-function hvWhere(){const A=[],n=tabName();if(view!=='home'&&MORE.some(x=>x[0]===view))A.push(n);else A.push(n||view);
+const hvWhere=()=>hvAr(hvWhere0);
+function hvWhere0(){const A=[],n=tabName();if(view!=='home'&&MORE.some(x=>x[0]===view))A.push(n);else A.push(n||view);
  try{if(view==='settings'&&SET_SEC){A.push(setSecs(isAdmin())[SET_SEC].t);if(SET_SEC==='defaults'&&DFT!=='home')A.push((hvDft().find(x=>x[0]===DFT)||[])[1]||'')}
   if(view==='cnc')A.push(...(CNX.edit?['ملف مفتوح للتعديل']:CNX.path));if(view==='staff'){const S=STV.sel;if(S&&S[0]==='w')A.push((staff.workers.find(w=>w.id===S[1])||{}).name);else if(S&&S[0]==='d')A.push('قسم '+((staff.depts.find(d=>d.id===S[1])||{}).name||''));else if(S&&S[0]==='sp')A.push('مراحل العمل');else A.push(STV.tab==='d'?'الأقسام':'العمال')}
   if(view==='order'){const o=orders.find(x=>x.id===curOrder);if(o)A.push(oNo(o),dn(o.client))}if(view==='client'){const c=clients.find(x=>x.id===curClient);if(c)A.push(dn(c))}if(view==='follow'){const f=follows.find(x=>x.id===curFollow);if(f)A.push(fNo(f))}
@@ -81,6 +85,6 @@ function hvTool(n,a){if(n==='fill'){const r=vdOn()?vqFix(a):fqOn()?fqFix(a):gfOn
  return {error:'غير متاح'}}
 /* writes one field, with the checks of the page */
 function hvPut(x,value){const e=x.e;{if(!/^(INPUT|SELECT|TEXTAREA)$/.test(e.tagName)||['checkbox','radio','button'].includes(e.type))return {error:'هذه ليست خانة كتابة'};if(HV_PRIV.test(x.n))return {error:'هذه الخانة يكتبها بيده'};if(e.readOnly)return {error:'هذه الخانة لا تُكتب'};let v=String(value??'').trim();
-  if(e.tagName==='SELECT'){const O=[...e.options],q=lvNorm(v),o=O.find(y=>lvNorm(hvTxt(y))===q)||(L=>L.length===1?L[0]:null)(O.filter(y=>lvNorm(hvTxt(y)).includes(q)));if(!o)return {error:'ليس من الاختيارات',choices:O.map(hvTxt).slice(0,20)};v=o.value}
+  if(e.tagName==='SELECT'){const O=[...e.options],T=hvAr(()=>O.map(hvTxt)),q=lvNorm(v),o=O.find((y,i)=>lvNorm(T[i])===q)||(L=>L.length===1?L[0]:null)(O.filter((y,i)=>lvNorm(T[i]).includes(q)));if(!o)return {error:'ليس من الاختيارات',choices:T.slice(0,20)};v=o.value}
   if(e.dataset.wood!=null&&(!(+v>0)||+v%5))return {error:v+' ليس من مضاعفات 5. اسأله عن الرقم من جديد'};if((e.inputMode==='decimal'||e.inputMode==='numeric'||e.type==='number')&&v&&isNaN(+v))return {error:'أحتاج رقماً'};
   e.focus({preventScroll:true});e.value=v;if(e.value!==v)return {error:'القيمة غير مقبولة في هذه الخانة'};e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));if(e.isConnected)hvLight(e);return {filled:x.n,value:v.slice(0,80)}}}
