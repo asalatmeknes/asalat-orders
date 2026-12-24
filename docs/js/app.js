@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261225010518 from src/js/app (68 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261225011948 from src/js/app (68 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -3834,8 +3834,11 @@ window.addEventListener('click',async e=>{const b=e.target.closest&&e.target.clo
 /* ======================================================================
    V7 · stage 4 — clients (CL01–CL32). Rejected: CL03, CL04, CL06, CL10, CL21, CL29.
    ====================================================================== */
-const CLS={q:'',sort:'recent',city:'',arch:false,menu:null};
-const CSORT=[['recent','آخر تعديل'],['name','الاسم'],['no','رقم الزبون'],['orders','عدد الطلبيات']];
+const CLS={q:'',sort:'name',city:'',arch:false,menu:null};
+const CSORT=[['name','الاسم'],['recent','آخر تعديل'],['no','رقم الزبون'],['orders','عدد الطلبيات']];
+/* 25/12: the list opens in alphabetical order (his choice): «ال» does not count (الدكالي under د), أ إ آ ا are one letter; first names that only look like «ال» keep it */
+const cSortKey=c=>{const s=String(dn(c)||'').trim().replace(/[\u064B-\u0652\u0640]/g,''),k=/^(الياس|الهام|الاء|الين|البرت|الله)(\s|$)/.test(s)?s:s.replace(/^ال(?=\S{2})/,'');return k.replace(/[أإآٱ]/g,'ا')};
+const cByName=(a,b)=>cSortKey(a).localeCompare(cSortKey(b),'ar')||(+a.cno||0)-(+b.cno||0);
 const cityOf=c=>(c.city||'').trim()||(c.emirate||'').trim();
 const linkedOrders=id=>[...orders,...trash.o].filter(o=>o.clientId===id);
 function cMatch(c,q){q=(q||'').trim().toLowerCase();if(!q)return true;const qd=digits(q);
@@ -3844,7 +3847,7 @@ function cMatch(c,q){q=(q||'').trim().toLowerCase();if(!q)return true;const qd=d
 /* CL22: duplicates by phone (empty phones never match) */
 function dupGroups(){const m=new Map();clients.forEach(c=>{const p=digits(c.phone);if(p.length<8)return;const k=p.slice(-9);m.set(k,[...(m.get(k)||[]),c])});return[...m.values()].filter(g=>g.length>1)}
 function clientList(){let L=clients.filter(c=>!!c.archived===CLS.arch&&cMatch(c,CLS.q)&&(!CLS.city||cityOf(c)===CLS.city));
- const n=c=>ordersOf(c.id).length;L.sort(CLS.sort==='name'?(a,b)=>dn(a).localeCompare(dn(b),'ar'):CLS.sort==='no'?(a,b)=>(+a.cno||0)-(+b.cno||0):CLS.sort==='orders'?(a,b)=>n(b)-n(a)||(b.ts||0)-(a.ts||0):(a,b)=>(b.ts||0)-(a.ts||0));return L}
+ const n=c=>ordersOf(c.id).length;L.sort(CLS.sort==='name'?cByName:CLS.sort==='no'?(a,b)=>(+a.cno||0)-(+b.cno||0):CLS.sort==='orders'?(a,b)=>n(b)-n(a)||(b.ts||0)-(a.ts||0):(a,b)=>(b.ts||0)-(a.ts||0));return L}
 /* 25/12: one-line client cards, the manager's choice: the name only, then WhatsApp and call (number, city, orders and identity are in the client's page);
    swipe left for «أرشفة» and «حذف» (same rules as before) */
 const CLK={m:null};
