@@ -23,6 +23,10 @@ function message(n: Record<string, any>, id: string, L = 'ar', a: unknown = null
     const c = Number(n.cnt) || 1;
     return pack({ title: String(n.from || t('w_chat')).slice(0, 40), body: `${t('w_chat')}${n.ono ? ` · #${pad(n.ono)}` : ''}${c > 1 ? ` (${c})` : ''}`, tag: 'chat-' + n.oid, renotify: true, url: '#c-' + n.oid });
   }
+  if (n.k === 'ann') {    // 25/12: the manager's announcement to all: his words, in the reader's language when they were translated
+    const x = n.tr?.[L] || (L === 'fr' && n.tr?.en) || n.title;
+    return pack({ title: t('ann'), body: String(x || '').slice(0, 400), tag: id, url: '#n' });
+  }
   const what = n.fid ? `${ltr ? t('w_follow') + ' ' : 'م-'}${pad(n.no)}${n.title ? ' · ' + String(n.title).slice(0, 60) : ''}`
     : n.oid ? `${t('w_order')} #${pad(n.ono)}${n.crid && n.title ? ' · ' + String(n.title).slice(0, 40) : ''}${n.dept ? ' · ' + String(n.dept).slice(0, 30) + (n.step ? ': ' + String(n.step).slice(0, 40) : '') : ''}` : ['pushoff', 'pmiss', 'pgone'].includes(n.k) ? String(n.from || t('w_worker')).slice(0, 40) : n.k === 'test' ? t('w_works') : t('w_open');
   return pack({ title: t(n.k), body: what, tag: id, url: n.aid ? '#a-' + n.aid : n.vid ? '#v-' + n.vid : n.deal ? '#d-' + n.oid : n.crid ? '#r-' + n.crid : n.fid ? '#f-' + n.fid : n.oid ? '#o-' + n.oid : '#n' });

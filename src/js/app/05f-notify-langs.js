@@ -2,6 +2,7 @@
    screen (TR in supabase/functions/push-send/titles.js; t82 checks that both are equal). [am, ar-MA, ar-EG, en, fr]
    A text the dictionaries already have is kept. */
 const NTR={
+ann:['ከሥራ አስኪያጁ የተላከ ማስታወቂያ', 'إعلان من المدير', 'إعلان من المدير', 'Announcement from the manager', 'Annonce du gérant'],
   chat:['','','','New message in order chat','Nouveau message sur la commande'],
 oassign:['አዲስ ትዕዛዝ ተሰጥቶሃል', 'عندك طلبية جديدة', 'طلبية جديدة ليك', 'New order assigned to you', 'Nouvelle commande pour vous'],
 osheet:['የምርት ወረቀት ታድሷል', 'تبدلات ورقة التصنيع', 'ورقة التصنيع اتحدثت', 'Production sheet updated', 'Fiche de fabrication mise à jour'],

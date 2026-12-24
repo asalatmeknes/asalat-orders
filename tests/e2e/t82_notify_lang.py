@@ -52,6 +52,7 @@ with sync_playwright() as p:
     m = push(N('حميد', k='oassign'))['ma']; ok('Darija', m['title'] == 'عندك طلبية جديدة' and m['dir'] == 'rtl', m)
     m = push(N('أبيبي', k='chat', cnt=3))['am']; ok('chat: sender name as it is, the line in Amharic, never the text', m['title'] == 'محمد' and m['body'] == 'አዲስ መልእክት · #012 (3)' and m['tag'] == 'chat-o1', m)
     m = push(N('أبيبي', k='reply', fid='f1', no=5, title='إصلاح مسند'))['am']; ok('follow-up: what the manager wrote is kept', m['body'] == 'ክትትል 005 · إصلاح مسند' and m['url'] == '#f-f1', m)
+    an = lambda to, **k: push({'to': U[to], 'k': 'ann', 'at': 1, 'title': 'انتباه', **k}); m = an('أبيبي', tr={'am': 'ተጠንቀቁ'})['am']; ok('announcement: his words, translated for him', m['title'] == 'ከሥራ አስኪያጁ የተላከ ማስታወቂያ' and m['body'] == 'ተጠንቀቁ' and m['url'] == '#n', m); ok('…as written without a translation, and in Darija', an('أبيبي')['am']['body'] == 'انتباه' and an('حميد', tr={'am': 'x'})['ma']['body'] == 'انتباه')
     pick(A, 'en'); m = push(N('mgr', k='newacc', oid=None))['m']; ok('the manager too, in his own language', m['title'] == 'New worker waiting for approval' and m['body'] == 'Open the app for details', m); pick(A, 'ar')
     src = open(ROOT + '/supabase/functions/push-send/titles.js', encoding='utf-8').read(); kinds = re.findall(r"(\w+): '", src[src.index('const TITLE'):src.index('};', src.index('const TITLE'))])
     ntr = open(ROOT + '/src/js/app/05f-notify-langs.js', encoding='utf-8').read()
