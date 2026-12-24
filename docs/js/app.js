@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261225011948 from src/js/app (68 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261225012623 from src/js/app (68 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -261,7 +261,7 @@ const newSalon=()=>({type:'salon',...(settings.salonV==='wood'?{sv:'w'}:settings
 function ensure(it){const cs=cornersOf(it)||[];if(it.shape==='P'){while(it.corners.length<cs.length)it.corners.push({type:'poly',a:settings.corner,b:settings.corner});it.corners.forEach(c=>{c.type='poly';c.b=c.a})}
  while(it.corners.length<cs.length)it.corners.push({type:'cushion',a:settings.corner,b:settings.corner});it.corners.length=cs.length;
  cs.forEach(([p,n],i)=>{const c=it.corners[i];if(c.over!==p&&c.over!==n)c.over=n==='A'?n:p});
- if(!it.etype)it.etype={};if(it.sv)it.etype.sv=it.sv;/* 24/12: the only field of the version the client's page receives: no 3D there for wood or foam alone */if(!it.mids)it.mids={};
+ if(!it.etype)it.etype={};if(it.sv)it.etype.sv=it.sv;/* 24/12: the only field of the version the client's page receives: its 3D is drawn from it */if(!it.mids)it.mids={};
  (endsOf(it)||[]).forEach(([s,p])=>{/* beside the opening of LF: nothing at first, as on the model */if(it.ends[s+p]==null&&isLF(it)&&(s==='A'||s==='C')){it.ends[s+p]='0';it.etype[s+p]='none'}if(it.ends[s+p]==null)it.ends[s+p]=settings.arm;if(!it.etype[s+p])it.etype[s+p]=num(it.ends[s+p])?'arm':'none'})}
 
 /* decision of 11/12: cushions 78–90 cm; over 90 at an open end, a 28 cm side cushion; only if nothing fits, up to 100 with the side cushion */
@@ -726,9 +726,13 @@ const fxBack=(it,k,v)=>{if(it.fx)it.fx[k]=Math.max(0,num(v)-fxAdd(it,k))};
 const svNets=it=>{const c=calc(it)||{};return Object.fromEntries(sidesOf(it).map(k=>[k,c[k]?c[k].mat:0]))};
 
 /* ---------- the settings page ---------- */
-/* 24/12 (his choices on the model): on the account page, under the name, one line with «تغيير»; the manager chooses for the whole company; called «نسخة عمل التطبيق» */
-let SV_OPEN=false;
-function svAcc(){const v=SVN[settings.salonV]?settings.salonV:'full';return `<div class="side svacc"><h3>نسخة عمل التطبيق</h3><div class="item lgcard">${svIco(v)}<span class="grow"><b>${SVN[v][0]}</b></span><button class="btn" data-svopen aria-expanded="${SV_OPEN}">${SV_OPEN?'إغلاق':'<i data-lucide="pencil"></i>تغيير'}</button></div>${SV_OPEN?`<div class="svset" role="group" aria-label="نسخة عمل التطبيق">${Object.entries(SVN).map(([k,[n,d]])=>`<button class="svcard" data-svset="${k}" aria-pressed="${v===k}">${svIco(k)}<span><b>${n}</b><small>${d}</small></span></button>`).join('')}</div>`:''}<p class="note">تُطبَّق على كل صالون جديد عند الجميع. الطلبيات المسجّلة من قبل تبقى كما هي.</p>${v==='foam'?'<p class="note">من مراجعة الصالون يمكن تحويل طلبية الإسفنج إلى صالون كامل: يبقى الإسفنج كما هو، ويُحسب الخشب حوله.</p>':''}</div>`}
+/* 25/12 (his choices on the second model): on the account page, under the name: one small line with an arrow, no picture; it opens the
+   choices in a sheet from the bottom, the chosen one with a frame only. The three are named after who works with the app; the names of
+   the products («خشب فقط», «إسفنج فقط») stay as they are. The manager chooses for the whole company */
+const SVA={full:['صانع الأثاث','خشب وإسفنج ومخدات وطاولات'],wood:['النجار','خشب فقط، بدون إسفنج ولا مخدات'],foam:['خياط الأفرشة','إسفنج فقط، القياس مباشرة على الإسفنج']};
+const svNow=()=>SVA[settings.salonV]?settings.salonV:'full';
+function svAcc(){const v=svNow();return `<div class="side svacc"><h3>نسخة عمل التطبيق</h3><button class="svone" data-svopen aria-haspopup="dialog"><b>${SVA[v][0]}</b><i data-lucide="chevron-down"></i></button><p class="note">تُطبَّق على كل صالون جديد عند الجميع. الطلبيات المسجّلة من قبل تبقى كما هي.</p>${v==='foam'?'<p class="note">من مراجعة الصالون يمكن تحويل طلبية الإسفنج إلى صالون كامل: يبقى الإسفنج كما هو، ويُحسب الخشب حوله.</p>':''}</div>`}
+const svSheet=()=>cncSheet(`<h3 id="shtt">نسخة عمل التطبيق</h3><div class="shb svset" role="group" aria-label="نسخة عمل التطبيق">${Object.entries(SVA).map(([k,[n,d]])=>`<button class="svcard" data-svset="${k}" aria-pressed="${svNow()===k}"><span><b>${n}</b><small>${d}</small></span><i class="svck"></i></button>`).join('')}</div><button class="btn cancel" data-cncx>إغلاق</button>`);
 const svIco=v=>`<svg viewBox="0 0 84 62" aria-hidden="true">${v!=='foam'?'<path d="M4 4h76v54H54V30H4z" fill="#E3CFA6" stroke="#4a3520" stroke-width="2"/><path d="M4 4h8v26H4zM54 50h26v8H54z" fill="#6b4a2b"/>':''}${v!=='wood'?`<path d="${v==='foam'?'M4 4h76v54H54V30H4z':'M15 8h61v39H58V26H15z'}" fill="#5a6fd6" stroke="#16203a" stroke-width="2"/>`:''}</svg>`;
 
 /* ---------- from foam to the whole salon ---------- */
@@ -745,9 +749,9 @@ function vConv(it){const o=calc(it),B=CONV.net,cs=cornersOf(it)||[],ch=(a,b)=>Ma
  ${cs.map(([p,n],i)=>`<div class="side"><h3>الزاوية ${i+1} (${p}-${n})</h3><div class="srow">${[['cushion','إسفنج زاوية'],['tri','بوكس مثلث'],['pass','تداخل']].map(([v,t])=>`<button class="pill ${it.corners[i].type===v?'on':''}" data-cvc="${i}:${v}" aria-pressed="${it.corners[i].type===v}">${t}</button>`).join('')}</div></div>`).join('')}
  ${backOK(it)?`<div class="side"><h3>الظهر</h3><div class="srow">${sidesOf(it).map(k=>{const on=hasBack(it,k);return `<button class="pill ${on?'on':''}" data-bside="${k}" aria-pressed="${on}">${on?'✓ ':''}ظهر ${k}</button>`}).join('')}</div></div>`:''}
  <p class="note">بعد التأكيد تختار أشكال المساند ولون الخشب.</p></div>`}
-window.addEventListener('click',async e=>{const b=e.target.closest('[data-svset],[data-svopen],[data-cvgo],[data-cvx],[data-cvok],[data-cvc],[data-cvord]');if(!b||!b.closest('#app'))return;const d=b.dataset;e.stopPropagation();
- if(d.svopen!=null){SV_OPEN=!SV_OPEN;render(true);return}
- if(d.svset){if(!(await needAdmin()))return;settings.salonV=d.svset;SV_OPEN=false;await saveCompany();render(true);return}
+window.addEventListener('click',async e=>{const b=e.target.closest('[data-svset],[data-svopen],[data-cvgo],[data-cvx],[data-cvok],[data-cvc],[data-cvord]');if(!b||!b.closest('#app,#shsheet'))return;const d=b.dataset;e.stopPropagation();
+ if(d.svopen!=null){svSheet();return}
+ if(d.svset){if(!(await needAdmin()))return;settings.salonV=d.svset;$('#shsheet').hidden=true;await saveCompany();render(true);return}
  if(d.cvord){const[id,i]=d.cvord.split(':');dtEditItem(id,+i,SLAST);const it=edit!=null&&order.id===id&&order.items[edit];if(it&&sF(it))cvStart(it);return}
  const it=edit!=null&&order.items[edit];if(!it||it.type!=='salon')return;
  if(d.cvgo!=null)return cvStart(it);
@@ -874,7 +878,7 @@ const I18N=(()=>{const T=[
 ['السابق','Précédent','Back'],['التالي','Suivant','Next'],['الزبون','Client','Client'],['الملخص','Récapitulatif','Summary'],['المراجعة','Vérification','Review'],['المقاسات','Mesures','Measures'],['الشكل','Forme','Shape'],['الزوايا','Angles','Corners'],
 ['معلومات الزبون','Informations client','Client information'],['زبون سابق؟ ابحث بالاسم أو الهاتف','Client existant ? Cherchez par nom ou téléphone','Existing client? Search by name or phone'],['ابحث…','Rechercher…','Search…'],['اللقب','Surnom','Nickname'],['الاسم الكامل','Nom complet','Full name'],['الهاتف (واتساب)','Téléphone (WhatsApp)','Phone (WhatsApp)'],['الإمارة','Émirat','Emirate'],['اختر الإمارة','Choisir l’émirat','Choose emirate'],
 ['العنوان ورابط الموقع والملاحظات تُضاف من ملف الزبون.','Adresse, lien de localisation et notes : dans la fiche client.','Address, location link and notes are added in the client file.'],['منتجات الطلبية','Produits de la commande','Order products'],['أضف منتجاً','Ajouter un produit','Add a product'],['عرض 3D','Vue 3D','3D view'],['إظهار الصالون 3D للزبون','Montrer le salon 3D au client','Show the 3D salon to the client'],['زاوية','Angle','Angle'],['أمام','Face','Front'],['من فوق','Dessus','Top'],['الألوان','Couleurs','Colours'],['حفظ في الطلبية','Enregistrer dans la commande','Save to the order'],['اختر منتجاً','Choisissez un produit','Choose a product'],['اختر منتجاً أولاً','Choisissez d’abord un produit','Choose a product first'],['لا توجد منتجات بعد. اختر منتجاً لإضافته.','Aucun produit. Choisissez-en un à ajouter.','No products yet. Choose one to add.'],
-['صالون مغربي','Salon marocain','Moroccan salon'],['نسخة عمل التطبيق','Version de travail de l’application','App working version'],['صالون كامل','Salon complet','Whole salon'],['خشب فقط','Bois seulement','Wood only'],['إسفنج فقط','Mousse seulement','Foam only'],['الفتحة بين الجهتين','Ouverture entre les deux côtés','Opening between the two sides'],['L مقابل L · فتحة في الأعلى','L face à L · ouverture en haut','L facing L · open at the top'],['L مقابل L · بالقطر','L face à L · en diagonale','L facing L · diagonal'],['ستائر','Rideaux','Curtains'],['ستارة','Rideau','Curtain'],['صالون','Salon','Salon'],['شكل الجلسة','Forme du salon','Seating shape'],['مستقيمة','Droit','Straight'],['شكل L','Forme L','L shape'],['شكل U','Forme U','U shape'],['صالة G','Salle G','G room'],['مضلع','Polygone','Polygon'],['دائرية','Circulaire','Round'],
+['صالون مغربي','Salon marocain','Moroccan salon'],['لا يوجد طلب ينتظرك.','Aucune demande en attente.','No request is waiting.'],['اختر القسم','Choisir le service','Choose the department'],['اختر العامل','Choisir l’ouvrier','Choose the worker'],['بدون قسم','Sans service','No department'],['غيره','Autre','Other'],['لا يوجد شيء في أرشيف هذا الشهر.','Rien dans les archives de ce mois.','Nothing in this month’s archive.'],['معاينة صفحة الزبون','Aperçu de la page du client','Preview of the client page'],['صانع الأثاث','Fabricant de meubles','Furniture maker'],['النجار','Menuisier','Carpenter'],['خياط الأفرشة','Tapissier','Upholsterer'],['نسخة عمل التطبيق','Version de travail de l’application','App working version'],['صالون كامل','Salon complet','Whole salon'],['خشب فقط','Bois seulement','Wood only'],['إسفنج فقط','Mousse seulement','Foam only'],['الفتحة بين الجهتين','Ouverture entre les deux côtés','Opening between the two sides'],['L مقابل L · فتحة في الأعلى','L face à L · ouverture en haut','L facing L · open at the top'],['L مقابل L · بالقطر','L face à L · en diagonale','L facing L · diagonal'],['ستائر','Rideaux','Curtains'],['ستارة','Rideau','Curtain'],['صالون','Salon','Salon'],['شكل الجلسة','Forme du salon','Seating shape'],['مستقيمة','Droit','Straight'],['شكل L','Forme L','L shape'],['شكل U','Forme U','U shape'],['صالة G','Salle G','G room'],['مضلع','Polygone','Polygon'],['دائرية','Circulaire','Round'],
 ['الخشب','Bois','Wood'],['قياس الجدار','Mesure du mur','Wall length'],['الإسفنج','Mousse','Sponge'],['المخدات','Coussins','Cushions'],['الإسفنج والمخدات','Mousse et coussins','Sponge and cushions'],['المساند والبوكس','Accoudoirs et coffres','Arms and boxes'],['بوكس','Coffre','Box'],['مسند','Accoudoir','Arm'],['بوكس مثلث','Coffre triangulaire','Triangle box'],
 ['قياسات الخشب','Mesures du bois','Wood measurements'],['قياسات الإسفنج','Mesures de la mousse','Sponge measurements'],['مقاسات تفصيل الخشب','Mesures intérieures du bois','Inner wood measurements'],['عرض الخشب','Largeur du bois','Wood width'],['عمق الجلسة','Profondeur d’assise','Seat depth'],['ارتفاع الإسفنج','Hauteur de la mousse','Foam height'],['واجهة الخشب','Façade en bois','Wooden front'],['ارتفاع الواجهة','Hauteur de la façade','Front height'],['ارتفاعها عن الأرض','Au-dessus du sol','Above the floor'],['ارتفاع واجهة الخشب','Hauteur de la façade en bois','Wooden front height'],['ارتفاع الواجهة عن الأرض','Façade au-dessus du sol','Front above the floor'],
 ['مقاس الزاوية','Mesure de l’angle','Corner size'],['عرض البوكس','Largeur du coffre','Box width'],['عرض المسند','Largeur de l’accoudoir','Arm width'],['الضلع','Côté','Side'],['الطول','Longueur','Length'],['العرض','Largeur','Width'],['الارتفاع','Hauteur','Height'],['النوع','Type','Type'],['المكان','Emplacement','Place'],
@@ -2293,15 +2297,16 @@ try{localStorage.removeItem('asalat-products');localStorage.removeItem('asalat-p
    and «المزيد» no longer lists what moved. The worker's home page and bar stay as they are.
    ===================================================================== */
 let HT='o';
-const HTABS=[['v','ruler','مواعيد القياس','موعد جديد'],['a','calendar-clock','الحضور','حضور أو غياب'],['o','clipboard-list','الطلبيات','طلبية جديدة'],['f','list-checks','المتابعات','إضافة متابعة']];
+/* 24/12: the order he asked for: orders, follow-ups, appointments, attendance */
+const HTABS=[['o','clipboard-list','الطلبيات','طلبية جديدة'],['f','list-checks','المتابعات','إضافة متابعة'],['v','ruler','مواعيد القياس','موعد جديد'],['a','calendar-clock','الحضور','حضور أو غياب']];
 const HT_N=6,htEmpty=t=>`<div class="empty">${t}</div>`;
 const HT_BODY={
  v:()=>{const T=atToday(),L=vsMine(),now=L.filter(v=>vsWait(v)||v.d<=T).sort((a,b)=>vsWait(b)-vsWait(a)||(a.d+a.t).localeCompare(b.d+b.t)),nx=L.filter(v=>!now.includes(v));return ['المواعيد القادمة','data-view="visits"',[...now,...nx].slice(0,HT_N).map(vsRow).join('')||htEmpty('لا توجد مواعيد قادمة.')]},
- a:()=>{const A=attAll().filter(x=>x.status!=='x'),W=A.filter(atMine).sort((a,b)=>(b.ack==='obj')-(a.ack==='obj')||atSort(a,b)),R=A.filter(x=>!W.includes(x)).sort(atSort);return ['طلبات العمال','data-htall="a"',[...W,...R].slice(0,HT_N).map(x=>atCard(x,A,{who:1,warn:x.status==='w'})).join('')||htEmpty('لا يوجد شيء مسجل بعد.')]},
+ a:()=>['طلبات العمال','data-htall="a"',atBoard(attAll()),'الأرشيف'],
  o:()=>['آخر الطلبيات','data-allorders',orders.filter(o=>!oArc(o)).sort((a,b)=>(b.ts||0)-(a.ts||0)).slice(0,5).map(homeCard).join('')||htEmpty('لا توجد طلبيات بعد. اضغط «طلبية جديدة» لتسجيل أول طلبية.')],
  f:()=>{const C=crSort(crLive().filter(r=>r.status==='new')),L=follows.filter(f=>!f.deleted&&!f.proposed&&FOPEN(f.status)).sort((a,b)=>fLate(b)-fLate(a)||!!b.urgent-!!a.urgent||(b.no||0)-(a.no||0));return ['المتابعات المفتوحة','data-htall="f"',[...C.map(crCard),...L.map(f=>fCard(f))].slice(0,HT_N).join('')||htEmpty('لا توجد متابعات مفتوحة.')]}};
-function hTabs(){const [t,all,h]=HT_BODY[HT]();return `<div class="ht4" role="tablist" aria-label="أقسام الرئيسية">${HTABS.map(([k,ic,n])=>`<button role="tab" data-ht="${k}" aria-selected="${HT===k}"><i data-lucide="${ic}"></i><span>${n}</span></button>`).join('')}</div>
- <div class="sechead"><h3>${t}</h3><button class="btn" ${all}>عرض الكل<i data-lucide="chevron-left"></i></button></div>${h}`}
+function hTabs(){const [t,all,h,al]=HT_BODY[HT]();/* the first drawing of the app comes before 24b is read */try{Object.assign(ATV,{hm:0,dep:null,tab:'w'})}catch(e){}return `<div class="ht4" role="tablist" aria-label="أقسام الرئيسية">${HTABS.map(([k,ic,n])=>`<button role="tab" data-ht="${k}" aria-selected="${HT===k}"><i data-lucide="${ic}"></i><span>${n}</span></button>`).join('')}</div>
+ <div class="sechead"><h3>${t}</h3><button class="btn" ${all}>${al||'عرض الكل'}<i data-lucide="chevron-left"></i></button></div>${h}`}
 /* what the + makes on the page of now */
 const fabCtx=()=>CANW()?view==='home'?HT:view==='visits'?'v':view==='att'?'a':view==='follows'?'f':'o':view==='follows'&&fabCanFollow()?'f':'o';
 const fabName=()=>{const k=fabCtx();return !CANW()&&k==='f'?'متابعة جديدة':HTABS.find(x=>x[0]===k)[3]};
@@ -2310,12 +2315,15 @@ function vsNewOpen(){VSV.f=vsFormNew();VSV.err='';VSQ.q='';VSQ.n=null;view='visi
 const htAttSheet=()=>cncSheet(`<h3 id="shtt">حضور أو غياب</h3><div class="shb htat">${[['abs','user-x','تسجيل غياب'],['ot','alarm-clock-plus','ساعات إضافية'],['leave','calendar-off','إجازة']].map(([k,i,n])=>`<button class="btn" data-hat="${k}"><i data-lucide="${i}"></i>${n}</button>`).join('')}</div><button class="btn cancel" data-cncx>إغلاق</button>`);
 function fabGoCtx(k){if(k==='v')vsNewOpen();else if(k==='a')htAttSheet();else fabClients()}
 /* the bottom bar: the statistics for the manager, the follow-ups for a worker */
-function htBar(){const b=document.querySelector('#tabbar [data-view=follows],#tabbar [data-view=stats]'),w=CANW()?'stats':'follows';if(!b||b.dataset.view===w)return;b.dataset.view=w;b.innerHTML=w==='stats'?'<i data-lucide="chart-column"></i>الإحصائيات':'<i data-lucide="list-checks"></i>المتابعات'}
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-ht],[data-htall],[data-hat],#hmain [data-atopen]');if(!b)return;const d=b.dataset;
+function htBar(){const b=document.querySelector('#tabbar [data-view=follows],#tabbar [data-view=stats]'),w=CANW()?'stats':'follows';if(!b)return;/* 25/12 (his order): the manager's bar is home, clients, +, statistics, more; the worker's stays home, follow-ups, +, clients, more */{const T=b.parentNode,c=T.querySelector('[data-view=clients]'),f=T.querySelector('.fab'),m=CANW()?[c,b]:[b,c];if(c&&f&&f.previousElementSibling!==m[0]){T.insertBefore(m[0],f);f.after(m[1])}}if(b.dataset.view===w)return;b.dataset.view=w;b.innerHTML=w==='stats'?'<i data-lucide="chart-column"></i>الإحصائيات':'<i data-lucide="list-checks"></i>المتابعات'}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-ht],[data-htall],[data-hat],#hmain [data-atopen],#hmain [data-atdo],#hmain [data-atdep]');if(!b)return;const d=b.dataset;
  if(d.ht){HT=d.ht;render(true);return}
- if(d.hat){$('#shsheet').hidden=true;ATV.w='';atNew(d.hat);window.scrollTo(0,0);return}
- if(d.htall){if(d.htall==='a'){Object.assign(ATV,{p:'',tab:'w',w:'',f:null,act:null});view='att'}else{CRV.tab='i';view='follows'}render();window.scrollTo(0,0);return}
- if(d.atopen&&view==='home'){attGo(d.atopen);window.scrollTo(0,0)}});
+ if(d.hat){$('#shsheet').hidden=true;ATV.w='';atNew(d.hat,1);ATV.hm=1;window.scrollTo(0,0);return}
+ if(d.htall){if(d.htall==='a'){Object.assign(ATV,{p:'',tab:'a',dep:null,hm:0,w:'',f:null,act:null});view='att'}else{CRV.tab='i';view='follows'}render();window.scrollTo(0,0);return}
+ if(view!=='home')return;
+ if(d.atdo){const i=d.atdo.indexOf(':');atDo(d.atdo.slice(0,i),d.atdo.slice(i+1)).then(()=>{if(view==='home')render(true)});return}
+ if(d.atdep!=null){Object.assign(ATV,{p:'',tab:'w',dep:d.atdep,hm:1,w:'',f:null,act:null});view='att';render();window.scrollTo(0,0);return}
+ if(d.atopen){Object.assign(ATV,{tab:'w',w:'',dep:null});attGo(d.atopen);ATV.hm=1;window.scrollTo(0,0)}});
 /* ======================================================================
    V6 — file formats written in the app itself (no paid service, no library):
    ZIP (store/deflate + ZipCrypto password), XLSX (Office Open XML), CSV, JSON
@@ -2957,7 +2965,7 @@ function vOrderView(){const o=orders.find(x=>x.id===curOrder);if(!o)return `<div
 function dtItems(o){const add=oLocked(o)?lkExtraBtn(o):`<div class="row dtaddrow"><button class="btn" data-dtadd="${o.id}"><i data-lucide="circle-plus"></i>إضافة منتج</button></div>`;if(!o.items.length)return add+'<div class="empty">لا توجد منتجات في هذه الطلبية.</div>';
  return add+o.items.map((it,i)=>{const s=itStage(o,it),n=issues(it).length,cx=s==='canceled',lk=itLocked(o,it),sw=CANW()&&o.status==='saved'&&!lk;return `${sw?`<div class="sw dtsw${cx?' cx':''}" data-sw="${o.id}:${i}"><div class="acts">${cx?`<button class="a-res" data-icx="${o.id}:${i}:new"><i data-lucide="rotate-ccw"></i>استرجاع</button>`:`<button class="a-can" data-icx="${o.id}:${i}:canceled"><i data-lucide="ban"></i>إلغاء</button>`}<button class="a-del" data-dtidel="${o.id}:${i}"><i data-lucide="trash-2"></i>حذف</button></div><div class="item dtwrap">`:''}<details class="dtc${cx?' icx':''}"${cx?'':' open'}><summary class="dtsm2"><span class="dtfig">${itemMini(o,i)}</span><span class="dtnm"><b>${i+1}. ${esc(itemTitle(it))}${qtyOf(it)>1?` <span class="qty">× ${qtyOf(it)}</span>`:''}</b><span class="dts">${o.status==='saved'?`<span class="stc st-${s}">${esc(itName(s))}</span>`:''}</span></span><span class="dts dtms">${n?`<button class="stc cx miss" data-dtmiss="${o.id}:${i}"><span>${n}</span> <span>معلومات ناقصة</span></button>`:''}</span></summary>
   ${(()=>{const fo=o.status==='saved'?follows.reduce((n,f)=>n+(f.order===o.id&&f.item===itemUid(it)&&FOPEN(f.status)?1:0),0):0;
-   return `<div class="dtacts2"><button class="btn main dtsheet" data-sheet="${o.id}:${i}"><i data-lucide="file-text"></i>ورقة التصنيع</button>${s3dOk(it)?`<button class="btn s3dbtn" data-s3d="${o.id}:${i}"><i data-lucide="box"></i>عرض 3D</button>${fsLine(it)}`:''}${sF(it)&&!lk&&CANW()?`<button class="btn cvgo" data-cvord="${o.id}:${i}"><i data-lucide="sofa"></i>تحويل إلى صالون كامل</button>`:''}<div class="dtrow3${lk?' dtlk':''}">${lk?'':`<button class="btn" data-dtedit="${o.id}:${i}"><i data-lucide="pencil"></i>تعديل</button>`}${o.status==='saved'?`<button class="btn" data-fadd="${o.id}:${itemUid(it)}"><i data-lucide="list-plus"></i>متابعة${fo?` <span class="cnt">${fo}</span>`:''}</button>`:''}${lk?'':`<button class="btn dtdel" data-dtidel="${o.id}:${i}"><i data-lucide="trash-2"></i>حذف</button>`}</div></div>`})()}
+   return `<div class="dtacts2"><button class="btn main dtsheet" data-sheet="${o.id}:${i}"><i data-lucide="file-text"></i>ورقة التصنيع</button>${s3dOk(it)?`<button class="btn s3dbtn" data-s3d="${o.id}:${i}"><i data-lucide="box"></i>عرض 3D</button>${sW(it)?"":fsLine(it)}`:''}${sF(it)&&!lk&&CANW()?`<button class="btn cvgo" data-cvord="${o.id}:${i}"><i data-lucide="sofa"></i>تحويل إلى صالون كامل</button>`:''}<div class="dtrow3${lk?' dtlk':''}">${lk?'':`<button class="btn" data-dtedit="${o.id}:${i}"><i data-lucide="pencil"></i>تعديل</button>`}${o.status==='saved'?`<button class="btn" data-fadd="${o.id}:${itemUid(it)}"><i data-lucide="list-plus"></i>متابعة${fo?` <span class="cnt">${fo}</span>`:''}</button>`:''}${lk?'':`<button class="btn dtdel" data-dtidel="${o.id}:${i}"><i data-lucide="trash-2"></i>حذف</button>`}</div></div>`})()}
   ${o.status==='saved'&&CANW()?`<div class="istwrap${lk?' dtlk':''}"><span class="lbl">حالة المنتج${lk?' · للعرض فقط':''}</span><div class="segc iseg">${ISTS.map(([k,nm])=>`<button ${lk?'':`data-istset="${o.id}:${i}:${k}"`} aria-pressed="${s===k}" ${s===k||lk?'disabled':''} title="${nm}">${k==='new'?'انتظار':nm}</button>`).join('')}</div></div>`:''}
   ${o.status==='saved'?dtSteps(o,it):''}${it.note&&!isSimple(it)?`<p class="note">${esc(it.note)}</p>`:''}</details>${sw?'</div></div>':''}`}).join('')}
 /* 19/12 (asked): the order page is rearranged — chat and client link are two buttons (icon over its name) in a line under the client's name — the link card opens under them; a product's status sits beside its name,
@@ -3217,6 +3225,11 @@ window.addEventListener('click',async e=>{const b=e.target.closest('[data-clmake
   CL[d.clmake]={token:r.data.token,opens:r.data.opens||0,last_open:r.data.last_open||null};render(true);toast('الرابط جاهز. اضغط «واتساب»');return}
  if(d.clstop){const y=await askDlg({title:'إيقاف رابط المتابعة؟',msg:'لن يفتح الرابط الذي أرسلته للزبون بعد الآن. يمكنك إنشاء رابط جديد لاحقاً.',ok:'إيقاف الرابط',danger:true});if(!y)return;
   const r=await AUTH.sb.rpc('admin_client_unlink',{p_order:d.clstop});if(r.error){toast('تعذّر الإيقاف الآن');return}CL[d.clstop]=null;render(true);toast('أُوقف الرابط')}});
+
+/* 24/12: the preview of the client's page opens inside the app, in the viewer of the sheets, with a back button (from the
+   appointments, the order and the offer): opened as a page of its own, an installed app has no way back from it */
+function clPreview(tok){const el=$('#pdfv');el.innerHTML=`<div class="pdfv-bar"><button class="btn" data-pvx><i data-lucide="arrow-right"></i>رجوع</button><b class="grow">معاينة صفحة الزبون</b></div><iframe class="clpvf" title="معاينة صفحة الزبون" src="t/#${esc(encodeURIComponent(tok))}&pv"></iframe>`;el.hidden=false;document.body.classList.add('pvopen');icons()}
+window.addEventListener('click',e=>{const a=e.target.closest('a[href$="&pv"]');if(!a||!a.closest('#app,#v6dlg'))return;const t=a.getAttribute('href').split('#').pop().replace(/&pv$/,'');if(!t)return;e.preventDefault();e.stopPropagation();clPreview(decodeURIComponent(t))},true);
 
 /* decision of 13/12 (trial): right after an order is approved for the first time, offer once to send the link.
    The link is made first (waiting for the order to reach the server), so «إرسال بواتساب» is a plain link: no pop-up blocker.
@@ -6155,7 +6168,7 @@ document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.dataset&&d.datas
    offline queue of the follow-ups; the working hours: meta/att («الإعدادات ← الدوام»). No wages here: hours and days only.
    ====================================================================== */
 let ATT=load('asalat-att',[]),ATC=load('asalat-att-cfg',null);
-const ATV={p:'',tab:'w',m:'',w:'',cur:'',f:null,act:null,back:''};
+const ATV={p:'',tab:'w',dep:null,hm:0,m:'',w:'',cur:'',f:null,act:null,back:''};
 const AT_D={1:[],5:[[480,720],[840,1080]]},AT_STD=[[480,780],[840,1080]];
 const AT_WD=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 const AT_ABS={excused:'غياب بعذر',unexcused:'غياب بدون عذر',sick:'مرض',late:'غياب ساعات (تأخير أو خروج مبكر)'};
@@ -6233,6 +6246,25 @@ function atCard(x,A,o={}){const W=o.warn?atWarn(x,A):[];return `<div class="item
  ${o.act&&CANW()&&x.status==='w'?`<div class="atbs"><button class="btn main" data-atdo="y:${esc(x.id)}">موافقة</button>${atOt(x)?`<button class="btn" data-atact="e:${esc(x.id)}">تصحيح</button>`:x.kind==='abs'?`<button class="btn" data-atact="u:${esc(x.id)}">بدون عذر</button>`:''}<button class="btn" data-atact="n:${esc(x.id)}">رفض</button></div>`:''}
  ${o.act&&CANW()&&x.ack==='obj'?`<div class="atbs"><button class="btn main" data-atopen="${esc(x.id)}">فتح الاعتراض</button></div>`:''}
  ${o.act&&!CANW()&&x.ack==='ask'?`<div class="atbs"><button class="btn main" data-atdo="agree:${esc(x.id)}">موافق</button><button class="btn" data-atact="obj:${esc(x.id)}">اعتراض</button></div>`:''}</div>`}
+/* 24/12 (his choices on the model): small squares, three in a row, only what still waits for something (a request, an objection, the
+   worker's answer); the rest is in the archive, month by month. Approving is on the square itself; «غيره» opens the record. Under them the departments, then their workers */
+const atLive=x=>x.status!=='x'&&(x.status==='w'||x.ack==='obj'||x.ack==='ask');
+function atTile(x,A){const w=x.status==='w',a=atAck(x),t=w?AT_ST.w:a||AT_ST[x.status],W=w?atWarn(x,A):[],q=`<button class="attb" data-atopen="${esc(x.id)}"><i data-lucide="${atIcon(x)}"></i><b class="atn">${atWho(x)}</b><small>${atKind(x)}</small><small>${x.d2&&x.d2!==x.d&&x.kind!=='ot'?`<bdi>${atDM(x.d)}</bdi> – <bdi>${atDM(x.d2)}</bdi>`:`<bdi>${atDM(x.d)}</bdi>`}</small><small class="atq">${atQty(x)}</small>${W.length?'<span class="attw"><i data-lucide="triangle-alert"></i>تنبيه</span>':''}${x._pend?'<span class="stc cx">لم تُرسل بعد</span>':w?'':`<span class="stc ${t[1]}">${t[0]}</span>`}</button>`;
+ return `<div class="att1${atMine(x)?' on':''}">${q}${w?`<div class="attd"><button class="btn main" data-atdo="y:${esc(x.id)}">موافقة</button><button class="btn" data-atopen="${esc(x.id)}">غيره</button></div>`:''}</div>`}
+const atOrd=x=>x.ack==='obj'?0:x.status==='w'?1:2;
+const atTiles=A=>{const L=A.filter(atLive).sort((a,b)=>atOrd(a)-atOrd(b)||atSort(a,b));return L.length?`<div class="att3">${L.map(x=>atTile(x,A)).join('')}</div>`:'<div class="empty">لا يوجد طلب ينتظرك.</div>'};
+/* the departments, and the workers of one; those without a department come last */
+const atDepOf=w=>(staff.depts||[]).some(d=>d.id===w.dept)?w.dept:'';
+const atDepL=()=>[...(staff.depts||[]).map(d=>[d.id,d.name]),...((staff.workers||[]).some(w=>!atDepOf(w))?[['','بدون قسم']]:[])].map(([id,n])=>[id,n,(staff.workers||[]).filter(w=>atDepOf(w)===id)]);
+const atDepN=id=>id===''?'بدون قسم':((staff.depts||[]).find(d=>d.id===id)||{}).name||'';
+const atDeps=(k,all)=>{const L=atDepL().filter(x=>all||x[2].length);return L.length?`<div class="attg">${L.map(([id,n,W])=>`<button class="att1 attb" data-${k}="${esc(id)}"><i data-lucide="users"></i><b class="atn"${id?' translate="no"':''}>${esc(n)}</b><small><bdi>${W.length}</bdi> <span>${W.length>=3&&W.length<=10?'عمال':'عامل'}</span></small></button>`).join('')}</div>`:'<div class="empty">لا يوجد عمال.</div>'};
+const atBoard=A=>`${atTiles(A)}<h3 class="ath">الأقسام</h3>${atDeps('atdep',1)}`;
+/* one worker in a list, with his month */
+function atWRow(w,A,m){const s=atSum(A.filter(x=>x.worker===w),m),off=s.excused+s.unexcused+s.sick,p=[s.ot?`<span>إضافية</span>: ${atH(s.ot)}${s.obj?' *':''}`:'',s.rest?`<span>منها يوم الراحة</span>: ${atH(s.rest)}`:'',s.leave?`<span>إجازة</span>: ${atDays(s.leave)}`:'',off?`<span>غياب</span>: ${atDays(off)}`:'',s.late?`<span>تأخير</span>: ${atH(s.late)}`:'',s.warn||s.dd||s.dh?`<span class="atpen">${atPenTxt(s)}</span>`:'',s.wait?`<span>بانتظار الموافقة</span>: <bdi>${s.wait}</bdi>`:''].filter(Boolean);
+  return `<button class="xr atr" data-atw="${esc(w)}"><i data-lucide="user-round"></i><span class="xrt"><b translate="no">${esc(wName(w)||'عامل محذوف')}</b><small>${p.join(' · ')||'<span>لا شيء مسجل</span>'}</small></span><i data-lucide="chevron-left"></i></button>`}
+/* + : the kind, then the department, then the worker, then the form as before */
+function atPick(f,k){const t=k==='ot'?'ساعات إضافية':k==='leave'?'إجازة':'تسجيل غياب',W=f.dep==null?[]:(staff.workers||[]).filter(w=>atDepOf(w)===f.dep);
+ return `${atBack('رجوع')}<h2 style="margin-top:10px">${f.dep==null?'اختر القسم':'اختر العامل'}</h2><p class="note"><span>${t}</span>${f.dep==null?'':` · <span translate="no">${esc(atDepN(f.dep))}</span>`}</p>${f.dep==null?atDeps('atfdep'):`<div class="attg">${W.map(w=>`<button class="att1 attb" data-atfw="${esc(w.id)}"><i data-lucide="user-round"></i><b class="atn" translate="no">${esc(w.name)}</b></button>`).join('')}</div>`}`}
 const atLast=(x,ks)=>[...(x.hist||[])].reverse().find(h=>ks.includes(h.k));
 const atSort=(a,b)=>a.d<b.d?1:a.d>b.d?-1:(b.at||0)-(a.at||0);
 
@@ -6263,13 +6295,14 @@ function vAtWrk(){const A=attAll().sort(atSort),me=A.filter(atMine),m=atM(),L=A.
  ${atMonthNav()}${atSumHtml(atSum(A,m))}
  ${L.map(x=>atCard(x,A)).join('')||(me.length?'':'<div class="empty">لا يوجد شيء مسجل في هذا الشهر.</div>')}`}
 function vAtMgr(){const A=attAll(),wait=A.filter(x=>atMine(x)&&x.status!=='x').sort((a,b)=>(b.ack==='obj')-(a.ack==='obj')||atSort(a,b)),m=atM();
- if(ATV.w){const w=ATV.w,L=A.filter(x=>x.worker===w).sort(atSort);return `${atBack('الحضور')}<h2 style="margin-top:10px" translate="no">${esc(wName(w))}</h2>${atMonthNav()}${atSumHtml(atSum(L,m))}${atExp()}${L.filter(x=>atIn(x,m)).map(x=>atCard(x,A,{act:1,warn:x.status==='w'})).join('')||'<div class="empty">لا يوجد شيء مسجل في هذا الشهر.</div>'}`}
- const tabs=`<div class="tabs" role="tablist"><button role="tab" data-attab="w" aria-selected="${ATV.tab==='w'}">الطلبات${wait.length?` <span class="cnt">${wait.length}</span>`:''}</button><button role="tab" data-attab="m" aria-selected="${ATV.tab==='m'}">ملخص الشهر</button></div>`;
+ if(!ATV.w&&ATV.dep!=null){const W=(staff.workers||[]).filter(w=>atDepOf(w)===ATV.dep);return `${atBack('الحضور')}<h2 style="margin-top:10px"${ATV.dep?' translate="no"':''}>${esc(atDepN(ATV.dep))}</h2>${atMonthNav()}<div class="xl atlist">${W.map(w=>atWRow(w.id,A,m)).join('')||'<div class="empty">لا يوجد عمال في هذا القسم.</div>'}</div>`}
+ if(ATV.w){const w=ATV.w,L=A.filter(x=>x.worker===w).sort(atSort);return `${ATV.dep!=null?atBack(`<span${ATV.dep?' translate="no"':''}>${esc(atDepN(ATV.dep))}</span>`):atBack('الحضور')}<h2 style="margin-top:10px" translate="no">${esc(wName(w))}</h2>${atMonthNav()}${atSumHtml(atSum(L,m))}${atExp()}${L.filter(x=>atIn(x,m)).map(x=>atCard(x,A,{act:1,warn:x.status==='w'})).join('')||'<div class="empty">لا يوجد شيء مسجل في هذا الشهر.</div>'}`}
+ const tabs=`<div class="tabs att3t" role="tablist"><button role="tab" data-attab="w" aria-selected="${ATV.tab==='w'}">الطلبات${wait.length?` <span class="cnt">${wait.length}</span>`:''}</button><button role="tab" data-attab="a" aria-selected="${ATV.tab==='a'}">الأرشيف</button><button role="tab" data-attab="m" aria-selected="${ATV.tab==='m'}">الملخص</button></div>`;
  const head=`${back('home','الرئيسية')}<h2 style="margin-top:10px">الحضور</h2><div class="atnew at1">${/* 24/12 (chosen, model 1): one button for each, in one row */[['abs','user-x','غياب'],['ot','alarm-clock-plus','ساعات إضافية'],['leave','calendar-off','إجازة']].map(([k,i,n])=>`<button class="btn${k==='abs'?' main':''}" data-atnew="${k}"><i data-lucide="${i}"></i>${n}</button>`).join('')}</div>${tabs}`;
- if(ATV.tab==='w'){const ans=A.filter(x=>x.ack==='ask').sort(atSort);return `${head}${wait.map(x=>atCard(x,A,{who:1,act:1,warn:1})).join('')||'<div class="empty">لا توجد طلبات جديدة.</div>'}${ans.length?`<h3 class="ath">بانتظار رد العامل</h3>${ans.map(x=>atCard(x,A,{who:1})).join('')}`:''}`}
+ if(ATV.tab==='w')return head+atBoard(A);
+ if(ATV.tab==='a'){const L=A.filter(x=>x.status!=='x'&&!atLive(x)&&atIn(x,m)).sort(atSort);return `${head}${atMonthNav()}${L.map(x=>atCard(x,A,{who:1})).join('')||'<div class="empty">لا يوجد شيء في أرشيف هذا الشهر.</div>'}`}
  const ids=[...new Set([...(staff.workers||[]).map(w=>w.id),...A.filter(x=>atIn(x,m)&&x.status!=='x').map(x=>x.worker)])];
- return `${head}${atMonthNav()}<div class="xl atlist">${ids.map(w=>{const s=atSum(A.filter(x=>x.worker===w),m),off=s.excused+s.unexcused+s.sick,p=[s.ot?`<span>إضافية</span>: ${atH(s.ot)}${s.obj?' *':''}`:'',s.rest?`<span>منها يوم الراحة</span>: ${atH(s.rest)}`:'',s.leave?`<span>إجازة</span>: ${atDays(s.leave)}`:'',off?`<span>غياب</span>: ${atDays(off)}`:'',s.late?`<span>تأخير</span>: ${atH(s.late)}`:'',s.warn||s.dd||s.dh?`<span class="atpen">${atPenTxt(s)}</span>`:'',s.wait?`<span>بانتظار الموافقة</span>: <bdi>${s.wait}</bdi>`:''].filter(Boolean);
-  return `<button class="xr atr" data-atw="${esc(w)}"><i data-lucide="user-round"></i><span class="xrt"><b translate="no">${esc(wName(w)||'عامل محذوف')}</b><small>${p.join(' · ')||'<span>لا شيء مسجل</span>'}</small></span><i data-lucide="chevron-left"></i></button>`}).join('')||'<div class="empty">لا يوجد عمال.</div>'}</div>${ids.some(w=>atSum(A.filter(x=>x.worker===w),m).obj)?'<p class="note">* عدد مؤقت: اعتراض لم يُحسم</p>':''}${atExp()}`}
+ return `${head}${atMonthNav()}<div class="xl atlist">${ids.map(w=>atWRow(w,A,m)).join('')||'<div class="empty">لا يوجد عمال.</div>'}</div>${ids.some(w=>atSum(A.filter(x=>x.worker===w),m).obj)?'<p class="note">* عدد مؤقت: اعتراض لم يُحسم</p>':''}${atExp()}`}
 const atExp=()=>`<div class="grid2 atnew"><button class="btn" data-atx="pdf"><i data-lucide="file-text"></i>PDF</button><button class="btn" data-atx="xls"><i data-lucide="sheet"></i>Excel</button></div>`;
 
 /* one record: what it is, the buttons, and everything that happened to it */
@@ -6303,7 +6336,7 @@ function atActHtml(x,a){const T={e:'تصحيح عدد الساعات',c:'عدد 
  <div class="atbs"><button class="btn main" data-atsend>${a.k==='obj'?'إرسال الاعتراض':'حفظ القرار'}</button><button class="btn" data-atcx>إلغاء</button></div></div>`}
 
 /* ---------- recording: overtime, leave, absence ---------- */
-function atNew(k){const d=atToday();ATV.p=k;ATV.f=k==='ot'?{id:'',d,f:1080,t:1200,oid:null,why:'',worker:''}:k==='leave'?{id:'',d:atAdd(d,1),d2:atAdd(d,1),why:'',worker:''}:{id:'',type:'',d,d2:d,h:60,why:'',worker:'',wn:CANW()};if(ATV.w&&CANW())ATV.f.worker=ATV.w;view='att';render()}
+function atNew(k,pick){const d=atToday();ATV.p=k;ATV.f=k==='ot'?{id:'',d,f:1080,t:1200,oid:null,why:'',worker:''}:k==='leave'?{id:'',d:atAdd(d,1),d2:atAdd(d,1),why:'',worker:''}:{id:'',type:'',d,d2:d,h:60,why:'',worker:'',wn:CANW()};if(ATV.w&&CANW())ATV.f.worker=ATV.w;else if(pick&&CANW()){ATV.f.pick=1;ATV.f.dep=ATV.dep}view='att';render()}
 /* the parts of [f,t] that no record of this worker covers yet */
 function atFree(w,d,f,t,id){const L=attAll().filter(x=>x.kind==='ot'&&x.worker===w&&x.id!==id&&x.status!=='x').map(x=>({x,a:atDiff(x.d,d)*1440+x.f,b:atDiff(x.d,d)*1440+x.t})).filter(y=>y.a<t&&y.b>f).sort((p,q)=>p.a-q.a);let P=[[f,t]];L.forEach(y=>{P=P.flatMap(([a,b])=>y.b<=a||y.a>=b?[[a,b]]:[[a,y.a],[y.b,b]].filter(z=>z[1]>z[0]))});return{hit:L.map(y=>y.x),parts:P}}
 const atEnd=f=>f.t<=f.f?f.t+1440:f.t;
@@ -6324,10 +6357,10 @@ function atResHtml(){const c=atCheck();
  if(ATV.p==='ot'&&c.n)return `<div class="atres"><span>تُحتسب</span> <b>${atH(c.n)}</b>${c.rest?`<small><span>منها يوم الراحة</span>: ${atH(c.rest)}</small>`:''}</div>`;
  if(c.days)return `<div class="atres"><b>${atDays(c.days)}</b><small>أيام الراحة لا تُحتسب</small></div>`;return''}
 function atWnHtml(f){const n=f.worker?atPenN(attAll(),f.worker,f.d,atPen().months)+1:0;return `<label class="aopt atwn"><input type="checkbox" data-atwn data-ffree ${f.wn?'checked':''}><span><b>لم يسجّله العامل: مع إنذار</b><small>${!f.wn?'<span>بدون إنذار، لأنه أبلغك مثلاً</span>':n?`<span>المرة رقم</span> <bdi>${n}</bdi>${n>1?' · <span>تكرار</span>':''}`:'<span>يصل العامل إنذار</span>'}</small></span></label>`}
-function vAtForm(){const f=ATV.f,k=ATV.p,M=CANW(),t=atToday(),ord=orders.filter(o=>o.status==='saved'&&!oArc(o)).sort((a,b)=>(b.no||0)-(a.no||0));if(f.oid&&!ord.some(o=>o.id===f.oid)){const o=orders.find(x=>x.id===f.oid);if(o)ord.unshift(o)}
+function vAtForm(){const f=ATV.f,k=ATV.p,M=CANW();if(M&&f.pick&&!f.worker)return atPick(f,k);const t=atToday(),ord=orders.filter(o=>o.status==='saved'&&!oArc(o)).sort((a,b)=>(b.no||0)-(a.no||0));if(f.oid&&!ord.some(o=>o.id===f.oid)){const o=orders.find(x=>x.id===f.oid);if(o)ord.unshift(o)}
  const D=[0,1,2,3].map(n=>[atAdd(t,-n),['اليوم','أمس','قبل يومين','قبل 3 أيام'][n]]);
  return `${atBack(M?'الحضور':'ساعاتي')}<h2 style="margin-top:10px">${k==='ot'?'ساعات إضافية':k==='leave'?(M?'إجازة':'طلب إجازة'):'تسجيل غياب'}</h2>
- ${M?`<label class="lbl" for="atfw">العامل</label><select id="atfw" data-ffree data-atf="worker"><option value="">اختر العامل</option>${(staff.workers||[]).map(w=>`<option value="${esc(w.id)}"${w.id===f.worker?' selected':''} translate="no">${esc(w.name)}</option>`).join('')}</select>`:''}
+ ${M&&f.pick?`<div class="frow"><span>العامل</span><b translate="no">${esc(wName(f.worker))}</b></div>`:M?`<label class="lbl" for="atfw">العامل</label><select id="atfw" data-ffree data-atf="worker"><option value="">اختر العامل</option>${(staff.workers||[]).map(w=>`<option value="${esc(w.id)}"${w.id===f.worker?' selected':''} translate="no">${esc(w.name)}</option>`).join('')}</select>`:''}
  ${k==='abs'?`<span class="lbl">النوع</span><div class="segc atseg">${Object.entries(AT_ABS).filter(([v])=>M||v!=='unexcused').map(([v,n])=>`<button data-attype="${v}" aria-pressed="${f.type===v}">${n}</button>`).join('')}</div>`:''}
  ${k==='ot'&&!M?`<span class="lbl">اليوم</span><div class="segc atseg atdays">${D.map(([d,n])=>`<button data-atd="${d}" aria-pressed="${f.d===d}"><span>${n}</span><small><span>${AT_WD[atDow(d)]}</span> <bdi>${atDM(d)}</bdi></small></button>`).join('')}</div>`
   :k==='ot'||f.type==='late'?`<label class="lbl" for="atfd">اليوم</label><input id="atfd" type="date" data-ffree data-atf="d" value="${f.d}" ${M?`max="${t}"`:`min="${atAdd(t,-3)}"`}>`
@@ -6342,7 +6375,7 @@ function vAtForm(){const f=ATV.f,k=ATV.p,M=CANW(),t=atToday(),ord=orders.filter(
 function atSave(){const c=atCheck(),f=ATV.f,k=ATV.p,M=CANW();if(c.miss){toast(c.miss);return}if(c.err){toast(c.err);return}if(c.hit){toast('هذا الوقت مسجل من قبل');return}
  const id=f.id||'a'+Date.now().toString(36)+rid(8),p={id,kind:k,d:f.d,why:f.why.trim()};if(M)p.worker=f.worker;
  if(k==='ot'){p.f=f.f;p.t=atEnd(f);p.oid=f.oid||''}else{p.d2=f.type==='late'?f.d:f.d2;if(k==='abs')p.type=f.type;if(f.type==='late')p.h=f.h;if(M&&k==='abs'&&f.wn)p.wn=true}
- ATV.p='';ATV.f=null;fCall('att_save',{p,p_eid:null},id,null);toast(M?'تم التسجيل':navigator.onLine?'أُرسل إلى المدير':'محفوظ، يُرسل عند عودة الاتصال');render()}
+ ATV.p='';ATV.f=null;fCall('att_save',{p,p_eid:null},id,null);toast(M?'تم التسجيل':navigator.onLine?'أُرسل إلى المدير':'محفوظ، يُرسل عند عودة الاتصال');atHm();render()}
 
 /* ---------- actions ---------- */
 const attAddMedia=async(kind,blob,name)=>{const a=ATV.act;if(!a||a.k!=='obj')return;if(!blob||!blob.size)return;if((a.media||[]).length>=5){toast('5 ملفات على الأكثر');return}(a.media=a.media||[]).push(await fPrep(kind,blob,name));render(true)};
@@ -6355,12 +6388,18 @@ function atSend(){const a=ATV.act,x=a&&attAll().find(y=>y.id===a.id);if(!x)retur
  if(a.k==='obj'){const ans={p_id:x.id,p_ok:false,p_why:why};if((a.media||[]).length)fCall('_amedia',{},x.id,null,{ans,media:a.media});else fCall('att_answer',{...ans,p_media:[],p_eid:null},x.id,null);ATV.act=null;toast('أُرسل اعتراضك إلى المدير');render(true);return}
  if((a.k==='e'||a.k==='c')&&a.h===x.h&&x.status!=='w'&&a.k==='e'){toast('العدد لم يتغيّر');return}
  fCall('att_decide',{p_id:x.id,p_act:a.k,p_h:a.k==='e'||a.k==='c'?a.h:null,p_why:why,p_eid:null},x.id,null);ATV.act=null;toast('تم حفظ القرار');render(true)}
-function atLeave(){if(rec&&String(rec.tgt).startsWith('A:'))stopAudio();if(ATV.p){ATV.p='';ATV.f=null;ATV.act=null}else ATV.w='';render()}
-document.addEventListener('click',async e=>{const b=e.target.closest('[data-atopen],[data-atdo],[data-atact],[data-atnew],[data-atm],[data-attab],[data-atw],[data-atback],[data-ath],[data-atno],[data-atsend],[data-atcx],[data-atrec],[data-atpic],[data-attype],[data-atd],[data-atpart],[data-atsave],[data-atedit],[data-atx]');if(!b||!b.closest('#app')||view!=='att')return;const d=b.dataset;
+const atHm=()=>{if(ATV.hm&&!ATV.p&&!ATV.w&&ATV.dep==null&&ATV.tab==='w'){ATV.hm=0;view='home'}};
+function atLeave(){if(rec&&String(rec.tgt).startsWith('A:'))stopAudio();const f=ATV.f;
+ if(ATV.p&&f&&f.pick&&f.worker){f.worker='';render();return}if(ATV.p&&f&&f.pick&&f.dep!=null){f.dep=null;render();return}
+ if(ATV.p){ATV.p='';ATV.f=null;ATV.act=null}else if(ATV.w)ATV.w='';else ATV.dep=null;atHm();render()}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-atopen],[data-atdo],[data-atact],[data-atnew],[data-atm],[data-attab],[data-atw],[data-atback],[data-ath],[data-atno],[data-atsend],[data-atcx],[data-atrec],[data-atpic],[data-attype],[data-atd],[data-atpart],[data-atsave],[data-atedit],[data-atx],[data-atdep],[data-atfdep],[data-atfw]');if(!b||!b.closest('#app')||view!=='att')return;const d=b.dataset;
  if(d.atopen){ATV.p='one';ATV.cur=d.atopen;ATV.act=null;render();return}
  if(d.atdo){const i=d.atdo.indexOf(':');atDo(d.atdo.slice(0,i),d.atdo.slice(i+1));return}
  if(d.atact){const i=d.atact.indexOf(':'),k=d.atact.slice(0,i),id=d.atact.slice(i+1),x=attAll().find(y=>y.id===id);if(!x)return;ATV.p='one';ATV.cur=id;ATV.act={k,id,h:x.h||x.h0||60,why:'',no:null};render(true);const c=document.querySelector('.atact');if(c)c.scrollIntoView({block:'center'});return}
- if(d.atnew){atNew(d.atnew);return}
+ if(d.atnew){atNew(d.atnew,1);return}
+ if(d.atdep!=null){ATV.dep=d.atdep;render();window.scrollTo(0,0);return}
+ if(d.atfdep!=null&&ATV.f){ATV.f.dep=d.atfdep;render();return}
+ if(d.atfw&&ATV.f){ATV.f.worker=d.atfw;render();return}
  if(d.atm){ATV.m=atMAdd(atM(),+d.atm);render(true);return}
  if(d.attab){ATV.tab=d.attab;render(true);return}
  if(d.atw){ATV.w=d.atw;render();return}
@@ -6696,7 +6735,7 @@ function lvMore(n,a,o,miss){const P=['money','workers','attendance','appointment
  if(n==='workers'){const t=atToday(),A=attAll();return {today:t,workers:(staff.workers||[]).filter(w=>w.name).map(w=>{const x=A.find(y=>y.worker===w.id&&y.kind!=='ot'&&y.type!=='late'&&!['x','n','w'].includes(y.status)&&y.d<=t&&(y.d2||y.d)>=t);return {name:w.name,department:dName(w.dept)||'',today:x?lvTxt(atKind(x)):'لا يوجد غياب مسجل'}}),waiting_requests:attWait()}}
  if(n==='attendance'){const m=/^\d{4}-\d\d$/.test(a.month||'')?a.month:atToday().slice(0,7),A=attAll(),one=L=>{const s=atSum(L,m);return {overtime_hours:+atNum(s.ot),leave_days:s.leave,absent_excused_days:s.excused,absent_unexcused_days:s.unexcused,sick_days:s.sick,late_hours:+atNum(s.late),warnings:s.warn,deduction_days:s.dd,deduction_hours:+atNum(s.dh),waiting_requests:s.wait}};
   /* 24/12 (asked): «the overtime report» — no name needed; the page itself opens beside the answer */
-  const show=wid=>{if(!lvFree())return false;Object.assign(ATV,{p:'',tab:'w',m,w:wid||'',cur:'',f:null,act:null});view='att';render();window.scrollTo(0,0);return true};
+  const show=wid=>{if(!lvFree())return false;Object.assign(ATV,{p:'',tab:'w',dep:null,hm:0,m,w:wid||'',cur:'',f:null,act:null});view='att';render();window.scrollTo(0,0);return true};
   if(!String(a.worker||'').trim()){const W=(staff.workers||[]).filter(w=>w.name).map(w=>({name:w.name,...one(A.filter(x=>x.worker===w.id))}));return {month:m,all_workers:one(A),workers:W,records:lvRecs(A.filter(x=>x.kind==='ot'),m),page_opened:show('')}}
   const w=lvWorker(a.worker);if(w.error)return w;const L=A.filter(x=>x.worker===w.w.id);return {worker:w.w.name,month:m,...one(L),records:lvRecs(L,m),page_opened:show(w.w.id)}}
  if(n==='appointments'){const L=vsMine();return {count:L.length,appointments:L.slice(0,15).map(v=>({client:vsName(v),date:v.d,time:v.t,goes:v.who==='mgr'?'المدير':wName(v.who),status:lvTxt((vsCf(v)||[])[1]||''),address:v.ad||''}))}}
@@ -6913,7 +6952,7 @@ function lvExtra(n,a,o,miss){if(n==='delete_order'&&!o)return LV.paid?lvDelete(a
  const BUSY={error:'هناك صفحة مفتوحة للتعديل. اطلب منه أن يحفظها أو يغلقها أولاً'};
  if(n==='open_page'){const P={home:'home',orders:'orders',clients:'clients',followups:'follows',more:'more',...Object.fromEntries(MORE.map(x=>[x[0],x[0]])),attendance:'att',appointments:'visits',settings:'settings',statistics:'stats',workers:'staff',files:'cnc',trash:'trash',backup:'backup',data:'xport'},k=String(a.page||'');if(!lvFree())return BUSY;
   if(['quote','chat','client'].includes(k)){if(!o)return miss();voClose();if(k==='quote')dlGo(o.id);else if(k==='chat')chOpen(o.id);else{hvLeave();const c=dtClient(o);if(!c)return {error:'ملف الزبون غير موجود'};openClient(c);view='client';render();window.scrollTo(0,0)}return hvOpen()}
-  if(!P[k])return hvGoto(k);hvLeave();if(k==='attendance'||k==='att')Object.assign(ATV,{p:'',tab:'w',w:'',f:null,act:null});view=P[k];render();window.scrollTo(0,0);return hvOpen()}
+  if(!P[k])return hvGoto(k);hvLeave();if(k==='attendance'||k==='att')Object.assign(ATV,{p:'',tab:'w',dep:null,hm:0,w:'',f:null,act:null});view=P[k];render();window.scrollTo(0,0);return hvOpen()}
  if(n==='apply_deduction'||n==='remove_deduction'){const on=n==='apply_deduction',w=lvWorker(a.worker);if(w.error)return w;const L=attAll().filter(x=>x.worker===w.w.id&&x.kind==='abs'&&!x._pend&&(on?['m','y','e'].includes(x.status)&&x.ack!=='obj'&&!x.ded:x.ded&&x.status!=='x')).sort(atSort),D=lvDate(a.date),H=D?L.filter(x=>x.d<=D&&(x.d2||x.d)>=D):L;
   if(!H.length)return {error:on?'لا يوجد غياب مسجل يمكن خصمه'+(D?' في هذا اليوم':'')+'. يُسجَّل الغياب أولاً':'لا يوجد خصم لإلغائه'};if(H.length>1)return {error:'أكثر من غياب. اسأله أي يوم، ثم أعد الطلب مع date',records:H.slice(0,8).map(x=>({date:x.d,kind:lvTxt(atKind(x)),amount:lvTxt(atQty(x))}))};
   const x=H[0],why=String(a.reason||'').trim().slice(0,300);if(on&&!why)return {error:'اسأله عن سبب الخصم، لأن العامل يراه'};
@@ -6947,12 +6986,12 @@ if(VD&&window.AUTH&&AUTH.ready)AUTH.ready.then(()=>{let n=0;const go=()=>{if(DB&
    (his decision of 24/12: «the confirmations stay as they are»). Passwords, files and the identity number are never read nor written.
    ===================================================================== */
 const HV={L:[],t:null};
-const HV_HOW={home:'الرئيسية: أربعة أزرار، مواعيد القياس والحضور والطلبيات والمتابعات. الضغط على واحد يغيّر القائمة تحته، و«عرض الكل» يفتح الصفحة كاملة.',
+const HV_HOW={home:'الرئيسية: أربعة أزرار، الطلبيات والمتابعات ومواعيد القياس والحضور. الضغط على واحد يغيّر القائمة تحته، و«عرض الكل» يفتح الصفحة كاملة.',
  orders:'قائمة الطلبيات: بحث وتصفية حسب الحالة. الضغط على طلبية يفتحها.',
  order:'صفحة الطلبية: الحالة تتغير من زر الحالة. «في انتظار التنفيذ» ثم «قيد التنفيذ» ثم «تم التنفيذ» ثم «تم التسليم». بعد التسليم تُقفل، ولا تُفتح للتعديل إلا بكتابة السبب. النواقص تُكمل من «استكمال». لا تسليم إذا بقيت رسوم متابعة لم تُدفع.',
  clients:'الزبائن: بحث بالاسم أو الهاتف أو الرقم. زبون جديد: اللقب والإمارة يكفيان، والهاتف اختياري.',client:'ملف الزبون: بياناته وطلبياته. التعديل ثم الحفظ.',
  follows:'المتابعات: أعمال إضافية على الطلبيات. المتأخرة أولاً. طلبات الزبائن لها قسمها.',follow:'صفحة المتابعة: حالتها ورسومها وصورها. تُغلق بعد انتهاء العمل. الرسوم يسجّل دفعها المدير وحده.',fedit:'تسجيل متابعة: العمل المطلوب، الطلبية، من يقوم به، الموعد، وهل هي مقابل رسوم.',creq:'طلب زبون بعد التسليم: يُقبل ويُحدد له موعد ورسوم، أو يُرفض مع السبب.',
- att:'الحضور: ساعات إضافية وغياب وإجازات. العمل ينتهي كما في الإعدادات، والساعات الإضافية بعده أو في استراحة الظهر أو يوم الراحة كله. الغياب الذي لم يسجله العامل يعطيه إنذاراً. الخصم لا يكون إلا بقرار المدير مع السبب.',
+ att:'الحضور: مربعات الطلبات التي تنتظر، تحتها الأقسام ثم عمال كل قسم، والأرشيف وملخص الشهر في الأعلى. التسجيل: النوع، ثم القسم، ثم العامل، ثم النموذج. ساعات إضافية وغياب وإجازات. العمل ينتهي كما في الإعدادات، والساعات الإضافية بعده أو في استراحة الظهر أو يوم الراحة كله. الغياب الذي لم يسجله العامل يعطيه إنذاراً. الخصم لا يكون إلا بقرار المدير مع السبب.',
  visits:'مواعيد القياس: القادمة أولاً.',visit:'موعد قياس: الزبون، العنوان، اليوم والساعة، ومن يذهب، وهل الزيارة بمقابل. رسوم الزيارة المدفوعة تُنقص من ثمن الطلبية.',
  deal:'السعر والعقد والدفعات، بهذا الترتيب: عرض السعر، موافقة الزبون، العقد، التوقيع، ثم الدفعة الأولى. لا يتغير السعر بعد إرسال العقد إلا بإلغائه مع السبب. قبل إرسال العقد تكون كل الاختيارات نهائية. مدة الإنجاز تُحسب من تاريخ أول دفعة.',
  chat:'محادثة الطلبية: كل زر إرسال باسم من تصله الرسالة.',staff:'العمال والصلاحيات: الأقسام، العمال، مراحل العمل لكل قسم، وصلاحيات كل عامل.',stats:'الإحصائيات: اختر الفترة والحالة.',
@@ -6992,7 +7031,7 @@ function hvWhere0(){const A=[],n=tabName();if(view!=='home'&&MORE.some(x=>x[0]==
 const hvDft=()=>[['salon','مقاسات الصالون'],...mcAll().map(c=>[c.id,c.name]),['woods','ألوان الخشب'],['fabs','مكتبة الأقمشة'],['fsets','مجموعات الأقمشة'],['sews','مجموعات الخياطة'],['cush','تصاميم المخدات']];
 /* leaving a page: nothing of it stays half open behind (a folder, a section, a worker) */
 function hvLeave(){voClose();const s=$('#shsheet');if(s)s.hidden=true;CNX.path=[];CNX.edit=null;CNX.pick=null;SET_SEC=null;SET_HOLD=null;DFT='home';TMED=null;STV.sel=null}
-function hvPlaces(){const L=[],add=(p,go)=>L.push({p,go}),pg=v=>()=>{view=v;if(v==='att')Object.assign(ATV,{p:'',tab:'w',w:'',f:null,act:null});render()},tap=s=>{const b=document.querySelector('#app '+s);if(b)b.click()};
+function hvPlaces(){const L=[],add=(p,go)=>L.push({p,go}),pg=v=>()=>{view=v;if(v==='att')Object.assign(ATV,{p:'',tab:'w',dep:null,hm:0,w:'',f:null,act:null});render()},tap=s=>{const b=document.querySelector('#app '+s);if(b)b.click()};
  [['home','الرئيسية'],['orders','الطلبيات'],['clients','الزبائن'],['more','المزيد'],...MORE].forEach(x=>add([x[2]||x[1]],pg(x[0])));
  const S=setSecs(isAdmin());Object.keys(S).forEach(k=>{const go=()=>{view='settings';render();tap('[data-setsec="'+k+'"]')};add(['الإعدادات',S[k].t],go);if(k==='defaults')hvDft().forEach(d=>add(['الإعدادات','الموديلات والمقاسات',d[1]],async()=>{view='settings';render();tap('[data-setsec="defaults"]');await new Promise(r=>setTimeout(r,60));tap('[data-dft="'+CSS.escape(d[0])+'"]')}))});
  cncAll().forEach(c=>{const q=cncP(c);add(['ملفات CNC',...q],()=>{CNX.path=q;view='cnc';render()})});
@@ -7312,7 +7351,7 @@ document.addEventListener('change',e=>{const t=e.target;if(SWED&&t.dataset&&t.da
    ====================================================================== */
 /* opt (the client's page, docs/t): {client:1} — no colours button, no sizes; {shot:[w,h]} — one still picture, returned as a data address */
 function s3dRun(o0,idx,ro,opt={}){const oid=o0.id,src=o0.items[idx],uid=itemUid(src);/* the server gives a saved product back with its keys in another order: compared without it */
-const canon=x=>JSON.stringify(x,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(q=>[q,v[q]])):v);let sig=canon(src);const it=JSON.parse(JSON.stringify(src));it.ends=it.ends||{};it.etype=it.etype||{};it.mids=it.mids||{};it.cush=it.cush||{};it.corners=it.corners||[];cdState(it);const base=JSON.parse(JSON.stringify(it.cdes)),TAG='المس القطعة التي تريد تغييرها، أو اضغط «تعديل»';
+const canon=x=>JSON.stringify(x,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(q=>[q,v[q]])):v);let sig=canon(src);const it=JSON.parse(JSON.stringify(src));it.ends=it.ends||{};it.etype=it.etype||{};it.mids=it.mids||{};it.cush=it.cush||{};it.corners=it.corners||[];if(opt.client&&!it.sv&&it.etype.sv)it.sv=it.etype.sv;/* 24/12 (asked): the versions in 3D — wood only: the wood and the armrests; foam only: the foam on the floor, with its cushions and fabrics */const oW=sW(it),oF=sF(it);cdState(it);const base=JSON.parse(JSON.stringify(it.cdes)),TAG='المس القطعة التي تريد تغييرها، أو اضغط «تعديل»';
 const el=document.createElement('div');el.id='s3d';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','عرض 3D');
 el.innerHTML=`<div class="s3top"><button data-s3="close">إغلاق</button><b>${esc(opt.client?'صالونك':itemTitle(src))}</b>${opt.client?'<span class="s3sp"></span>':`<button data-s3="pal">${ro?'الألوان':'تعديل'}</button>`}</div><div class="s3stage" data-i="stage"><canvas data-i="c" aria-label="الصالون ثلاثي الأبعاد، اسحب للتدوير"></canvas><div class="s3tag" data-i="tag">${TAG}</div><div class="s3hint" data-i="hint" hidden>إصبع للتدوير · إصبعان للتحريك والتكبير</div><div class="s3cams" data-i="cams"><button data-s3="cam:f" aria-label="زاوية" title="زاوية" aria-pressed="true"><svg class="s3cube" viewBox="0 0 24 24" aria-hidden="true"><polygon class="hl" points="20.8,17.1 12.0,22.2 12.0,11.9 20.8,6.9"/><polygon class="hl" points="3.2,17.1 12.0,22.2 12.0,11.9 3.2,6.9"/><polygon class="" points="12.0,1.8 3.2,6.9 12.0,11.9 20.8,6.9"/></svg></button><button data-s3="cam:s" aria-label="أمام" title="أمام"><svg class="s3cube" viewBox="0 0 24 24" aria-hidden="true"><polygon class="" points="20.8,17.1 12.0,22.2 12.0,11.9 20.8,6.9"/><polygon class="hl" points="3.2,17.1 12.0,22.2 12.0,11.9 3.2,6.9"/><polygon class="" points="12.0,1.8 3.2,6.9 12.0,11.9 20.8,6.9"/></svg></button><button data-s3="cam:t" aria-label="من فوق" title="من فوق"><svg class="s3cube" viewBox="0 0 24 24" aria-hidden="true"><polygon class="" points="20.8,17.1 12.0,22.2 12.0,11.9 20.8,6.9"/><polygon class="" points="3.2,17.1 12.0,22.2 12.0,11.9 3.2,6.9"/><polygon class="hl" points="12.0,1.8 3.2,6.9 12.0,11.9 20.8,6.9"/></svg></button></div>${ro&&!opt.client?'':'<div class="s3rq"><button data-s3="rq" aria-label="عرض محسّن" title="عرض محسّن"><svg class=\"s3ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><rect x=\"3\" y=\"6\" width=\"18\" height=\"12\" rx=\"2.5\"/><text x=\"12\" y=\"15.2\" text-anchor=\"middle\">HD</text></svg></button><button data-s3="shot" aria-label="صورة واقعية" title="صورة واقعية"><svg class=\"s3ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M3 9h3l2-3h5\"/><path d=\"M3 9v10h16v-7\"/><circle cx=\"11\" cy=\"14\" r=\"3\"/><path d=\"M18 3l.9 2.1L21 6l-2.1.9L18 9l-.9-2.1L15 6l2.1-.9z\"/></svg></button><button data-s3="full" aria-label="ملء الشاشة" title="ملء الشاشة"><svg class=\"s3ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7\"/></svg></button></div><div class="s3shot" data-i="shot" hidden></div>'}</div>
  <div class="s3sheet" data-i="sel" hidden></div><div class="s3save" data-i="save" hidden><button class="btn" data-s3="undo">تراجع</button><button class="btn main" data-s3="save">حفظ في الطلبية</button></div>`;
@@ -7330,7 +7369,7 @@ const unlit=y=>{const a=2.43*y-2.51,b=.59*y-.03,c=.14*y;return Math.max(.002,(-b
 const woodC=()=>hex(woodHex(it)).map(unlit);
 /* the pattern carved on the wooden front (19/12): four to choose from, or a photo of the real one */
 const FRN=['نجوم','معينات','ورود','سادة'];
-const S={fr:0,lay:2,pA:0,pB:0,pD:0,pC:1,dim:1,tab:1,wal:1,...(opt.client?{dim:0}:(v=>({dim:v.dim==null?0:v.dim,wal:v.wal==null?1:v.wal}))(load('asalat-s3dv2',{})))};
+const S={fr:0,lay:oW?0:2,pA:0,pB:0,pD:0,pC:1,dim:1,tab:1,wal:1,...(opt.client?{dim:0}:(v=>({dim:v.dim==null?0:v.dim,wal:v.wal==null?1:v.wal}))(load('asalat-s3dv2',{})))};
 /* 20/12: the sizes are hidden at first for everyone (asked); «العرض ← المقاسات» shows them, remembered on the phone (a new key, so phones that kept the old state start hidden too) */
 /* 19/12 (client page): the colours chosen by the manager are kept with the product: it.s3c = {pA,pB,pC,fr,rug} (the wood is the colour of the order) */
 const CK=['pA','pB','pC','pD','fr'],RK=['on','d','c','s','w','l'];if(it.s3c)CK.forEach(k=>{const L=k==='fr'?FRN:PAL[k[1]];if(Number.isInteger(it.s3c[k])&&L[it.s3c[k]])S[k]=it.s3c[k]});
@@ -7379,7 +7418,7 @@ let B={};
 const put=(m,a,b,c)=>{(B[m]=B[m]||[]).push(...a,...b,...c)};
 const quad=(m,a,b,c,d)=>{put(m,a,b,c);put(m,a,c,d)};
 /* convex plan outline [x,z] raised from y0 to y1; R rounds it seen from above, r rounds its top edge */
-function loaf(m,P,y0,y1,R,r){
+function loaf(m,P,y0,y1,R,r){if(oF&&(m==='wood'||m==='dark'))return;
  let ar=0;P.forEach((p,i)=>{const q=P[(i+1)%P.length];ar+=p[0]*q[1]-q[0]*p[1]});if(ar<0)P=P.slice().reverse();
  const n=P.length,E=P.map((p,i)=>{const q=P[(i+1)%n],l=Math.hypot(q[0]-p[0],q[1]-p[1]),N=[(q[1]-p[1])/l,-(q[0]-p[0])/l];return{N,c:p[0]*N[0]+p[1]*N[1]-R}});
  const ring=[];let s=0;
@@ -7427,7 +7466,7 @@ function pillow(P,o,ux,nx,w,h,t,lean,pick,ml=0,mr=0){const BL=blOf(pick,P),KB=BL
 /* carved front between two plan points: frame rails and a pattern panel; n = outward direction */
 /* ms, me (19/12, asked): 1 = this end is cut at 45° and meets the next front, so that the two look like one piece turning the corner;
    u0: where the pattern starts, so that it runs on around the corner */
-function front(p,q,n,y0,y1,seat,ms=0,me=0,u0,np){
+function front(p,q,n,y0,y1,seat,ms=0,me=0,u0,np){if(oF)return;
  const l=Math.hypot(q[0]-p[0],q[1]-p[1]),u=[(q[0]-p[0])/l,(q[1]-p[1])/l],at=(a,o)=>{const c=a<=0?a-o*ms:a>=l?a+o*me:a;return[p[0]+u[0]*c+n[0]*o,p[1]+u[1]*c+n[1]*o]},k=Math.max(1,Math.round(l/95)),w=l/k,b=4,R=ms||me?.04:.5,su=u0??-l/2;
  const V=(a,y,o)=>{const s=at(a,o),c=a<=0?a-o*ms:a>=l?a+o*me:a;return[s[0],y,s[1],n[0],0,n[1],su+c,y-(y0+y1)/2,1]};
  const bar=(a0,a1,h0,h1)=>loaf('wood',[at(a0,-.5),at(a1,-.5),at(a1,1.6),at(a0,1.6)],h0,h1,R,R);
@@ -7481,7 +7520,7 @@ function frames3(c,SD,bk,CR){const G=frames(it),T=it.shape==='P'?Math.tan(Math.P
 /* one side of those salons: wood, carved front, end panels and foam. Sides that meet at an angle are cut along the joint, and the pattern runs on */
 function sideG(k,a,b,w,cl,pass,c,ME){const f=FR[k],X=ENDP-1.6,run=(key,x,y,s,e,u0,np)=>{const g=FR[key],p=at(key,s?-X:x,D),q=at(key,e?y+X:y,D),js=!s&&g.js&&x<.01?-g.js:s?1:0,je=!e&&g.je&&y>g.w-.01?-g.je:e?1:0,l=Math.hypot(q[0]-p[0],q[1]-p[1]);if(l>1)front(p,q,g.n,GP+.2,HT,1,js,je,u0,np);
    for(const z of['s','e'])if(z==='s'?s:e){const nk=FR[key+'n']?key+'n':key,o=z==='s'?-X:y+X,N=g.u.map(v=>z==='s'?-v:v);loaf('wood',sq(nk,...(z==='s'?[o,.2]:[y-.2,o]),0,D),GP,HT,.05,.05);if(z==='s')front(at(nk,o,0),at(nk,o,D),N,GP+.2,HT,1,0,1,u0-D);else front(at(nk,o,D),at(nk,o,0),N,GP+.2,HT,1,1,0,u0+l);EF.push({e:k+z,len:D+1.6,out:2,m:1})}
-   const m=at(key,(x+y)/2,D),pk={t:'fr',key:'f',o:[m[0],(GP+HT)/2,m[1]],ax:[[g.u[0],0,g.u[1]],[0,1,0],[g.n[0],0,g.n[1]]],h:[l/2,(HT-GP)/2+1.5,3]};PK.push(pk);if(isSel(pk))loaf('sel',sq(key,x,y,D-1,D+2.6),HT-.2,HT+1,.04,.4);return l},
+   const m=at(key,(x+y)/2,D),pk={t:'fr',key:'f',o:[m[0],(GP+HT)/2,m[1]],ax:[[g.u[0],0,g.u[1]],[0,1,0],[g.n[0],0,g.n[1]]],h:[l/2,(HT-GP)/2+1.5,3]};if(!oF)PK.push(pk);if(isSel(pk))loaf('sel',sq(key,x,y,D-1,D+2.6),HT-.2,HT+1,.04,.4);return l},
   wood=P=>{loaf('wood',P,GP,H-.2,.05,.05);if(GP>0){const m=[0,1].map(i=>P.reduce((t,q)=>t+q[i],0)/4);loaf('dark',P.map(q=>q.map((v,i)=>m[i]+(v-m[i])*.93)),0,GP+.5,.05,.05)}},
   fo=(key,x,y,L,gk,abs)=>{foam(key,x,y,L,abs);const g=FR[key],m=at(key,(x+y)/2,D/2),pk={t:'fo',key:gk,o:[m[0],(H+SY)/2,m[1]],ax:[[g.u[0],0,g.u[1]],[0,1,0],[g.n[0],0,g.n[1]]],h:[(y-x)/2,F/2,D/2]};PK.push(pk);if(isSel(pk))loaf('sel',sq(key,x,y,0,D+2.5),H-1.5,H+1,.04,.5)};
  if(!f.arc){wood(sq(k,a,b,0,D));const fa=pass[k+'s']&&a<1?D:a,fb=pass[k+'e']&&b>w-1?w-D:b;f.u0=BBX.u||0;BBX.u=f.u0+run(k,fa,fb,cl.s&&fa<1,cl.e&&fb>w-1,f.u0)}
@@ -7491,7 +7530,7 @@ function sideG(k,a,b,w,cl,pass,c,ME){const f=FR[k],X=ENDP-1.6,run=(key,x,y,s,e,u
 const isSel=p=>!!sel&&sel.t===p.t&&sel.key===p.key;
 let Q={},PK=[],EP=[],EF=[];
 function build(){
- B={};PK=[];OB=[];EP=[];EF=[];const c=Cc=calc(it),SD=sidesOf(it),CR=cornersOf(it)||[],EN=endsOf(it)||[],full=S.lay===2;D=num(it.depth)||75;{const v=(x,d)=>x==null||x===''?d:Math.max(0,num(x));F=num(it.height)||27;GP=Math.min(30,v(it.fgap,FRONT_GAP));HT=GP+Math.max(4,v(it.front,FRONT_H));H=HT;SY=H+F}
+ B={};PK=[];OB=[];EP=[];EF=[];const c=Cc=calc(it),SD=sidesOf(it),CR=cornersOf(it)||[],EN=endsOf(it)||[],full=S.lay===2;D=num(it.depth)||75;{const v=(x,d)=>x==null||x===''?d:Math.max(0,num(x));F=num(it.height)||27;GP=Math.min(30,v(it.fgap,FRONT_GAP));HT=GP+Math.max(4,v(it.front,FRONT_H));if(oF)GP=HT=0;H=HT;SY=H+F}
  const open=(k,p)=>EN.some(([q,r])=>q===k&&r===p),fc=e=>(it.etype[e]||'arm')==='none'?0:ENDP,W=num(it.wood.A);W0=W;
  const aS=open('A','s')?fc('As'):0,bk=k=>c[k]&&hasBack(it,k)?backTk(it,k):0,tA=bk('A'),tB=bk('B'),tC=bk('C');FR={A:{o:[c.C?tC:aS,tA],u:[1,0],n:[0,1]}};if(c.B)FR.B={o:[W-tB,tA],u:[0,1],n:[-1,0]};if(c.C)FR.C={o:[tC,c.C.wood+tA],u:[0,-1],n:[1,0]};GN=!['I','L','U'].includes(it.shape);let GC=null;if(GN)GC=frames3(c,SD,bk,CR);
  if(GN){const h=num((it.back||{}).h)||78;SD.forEach(k=>{const t=bk(k),w=c[k].wood;if(!t||FR[k].arc)return;const x=CR.find(q=>q[0]===k),y=CR.find(q=>q[1]===k);loaf('wood',sq(k,y?-bk(y[0]):0,w+(x?bk(x[1]):0),-t,0),0,h,.1,.3)})}else{const h=num((it.back||{}).h)||78;if(tA)loaf('wood',rect(0,0,W,tA),0,h,.5,.5);if(tB)loaf('wood',rect(W-tB,0,W,num(it.wood.B)),0,h,.5,.5);if(tC)loaf('wood',rect(0,0,tC,num(it.wood.C)),0,h,.5,.5)}
@@ -7508,7 +7547,7 @@ function build(){
    }else{const v=pass[k+p]?0:p==='s'?o.s:o.e;if(p==='s')a=v;else b=w-v}
   if(GN)sideG(k,a,b,w,cl,pass,c,ME);else{base(sq(k,a,b,0,D));{const fa=pass[k+'s']&&a<1?D:a,fb=pass[k+'e']&&b>w-1?w-D:b;const X=ENDP-1.6,ga=cl.s&&fa<1?-X:fa,gb=cl.e&&fb>w-1?w+X:fb,ms=ga<0?1:0,me=gb>w?1:0,l=gb-ga;if(l>6)front(at(k,ga,D),at(k,gb,D),L3(k),GP+.2,HT,1,ms,me);
    /* 19/12 (asked): the 2 cm panel closing the end of the wood, under the armrest, box or decoration, is the same carved front; mitred with the long one */
-   for(const p of['s','e'])if(cl[p]){const x=p==='s'?-X:w+X,m=p==='s'?ms:me,N=FR[k].u.map(v=>p==='s'?-v:v);loaf('wood',sq(k,...(p==='s'?[x,.2]:[w-.2,x]),0,D),GP,HT,.05,.05);if(p==='s')front(at(k,x,0),at(k,x,D),N,GP+.2,HT,1,0,m,-l/2-D);else front(at(k,x,D),at(k,x,0),N,GP+.2,HT,1,m,0,l/2);EF.push({e:k+p,len:D+1.6,out:(p==='s'?-x:x-w)+1.6,m})}const m=at(k,(fa+fb)/2,D),f=FR[k],pk={t:'fr',key:'f',o:[m[0],(GP+HT)/2,m[1]],ax:[[f.u[0],0,f.u[1]],[0,1,0],[f.n[0],0,f.n[1]]],h:[(fb-fa)/2,(HT-GP)/2+1.5,3]};PK.push(pk);if(isSel(pk))loaf('sel',sq(k,fa,fb,D-1,D+2.6),HT-.2,HT+1,.4,.4)}}
+   for(const p of['s','e'])if(cl[p]){const x=p==='s'?-X:w+X,m=p==='s'?ms:me,N=FR[k].u.map(v=>p==='s'?-v:v);loaf('wood',sq(k,...(p==='s'?[x,.2]:[w-.2,x]),0,D),GP,HT,.05,.05);if(p==='s')front(at(k,x,0),at(k,x,D),N,GP+.2,HT,1,0,m,-l/2-D);else front(at(k,x,D),at(k,x,0),N,GP+.2,HT,1,m,0,l/2);EF.push({e:k+p,len:D+1.6,out:(p==='s'?-x:x-w)+1.6,m})}const m=at(k,(fa+fb)/2,D),f=FR[k],pk={t:'fr',key:'f',o:[m[0],(GP+HT)/2,m[1]],ax:[[f.u[0],0,f.u[1]],[0,1,0],[f.n[0],0,f.n[1]]],h:[(fb-fa)/2,(HT-GP)/2+1.5,3]};if(!oF)PK.push(pk);if(isSel(pk))loaf('sel',sq(k,fa,fb,D-1,D+2.6),HT-.2,HT+1,.4,.4)}}
   o.boxes.forEach(([p,q],j)=>{const[kk,sh]=near(k,(p+q)/2);chest(kk,p-sh,q-sh,hOf((((it.mids||{})[k]||[])[j]||{}).style,BH))});
   if(S.lay>0&&!GN)o.segs.forEach(g=>{foam(k,g.a,g.b,ME.filter(m=>m.side===k&&m.a<g.b&&m.b>g.a));const m=at(k,(g.a+g.b)/2,D/2),f=FR[k],pk={t:'fo',key:g.key,o:[m[0],(H+SY)/2,m[1]],ax:[[f.u[0],0,f.u[1]],[0,1,0],[f.n[0],0,f.n[1]]],h:[(g.b-g.a)/2,F/2,D/2]};PK.push(pk);if(isSel(pk))loaf('sel',sq(k,g.a-.5,g.b+.5,0,D+2.5),H-1.5,H+1,.5,.5)});
  });
@@ -7705,7 +7744,7 @@ function edBind(){const c=$('edc'),q=ED[edk];if(!c)return;
  c.onpointermove=e=>{if(!g)return;const[x,y]=P(e),dx=x-g.x,dy=y-g.y,[a,b,w,h]=g.c,W=q.im.width,H=q.im.height,m=Math.max(10,W*.02);if(g.mv)q.c=[Math.min(W-w,Math.max(0,a+dx)),Math.min(H-h,Math.max(0,b+dy)),w,h];else{let x0=a,x1=a+w,y0=b,y1=b+h;if(g.i)x1=Math.min(W,Math.max(x0+m,x1+dx));else x0=Math.max(0,Math.min(x1-m,x0+dx));if(g.j)y1=Math.min(H,Math.max(y0+m,y1+dy));else y0=Math.max(0,Math.min(y1-m,y0+dy));q.c=[x0,y0,x1-x0,y1-y0]}edDraw();if(!raf)raf=requestAnimationFrame(()=>{raf=0;if(g&&edk)edLive()})};
  c.onpointerup=c.onpointercancel=()=>{if(!g)return;g=null;edLive();keepPh(edk)}}
 el.addEventListener('input',e=>{if(!edk||!e.target.matches('[data-s3w]'))return;const v=num(e.target.value);if(v>=2&&v<=300){ED[edk].w=v;edLive();keepPh(edk)}});
-let pal=false,dirtyO=false,tab='fab',armK='';
+let pal=false,dirtyO=false,tab=oW?'wood':'fab',armK='';
 const armEnds=()=>(endsOf(it)||[]).map(([k,p])=>k+p).filter(e=>eKind(it,e)==='arm'&&num(it.ends[e]));
 const aKey=()=>sel&&sel.t==='ar'?sel.key:armEnds().includes(armK)?armK:armEnds()[0];
 const armHtml=()=>{const key=aKey(),cur=(it.eshape||{})[key]||'';return`<div class="s3mod s3arm">${abPicks('arm',cur).map(m=>{const u=tbImgSrc(m);return bt('arm:'+esc(m.id),(u?`<img src="${u}" alt="">`:'')+esc(m.name),cur===m.id)}).join('')}</div>${armEnds().length>1&&cur?`<div class="s3tg">${bt('armall','طبّق على كل المساند')}</div>`:''}<p class="note">يتغير الشكل فقط، وتبقى مقاسات المسند كما هي في الطلبية.</p>`};
@@ -7731,7 +7770,7 @@ const sewHtml=()=>{const w=swOf(it),on=q=>it.sew?it.sew.id===q.id:q.k==='n'&&q.i
 const rugHtml=()=>{const[fw,fl,w,l]=rugD.map(Math.round),sz=(a,b)=>bt(`rsz:${a}x${b}`,`<bdi dir="ltr">${a} × ${b}</bdi>`,RG.w===a&&RG.l===b);return`<div class="s3seg">${bt('rg:on=0','بدون سجاد',!RG.on)}${bt('rg:on=1','مع سجاد',RG.on)}</div>${RG.on?`${RG.im?`<div class="s3ph"><i style="background:url(${ED.R.url}) center/cover"></i><div class="s3tg">${bt('ed:R','ضبط الزوايا')}${upBtn('R','تغيير')}${bt('phx:R','حذف الصورة')}</div></div>`:`<div class="s3mod s3rg">${RGN.map((n,i)=>bt('rg:d='+i,n,RG.d===i)).join('')}</div><div class="s3sw">${RGC.map((p,i)=>bt('rg:c='+i,'',RG.c===i,`aria-label="${p?p[0]:'مثل قماش الوردة'}" style="background:${p?`linear-gradient(90deg,${p[1]} 60%,${p[2]} 60%)`:bg('A')}"`)).join('')}</div><div class="s3tg">${upBtn('R','أضف صورة سجادة')}</div>`}
  <div class="s3seg">${bt('rg:s=0','مستطيل',!RG.s)}${bt('rg:s=1','دائري',RG.s===1)}${GN&&BBX.n?bt('rg:s=2','مضلع',RG.s===2):''}</div><p class="note">المقاس: <b><bdi dir="ltr">${w} × ${l} cm</bdi></b> · الفراغ: <b><bdi dir="ltr">${fw} cm</bdi></b>${w>fw?' · <b style="color:#b3261e">السجادة أعرض من الفراغ</b>':''}${fl&&l>fl+40?' · <b style="color:#b3261e">السجادة أطول من الجلسة</b>':''}</p>
  <div class="s3tg">${bt('rsz:0x0','تلقائي',!RG.w&&!RG.l)}${RGS.map(([a,b])=>sz(a,RG.s?a:b)).join('')}</div>${[['w','العرض',w],['l','الطول',l]].map(([k,n,v])=>`<div class="s3num"><b>${n}</b>${bt('rs'+k+':-10','−',null,'aria-label="أقل"')}<output><bdi dir="ltr">${v} cm</bdi></output>${bt('rs'+k+':10','+',null,'aria-label="أكثر"')}</div>`).join('')}`:''}`};
-const viewHtml=()=>`<div class="s3seg">${[[2,'كامل'],[1,'خشب وإسفنج'],[0,'الخشب فقط']].map(([v,n])=>bt('lay:'+v,n,S.lay===v)).join('')}</div><div class="s3tg">${bt('dim','المقاسات',S.dim)}${sidesOf(it).some(k=>!hasBack(it,k)||!backTk(it,k))?bt('wal','الجدران',S.wal):''}</div>`;
+const viewHtml=()=>`${it.sv?'':`<div class="s3seg">${[[2,'كامل'],[1,'خشب وإسفنج'],[0,'الخشب فقط']].map(([v,n])=>bt('lay:'+v,n,S.lay===v)).join('')}</div>`}<div class="s3tg">${bt('dim','المقاسات',S.dim)}${sidesOf(it).some(k=>!hasBack(it,k)||!backTk(it,k))?bt('wal','الجدران',S.wal):''}</div>`;
 const scBg=b=>b[0]==='z'?SC_Z[+b.slice(1)][1]:bg(b),scIc=(s,L)=>{const f=`background:${scBg(L.f)}`,b=`background:${scBg(L.b)}`;return `<span class="scic" style="${b}">${s==='h'?`<i style="${f};height:54%"></i><u style="top:54%"></u>`:s==='v'?`<i style="${f};height:74%;clip-path:polygon(0 0,100% 0,100% 18%,50% 100%,0 18%)"></i>`:''}</span>`};
 const scHtml=()=>{const L=scLook(sel.key),k=scKind(sel.key),two=cdTwo(it),N={m:'مخدة صغيرة مستطيلة',f:'مربعة الزاوية · الأمامية',b:'مربعة الزاوية · الخلفية'}[k],F=['A','B',...(two?['D']:[])];
  return `<h3><span>${N}</span>${bt('x','إغلاق')}</h3><span class="s3l">الشكل</span><div class="s3sh sc3">${Object.keys(SC_S).map(q=>bt('ss:'+q,scIc(q,L)+SC_S[q],L.s===q)).join('')}</div>
@@ -7741,8 +7780,8 @@ const scHtml=()=>{const L=scLook(sel.key),k=scKind(sel.key),two=cdTwo(it),N={m:'
 const scView=()=>{const K=scKeys(Cc),on=K.filter(k=>!scOff(k)),n=k=>on.filter(q=>scKind(q)===k).length;return ro||!K.length?'':`<div class="s3tg">${bt('stg','المخدات الصغيرة',!(it.scu||{}).hide)}${K.length>on.length?bt('sre',`إرجاع المحذوفة (${K.length-on.length})`):''}</div>${(it.scu||{}).hide?'':`<p class="note">مستطيلة: ${n('m')} · مربعة أمامية: ${n('f')} · مربعة خلفية: ${n('b')}</p>`}`};
 let shp=null;const fabRow=(cur,at,L)=>`<div class="cdfb">${L.map(F=>bt(at+':'+F,`<i${F?` style="background:${bg(F)}"`:' class="none"'}></i>${F?cdFN(F,true):'بدون'}`,cur===F)).join('')}</div>`;
 function sheet(){const E=$('sel');E.classList.toggle('s3big',!!edk);if(edk){E.hidden=false;const y=E.scrollTop;E.innerHTML=edHtml();edDraw();edBind();E.scrollTop=y;return}
- if(pal){E.hidden=false;const T=ro?[['fab','الأقمشة'],['wood','الخشب'],['view','العرض']]:[['fab','الأقمشة'],['wood','الخشب والواجهة'],['arm','المسند'],['rug','السجاد'],['view','العرض']];
-  E.innerHTML=`<h3><span>${ro?'الألوان والعرض':'تعديل الصالون'}</span>${bt('x','إغلاق')}</h3><div class="s3seg">${T.map(([v,n])=>bt('tab:'+v,n,tab===v)).join('')}</div>${tab==='fab'?fabHtml()+sewHtml():tab==='wood'?woodHtml()+(ro?'':frontHtml()):tab==='arm'?(armEnds().length?(armEnds().length>1?`<div class="s3seg">${armEnds().map(e=>bt('ak:'+e,'الجهة '+esc(e.slice(0,-1))+(armEnds().filter(q=>q.slice(0,-1)===e.slice(0,-1)).length>1?e.endsWith('s')?' · البداية':' · النهاية':''),e===aKey())).join('')}</div>`:'')+armHtml():'<p class="note">لا يوجد مسند في هذا الصالون.</p>'):tab==='rug'&&!ro?rugHtml():viewHtml()+scView()}
+ if(pal){E.hidden=false;const T=ro?[['fab','الأقمشة'],['wood','الخشب'],['view','العرض']]:[['fab','الأقمشة'],['wood','الخشب والواجهة'],['arm','المسند'],['rug','السجاد'],['view','العرض']];if(it.sv){const no=oW?['fab']:['wood','arm'];for(let i=T.length-1;i>=0;i--)if(no.includes(T[i][0]))T.splice(i,1)}
+  E.innerHTML=`<h3><span>${ro?'الألوان والعرض':'تعديل الصالون'}</span>${bt('x','إغلاق')}</h3><div class="s3seg">${T.map(([v,n])=>bt('tab:'+v,n,tab===v)).join('')}</div>${tab==='fab'?fabHtml()+sewHtml():tab==='wood'?woodHtml()+(ro?'':frontHtml()):tab==='arm'?(armEnds().length?(armEnds().length>1?`<div class="s3seg">${armEnds().map(e=>bt('ak:'+e,'الجهة '+esc(e.slice(0,-1))+(armEnds().filter(q=>q.slice(0,-1)===e.slice(0,-1)).length>1?e.endsWith('s')?' · البداية':' · النهاية':''),e===aKey())).join('')}</div>`:'')+armHtml():'<p class="note">لا يوجد مسند في هذا الصالون.</p>'):tab==='rug'&&!ro?rugHtml():viewHtml()+(oW?'':scView())}
   ${ro?'<p class="note">الألوان هنا للتجربة ولا تُحفظ.</p>':''}`;return}
  E.hidden=!sel;if(!sel)return;const x=cdState(it);
  /* 20/12: the same window as the order's stage «تصاميم المخدات» (layout 1): the fabrics in one row, the shapes in one row, both from the start, in the real fabrics; no sizes */
@@ -7823,9 +7862,9 @@ async function s3lite(){if(s3lite.on||!DB||!navigator.onLine||!CANW()||s3q.lengt
  orders.forEach(o=>(o.items||[]).forEach(it=>Object.values((it&&it.s3f)||{}).forEach(f=>{if(f&&f.id&&!done.includes(f.id))ids.add(f.id)})));
  for(const id of ids){const s=await DB.doc('s3ph/'+id+'.s').get();if(!s.exists){const u=await s3get(id);const m=u&&await s3small(u);if(!m)continue;await DB.doc('s3ph/'+id+'.s').set({id:id+'.s',oid:'',...m,at:Date.now()})}done.push(id);store('asalat-s3lite',done)}}catch(e){}finally{s3lite.on=0}}
 setTimeout(()=>{try{s3lite()}catch(e){}},8000);setInterval(()=>{try{s3lite()}catch(e){}},120000);
-const s3dOk=it=>it.type==='salon'&&!it.sv&&['I','L','U','O','P'].includes(it.shape);
+const s3dOk=it=>it.type==='salon'&&['I','L','U','O','P'].includes(it.shape);
 /* what is missing to draw it: the walls without a size, or no foam left */
-function s3dMiss(it){const m=sidesOf(it).filter(k=>!(num((it.wood||{})[k])>60));if(m.length)return'أكمل قياس الجدار '+m.join(' و')+' أولاً';const c=calc(it);return sidesOf(it).some(k=>c[k].mat<=0)?'راجع قياسات الصالون: لا يبقى طول للإسفنج':''}
+function s3dMiss(it){const m=sidesOf(it).filter(k=>!(num((it.wood||{})[k])>60));if(m.length)return(sF(it)?'أكمل قياس الإسفنج ':'أكمل قياس الجدار ')+m.join(' و')+' أولاً';const c=calc(it);return sidesOf(it).some(k=>c[k].mat<=0)?'راجع قياسات الصالون: لا يبقى طول للإسفنج':''}
 function s3dOpen(id,i){const o=orders.find(x=>x.id===id),it=o&&o.items[i];if(!it||S3D)return;const ms=s3dMiss(it);if(ms){toast(ms);return}
  S3D=s3dRun(o,i,!CANW()||itLocked(o,it))}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-s3d]');if(!b)return;e.preventDefault();const[id,i]=b.dataset.s3d.split(':');s3dOpen(id,+i)});
