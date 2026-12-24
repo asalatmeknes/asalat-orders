@@ -45,7 +45,7 @@ with sync_playwright() as p:
     E(A, "(view='settings',render(),1)"); r = tool('see_page', {}); ok('the reset of the settings is his', find(r, 'استعادة').get('his_touch'))
     E(A, "(view='home',render(),1)"); r = tool('open_page', {'page': 'quote', 'no': 27}); r = go(r, 'إنشاء عرض السعر'); ok('the price form opens', find(r, 'سعر الوحدة') is not None, [c.get('field') or c.get('button') for c in r['controls']]); r2 = fill(r, 'سعر الوحدة', '3200'); ok('the price is written', r2.get('filled') and E(A, 'DLV.f.L[0].p') == '3200', r2)
     r = tool('see_page', {}); r = go(r, 'إرسال'); ok('sending the offer: his hand', r.get('pressed') is False and fs.j("select 1 from docs where path='deals/oV27'")[0] == [], r)
-    E(A, "(DLV.f=null,view='home',render(),1)"); r = tool('open_page', {'page': 'attendance'}); r = go(r, 'غياب'); ok('the absence form, seen', any('field' in c for c in r['controls']), r.get('page')); E(A, "(ATV.p='',ATV.f=null,view='home',render(),1)")
+    E(A, "(DLV.f=null,view='home',render(),1)"); r = tool('open_page', {'page': 'attendance'}); r = go(r, 'غياب'); ok('25/12: first the department', 'اختر القسم' in str(r.get('page')), r.get('page')); E(A, "(ATV.f.pick=0,render(),1)"); r = tool('see_page', {}); ok('the absence form, seen', any('field' in c for c in r['controls']), r.get('page')); E(A, "(ATV.p='',ATV.f=null,view='home',render(),1)")
     print('— moving between the places')
     E(A, "(CNF={list:['المساند','الديكور','البوكسات','واجهة الصالون']},CNC=[{id:'j1',name:'نقش',cat:'واجهة الصالون',files:[]}],settings.mcats=[],view='home',render(),1)")
     def to(n, w, page=None):

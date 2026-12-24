@@ -11,11 +11,11 @@ const HTABS=[['o','clipboard-list','الطلبيات','طلبية جديدة'],[
 const HT_N=6,htEmpty=t=>`<div class="empty">${t}</div>`;
 const HT_BODY={
  v:()=>{const T=atToday(),L=vsMine(),now=L.filter(v=>vsWait(v)||v.d<=T).sort((a,b)=>vsWait(b)-vsWait(a)||(a.d+a.t).localeCompare(b.d+b.t)),nx=L.filter(v=>!now.includes(v));return ['المواعيد القادمة','data-view="visits"',[...now,...nx].slice(0,HT_N).map(vsRow).join('')||htEmpty('لا توجد مواعيد قادمة.')]},
- a:()=>{const A=attAll().filter(x=>x.status!=='x'),W=A.filter(atMine).sort((a,b)=>(b.ack==='obj')-(a.ack==='obj')||atSort(a,b)),R=A.filter(x=>!W.includes(x)).sort(atSort);return ['طلبات العمال','data-htall="a"',[...W,...R].slice(0,HT_N).map(x=>atCard(x,A,{who:1,warn:x.status==='w'})).join('')||htEmpty('لا يوجد شيء مسجل بعد.')]},
+ a:()=>['طلبات العمال','data-htall="a"',atBoard(attAll()),'الأرشيف'],
  o:()=>['آخر الطلبيات','data-allorders',orders.filter(o=>!oArc(o)).sort((a,b)=>(b.ts||0)-(a.ts||0)).slice(0,5).map(homeCard).join('')||htEmpty('لا توجد طلبيات بعد. اضغط «طلبية جديدة» لتسجيل أول طلبية.')],
  f:()=>{const C=crSort(crLive().filter(r=>r.status==='new')),L=follows.filter(f=>!f.deleted&&!f.proposed&&FOPEN(f.status)).sort((a,b)=>fLate(b)-fLate(a)||!!b.urgent-!!a.urgent||(b.no||0)-(a.no||0));return ['المتابعات المفتوحة','data-htall="f"',[...C.map(crCard),...L.map(f=>fCard(f))].slice(0,HT_N).join('')||htEmpty('لا توجد متابعات مفتوحة.')]}};
-function hTabs(){const [t,all,h]=HT_BODY[HT]();return `<div class="ht4" role="tablist" aria-label="أقسام الرئيسية">${HTABS.map(([k,ic,n])=>`<button role="tab" data-ht="${k}" aria-selected="${HT===k}"><i data-lucide="${ic}"></i><span>${n}</span></button>`).join('')}</div>
- <div class="sechead"><h3>${t}</h3><button class="btn" ${all}>عرض الكل<i data-lucide="chevron-left"></i></button></div>${h}`}
+function hTabs(){const [t,all,h,al]=HT_BODY[HT]();/* the first drawing of the app comes before 24b is read */try{Object.assign(ATV,{hm:0,dep:null,tab:'w'})}catch(e){}return `<div class="ht4" role="tablist" aria-label="أقسام الرئيسية">${HTABS.map(([k,ic,n])=>`<button role="tab" data-ht="${k}" aria-selected="${HT===k}"><i data-lucide="${ic}"></i><span>${n}</span></button>`).join('')}</div>
+ <div class="sechead"><h3>${t}</h3><button class="btn" ${all}>${al||'عرض الكل'}<i data-lucide="chevron-left"></i></button></div>${h}`}
 /* what the + makes on the page of now */
 const fabCtx=()=>CANW()?view==='home'?HT:view==='visits'?'v':view==='att'?'a':view==='follows'?'f':'o':view==='follows'&&fabCanFollow()?'f':'o';
 const fabName=()=>{const k=fabCtx();return !CANW()&&k==='f'?'متابعة جديدة':HTABS.find(x=>x[0]===k)[3]};
@@ -25,8 +25,11 @@ const htAttSheet=()=>cncSheet(`<h3 id="shtt">حضور أو غياب</h3><div cla
 function fabGoCtx(k){if(k==='v')vsNewOpen();else if(k==='a')htAttSheet();else fabClients()}
 /* the bottom bar: the statistics for the manager, the follow-ups for a worker */
 function htBar(){const b=document.querySelector('#tabbar [data-view=follows],#tabbar [data-view=stats]'),w=CANW()?'stats':'follows';if(!b||b.dataset.view===w)return;b.dataset.view=w;b.innerHTML=w==='stats'?'<i data-lucide="chart-column"></i>الإحصائيات':'<i data-lucide="list-checks"></i>المتابعات'}
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-ht],[data-htall],[data-hat],#hmain [data-atopen]');if(!b)return;const d=b.dataset;
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-ht],[data-htall],[data-hat],#hmain [data-atopen],#hmain [data-atdo],#hmain [data-atdep]');if(!b)return;const d=b.dataset;
  if(d.ht){HT=d.ht;render(true);return}
- if(d.hat){$('#shsheet').hidden=true;ATV.w='';atNew(d.hat);window.scrollTo(0,0);return}
- if(d.htall){if(d.htall==='a'){Object.assign(ATV,{p:'',tab:'w',w:'',f:null,act:null});view='att'}else{CRV.tab='i';view='follows'}render();window.scrollTo(0,0);return}
- if(d.atopen&&view==='home'){attGo(d.atopen);window.scrollTo(0,0)}});
+ if(d.hat){$('#shsheet').hidden=true;ATV.w='';atNew(d.hat,1);ATV.hm=1;window.scrollTo(0,0);return}
+ if(d.htall){if(d.htall==='a'){Object.assign(ATV,{p:'',tab:'a',dep:null,hm:0,w:'',f:null,act:null});view='att'}else{CRV.tab='i';view='follows'}render();window.scrollTo(0,0);return}
+ if(view!=='home')return;
+ if(d.atdo){const i=d.atdo.indexOf(':');atDo(d.atdo.slice(0,i),d.atdo.slice(i+1)).then(()=>{if(view==='home')render(true)});return}
+ if(d.atdep!=null){Object.assign(ATV,{p:'',tab:'w',dep:d.atdep,hm:1,w:'',f:null,act:null});view='att';render();window.scrollTo(0,0);return}
+ if(d.atopen){Object.assign(ATV,{tab:'w',w:'',dep:null});attGo(d.atopen);ATV.hm=1;window.scrollTo(0,0)}});

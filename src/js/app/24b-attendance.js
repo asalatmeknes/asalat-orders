@@ -7,7 +7,7 @@
    offline queue of the follow-ups; the working hours: meta/att («الإعدادات ← الدوام»). No wages here: hours and days only.
    ====================================================================== */
 let ATT=load('asalat-att',[]),ATC=load('asalat-att-cfg',null);
-const ATV={p:'',tab:'w',m:'',w:'',cur:'',f:null,act:null,back:''};
+const ATV={p:'',tab:'w',dep:null,hm:0,m:'',w:'',cur:'',f:null,act:null,back:''};
 const AT_D={1:[],5:[[480,720],[840,1080]]},AT_STD=[[480,780],[840,1080]];
 const AT_WD=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 const AT_ABS={excused:'غياب بعذر',unexcused:'غياب بدون عذر',sick:'مرض',late:'غياب ساعات (تأخير أو خروج مبكر)'};
@@ -85,6 +85,25 @@ function atCard(x,A,o={}){const W=o.warn?atWarn(x,A):[];return `<div class="item
  ${o.act&&CANW()&&x.status==='w'?`<div class="atbs"><button class="btn main" data-atdo="y:${esc(x.id)}">موافقة</button>${atOt(x)?`<button class="btn" data-atact="e:${esc(x.id)}">تصحيح</button>`:x.kind==='abs'?`<button class="btn" data-atact="u:${esc(x.id)}">بدون عذر</button>`:''}<button class="btn" data-atact="n:${esc(x.id)}">رفض</button></div>`:''}
  ${o.act&&CANW()&&x.ack==='obj'?`<div class="atbs"><button class="btn main" data-atopen="${esc(x.id)}">فتح الاعتراض</button></div>`:''}
  ${o.act&&!CANW()&&x.ack==='ask'?`<div class="atbs"><button class="btn main" data-atdo="agree:${esc(x.id)}">موافق</button><button class="btn" data-atact="obj:${esc(x.id)}">اعتراض</button></div>`:''}</div>`}
+/* 24/12 (his choices on the model): small squares, three in a row, only what still waits for something (a request, an objection, the
+   worker's answer); the rest is in the archive, month by month. Approving is on the square itself; «غيره» opens the record. Under them the departments, then their workers */
+const atLive=x=>x.status!=='x'&&(x.status==='w'||x.ack==='obj'||x.ack==='ask');
+function atTile(x,A){const w=x.status==='w',a=atAck(x),t=w?AT_ST.w:a||AT_ST[x.status],W=w?atWarn(x,A):[],q=`<button class="attb" data-atopen="${esc(x.id)}"><i data-lucide="${atIcon(x)}"></i><b class="atn">${atWho(x)}</b><small>${atKind(x)}</small><small>${x.d2&&x.d2!==x.d&&x.kind!=='ot'?`<bdi>${atDM(x.d)}</bdi> – <bdi>${atDM(x.d2)}</bdi>`:`<bdi>${atDM(x.d)}</bdi>`}</small><small class="atq">${atQty(x)}</small>${W.length?'<span class="attw"><i data-lucide="triangle-alert"></i>تنبيه</span>':''}${x._pend?'<span class="stc cx">لم تُرسل بعد</span>':w?'':`<span class="stc ${t[1]}">${t[0]}</span>`}</button>`;
+ return `<div class="att1${atMine(x)?' on':''}">${q}${w?`<div class="attd"><button class="btn main" data-atdo="y:${esc(x.id)}">موافقة</button><button class="btn" data-atopen="${esc(x.id)}">غيره</button></div>`:''}</div>`}
+const atOrd=x=>x.ack==='obj'?0:x.status==='w'?1:2;
+const atTiles=A=>{const L=A.filter(atLive).sort((a,b)=>atOrd(a)-atOrd(b)||atSort(a,b));return L.length?`<div class="att3">${L.map(x=>atTile(x,A)).join('')}</div>`:'<div class="empty">لا يوجد طلب ينتظرك.</div>'};
+/* the departments, and the workers of one; those without a department come last */
+const atDepOf=w=>(staff.depts||[]).some(d=>d.id===w.dept)?w.dept:'';
+const atDepL=()=>[...(staff.depts||[]).map(d=>[d.id,d.name]),...((staff.workers||[]).some(w=>!atDepOf(w))?[['','بدون قسم']]:[])].map(([id,n])=>[id,n,(staff.workers||[]).filter(w=>atDepOf(w)===id)]);
+const atDepN=id=>id===''?'بدون قسم':((staff.depts||[]).find(d=>d.id===id)||{}).name||'';
+const atDeps=(k,all)=>{const L=atDepL().filter(x=>all||x[2].length);return L.length?`<div class="attg">${L.map(([id,n,W])=>`<button class="att1 attb" data-${k}="${esc(id)}"><i data-lucide="users"></i><b class="atn"${id?' translate="no"':''}>${esc(n)}</b><small><bdi>${W.length}</bdi> <span>${W.length>=3&&W.length<=10?'عمال':'عامل'}</span></small></button>`).join('')}</div>`:'<div class="empty">لا يوجد عمال.</div>'};
+const atBoard=A=>`${atTiles(A)}<h3 class="ath">الأقسام</h3>${atDeps('atdep',1)}`;
+/* one worker in a list, with his month */
+function atWRow(w,A,m){const s=atSum(A.filter(x=>x.worker===w),m),off=s.excused+s.unexcused+s.sick,p=[s.ot?`<span>إضافية</span>: ${atH(s.ot)}${s.obj?' *':''}`:'',s.rest?`<span>منها يوم الراحة</span>: ${atH(s.rest)}`:'',s.leave?`<span>إجازة</span>: ${atDays(s.leave)}`:'',off?`<span>غياب</span>: ${atDays(off)}`:'',s.late?`<span>تأخير</span>: ${atH(s.late)}`:'',s.warn||s.dd||s.dh?`<span class="atpen">${atPenTxt(s)}</span>`:'',s.wait?`<span>بانتظار الموافقة</span>: <bdi>${s.wait}</bdi>`:''].filter(Boolean);
+  return `<button class="xr atr" data-atw="${esc(w)}"><i data-lucide="user-round"></i><span class="xrt"><b translate="no">${esc(wName(w)||'عامل محذوف')}</b><small>${p.join(' · ')||'<span>لا شيء مسجل</span>'}</small></span><i data-lucide="chevron-left"></i></button>`}
+/* + : the kind, then the department, then the worker, then the form as before */
+function atPick(f,k){const t=k==='ot'?'ساعات إضافية':k==='leave'?'إجازة':'تسجيل غياب',W=f.dep==null?[]:(staff.workers||[]).filter(w=>atDepOf(w)===f.dep);
+ return `${atBack('رجوع')}<h2 style="margin-top:10px">${f.dep==null?'اختر القسم':'اختر العامل'}</h2><p class="note"><span>${t}</span>${f.dep==null?'':` · <span translate="no">${esc(atDepN(f.dep))}</span>`}</p>${f.dep==null?atDeps('atfdep'):`<div class="attg">${W.map(w=>`<button class="att1 attb" data-atfw="${esc(w.id)}"><i data-lucide="user-round"></i><b class="atn" translate="no">${esc(w.name)}</b></button>`).join('')}</div>`}`}
 const atLast=(x,ks)=>[...(x.hist||[])].reverse().find(h=>ks.includes(h.k));
 const atSort=(a,b)=>a.d<b.d?1:a.d>b.d?-1:(b.at||0)-(a.at||0);
 
@@ -115,13 +134,14 @@ function vAtWrk(){const A=attAll().sort(atSort),me=A.filter(atMine),m=atM(),L=A.
  ${atMonthNav()}${atSumHtml(atSum(A,m))}
  ${L.map(x=>atCard(x,A)).join('')||(me.length?'':'<div class="empty">لا يوجد شيء مسجل في هذا الشهر.</div>')}`}
 function vAtMgr(){const A=attAll(),wait=A.filter(x=>atMine(x)&&x.status!=='x').sort((a,b)=>(b.ack==='obj')-(a.ack==='obj')||atSort(a,b)),m=atM();
- if(ATV.w){const w=ATV.w,L=A.filter(x=>x.worker===w).sort(atSort);return `${atBack('الحضور')}<h2 style="margin-top:10px" translate="no">${esc(wName(w))}</h2>${atMonthNav()}${atSumHtml(atSum(L,m))}${atExp()}${L.filter(x=>atIn(x,m)).map(x=>atCard(x,A,{act:1,warn:x.status==='w'})).join('')||'<div class="empty">لا يوجد شيء مسجل في هذا الشهر.</div>'}`}
- const tabs=`<div class="tabs" role="tablist"><button role="tab" data-attab="w" aria-selected="${ATV.tab==='w'}">الطلبات${wait.length?` <span class="cnt">${wait.length}</span>`:''}</button><button role="tab" data-attab="m" aria-selected="${ATV.tab==='m'}">ملخص الشهر</button></div>`;
+ if(!ATV.w&&ATV.dep!=null){const W=(staff.workers||[]).filter(w=>atDepOf(w)===ATV.dep);return `${atBack('الحضور')}<h2 style="margin-top:10px"${ATV.dep?' translate="no"':''}>${esc(atDepN(ATV.dep))}</h2>${atMonthNav()}<div class="xl atlist">${W.map(w=>atWRow(w.id,A,m)).join('')||'<div class="empty">لا يوجد عمال في هذا القسم.</div>'}</div>`}
+ if(ATV.w){const w=ATV.w,L=A.filter(x=>x.worker===w).sort(atSort);return `${ATV.dep!=null?atBack(`<span${ATV.dep?' translate="no"':''}>${esc(atDepN(ATV.dep))}</span>`):atBack('الحضور')}<h2 style="margin-top:10px" translate="no">${esc(wName(w))}</h2>${atMonthNav()}${atSumHtml(atSum(L,m))}${atExp()}${L.filter(x=>atIn(x,m)).map(x=>atCard(x,A,{act:1,warn:x.status==='w'})).join('')||'<div class="empty">لا يوجد شيء مسجل في هذا الشهر.</div>'}`}
+ const tabs=`<div class="tabs att3t" role="tablist"><button role="tab" data-attab="w" aria-selected="${ATV.tab==='w'}">الطلبات${wait.length?` <span class="cnt">${wait.length}</span>`:''}</button><button role="tab" data-attab="a" aria-selected="${ATV.tab==='a'}">الأرشيف</button><button role="tab" data-attab="m" aria-selected="${ATV.tab==='m'}">الملخص</button></div>`;
  const head=`${back('home','الرئيسية')}<h2 style="margin-top:10px">الحضور</h2><div class="atnew at1">${/* 24/12 (chosen, model 1): one button for each, in one row */[['abs','user-x','غياب'],['ot','alarm-clock-plus','ساعات إضافية'],['leave','calendar-off','إجازة']].map(([k,i,n])=>`<button class="btn${k==='abs'?' main':''}" data-atnew="${k}"><i data-lucide="${i}"></i>${n}</button>`).join('')}</div>${tabs}`;
- if(ATV.tab==='w'){const ans=A.filter(x=>x.ack==='ask').sort(atSort);return `${head}${wait.map(x=>atCard(x,A,{who:1,act:1,warn:1})).join('')||'<div class="empty">لا توجد طلبات جديدة.</div>'}${ans.length?`<h3 class="ath">بانتظار رد العامل</h3>${ans.map(x=>atCard(x,A,{who:1})).join('')}`:''}`}
+ if(ATV.tab==='w')return head+atBoard(A);
+ if(ATV.tab==='a'){const L=A.filter(x=>x.status!=='x'&&!atLive(x)&&atIn(x,m)).sort(atSort);return `${head}${atMonthNav()}${L.map(x=>atCard(x,A,{who:1})).join('')||'<div class="empty">لا يوجد شيء في أرشيف هذا الشهر.</div>'}`}
  const ids=[...new Set([...(staff.workers||[]).map(w=>w.id),...A.filter(x=>atIn(x,m)&&x.status!=='x').map(x=>x.worker)])];
- return `${head}${atMonthNav()}<div class="xl atlist">${ids.map(w=>{const s=atSum(A.filter(x=>x.worker===w),m),off=s.excused+s.unexcused+s.sick,p=[s.ot?`<span>إضافية</span>: ${atH(s.ot)}${s.obj?' *':''}`:'',s.rest?`<span>منها يوم الراحة</span>: ${atH(s.rest)}`:'',s.leave?`<span>إجازة</span>: ${atDays(s.leave)}`:'',off?`<span>غياب</span>: ${atDays(off)}`:'',s.late?`<span>تأخير</span>: ${atH(s.late)}`:'',s.warn||s.dd||s.dh?`<span class="atpen">${atPenTxt(s)}</span>`:'',s.wait?`<span>بانتظار الموافقة</span>: <bdi>${s.wait}</bdi>`:''].filter(Boolean);
-  return `<button class="xr atr" data-atw="${esc(w)}"><i data-lucide="user-round"></i><span class="xrt"><b translate="no">${esc(wName(w)||'عامل محذوف')}</b><small>${p.join(' · ')||'<span>لا شيء مسجل</span>'}</small></span><i data-lucide="chevron-left"></i></button>`}).join('')||'<div class="empty">لا يوجد عمال.</div>'}</div>${ids.some(w=>atSum(A.filter(x=>x.worker===w),m).obj)?'<p class="note">* عدد مؤقت: اعتراض لم يُحسم</p>':''}${atExp()}`}
+ return `${head}${atMonthNav()}<div class="xl atlist">${ids.map(w=>atWRow(w,A,m)).join('')||'<div class="empty">لا يوجد عمال.</div>'}</div>${ids.some(w=>atSum(A.filter(x=>x.worker===w),m).obj)?'<p class="note">* عدد مؤقت: اعتراض لم يُحسم</p>':''}${atExp()}`}
 const atExp=()=>`<div class="grid2 atnew"><button class="btn" data-atx="pdf"><i data-lucide="file-text"></i>PDF</button><button class="btn" data-atx="xls"><i data-lucide="sheet"></i>Excel</button></div>`;
 
 /* one record: what it is, the buttons, and everything that happened to it */
@@ -155,7 +175,7 @@ function atActHtml(x,a){const T={e:'تصحيح عدد الساعات',c:'عدد 
  <div class="atbs"><button class="btn main" data-atsend>${a.k==='obj'?'إرسال الاعتراض':'حفظ القرار'}</button><button class="btn" data-atcx>إلغاء</button></div></div>`}
 
 /* ---------- recording: overtime, leave, absence ---------- */
-function atNew(k){const d=atToday();ATV.p=k;ATV.f=k==='ot'?{id:'',d,f:1080,t:1200,oid:null,why:'',worker:''}:k==='leave'?{id:'',d:atAdd(d,1),d2:atAdd(d,1),why:'',worker:''}:{id:'',type:'',d,d2:d,h:60,why:'',worker:'',wn:CANW()};if(ATV.w&&CANW())ATV.f.worker=ATV.w;view='att';render()}
+function atNew(k,pick){const d=atToday();ATV.p=k;ATV.f=k==='ot'?{id:'',d,f:1080,t:1200,oid:null,why:'',worker:''}:k==='leave'?{id:'',d:atAdd(d,1),d2:atAdd(d,1),why:'',worker:''}:{id:'',type:'',d,d2:d,h:60,why:'',worker:'',wn:CANW()};if(ATV.w&&CANW())ATV.f.worker=ATV.w;else if(pick&&CANW()){ATV.f.pick=1;ATV.f.dep=ATV.dep}view='att';render()}
 /* the parts of [f,t] that no record of this worker covers yet */
 function atFree(w,d,f,t,id){const L=attAll().filter(x=>x.kind==='ot'&&x.worker===w&&x.id!==id&&x.status!=='x').map(x=>({x,a:atDiff(x.d,d)*1440+x.f,b:atDiff(x.d,d)*1440+x.t})).filter(y=>y.a<t&&y.b>f).sort((p,q)=>p.a-q.a);let P=[[f,t]];L.forEach(y=>{P=P.flatMap(([a,b])=>y.b<=a||y.a>=b?[[a,b]]:[[a,y.a],[y.b,b]].filter(z=>z[1]>z[0]))});return{hit:L.map(y=>y.x),parts:P}}
 const atEnd=f=>f.t<=f.f?f.t+1440:f.t;
@@ -176,10 +196,10 @@ function atResHtml(){const c=atCheck();
  if(ATV.p==='ot'&&c.n)return `<div class="atres"><span>تُحتسب</span> <b>${atH(c.n)}</b>${c.rest?`<small><span>منها يوم الراحة</span>: ${atH(c.rest)}</small>`:''}</div>`;
  if(c.days)return `<div class="atres"><b>${atDays(c.days)}</b><small>أيام الراحة لا تُحتسب</small></div>`;return''}
 function atWnHtml(f){const n=f.worker?atPenN(attAll(),f.worker,f.d,atPen().months)+1:0;return `<label class="aopt atwn"><input type="checkbox" data-atwn data-ffree ${f.wn?'checked':''}><span><b>لم يسجّله العامل: مع إنذار</b><small>${!f.wn?'<span>بدون إنذار، لأنه أبلغك مثلاً</span>':n?`<span>المرة رقم</span> <bdi>${n}</bdi>${n>1?' · <span>تكرار</span>':''}`:'<span>يصل العامل إنذار</span>'}</small></span></label>`}
-function vAtForm(){const f=ATV.f,k=ATV.p,M=CANW(),t=atToday(),ord=orders.filter(o=>o.status==='saved'&&!oArc(o)).sort((a,b)=>(b.no||0)-(a.no||0));if(f.oid&&!ord.some(o=>o.id===f.oid)){const o=orders.find(x=>x.id===f.oid);if(o)ord.unshift(o)}
+function vAtForm(){const f=ATV.f,k=ATV.p,M=CANW();if(M&&f.pick&&!f.worker)return atPick(f,k);const t=atToday(),ord=orders.filter(o=>o.status==='saved'&&!oArc(o)).sort((a,b)=>(b.no||0)-(a.no||0));if(f.oid&&!ord.some(o=>o.id===f.oid)){const o=orders.find(x=>x.id===f.oid);if(o)ord.unshift(o)}
  const D=[0,1,2,3].map(n=>[atAdd(t,-n),['اليوم','أمس','قبل يومين','قبل 3 أيام'][n]]);
  return `${atBack(M?'الحضور':'ساعاتي')}<h2 style="margin-top:10px">${k==='ot'?'ساعات إضافية':k==='leave'?(M?'إجازة':'طلب إجازة'):'تسجيل غياب'}</h2>
- ${M?`<label class="lbl" for="atfw">العامل</label><select id="atfw" data-ffree data-atf="worker"><option value="">اختر العامل</option>${(staff.workers||[]).map(w=>`<option value="${esc(w.id)}"${w.id===f.worker?' selected':''} translate="no">${esc(w.name)}</option>`).join('')}</select>`:''}
+ ${M&&f.pick?`<div class="frow"><span>العامل</span><b translate="no">${esc(wName(f.worker))}</b></div>`:M?`<label class="lbl" for="atfw">العامل</label><select id="atfw" data-ffree data-atf="worker"><option value="">اختر العامل</option>${(staff.workers||[]).map(w=>`<option value="${esc(w.id)}"${w.id===f.worker?' selected':''} translate="no">${esc(w.name)}</option>`).join('')}</select>`:''}
  ${k==='abs'?`<span class="lbl">النوع</span><div class="segc atseg">${Object.entries(AT_ABS).filter(([v])=>M||v!=='unexcused').map(([v,n])=>`<button data-attype="${v}" aria-pressed="${f.type===v}">${n}</button>`).join('')}</div>`:''}
  ${k==='ot'&&!M?`<span class="lbl">اليوم</span><div class="segc atseg atdays">${D.map(([d,n])=>`<button data-atd="${d}" aria-pressed="${f.d===d}"><span>${n}</span><small><span>${AT_WD[atDow(d)]}</span> <bdi>${atDM(d)}</bdi></small></button>`).join('')}</div>`
   :k==='ot'||f.type==='late'?`<label class="lbl" for="atfd">اليوم</label><input id="atfd" type="date" data-ffree data-atf="d" value="${f.d}" ${M?`max="${t}"`:`min="${atAdd(t,-3)}"`}>`
@@ -194,7 +214,7 @@ function vAtForm(){const f=ATV.f,k=ATV.p,M=CANW(),t=atToday(),ord=orders.filter(
 function atSave(){const c=atCheck(),f=ATV.f,k=ATV.p,M=CANW();if(c.miss){toast(c.miss);return}if(c.err){toast(c.err);return}if(c.hit){toast('هذا الوقت مسجل من قبل');return}
  const id=f.id||'a'+Date.now().toString(36)+rid(8),p={id,kind:k,d:f.d,why:f.why.trim()};if(M)p.worker=f.worker;
  if(k==='ot'){p.f=f.f;p.t=atEnd(f);p.oid=f.oid||''}else{p.d2=f.type==='late'?f.d:f.d2;if(k==='abs')p.type=f.type;if(f.type==='late')p.h=f.h;if(M&&k==='abs'&&f.wn)p.wn=true}
- ATV.p='';ATV.f=null;fCall('att_save',{p,p_eid:null},id,null);toast(M?'تم التسجيل':navigator.onLine?'أُرسل إلى المدير':'محفوظ، يُرسل عند عودة الاتصال');render()}
+ ATV.p='';ATV.f=null;fCall('att_save',{p,p_eid:null},id,null);toast(M?'تم التسجيل':navigator.onLine?'أُرسل إلى المدير':'محفوظ، يُرسل عند عودة الاتصال');atHm();render()}
 
 /* ---------- actions ---------- */
 const attAddMedia=async(kind,blob,name)=>{const a=ATV.act;if(!a||a.k!=='obj')return;if(!blob||!blob.size)return;if((a.media||[]).length>=5){toast('5 ملفات على الأكثر');return}(a.media=a.media||[]).push(await fPrep(kind,blob,name));render(true)};
@@ -207,12 +227,18 @@ function atSend(){const a=ATV.act,x=a&&attAll().find(y=>y.id===a.id);if(!x)retur
  if(a.k==='obj'){const ans={p_id:x.id,p_ok:false,p_why:why};if((a.media||[]).length)fCall('_amedia',{},x.id,null,{ans,media:a.media});else fCall('att_answer',{...ans,p_media:[],p_eid:null},x.id,null);ATV.act=null;toast('أُرسل اعتراضك إلى المدير');render(true);return}
  if((a.k==='e'||a.k==='c')&&a.h===x.h&&x.status!=='w'&&a.k==='e'){toast('العدد لم يتغيّر');return}
  fCall('att_decide',{p_id:x.id,p_act:a.k,p_h:a.k==='e'||a.k==='c'?a.h:null,p_why:why,p_eid:null},x.id,null);ATV.act=null;toast('تم حفظ القرار');render(true)}
-function atLeave(){if(rec&&String(rec.tgt).startsWith('A:'))stopAudio();if(ATV.p){ATV.p='';ATV.f=null;ATV.act=null}else ATV.w='';render()}
-document.addEventListener('click',async e=>{const b=e.target.closest('[data-atopen],[data-atdo],[data-atact],[data-atnew],[data-atm],[data-attab],[data-atw],[data-atback],[data-ath],[data-atno],[data-atsend],[data-atcx],[data-atrec],[data-atpic],[data-attype],[data-atd],[data-atpart],[data-atsave],[data-atedit],[data-atx]');if(!b||!b.closest('#app')||view!=='att')return;const d=b.dataset;
+const atHm=()=>{if(ATV.hm&&!ATV.p&&!ATV.w&&ATV.dep==null&&ATV.tab==='w'){ATV.hm=0;view='home'}};
+function atLeave(){if(rec&&String(rec.tgt).startsWith('A:'))stopAudio();const f=ATV.f;
+ if(ATV.p&&f&&f.pick&&f.worker){f.worker='';render();return}if(ATV.p&&f&&f.pick&&f.dep!=null){f.dep=null;render();return}
+ if(ATV.p){ATV.p='';ATV.f=null;ATV.act=null}else if(ATV.w)ATV.w='';else ATV.dep=null;atHm();render()}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-atopen],[data-atdo],[data-atact],[data-atnew],[data-atm],[data-attab],[data-atw],[data-atback],[data-ath],[data-atno],[data-atsend],[data-atcx],[data-atrec],[data-atpic],[data-attype],[data-atd],[data-atpart],[data-atsave],[data-atedit],[data-atx],[data-atdep],[data-atfdep],[data-atfw]');if(!b||!b.closest('#app')||view!=='att')return;const d=b.dataset;
  if(d.atopen){ATV.p='one';ATV.cur=d.atopen;ATV.act=null;render();return}
  if(d.atdo){const i=d.atdo.indexOf(':');atDo(d.atdo.slice(0,i),d.atdo.slice(i+1));return}
  if(d.atact){const i=d.atact.indexOf(':'),k=d.atact.slice(0,i),id=d.atact.slice(i+1),x=attAll().find(y=>y.id===id);if(!x)return;ATV.p='one';ATV.cur=id;ATV.act={k,id,h:x.h||x.h0||60,why:'',no:null};render(true);const c=document.querySelector('.atact');if(c)c.scrollIntoView({block:'center'});return}
- if(d.atnew){atNew(d.atnew);return}
+ if(d.atnew){atNew(d.atnew,1);return}
+ if(d.atdep!=null){ATV.dep=d.atdep;render();window.scrollTo(0,0);return}
+ if(d.atfdep!=null&&ATV.f){ATV.f.dep=d.atfdep;render();return}
+ if(d.atfw&&ATV.f){ATV.f.worker=d.atfw;render();return}
  if(d.atm){ATV.m=atMAdd(atM(),+d.atm);render(true);return}
  if(d.attab){ATV.tab=d.attab;render(true);return}
  if(d.atw){ATV.w=d.atw;render();return}
