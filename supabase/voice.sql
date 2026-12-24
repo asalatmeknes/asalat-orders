@@ -76,7 +76,7 @@ grant execute on function public.voice_dept_done(text,jsonb,text) to authenticat
 grant execute on function public.voice_dept_undo(text,text,jsonb) to authenticated;
 
 -- =====================================================================
--- 24/12 (asked) — the paid plan with a ceiling of one dollar a day, and one single step finished by voice. Re-runnable.
+-- 24/12 (asked) — the paid plan with a ceiling a day (one dollar at first; 3 since 24/12, set by hand), and one single step finished by voice. Re-runnable.
 --   voice_use: what was spent each day (Dubai). Nobody reads or writes it directly.
 --   voice_spend(x): adds x dollars to today and answers {spent, cap}. The ceiling: update public.voice_cap set usd = …
 --   voice_step_done: marks ONE step (m:true, by ''); the groups before it must be finished. Taken back with voice_dept_undo.

@@ -56,7 +56,9 @@ function vdTool(n,a){
  const it=VD.items[(parseInt(a.item)||(VD.items.length===1?1:0))-1];if(!it)return {error:'حدد رقم المنتج',...vdState()};
  if(n==='draft_set'){const er=vdRoomed(it,a);vdKeep();vdShow();return er?{error:er}:vdState()}
  if(n==='draft_measure'){const k=it.type==='salon'?String(a.side||'').toUpperCase():({w:'width',h:'height',width:'width',height:'height'})[String(a.side||'').toLowerCase()],x=vdNums(it).find(y=>y[0]===k),v=Math.round(+a.cm*10)/10;if(it.type==='salon'&&!it.shape)return {error:'اسأله عن شكل الصالون أولاً'};if(!x)return {error:'هذا الضلع غير موجود',sides:vdNums(it).map(y=>y[0])};if(!(v>=20&&v<=3000))return {error:'الرقم غير معقول، اسأله من جديد'};
-  if(vdBad(it,v))return {error:`سمعتَ ${v}، وهذا ليس من مضاعفات 5. اسأله عن الرقم من جديد`};vdPut(it,k,v);vdKeep();vdShow();return {heard:{side:k,cm:v},say:'أعد عليه الرقم بالكلمات واسأله هل هو صحيح، قبل الرقم التالي',next_missing:vdNums(it).filter(y=>!y[2]).map(y=>y[0]),numbers_he_must_touch_to_confirm:vdLeft().length}}
+  if(vdBad(it,v))return {error:`سمعتَ ${v}، وهذا ليس من مضاعفات 5. اسأله عن الرقم من جديد`};vdPut(it,k,v);vdKeep();vdShow();const nx=vdNums(it).filter(y=>!y[2]).map(y=>y[0]);
+  /* 24/12 (his choice): silent, the numbers are read on the screen; one short word only when nothing is missing */
+  return vdMiss().length?{result:'ok',scheduling:'SILENT',next_missing:nx}:{result:'ok',next:'كملت المقاسات. قل له بكلمات قليلة أن يؤكد الأرقام على الشاشة ويحفظ'}}
  return {error:'غير متاح'}}
 
 /* ---------- the sensitive actions: a long press ---------- */
