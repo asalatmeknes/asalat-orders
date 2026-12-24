@@ -1,65 +1,137 @@
 /* =====================================================================
    24/12 (asked, chosen on the model: plan, number by number, long press) — a new order by voice, and the sensitive actions.
    The conversation fills a DRAFT kept on this phone (VD). Nothing reaches the orders before «حفظ المسودة», and an order is never
-   approved by voice. Every wall said by voice must be a multiple of 5 and be touched and confirmed on the screen before saving.
+   approved by voice. Every wall must be a multiple of 5 and be touched and confirmed on the screen before saving.
    Cancelling, deleting, delivering and payments: a card with a long press. Prices and deductions stay by hand.
    ===================================================================== */
-const VD_KEY='asalat-vdraft';let VD=(d=>d&&d.at>Date.now()-12*36e5?d:null)(load(VD_KEY,null));
+const VD_KEY='asalat-vdraft';let VD=(d=>d&&d.at>Date.now()-12*36e5?{a:{},h:[],...(d.a?{}:{fin:1}),...d}:null)(load(VD_KEY,null));
 const VD_SH={I:'مستقيمة',L:'شكل L',U:'شكل U',O:'صالة G',P:'مضلع',R:'دائرية'};
 const vdOn=()=>!!VD&&!!$('#vdraft')&&!$('#vdraft').hidden;
 const vdKeep=()=>{if(VD){VD.at=Date.now();store(VD_KEY,VD)}else try{localStorage.removeItem(VD_KEY)}catch(e){}};
 const vdCli=()=>VD.cid?clients.find(c=>c.id===VD.cid):null;
 /* the walls (salon) and the width and height (curtain) of a product: [key, name, value] */
-const vdNums=it=>it.type==='salon'?(it.shape&&it.shape!=='P'?sidesOf(it).map(k=>[k,'الجدار '+k,num(it.wood[k])]):[]):it.type==='curtain'?[['width','العرض',num(it.width)],['height','الارتفاع',num(it.height)]]:[];
-const vdBad=(it,v)=>it.type==='salon'&&v%5!==0;
+const vdNums=it=>it.type==='salon'?(!it.shape?[]:it.shape==='R'?[['ra','طول القوس',num(it.ra)],['ro','عرض المدخل',num(it.ro)]]:sidesOf(it).map(k=>[k,'الجدار '+k,num(it.wood[k])])):it.type==='curtain'?[...(cshape(it)==='I'?[['width','العرض',num(it.width)]]:cSegs(it).map(k=>['cs'+k,cshape(it)==='R'?'طول القوس':'الجزء '+k,num((it.cs||{})[k])])),['height','الارتفاع',num(it.height)]]:[];
+const vdBad=(it,v)=>it.type==='salon'&&it.shape!=='R'&&v%5!==0;
 const vdLeft=()=>VD.items.flatMap((it,i)=>vdNums(it).filter(([k,,v])=>v&&(vdBad(it,v)||!VD.ok[it.uid+k])).map(([k])=>[i,k]));
-const vdMiss=()=>VD.items.flatMap((it,i)=>it.type==='salon'&&!it.shape?[itemName(it,i)+': الشكل']:it.type==='salon'&&it.shape==='P'?[itemName(it,i)+': المقاسات باليد']:vdNums(it).filter(x=>!x[2]).map(([,n])=>itemName(it,i)+': '+n));
+const vdMiss=()=>[...new Set([...Object.values(VD.a||{}).filter(x=>x.v===null).map(x=>x.n),...VD.items.flatMap((it,i)=>vdNums(it).filter(x=>!x[2]).map(([,n])=>n))])];
 function vdPlan(it,i){const P={U:['M30 215V25H290V215H245V70H75V215Z',{B:[268,150],A:[160,47],C:[52,150]}],L:['M75 215V170H245V25H290V215Z',{A:[268,95],B:[165,192]}],I:['M20 75V30H300V75Z',{A:[160,52]}]}[it.shape];if(!P||!vdNums(it).every(([k])=>P[1][k]))return'';
  return `<svg viewBox="0 0 320 ${it.shape==='I'?100:230}" class="vdpl" role="group" aria-label="مخطط ${esc(itemTitle(it))}"><path d="${P[0]}"/>${vdNums(it).map(([k,n,v])=>{const [x,y]=P[1][k];return `<g data-vd="n:${i}:${k}" class="${!v?'no':vdBad(it,v)?'er':VD.ok[it.uid+k]?'ck':''}" tabindex="0" role="button" aria-label="${n}: ${v||'ناقص'}"><rect x="${x-50}" y="${y-22}" width="100" height="44" rx="11"/><text x="${x}" y="${y+6}" text-anchor="middle" direction="ltr">${k} ${v||'؟'}</text></g>`}).join('')}</svg>`}
 const vdRows=(it,i)=>vdNums(it).map(([k,n,v])=>`<div class="vdr"><span>${n}</span><button class="btn ${!v?'no':vdBad(it,v)?'er':VD.ok[it.uid+k]?'ck':''}" data-vd="n:${i}:${k}"><bdi>${v||'؟'}</bdi></button></div>`).join('');
 function vdShow(){let el=$('#vdraft');if(!VD){if(el)el.remove();document.body.classList.remove('vd');return}if(!el){el=document.createElement('div');el.id='vdraft';document.body.appendChild(el)}el.hidden=false;document.body.classList.add('vd');
- const c=vdCli(),n=vdLeft().length,m=vdMiss(),top=el.scrollTop;
+ const c=vdCli(),n=vdLeft().length,m=vdMiss(),top=el.scrollTop,q=vqNow(),li=VD.items.length-1,cur=VD.items[li];
+ const nums=(it,i)=>vdPlan(it,i)||vdRows(it,i),head=(it,i)=>`<div class="srow"><b class="grow">${esc(itemName(it,i))}${qtyOf(it)>1?` × ${qtyOf(it)}`:''}</b><button class="btn" data-vd="rm:${i}" aria-label="حذف ${esc(itemName(it,i))}"><i data-lucide="trash-2"></i></button></div>`;
+ const rows=(it,stg)=>Object.entries(VD.a).filter(([k,x])=>k.startsWith(it.uid+'|')&&x.n&&(!stg||x.s===stg)).map(([,x])=>`<div class="vdkv${x.v===null?' ms':''}"><span>${esc(x.n)}</span><b>${x.v===null?'ناقص':esc(x.v)}</b></div>`).join('');
+ const big=it=>{if(!it||it.type!=='salon'||!it.shape||!q)return'';const c2=calc(it);return q.s==='تصاميم المخدات'?`<div class="vdbig">${(z=>{CDSEL=q.ck||null;try{return cdPlanSVG(it,c2)}finally{CDSEL=z}})(CDSEL)}</div>`:['الظهر','الزوايا','مقاسات الزوايا','المساند','الإسفنج والمخدات'].includes(q.s)?`<div class="vdbig"><svg data-vdraw="${q.s==='الظهر'?'back':q.s==='المساند'?'arms':q.s==='الإسفنج والمخدات'?'mat':'plan'}" data-hi="${q.hi||''}" role="img" aria-label="مخطط الجلسة"></svg></div>`:''};
  el.innerHTML=`<div class="vdin"><div class="srow"><h2 class="grow">طلبية جديدة</h2><button class="btn" data-vd="mic" aria-label="تكلّم"><i data-lucide="mic"></i></button><button class="btn" data-vd="drop">إلغاء</button></div>
- <section class="card"><small>الزبون</small><b translate="no">${esc(c?dn(c):VD.nw.nick)}</b><small>${c?[c.emirate,c.phone?`<bdi dir="ltr">${esc(c.phone)}</bdi>`:''].filter(Boolean).join(' · '):[VD.nw.emirate,'زبون جديد. أضف هاتفه من ملفه'].filter(Boolean).join(' · ')}</small></section>
- ${VD.items.map((it,i)=>`<section class="card"><div class="srow"><b class="grow">${esc(itemName(it,i))}${it.room&&it.type==='salon'?' · '+esc(it.room):''}${qtyOf(it)>1?` × ${qtyOf(it)}`:''}</b><button class="btn" data-vd="rm:${i}" aria-label="حذف ${esc(itemName(it,i))}"><i data-lucide="trash-2"></i></button></div>${it.type==='salon'?`<small>${[it.color?'لون الخشب '+esc(it.color):'',it.depth?'العمق '+esc(it.depth):'',it.height?'ارتفاع الإسفنج '+esc(it.height):''].filter(Boolean).join(' · ')}</small>${vdPlan(it,i)||vdRows(it,i)}`:vdRows(it,i)}</section>`).join('')||'<div class="empty">قل المنتجات: صالون شكل U وستارتان مثلاً.</div>'}
- ${m.length?`<p class="note">ناقص، ويمكن إكماله باليد: ${m.map(esc).join('، ')}</p>`:''}
- <button class="btn main vdsv" data-vd="save">${n?`راجع الأرقام أولاً (${n})`:'حفظ المسودة'}</button></div>`;el.scrollTop=top;icons()}
+ <p class="vdcl"><b translate="no">${esc(c?dn(c):VD.nw.nick)}</b> ${c?esc(c.emirate||''):esc(VD.nw.emirate||'')+' · زبون جديد، أضف هاتفه من ملفه'}</p>
+ ${q?`<section class="card vdq">${q.L?`<div class="vdstg" role="img" aria-label="المرحلة ${q.L.indexOf(q.s)+1} من ${q.L.length}">${q.L.map((x,k)=>`<i class="${k<q.L.indexOf(q.s)?'dn':x===q.s?'on':''}"></i>`).join('')}</div><small>${q.L.indexOf(q.s)+1}. ${esc(q.s)}</small>`:''}<h3 id="vdask">${esc(q.q)}</h3>
+ <div class="vdops">${q.o.map(([t],k)=>`<button class="btn" data-vd="a:${k}">${esc(t)}</button>`).join('')}</div>${q.t!=='opt'?`<div class="srow"><input id="vdan" ${q.t==='num'?'inputmode="decimal" lang="en" dir="ltr"':''} aria-label="${esc(q.q)}" placeholder="${q.t==='num'?'الرقم':'اكتب'}"><button class="btn main" data-vd="at">تم</button></div>`:''}
+ <div class="srow">${VD.h.length?'<button class="btn" data-vd="back">رجوع</button>':''}${q.ns?'':'<button class="btn" data-vd="skip">من بعد</button>'}</div></section>`:''}
+ ${cur&&q&&!q.end?`<section class="card">${head(cur,li)}${cur.shape||cur.type!=='salon'?(['قياس الجدار','الستارة'].includes(q.s)?nums(cur,li):big(cur)):''}${rows(cur,q.s)}</section>`:''}
+ ${VD.items.map((it,i)=>i===li&&q&&!q.end?'':`<section class="card">${head(it,i)}${nums(it,i)}<details><summary>كل الاختيارات</summary>${rows(it)}</details></section>`).join('')}
+ ${m.length&&!q?`<p class="note">ناقص، ويمكن إكماله باليد: ${m.map(esc).join('، ')}</p>`:''}
+ ${q?'':`<button class="btn" data-vd="more" style="width:100%">إضافة منتج</button><button class="btn main vdsv" data-vd="save">${n?`راجع الأرقام أولاً (${n})`:'حفظ المسودة'}</button>`}</div>`;el.scrollTop=q?0:top;el.querySelectorAll('svg[data-vdraw]').forEach(x=>{try{drawPlan(x,cur,x.dataset.hi||null,x.dataset.vdraw)}catch(e){x.remove()}});icons()}
 function vdEdit(i,k){const it=VD.items[i],x=it&&vdNums(it).find(y=>y[0]===k);if(!x)return;LV.act=null;VD.ed=[i,k];const v=x[2],bad=v&&vdBad(it,v);
  voBox(x[1],`<div class="vdst"><button class="btn" data-vd="s:5" aria-label="زيادة 5">+</button><input id="vdin" inputmode="numeric" lang="en" dir="ltr" aria-label="${x[1]}" value="${v||''}"><button class="btn" data-vd="s:-5" aria-label="إنقاص 5">−</button></div><p class="${bad?'warn':'note'}" id="vdwm" style="text-align:center">${bad?'هذا الرقم ليس من مضاعفات 5':'سنتيمتر'}</p><div class="row"><button class="btn main" data-vd="okn">الرقم صحيح</button><button class="btn" data-vd="cls">رجوع</button></div>`)}
-const vdPut=(it,k,v)=>{if(it.type==='salon')it.wood[k]=String(v);else it[k]=String(v);delete VD.ok[it.uid+k]};
-async function vdSave(){const L=vdLeft();if(L.length){vdEdit(...L[0]);return}if(!VD.items.length){toast('أضف منتجاً واحداً على الأقل');return}if(vdSave.on)return;vdSave.on=1;
+const vdPut=(it,k,v)=>{if(/^cs/.test(k))(it.cs=it.cs||{})[k.slice(2)]=String(v);else if(it.type==='salon'&&it.shape!=='R')it.wood[k]=String(v);else it[k]=String(v);delete VD.ok[it.uid+k]};
+async function vdSave(){const L=vdLeft();if(vqNow()){toast('أكمل الأسئلة أولاً، أو اضغط «من بعد»');return}if(L.length){vdEdit(...L[0]);return}if(!VD.items.length){toast('أضف منتجاً واحداً على الأقل');return}if(vdSave.on)return;vdSave.on=1;
  try{let c=vdCli();if(!c){if(VD.cid){toast('ملف الزبون غير موجود');return}c=newClient(VD.nw);assignCno(c);persistClient(c,true)}
-  const o={...blank(),clientId:c.id,client:snap(c),items:JSON.parse(JSON.stringify(VD.items))};o.ts=Date.now();persist(o,true);VD=null;vdKeep();vdShow();voClose();if(window.LV_ON)lvTell('ضغط حفظ المسودة. حُفظت المسودة، ويكملها ويعتمدها بيده.');
+  VD.items.forEach(x=>(x.tables||[]).forEach(t=>delete t.vk));const o={...blank(),clientId:c.id,client:snap(c),items:JSON.parse(JSON.stringify(VD.items))};o.ts=Date.now();persist(o,true);VD=null;vdKeep();vdShow();voClose();if(window.LV_ON)lvTell('ضغط حفظ المسودة. حُفظت المسودة، ويكملها ويعتمدها بيده.');
   if(order.id!==o.id&&hasContent(order)&&view==='new')persist(order,true);order=JSON.parse(JSON.stringify(o));step=1;edit=null;sstep=0;tab='wood';view='new';store('asalat-draft',order);render();window.scrollTo(0,0);toast('حُفظت المسودة')}finally{vdSave.on=0}}
 window.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-vd]');if(!b||!CANW())return;e.preventDefault();e.stopPropagation();const [k,a,c]=b.dataset.vd.split(':');if(k==='mic'){lvStart();return}if(!VD)return;
+ if(['a','at','skip','back','more'].includes(k)){const q=vqNow();let x;if(k==='more'){VD.fin=0;VD.nx=1;vdKeep();vdShow();x={said:'منتج آخر'}}else if(k==='back')x=vqBack()?{said:'رجوع'}:null;else if(k==='skip')x=vqSkip(q);else x=vqSet(q,k==='a'?q.o[+a][0]:$('#vdan').value,k==='a'?+a:-1);
+  if(!x)return;if(x.error){toast(x.error);return}if(window.LV_ON)lvTell('جاوب بيده على الشاشة ('+x.said+'). السؤال الآن: '+((vqNow()||{}).q||'انتهت الأسئلة، يراجع الأرقام ويحفظ'));return}
  if(k==='n')vdEdit(+a,c);else if(k==='cls')voClose();else if(k==='save')vdSave();
  else if(k==='s'){const i=$('#vdin'),v=num(i.value),d=+a;i.value=Math.max(5,v%5===0?v+d:d>0?Math.ceil(v/5)*5:Math.floor(v/5)*5)}
  else if(k==='okn'){const [i,y]=VD.ed||[],it=VD.items[i],v=Math.round(num($('#vdin').value)*10)/10;if(!it)return;if(!(v>0&&v<=3000)){$('#vdwm').textContent='اكتب الرقم بالسنتيمتر';return}if(vdBad(it,v)){$('#vdwm').className='warn';$('#vdwm').textContent='هذا الرقم ليس من مضاعفات 5';return}const was=vdNums(it).find(z=>z[0]===y)[2];vdPut(it,y,v);VD.ok[it.uid+y]=1;vdKeep();voClose();vdShow();if(window.LV_ON&&was!==v)lvTell(`صحّح المدير الرقم على الشاشة: ${itemName(it,i)}، ${y} = ${v}`)}
- else if(k==='rm'){const it=VD.items[+a];if(it&&await askDlg({title:'حذف المنتج من المسودة؟',msg:itemName(it,+a),ok:'حذف',danger:1})){VD.items.splice(+a,1);vdKeep();vdShow();if(window.LV_ON)lvTell('حذف المدير منتجاً من المسودة.')}}
+ else if(k==='rm'){const it=VD.items[+a];if(it&&await askDlg({title:'حذف المنتج من المسودة؟',msg:itemName(it,+a),ok:'حذف',danger:1})){VD.items.splice(+a,1);VD.h=[];VD.fin=VD.items.length?1:0;VD.nx=0;vdKeep();vdShow();if(window.LV_ON)lvTell('حذف المدير منتجاً من المسودة.')}}
  else if(k==='drop'){if(await askDlg({title:'إلغاء هذه المسودة؟',msg:'لا يُحفظ منها شيء.',ok:'إلغاء المسودة',cancel:'رجوع',danger:1})){VD=null;vdKeep();voClose();vdShow();if(window.LV_ON)lvTell('ألغى المدير المسودة. لم يُحفظ شيء.')}}},true);
-document.addEventListener('keydown',e=>{const g=e.target.closest&&e.target.closest('g[data-vd]');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();vdEdit(+g.dataset.vd.split(':')[1],g.dataset.vd.split(':')[2])}if(e.key==='Enter'&&e.target.id==='vdin'){e.preventDefault();const b=document.querySelector('[data-vd=okn]');if(b)b.click()}});
+document.addEventListener('keydown',e=>{const g=e.target.closest&&e.target.closest('g[data-vd]');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();vdEdit(+g.dataset.vd.split(':')[1],g.dataset.vd.split(':')[2])}if(e.key==='Enter'&&e.target.id==='vdan'){e.preventDefault();document.querySelector('[data-vd=at]').click()}if(e.key==='Enter'&&e.target.id==='vdin'){e.preventDefault();const b=document.querySelector('[data-vd=okn]');if(b)b.click()}});
 
-/* what Gemini is told of the draft */
-const vdState=()=>({draft:true,saved:false,client:vdCli()?dn(vdCli()):VD.nw.nick+' (جديد)',items:VD.items.map((it,i)=>({item:i+1,name:itemTitle(it),...(it.room?{room:it.room}:{}),...(it.type==='salon'?{shape:it.shape||'',wood_color:it.color||'',depth:it.depth,height:it.height}:{quantity:qtyOf(it)}),measurements:Object.fromEntries(vdNums(it).map(([k,,v])=>[k,v||null]))})),missing:vdMiss(),numbers_he_must_touch_to_confirm:vdLeft().length});
-const vdRoomed=(it,a)=>{if(a.room)it.room=String(a.room).trim().slice(0,60);if(it.type!=='salon')return'';if(a.shape&&VD_SH[a.shape]&&it.shape!==a.shape){it.shape=a.shape;it.corners=[];Object.keys(it.wood).forEach(k=>{it.wood[k]='';delete VD.ok[it.uid+k]});ensure(it)}
- if(a.wood_color)it.color=String(a.wood_color).trim().slice(0,40);for(const [k,lo,hi,n] of [['depth',40,150,'العمق'],['height',5,60,'ارتفاع الإسفنج']])if(a[k]!=null&&a[k]!==0){const v=+a[k];if(!(v>=lo&&v<=hi))return n+' غير معقول: '+a[k];it[k]=String(v)}return''};
+/* ---------- 24/12 (his remark: «step by step, as if I were working by hand») ----------
+   The questions, in the order of the app's own stages. THE APP holds the order: Gemini receives one question at a time, reads it, and sends back what he said;
+   an answer is only accepted for the question on the screen. He says «التالي» at the end of each stage, «من بعد» to leave one, «رجع» to go back.
+   Usual values (depth 75…) are said and asked: «العمق 75، نخليه؟». Every cushion is asked for its design. Nothing is filled in without his answer. */
+const VQ_GO=['التالي','نعم','ايه','اه','واخا','كمل','دوز','يلا','صافي','next','ok'],VQ_YES=['نعم','ايه','اه','واخا','نخليه','خليه','خليها','صافي','مزيان','ok','yes','صحيح'],VQ_NO=['لا','بدون','بلا','والو','no','ماكاينش','ما كاينش'];
+function vqList(it){const L=[],U=it.uid+'|';let S='';
+ const add=(k,q,t,o,set,x)=>L.push({id:U+k,s:S,q,t,o:o||[],set,n:(x||{}).n||q.replace('؟',''),...x});
+ const opt=(k,n,q,o,set,x)=>add(k,q,'opt',o.map(y=>Array.isArray(y)?y:[y,y]),set,{n,...x});
+ const nmb=(k,n,q,set,x)=>add(k,q,'num',[],set,{n,min:1,max:3000,...x});
+ const def=(k,n,v,set,x)=>add(k,`${n} ${v}، نخليه؟`,'num',[['نعم، '+v,String(v)]],set,{n,min:0,max:400,def:String(v),...x});
+ const txt=(k,n,q,set,x)=>add(k,q,'txt',x&&x.no?[[x.no,'']]:[],set,{n,...x});
+ const go=()=>{if(L.length&&L[L.length-1].s===S)add('go'+S,'كملنا «'+S+'». ندوزو؟','opt',[['التالي','go']],()=>{},{n:'',ns:1,go:1})};
+ const wall=([k,n,v])=>nmb('w'+k,n,'شحال '+n+'؟',x=>vdPut(it,k,x),{min:20,five:it.type==='salon'&&it.shape!=='R',hi:k});
+ if(SIMPLE[it.type]){S='المنتج';if(it.type==='other')txt('name','الاسم','شنو سمية المنتج؟',v=>{it.name=v},{ns:1});nmb('qty','العدد','شحال من واحد؟',v=>{it.qty=v},{max:99,int:1});txt('note','ملاحظة','كاين شي ملاحظة؟',v=>{it.note=v},{no:'لا'});return L}
+ if(it.type==='curtain'){S='الستارة';ensureC(it);txt('room','المكان','فين غادي تكون الستارة؟',v=>{it.room=v});opt('sh','الشكل','شنو شكل الستارة؟',Object.entries(CSH).map(([k,v])=>[v,k]),v=>{it.cshape=v});
+  if(cshape(it)==='P')nmb('pn','عدد الأجزاء','شحال من جزء؟',v=>{it.cpn=v},{min:3,max:8,int:1,ns:1});vdNums(it).forEach(wall);
+  opt('mt','التركيب','سكة ولا عمود؟',[['سكة','rail'],['عمود','rod']],v=>{it.mount=v});opt('hw','الحديد','شنو نوع الحديد؟',Object.entries(HW).map(([k,v])=>[v,k]),v=>{it.hw=v});if(it.hw==='other')txt('hwo','نوع الحديد','شنو سميتو؟',v=>{it.hwOther=v});
+  opt('ly','الطبقات','شحال من طبقة؟',['1','2','3'],v=>{it.layers=v},{ns:1});
+  for(let j=0;j<Math.min(3,+it.layers||1);j++){const m=(+it.layers||1)>1?' · الطبقة '+(j+1):'',u=(+it.layers||1)>1?`، الطبقة ${j+1}`:'';
+   opt('sp'+j,'التقسيم'+m,`قطعة وحدة ولا جوج${u}؟`,[['قطعة واحدة','1'],['قطعتان','2']],v=>{cSplits(it)[j]=v});txt('fb'+j,'القماش'+m,`شنو القماش${u}؟`,v=>{it.fabrics[j]=v});txt('fc'+j,'رقم القماش'+m,`رقم القماش عند المورد${u}؟`,v=>{it.fcode[j]=v},{no:'بدون'});
+   opt('le'+j,'النهاية'+m,`فين كيسالي القماش من التحت${u}؟`,Object.entries(LEND).map(([k,v])=>[v,k]),v=>{it.lend[j]=v;if(v==='floor'&&!it.lgap[j])it.lgap[j]='1'});if(it.lend[j]==='floor')def('lg'+j,'المسافة فوق الأرض'+m,it.lgap[j]||'1',v=>{it.lgap[j]=v},{fz:1});
+   if(cSplits(it)[j]!=='2')opt('ld'+j,'الفتح'+m,`لأي جهة كتفتح${u}؟`,[['إلى اليمين','right'],['إلى اليسار','left']],v=>{it.ldir[j]=v})}
+  txt('note','ملاحظة','كاين شي ملاحظة؟',v=>{it.note=v},{no:'لا'});go();return L}
+ S='الشكل';opt('sh','الشكل','شنو شكل الصالون؟',['L','U','O','P','R','I'].map(k=>[SHAPES[k].n,k]),v=>{if(it.shape!==v){it.shape=v;it.corners=[];it.ends={}}ensure(it)},{ns:1});if(!it.shape)return L;ensure(it);go();
+ if(it.shape==='O'||it.shape==='P'){S='النوع';if(it.shape==='O')opt('gv','نوع الصالة','شنو نوع الصالة G؟',GVARS.map(v=>[v.n,v.k]),v=>{if(cjoin(it)!==v){it.cjoin=v;it.ends={}}ensure(it)},{ns:1});else nmb('pn','عدد الأضلاع','شحال من ضلع؟',v=>{it.pn=+v;it.ends={};ensure(it)},{min:3,max:12,int:1,ns:1});go()}
+ const sd=sidesOf(it),cs=cornersOf(it)||[],en=endsOf(it)||[],cn=i=>cs.length>1?'الزاوية '+(i+1):'الزاوية';
+ if(backOK(it)){S='الظهر';const b=it.back||{};add('bk','فين كاين الظهر؟','opt',[['بدون ظهر',''],...sd.map(k=>['الجدار '+k,k]),...(sd.length>1?[['كل الجدران',sd.join('')]]:[])],v=>{const B=it.back=it.back||{};B.sides=sd.filter(k=>v.includes(k));if(!B.t)B.t=settings.backT||'4';if(!B.h)B.h=settings.backH||'78'},{n:'الظهر',sides:sd});
+  if((b.sides||[]).length){def('bt','سمك الظهر',b.t,v=>{it.back.t=v},{fz:1});def('bh','ارتفاع الظهر',b.h,v=>{it.back.h=v},{fz:1})}go()}
+ if(cs.length){S='الزوايا';cs.forEach(([p,n],i)=>opt('ct'+i,cn(i)+' '+p+'-'+n,`شنو نوع ${cn(i)}، بين ${p} و ${n}؟`,Object.entries(CTYPE).filter(([k])=>k!=='poly').map(([k,v])=>[v.n,k]),v=>{const c=it.corners[i];c.type=v;if(v==='tri'||v==='cushion'){c.a='100';c.b='100'}},{hi:'c'+i}));go()}
+ S='قياس الجدار';vdNums(it).forEach(wall);def('dp','عمق الجلسة',it.depth,v=>{it.depth=v},{fz:1,min:40,max:150});def('ht','ارتفاع الإسفنج',it.height,v=>{it.height=v},{fz:1,min:5,max:60});def('fr','ارتفاع واجهة الخشب',it.front??FRONT_H,v=>{it.front=v},{fz:1});def('fg','ارتفاع الواجهة عن الأرض',it.fgap??FRONT_GAP,v=>{it.fgap=v},{fz:1});go();
+ if(cs.length){S='مقاسات الزوايا';cs.forEach(([p,n],i)=>{const c=it.corners[i],hi={hi:'c'+i,fz:1};if(c.type==='pass')opt('ov'+i,cn(i)+' يكمل',`شكون اللي يكمل حتى الركن في ${cn(i)}، ${p} ولا ${n}؟`,[p,n],v=>{c.over=v},hi);else if(c.type==='tri'||c.type==='cushion')def('ca'+i+c.type,'مقاس '+cn(i),c.a,v=>{c.a=c.b=v},hi);else{def('ca'+i+c.type,'مقاس '+cn(i)+' على '+p,c.a,v=>{c.a=v},hi);def('cb'+i+c.type,'مقاس '+cn(i)+' على '+n,c.b,v=>{c.b=v},hi)}});go()}
+ S='المساند';en.forEach(([k,p])=>{const e=k+p,nm=(p==='s'?'بداية ':'نهاية ')+k,hi={hi:'e'+e};
+  const T=v=>{it.etype[e]=v;if(v==='box')it.ends[e]=settings.box||'40';if(v==='arm')it.ends[e]=settings.arm;if(v==='decor'){(it.dafter=it.dafter||{})[e]=it.dafter[e]||'none';it.dlen=it.dlen||{}}};
+  opt('et'+e,nm,`شنو كاين في ${nm}؟`,[['مسند','arm'],['بوكس','box'],['بدون','none'],['قطعة ديكور','decor']],T,hi);if(!VD.a[U+'et'+e]||VD.a[U+'et'+e].v===null)return;const t0=it.etype[e],t=eKind(it,e);
+  if(t0==='decor'){nmb('dl'+e,'طول الديكور · '+nm,`شحال طول الديكور في ${nm}؟`,v=>{(it.dlen=it.dlen||{})[e]=v},hi);opt('da'+e,'بعد الديكور · '+nm,'شنو كاين من بعد الديكور؟',[['لا شيء','none'],['مسند','arm'],['بوكس','box']],v=>{(it.dafter=it.dafter||{})[e]=v;if(v==='box')it.ends[e]=settings.box||'40';if(v==='arm')it.ends[e]=settings.arm},hi)}
+  if(t==='arm'){const P=abPicks('arm','');if(P.length)opt('es'+e,'شكل المسند · '+nm,`شنو شكل المسند في ${nm}؟`,P.map(m=>[m.name,m.id]),v=>{(it.eshape=it.eshape||{})[e]=v;const m=abModel(v);if(m&&m.w)it.ends[e]=String(m.w)},hi)}
+  if(t==='box'){const P=abPicks('box','');if(P.length)opt('bs'+e,'نوع البوكس · '+nm,`شنو نوع البوكس في ${nm}؟`,P.map(m=>[m.name,m.id]),v=>{(it.bstyle=it.bstyle||{})[e]=v;const m=abModel(v);if(m&&m.w)it.ends[e]=String(m.w)},hi)}
+  if(t!=='none')def('ew'+e+t,(t==='box'?'عرض البوكس · ':'عرض المسند · ')+nm,it.ends[e],v=>{it.ends[e]=v},{...hi,fz:1})});
+ opt('md','بوكس في الوسط','كاين شي بوكس في وسط الإسفنج؟',[['لا',''],...sd.map(k=>['وسط '+k,k])],v=>{it.mids={};if(v)it.mids[v]=[{pos:'',w:settings.box||'40'}]});
+ {const k=sd.find(x=>((it.mids||{})[x]||[]).length);if(k){const m=it.mids[k][0],P=abPicks('box','');if(P.length)opt('ms','نوع بوكس الوسط','شنو نوع بوكس الوسط؟',P.map(x=>[x.name,x.id]),v=>{m.style=v;const y=abModel(v);if(y&&y.w)m.w=String(y.w)});def('mw','عرض بوكس الوسط',m.w,v=>{m.w=v},{fz:1})}}go();
+ S='لون الخشب';{const W=woodAll().map(w=>w.n);txt('cl','لون الخشب','شنو لون الخشب؟',v=>{it.color=v},{list:W})}go();
+ const c=calc(it),sg=c?sd.flatMap(k=>c[k]&&c[k].wood?c[k].segs:[]).filter(g=>g.len>0):[];
+ if(sg.length){S='الإسفنج والمخدات';sg.forEach(g=>{const P=cushSug(g);add('cn'+g.key+':'+f1(g.len),`شحال من مخدة في ${g.name}؟ الإسفنج ${f1(g.len)}`,'num',P.map(x=>[`${x.n} × ${f1(rc(x.w))}${x.s?' + '+(x.s>1?'2 × ':'')+'28':''}`,x.n+':'+x.s]),v=>{const[n,x]=String(v).split(':'),y=P.find(z=>z.n===+n&&(x===undefined||z.s===+x));it.cush[g.key]=y?{n:String(n),...(y.s?{sd:y.s}:{}),at:g.len}:{n:String(n),man:1,at:g.len}},{n:'مخدات '+g.name,min:1,max:20,int:1,chk:n=>P.some(x=>x.n===n)||(g.len/n>=75&&g.len/n<=100)?'':P.length?`${n} غير مناسب لهذا الطول`:'لا يوجد عدد مناسب لهذا الطول، قل «من بعد» لتراجعه بيدك',ns:0})});go()}
+ const D=c?cdList(it,calc(it)):[];if(D.length){S='تصاميم المخدات';const M=cdAll().filter(m=>!m.hid);D.forEach((q,i)=>{const pv=i&&cdIdOf(it,D[i-1].key);opt('cd'+q.key,`مخدة ${q.i+1} في ${q.seg.name}`,`شنو تصميم المخدة ${q.i+1} في ${q.seg.name}؟`,[...(pv?[['نفس السابقة','=1'],['نفسها للباقي كامل','=*']]:[]),...M.map(m=>[(m.c?m.c+' ':'')+cdN(m),m.id])],v=>{const s=cdState(it),id=v[0]==='='?pv:v;(v==='=*'?D.slice(i):[q]).forEach(x=>{s.ov[x.key]=id});cdKeep(it,id)},{have:!!cdIdOf(it,q.key),ck:q.key})});go()}
+ S='الطاولات';[['tbig','كبيرة'],['tsmall','صغيرة']].forEach(([ty,nm])=>{const P=tbPicks(ty);if(!P.length)return;for(let j=0;j<5;j++){opt(ty+j,'طاولة '+nm+(j?' '+(j+1):''),j?`كاين شي طاولة ${nm} أخرى؟`:`شنو الطاولة ال${nm}؟`,[['بدون',''],...P.map(m=>[m.name,m.id])],v=>{it.tables=tbList(it);if(v){const t={type:ty,qty:1,note:''};tbFromModel(t,P.find(m=>m.id===v));t.vk=ty+j;it.tables.push(t)}});const t=tbList(it).find(x=>x.vk===ty+j);if(!t)break;nmb(ty+j+'q','العدد',`شحال منها؟`,v=>{t.qty=+v},{max:99,int:1})}});go();
+ S='المراجعة';txt('note','ملاحظة','كاين شي ملاحظة على الصالون؟',v=>{it.note=v},{no:'لا'});return L}
+/* the question of now; null = all answered */
+function vqNow(){if(!VD||VD.fin)return null;const n=VD.items.length,it=VD.items[n-1];
+ if(!n||VD.nx)return {id:'p'+n,s:'',q:n?'شنو المنتج الآخر؟':'شنو المنتج؟',t:'opt',o:[['صالون','salon'],['ستارة','curtain'],...Object.entries(SIMPLE).map(([k,v])=>[v[0],k])],ns:1,end:1,set:v=>{VD.items.push(v==='salon'?newSalon():v==='curtain'?newCurtain():newSimple(v));VD.nx=0}};
+ const L=vqList(it),q=L.find(x=>!VD.a[x.id]&&!x.have);if(q)return {...q,L:it.type==='salon'?(k=>SST.filter((x,i)=>i===9||!k.includes(i)))(sskip(it)):null};
+ return {id:'m'+n,s:'',q:'نزيد منتج آخر؟',t:'opt',o:[['نعم','1'],['لا','']],ns:1,end:1,set:v=>{if(v)VD.nx=1;else VD.fin=1}}}
+const vqKeep=()=>{const s=JSON.stringify({i:VD.items,a:VD.a,k:VD.ok,x:VD.nx||0});VD.h.push(s);if(VD.h.length>20)VD.h.shift()};
+const vqDone=()=>{VD.qt=Date.now();vdKeep();voClose();vdShow()};
+/* what he said → the value; k = the button he touched, -1 = by voice or typed */
+function vqVal(q,raw,k){if(k>=0)return {v:q.o[k][1],t:q.o[k][0]};const s=String(raw??'').trim(),n=lvNorm(s);if(!s)return {error:'لم أفهم الجواب'};
+ if(q.go)return VQ_GO.some(x=>n===x||n.startsWith(x+' '))?{v:'go',t:''}:{error:'ينتظر أن يقول «التالي»'};
+ if(q.t==='num'){if(q.def&&VQ_YES.some(x=>n===x||n.startsWith(x+' ')))return {v:q.def,t:q.def};const m=n.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[،٫]/g,'.').match(/\d+(\.\d+)?/),v=m?Math.round(+m[0]*10)/10:NaN;
+  if(isNaN(v))return {error:'أحتاج رقماً'};if(q.int&&v%1)return {error:'أحتاج عدداً صحيحاً'};if(v<q.min||v>q.max)return {error:v+' رقم غير معقول، أعد الرقم'};if(q.five&&v%5)return {error:v+' ليس من مضاعفات 5، أعد الرقم'};const e=q.chk&&q.chk(v);if(e)return {error:e};return {v:String(v),t:String(v)}}
+ if(q.sides){if(VQ_NO.some(x=>n===x||n.startsWith(x+' ')))return {v:'',t:'بدون ظهر'};if(/كل|كامل/.test(n))return {v:q.sides.join(''),t:'كل الجدران'};const L=q.sides.filter(x=>new RegExp('(^|[^a-z])'+x.toLowerCase()+'([^a-z]|$)').test(n));return L.length?{v:L.join(''),t:'الجدار '+L.join(' و ')}:{error:'لم أفهم أي جدار'}}
+ const no=q.o.findIndex(x=>x[1]==='');if(no>=0&&VQ_NO.includes(n))return {v:'',t:q.o[no][0]};
+ if(q.t==='txt'){const w=(q.list||[]).find(x=>lvNorm(x)===n);return {v:w||s.slice(0,200),t:w||s.slice(0,200)}}
+ const N=q.o.map(x=>lvNorm(x[0])),F=N.map((x,i)=>i),ex=F.filter(i=>N[i]===n||lvNorm(q.o[i][1])===n);if(ex.length===1)return {v:q.o[ex[0]][1],t:q.o[ex[0]][0]};
+ const yes=q.o.findIndex(x=>x[0]==='نعم');if(yes>=0&&VQ_YES.includes(n))return {v:q.o[yes][1],t:'نعم'};
+ const ws=n.split(' ').filter(Boolean),hit=F.filter(i=>(' '+N[i]+' ').includes(' '+n+' ')||(' '+n+' ').includes(' '+N[i]+' ')||(ws.length>1&&ws.every(w=>N[i].split(' ').some(z=>z===w||z===w.replace(/^ال/,'')||z==='ال'+w))));
+ return hit.length===1?{v:q.o[hit[0]][1],t:q.o[hit[0]][0]}:{error:hit.length?'أكثر من اختيار بهذا الاسم: '+hit.map(i=>q.o[i][0]).join('، '):'ليس من الاختيارات'}}
+function vqSet(q,raw,k){if(!q)return {error:'انتهت الأسئلة'};const r=vqVal(q,raw,k);if(r.error)return r;vqKeep();q.set(r.v);if(!q.end)VD.a[q.id]={v:r.t,n:q.n,s:q.s};vqDone();return {said:r.t||'التالي'}}
+function vqSkip(q){if(!q)return {error:'انتهت الأسئلة'};if(q.ns)return {error:'هذا السؤال لا يمكن تركه'};vqKeep();VD.a[q.id]={v:null,n:q.n,s:q.s};vqDone();return {said:'من بعد'}}
+function vqBack(){const s=VD.h.pop();if(!s)return false;const x=JSON.parse(s);VD.items=x.i;VD.a=x.a;VD.ok=x.k;VD.nx=x.x;VD.fin=0;vqDone();return true}
+/* what Gemini is told: the next question and its choices, nothing else */
+function vqTell(again){const q=vqNow();if(!again&&VD)VD.qt=Date.now();return q?{ask:q.q,...(q.o.length?{choices:q.o.slice(0,14).map(x=>x[0])}:{}),...(q.list?{choices:q.list.slice(0,14)}:{})}:{done:true,ask:'سالينا. أكد الأرقام على الشاشة واضغط حفظ المسودة.',missing:vdMiss().slice(0,8)}}
+
 function vdTool(n,a){
- if(n==='new_order'){if(vdOn()||VD)return {error:'توجد مسودة لم تُحفظ. اسأله هل يكملها، أو يلغيها من الشاشة.',...(vdShow(),vdState())};if(!VO_VIEWS.includes(view))return {error:'هناك صفحة مفتوحة للتعديل. اطلب منه أن يحفظها أو يغلقها أولاً.'};
+ if(n==='new_order'){if(vdOn()||VD)return {error:'توجد مسودة لم تُحفظ. اسأله هل يكملها، أو يلغيها من الشاشة.',...(vdShow(),vqTell())};if(!VO_VIEWS.includes(view))return {error:'هناك صفحة مفتوحة للتعديل. اطلب منه أن يحفظها أو يغلقها أولاً.'};
   const nm=String(a.client||'').trim().slice(0,60),q=lvNorm(nm);if(q.length<2)return {error:'اسم الزبون ناقص'};const em=EMIRATES.find(x=>lvNorm(x)===lvNorm(a.emirate))||'';
   const H=clients.filter(c=>!c.mergedInto&&!c.deleted&&lvNorm((c.nick||'')+' '+(c.name||'')).includes(q)),E=H.filter(c=>lvNorm(c.nick)===q||lvNorm(c.name)===q),pick=a.client_no?H.find(c=>+c.cno===+a.client_no):H.length===1?H[0]:null;
   if(!a.is_new&&!pick)return H.length?{error:'أكثر من زبون بهذا الاسم. اسأله أيهم، ثم أعد الطلب مع client_no',clients:H.slice(0,6).map(c=>({client_no:+c.cno||0,name:dn(c),emirate:c.emirate||''}))}:{error:'لا يوجد زبون بهذا الاسم. اسأله هل هو زبون جديد، ثم أعد الطلب مع is_new'};
   if(a.is_new&&E.length&&!a.sure)return {error:'يوجد زبون بالاسم نفسه. اسأله هل هو نفسه أم زبون آخر. إذا كان آخر، أعد الطلب مع sure',clients:E.slice(0,6).map(c=>({client_no:+c.cno||0,name:dn(c),emirate:c.emirate||''}))};
-  VD={at:Date.now(),cid:a.is_new?'':pick.id,nw:a.is_new?{nick:nm,name:'',phone:'',emirate:em}:null,items:[],ok:{}};vdKeep();voClose();vdShow();return {...vdState(),next:'اسأله عن المنتجات'}}
+  VD={at:Date.now(),cid:a.is_new?'':pick.id,nw:a.is_new?{nick:nm,name:'',phone:'',emirate:em}:null,items:[],ok:{},a:{},h:[],qt:Date.now()};vdKeep();voClose();vdShow();return vqTell()}
  if(!VD)return {error:'لا توجد مسودة مفتوحة. ابدأ بـ new_order'};if(!vdOn())vdShow();
- if(n==='draft_add'){const t=a.type,c=Math.min(10,Math.max(1,parseInt(a.count)||1));if(!['salon','curtain',...Object.keys(SIMPLE)].includes(t))return {error:'منتج غير معروف'};if(VD.items.length+(SIMPLE[t]?1:c)>20)return {error:'منتجات كثيرة'};let er='';
-  if(SIMPLE[t]){const it=newSimple(t);it.qty=c;if(t==='other')it.name=String(a.name||'').trim().slice(0,60);VD.items.push(it)}else for(let i=0;i<c&&!er;i++){const it=t==='salon'?newSalon():newCurtain();er=vdRoomed(it,a);VD.items.push(it)}vdKeep();vdShow();return er?{error:er,...vdState()}:vdState()}
- const it=VD.items[(parseInt(a.item)||(VD.items.length===1?1:0))-1];if(!it)return {error:'حدد رقم المنتج',...vdState()};
- if(n==='draft_set'){const er=vdRoomed(it,a);vdKeep();vdShow();return er?{error:er}:vdState()}
- if(n==='draft_measure'){const k=it.type==='salon'?String(a.side||'').toUpperCase():({w:'width',h:'height',width:'width',height:'height'})[String(a.side||'').toLowerCase()],x=vdNums(it).find(y=>y[0]===k),v=Math.round(+a.cm*10)/10;if(it.type==='salon'&&!it.shape)return {error:'اسأله عن شكل الصالون أولاً'};if(!x)return {error:'هذا الضلع غير موجود',sides:vdNums(it).map(y=>y[0])};if(!(v>=20&&v<=3000))return {error:'الرقم غير معقول، اسأله من جديد'};
-  if(vdBad(it,v))return {error:`سمعتَ ${v}، وهذا ليس من مضاعفات 5. اسأله عن الرقم من جديد`};vdPut(it,k,v);vdKeep();vdShow();const nx=vdNums(it).filter(y=>!y[2]).map(y=>y[0]);
-  /* 24/12 (his choice): silent, the numbers are read on the screen; one short word only when nothing is missing */
-  return vdMiss().length?{result:'ok',scheduling:'SILENT',next_missing:nx}:{result:'ok',next:'كملت المقاسات. قل له بكلمات قليلة أن يؤكد الأرقام على الشاشة ويحفظ'}}
- return {error:'غير متاح'}}
+ if(n==='draft_back')return vqBack()?vqTell():{error:'هذا أول سؤال',...vqTell()};const q=vqNow();
+ if(!q){if(n==='draft_answer'&&/منتج|زيد|اضف|صالون|ستار|طاول|بوكس|مسند/.test(lvNorm(a.value))){VD.fin=0;VD.nx=1;vdKeep();vdShow();return vqTell()}return vqTell()}
+ /* he has not had the time to answer: the model is going ahead by itself */
+ if(Date.now()-(VD.qt||0)<2000)return {error:'لم يجب بعد. اسأله هذا السؤال وانتظر جوابه',...vqTell(1)};
+ const x=n==='draft_skip'?vqSkip(q):n==='draft_answer'?vqSet(q,a.value,-1):{error:'اسأله هذا السؤال'};return x.error?{error:x.error,...vqTell(1)}:vqTell()}
 
 /* ---------- the sensitive actions: a long press ---------- */
 const lvHold=(small,big,act,label,bad)=>{const r=lvAsk(small,big,act,`<button class="btn main vohold${bad?' bad':''}" data-lvhold><span>اضغط مطوّلاً: ${label}</span></button>`);$('#vot').textContent='تأكيد';$('#vosheet').querySelectorAll('[data-vo=x]').forEach(b=>{if(b.textContent.trim()==='إلغاء')b.textContent='رجوع'});return {...r,next:'اطلب منه أن يضغط مطوّلاً على الزر. لا تقل إن الأمر تم.'}};
@@ -68,9 +140,9 @@ const lvHold=(small,big,act,label,bad)=>{const r=lvAsk(small,big,act,`<button cl
  document.addEventListener('keydown',e=>{const b=e.target.closest&&e.target.closest('[data-lvhold]');if(b&&!e.repeat&&(e.key==='Enter'||e.key===' ')){e.preventDefault();on(b)}});document.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closest('[data-lvhold]'))e.preventDefault()})}
 async function lvStatus(id,to){const o=orders.find(x=>x.id===id);if(!o)throw new Error('الطلبية غير موجودة');if(oLocked(o))throw new Error('الطلبية مقفلة');if(!(await canStatus()))throw new Error('لم يُحفظ شيء');applyStatus(o,to);upsertLocal(o);writeDoc('orders',o,true);const k={paused:'pause',resume:'resume',reactivate:'resume',canceled:'cancel'}[to];if(k)ntOrder(k,o.id,null,null);
  if(order.id===id){Object.assign(order,{status:o.status,stage:o.stage,prevStage:o.prevStage,dates:o.dates});store('asalat-draft',order)}render(true)}
-const LV_X=['client_info','order_notes','contract_info','requests','decide_request','pause_order','resume_order','deliver_order','archive_order','cancel_order','delete_order','record_payment','new_order','draft_add','draft_set','draft_measure'];
+const LV_X=['client_info','order_notes','contract_info','requests','decide_request','pause_order','resume_order','deliver_order','archive_order','cancel_order','delete_order','record_payment','new_order','draft_answer','draft_skip','draft_back','draft_add','draft_set','draft_measure'];
 function lvExtra(n,a,o,miss){if(!LV_X.includes(n))return null;if(!LV.paid)return {error:'غير متاح'};
- if(['new_order','draft_add','draft_set','draft_measure'].includes(n))return vdTool(n,a);
+ if(/^(new_order|draft_)/.test(n))return vdTool(n,a);
  if(n==='client_info'){const q=lvNorm(a.name),H=o?[dtClient(o)||{...o.client}]:q.length<2?[]:clients.filter(c=>!c.mergedInto&&!c.deleted&&lvNorm((c.nick||'')+' '+(c.name||'')).includes(q));return H.length?{clients:H.slice(0,5).map(c=>({name:dn(c),phone:c.phone||'لا يوجد',emirate:c.emirate||'',address:c.address||'',orders:orders.filter(x=>c.id&&x.clientId===c.id&&x.noFinal&&!x.deleted).slice(0,10).map(x=>+x.no)}))}:{error:'لا يوجد زبون بهذا الاسم'}}
  if(n==='requests'){const L=attAll().filter(x=>x.status!=='x'&&atMine(x)).sort(atSort);return {count:L.length,requests:L.slice(0,15).map(x=>({id:x.id,worker:wName(x.worker),kind:lvTxt(atKind(x)),when:lvTxt(atRange(x)),amount:lvTxt(atQty(x)),reason:String(x.why||'').slice(0,200),objection:x.ack==='obj'}))}}
  if(n==='decide_request'){const x=attAll().find(y=>y.id===a.id);if(!x||x.status!=='w')return {error:x&&x.ack==='obj'?'هذا اعتراض، يفتحه المدير ويقرر فيه بيده':'لا يوجد طلب ينتظر بهذا الرقم. استعمل requests أولاً'};const y=a.decision==='approve',why=String(a.reason||'').trim().slice(0,300);if(!y&&!why)return {error:'اسأله عن سبب الرفض، لأن العامل يراه'};
