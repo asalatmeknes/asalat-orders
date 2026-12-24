@@ -9,6 +9,7 @@ def fn(r):
     if 'voices=1' in q.url: return r.fulfill(status=200, headers=H, body='{"voices":[{"id":"ma-01","name":"Yassine","lang":"ar-MA","accent":"Moroccan"}]}')
     if q.method == 'GET': return r.fulfill(status=200, headers=H, body='{"ok":true}')
     pd = json.loads(q.post_data)
+    if 'live' in pd: return r.fulfill(status=502, headers=H, body='{"error":"busy"}')
     if 'say' in pd:
         SAID.append(pd); return r.fulfill(status=TTS['s'], headers=H, body=json.dumps({'audio': WAV} if TTS['s'] == 200 else {'error': 'quota'}))
     SENT.append(pd); r.fulfill(status=REP.get('_s', 200), headers=H, body=json.dumps({k: v for k, v in REP.items() if k != '_s'}))
@@ -26,7 +27,7 @@ with sync_playwright() as p:
      const day=k=>new Date(Date.now()+k*864e5).toISOString().slice(0,10);DEALS={oV25:{id:'oV25',c:{st:'signed',date:day(-40),days:'10',pays:[]},q:{total:0}},oV26:{id:'oV26',c:{st:'signed',date:day(-3),days:'5',pays:[]},q:{total:0}},oV27:{id:'oV27',c:{st:'signed',date:day(-40),days:'10',pays:[]},q:{total:0}}};view='home';render();return 1})()""")
     A.wait_for_timeout(600)
     def say(**k):
-        rep(**k); A.evaluate("document.querySelector('#vofab').click()"); wait(A, "!!document.querySelector('[data-vo=stop]')"); A.wait_for_timeout(700)
+        rep(**k); E(A, "(voMic(),1)"); wait(A, "!!document.querySelector('[data-vo=stop]')"); A.wait_for_timeout(700)
         if A.locator('[data-vo=stop]').count(): A.click('[data-vo=stop]')
         wait(A, "!document.querySelector('[data-vo=stop]')&&!document.querySelector('.vowait')"); A.wait_for_timeout(350)
     T = lambda: A.inner_text('#vosheet')
@@ -57,7 +58,7 @@ with sync_playwright() as p:
     say(_s=429, error='quota'); ok('free quota reached: told plainly', 'حد الباقة المجانية' in T())
     A.click('#vosheet [data-vo=x]'); A.screenshot(path='/tmp/v0.png')
     ok('no voice chosen: nothing is sent to be spoken', SAID == [])
-    A.evaluate("document.querySelector('#vofab').click()"); wait(A, "!!document.querySelector('[data-vo=stop]')"); A.click('[data-vo=voices]'); wait(A, "document.querySelector('#vovl')&&document.querySelector('#vovl').innerText.includes('Yassine')")
+    E(A, "(voMic(),1)"); wait(A, "!!document.querySelector('[data-vo=stop]')"); A.click('[data-vo=voices]'); wait(A, "document.querySelector('#vovl')&&document.querySelector('#vovl').innerText.includes('Yassine')")
     ok('the Moroccan voice comes first', 'مغربي' in A.locator('.vovr').first.inner_text(), T()[:200]); A.wait_for_timeout(200); A.screenshot(path='/tmp/vv.png')
     ok('the recording was dropped', E(A, '!VO.mr'))
     A.click('[data-vo=pace][data-i=s]'); A.locator('[data-vo=try]').first.click(); A.wait_for_timeout(500); ok('listening', SAID and SAID[-1] == {'say': 'عندك جوج طلبيات معطلين.', 'voice': 'ma-01', 'pace': 's'}, SAID)

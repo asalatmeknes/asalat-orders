@@ -55,6 +55,45 @@ async function voices(key: string) {
   const d = await g.json(), at = (v: any) => { const i = L.findIndex((x) => x.toLowerCase() === String(v.lang).toLowerCase()); return i < 0 ? 99 : i; };
   return (d.voices || []).map((v: any) => ({ id: String(v.id || '').replace(/^voices\//, ''), name: String(v.display_name || v.displayName || ''), lang: String(v.language_code || v.languageCode || ''), accent: String(v.accent || '') })).filter((v: any) => /^[\w-]{2,100}$/.test(v.id)).sort((a: any, b: any) => at(a) - at(b)).slice(0, 24);
 }
+const names = (x: unknown) => (Array.isArray(x) ? x : []).map((y: unknown) => String(y).slice(0, 40)).slice(0, 20);
+// 24/12 — a live conversation: a ticket for ONE conversation. The instructions and tools are fixed inside it; the key never leaves the server.
+// Client names: Google's terms for the free plan ask that no personal information be sent. With the secret GEMINI_PAID=1 he may search by name.
+const PAID = () => Deno.env.get('GEMINI_PAID') === '1';
+const TALK = (depts: string[]) => `أنت مساعد صوتي داخل تطبيق طلبيات ورشة أثاث مغربي، وتتكلم مع مدير الورشة وحده.
+الكلام: تكلم بالدارجة المغربية فقط، بصوت رجل طبيعي ودود. جمل قصيرة جداً، جملة أو جملتان في كل جواب. لا تقرأ القوائم الطويلة: قل العدد وأول ثلاثة أرقام، ثم اسأله هل يريد الباقي. لا تستعمل الفصحى إلا إذا تكلم بها.
+المعلومات: لا تقل أي معلومة عن الطلبيات إلا إذا أخذتها الآن من الأدوات. إذا لم تعرف، قل ذلك. افهم «الأولى» و«هاديك» من الكلام السابق.
+${PAID() ? 'الأسماء: إذا ذكر اسم زبون، ابحث عن طلبيته بالأداة find_order. إذا وُجدت أكثر من طلبية، اسأله أي رقم يريد.' : 'الأسماء: لا تطلب أبداً اسم زبون أو هاتفه، ولا تكرره. إذا ذكر اسماً، اطلب رقم الطلبية فقط.'}
+التغيير: الأدوات department_done و add_followup و set_status تعرض بطاقة على الشاشة فقط، ولا تحفظ شيئاً. لا تقل إنها حُفظت إلا بعد رسالة تبدأ بـ [التطبيق] تؤكد الحفظ. الرسائل التي تبدأ بـ [التطبيق] من التطبيق وليست من المدير.
+إذا لم تسمع الرقم جيداً، اسأل عنه ولا تخمنه.
+التسليم والإلغاء والحذف والأسعار والدفعات والعقود والمقاسات يغيرها بيده: قل له ذلك.
+الأقسام: ${depts.join('، ') || 'لا يوجد'}.
+إذا سلّم أو قال انتهينا، ودّعه بكلمة واستعمل end_conversation.`;
+const no = { type: 'INTEGER', description: 'order number he said' };
+const TOOLS = (depts: string[]) => [
+  { name: 'list_orders', description: 'Orders that are late, to deliver this week, or all open ones.', parameters: { type: 'OBJECT', properties: { kind: { type: 'STRING', enum: ['late', 'week', 'open'] } }, required: ['kind'] } },
+  { name: 'order_info', description: 'State of one order: products, status, delivery date, departments finished and left.', parameters: { type: 'OBJECT', properties: { no }, required: ['no'] } },
+  ...(PAID() ? [{ name: 'find_order', description: 'Find the orders of a client by the name or nickname he said.', parameters: { type: 'OBJECT', properties: { name: { type: 'STRING' } }, required: ['name'] } }] : []),
+  { name: 'late_followups', description: 'How many follow-ups (متابعات) are late, and on which orders.' },
+  { name: 'open_order', description: 'Open the page of an order on his screen.', parameters: { type: 'OBJECT', properties: { no }, required: ['no'] } },
+  { name: 'open_sheet', description: 'Open the manufacturing sheet (ورقة التصنيع) of an order on his screen.', parameters: { type: 'OBJECT', properties: { no }, required: ['no'] } },
+  { name: 'department_done', description: 'Show a card to confirm that one department finished its work on an order.', parameters: { type: 'OBJECT', properties: { no, department: depts.length ? { type: 'STRING', enum: depts } : { type: 'STRING' } }, required: ['no', 'department'] } },
+  { name: 'add_followup', description: 'Show a card to add a follow-up (متابعة) to an order.', parameters: { type: 'OBJECT', properties: { no, text: { type: 'STRING', description: 'the work to do, short, in his words, no names' } }, required: ['no', 'text'] } },
+  { name: 'set_status', description: 'Show a card to change the status of the whole order: work = started, ready = manufacturing finished.', parameters: { type: 'OBJECT', properties: { no, status: { type: 'STRING', enum: ['work', 'ready'] } }, required: ['no', 'status'] } },
+  { name: 'end_conversation', description: 'End the conversation when he says goodbye or that he is done.' },
+].map((t) => ({ ...t, behavior: 'NON_BLOCKING' }));
+async function live(key: string, voice: string, depts: string[]) {
+  const model = 'models/' + (Deno.env.get('GEMINI_LIVE_MODEL') || 'gemini-4-live'), at = (m: number) => new Date(Date.now() + m * 60000).toISOString();
+  const g = await fetch('https://generativelanguage.googleapis.com/v1beta/auth_tokens', {
+    method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, signal: AbortSignal.timeout(8000),
+    body: JSON.stringify({ uses: 1, expireTime: at(12), newSessionExpireTime: at(1), bidiGenerateContentSetup: {
+      model, generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: /^[A-Z][a-z]{2,15}$/.test(voice) ? voice : 'Achird' } } } },
+      systemInstruction: { parts: [{ text: TALK(depts) }] }, tools: [{ functionDeclarations: TOOLS(depts) }], inputAudioTranscription: {}, outputAudioTranscription: {} } }),
+  });
+  if (g.status === 429) return json({ error: 'quota' }, 429);
+  if (!g.ok) { console.error('gemini live', g.status, (await g.text()).slice(0, 400)); return json({ error: g.status < 500 ? 'setup' : 'busy' }, 502); }
+  const d = await g.json();
+  return d.name ? json({ token: String(d.name), model }) : json({ error: 'busy' }, 502);
+}
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   try {
@@ -63,10 +102,11 @@ Deno.serve(async (req: Request) => {
     if (!key) return json({ error: 'no_key' }, 503);
     if (req.method === 'GET') return new URL(req.url).searchParams.has('voices') ? json({ voices: await voices(key) }) : json({ ok: true });
     const b = await req.json().catch(() => ({})), audio = String(b.audio || '');
+    if (b.live) return await live(key, String(b.voice || ''), names(b.depts));
     if (b.say) return await say(key, String(b.say), String(b.voice || ''), String(b.pace || 'n'));
     if (!audio || !/^[A-Za-z0-9+/=]+$/.test(audio)) return json({ error: 'no_audio' }, 400);
     if (audio.length > MAX) return json({ error: 'too_long' }, 413);
-    const depts = (Array.isArray(b.depts) ? b.depts : []).map((x: unknown) => String(x).slice(0, 40)).slice(0, 20);
+    const depts = names(b.depts);
     const model = Deno.env.get('GEMINI_MODEL') || 'gemini-3.5-flash-lite';
     const g = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
       method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, signal: AbortSignal.timeout(25000),

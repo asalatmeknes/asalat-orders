@@ -12,8 +12,8 @@ const voUrl=()=>ASALAT_CFG.url.replace(/\/$/,'')+'/functions/v1/'+(ASALAT_CFG.vo
 async function voHead(){const s=await AUTH.sb.auth.getSession(),t=s&&s.data&&s.data.session&&s.data.session.access_token;return {apikey:ASALAT_CFG.key,Authorization:'Bearer '+(t||''),'Content-Type':'application/json'}}
 async function voProbe(){try{const r=await fetch(voUrl(),{headers:await voHead()});VO.on=r.ok&&(await r.json()).ok===true;store('asalat-voice',VO.on)}catch(e){/* offline: as last time; the function missing: stays hidden */}voSync()}
 if(window.AUTH&&AUTH.ready)AUTH.ready.then(()=>{let n=0;const go=()=>{if(AUTH.active()&&CANW()&&!AUTH.offline)voProbe();else if(++n<120)setTimeout(go,1000)};go()});
-function voSync(){const show=VO.on&&CANW()&&VO_VIEWS.includes(view)&&!document.body.classList.contains('gate');let b=$('#vofab');document.body.classList.toggle('vo',show);
- if(!b){if(!show)return;b=document.createElement('button');b.id='vofab';b.dataset.vo='mic';b.setAttribute('aria-label','تكلّم مع التطبيق');b.innerHTML='<i data-lucide="mic"></i>';document.body.appendChild(b);icons()}
+function voSync(){document.body.classList.toggle('lv',!!window.LV_ON);const show=VO.on&&!window.LV_ON&&CANW()&&VO_VIEWS.includes(view)&&!document.body.classList.contains('gate');let b=$('#vofab');document.body.classList.toggle('vo',show);
+ if(!b){if(!show)return;b=document.createElement('button');b.id='vofab';b.dataset.vo='live';b.setAttribute('aria-label','تكلّم مع التطبيق');b.innerHTML='<i data-lucide="mic"></i>';document.body.appendChild(b);icons()}
  b.hidden=!show;b.classList.remove('off')}
 {let y=0,h=0;addEventListener('scroll',()=>{const b=$('#vofab');if(!b||b.hidden)return;const n=window.scrollY,d=n-y;if(Math.abs(d)<6)return;y=n;b.classList.toggle('off',d>0&&n>40);clearTimeout(h);h=setTimeout(()=>b.classList.remove('off'),700)},{passive:true})}
 
@@ -33,7 +33,7 @@ async function voTts(t,id,pace){const k=[id,pace,t].join('|');if(VO_MEM.has(k))r
  try{const r=await fetch(voUrl(),{method:'POST',headers:await voHead(),signal:c.signal,body:JSON.stringify({say:t,voice:id,pace})}),d=await r.json();if(!r.ok||!d.audio)throw new Error(d.error||'busy');
   const u=URL.createObjectURL(new Blob([Uint8Array.from(atob(d.audio),x=>x.charCodeAt(0))],{type:'audio/wav'}));VO_MEM.set(k,u);if(VO_MEM.size>40){const [o,x]=VO_MEM.entries().next().value;URL.revokeObjectURL(x);VO_MEM.delete(o)}return u}finally{clearTimeout(h)}}
 async function voPlay(u,n){if(n!==VO.say)return;VO_AU.onended=VO_AU.onerror=()=>voHushBtn(false);VO_AU.src=u;await VO_AU.play();if(n===VO.say)voHushBtn(true);else VO_AU.pause()}
-async function voSay(t){if(!t)return;voHush();const n=VO.say;if(!VS.id||Date.now()<VO.noTts){voPhone(t);return}
+async function voSay(t){if(!t||window.LV_ON)return;voHush();const n=VO.say;if(!VS.id||Date.now()<VO.noTts){voPhone(t);return}
  try{await voPlay(await voTts(t,VS.id,VS.pace),n)}catch(e){if(e.message==='quota')VO.noTts=Date.now()+6e5;if(n===VO.say)voPhone(t)}}
 
 /* ---------- «صوت التطبيق»: listen, then choose ---------- */
@@ -54,7 +54,7 @@ function voBox(title,body){let el=$('#vosheet');if(!el){el=document.createElemen
 function voClose(){VO.run++;voStop(true);voHush();VO.r=null;const el=$('#vosheet');if(el){el.hidden=true;el.innerHTML=''}}
 const voHeard=()=>VO.r&&VO.r.heard?`<p class="vosaid"><small>سمعتُ</small>${esc(VO.r.heard)}</p>`:'';
 const VO_AGAIN=`<div class="row"><button class="btn main" data-vo="mic"><i data-lucide="mic"></i>تكلّم من جديد</button><button class="btn" data-vo="x">إغلاق</button></div>`;
-function voAnswer(t,body,say){voBox(t,voHeard()+(body||'')+VO_AGAIN);voSay(say||t)}
+function voAnswer(t,body,say){if(window.LV_ON){LV.note=t;voClose();return}voBox(t,voHeard()+(body||'')+VO_AGAIN);voSay(say||t)}
 
 /* ---------- recording: stops by itself after a silence, at 15 s, or with «انتهيت» ---------- */
 async function voMic(){if(rec){toast('أوقف التسجيل الجاري أولاً');return}voClose();const run=VO.run;
@@ -124,14 +124,14 @@ async function voOk(){const d=VO.r,oid=VO.o,o=orders.find(x=>x.id===oid);if(!d||
   voClose();fCall('follow_save',{p_id:id,p_data:data,p_fin:{paid:false,amount:'',pstat:''},p_rev:0},id,{...data,id,proposed:false,updated:Date.now(),ono:o.no,oclient:o.client});VO.undo={k:'f',id};render(true);voToast('أُضيفت المتابعة إلى الطلبية '+voNo(o));return}
  if(d.action==='dept_done'){const its=[...document.querySelectorAll('[data-voit]:checked')].map(x=>x.dataset.voit);if(!its.length){toast('اختر منتجاً واحداً على الأقل');return}const b=$('#vosheet [data-vo=ok]');if(b)b.disabled=true;
   const dep=VO.dep,nm=dName(dep);let r;try{r=await AUTH.sb.rpc('voice_dept_done',{p_order:oid,p_items:its,p_dept:dep})}catch(e){r={error:e}}
-  if(r.error){VO.r=d;voAnswer('لم يُحفظ شيء',`<p>${esc(/fetch|network/i.test(r.error.message||'')?'انقطع الإنترنت.':fErr(r.error))}</p>`,'ما تسجل والو، عاود من بعد.');return}
+  if(r.error){if(window.LV_ON){LV.wait=0;lvTell('لم يُحفظ شيء، وقع خطأ.');toast('لم يُحفظ شيء')}VO.r=d;voAnswer('لم يُحفظ شيء',`<p>${esc(/fetch|network/i.test(r.error.message||'')?'انقطع الإنترنت.':fErr(r.error))}</p>`,'ما تسجل والو، عاود من بعد.');return}
   voClose();VO.undo={k:'d',oid,dep,u:(r.data||{}).undo||[]};voToast(`الطلبية ${voNo(o)}: انتهى قسم ${nm}`)}}
-function voToast(m){const t=$('#toast');toast(m);t.insertAdjacentHTML('beforeend',' <button class="arcundo" data-vo="undo">تراجع</button>');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),7000);voSay('صافي، تسجلات.')}
+function voToast(m){const t=$('#toast');toast(m);t.insertAdjacentHTML('beforeend',' <button class="arcundo" data-vo="undo">تراجع</button>');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),7000);if(window.LV_ON){LV.wait=0;lvTell('ضغط تأكيد، وتم الحفظ.')}voSay('صافي، تسجلات.')}
 async function voUndo(){const u=VO.undo;if(!u)return;VO.undo=null;voHush();
  if(u.k==='f'){fCall('follow_delete',{p_id:u.id},u.id);render(true);toast('أُلغيت المتابعة، وهي في سلة المحذوفات');return}
  let r;try{r=await AUTH.sb.rpc('voice_dept_undo',{p_order:u.oid,p_dept:u.dep,p_undo:u.u})}catch(e){r={error:e}}toast(r.error?'تعذّر التراجع: '+fErr(r.error):'تم التراجع')}
 window.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-vo]');if(!b){if(e.target.id==='vosheet')voClose();return}e.preventDefault();e.stopPropagation();const k=b.dataset.vo;
- if(!CANW())return;if(k==='mic')voMic();else if(k==='stop')voStop();else if(k==='x')voClose();else if(k==='hush')voHush();else if(k==='voices')voVoices();else if(k==='try')voTry(b.dataset.i);else if(k==='tx'){VO.t=+b.dataset.i;voHush();voVList()}else if(k==='pace'){VS.pace=b.dataset.i;store('asalat-voice-pick',VS);voHush();voVList()}else if(k==='use'){VS.id=b.dataset.i;VS.nm=b.dataset.n;VO.noTts=0;store('asalat-voice-pick',VS);voVList();toast('تم اختيار الصوت')}else if(k==='ok')voOk();else if(k==='undo')voUndo();
+ if(!CANW())return;if(k==='live')lvStart();else if(k==='mic')voMic();else if(k==='stop')voStop();else if(k==='x'){voClose();if(window.LV_ON&&LV.wait){LV.wait=0;lvTell('ضغط إلغاء، ولم يُحفظ شيء.')}}else if(k==='hush')voHush();else if(k==='voices')voVoices();else if(k==='try')voTry(b.dataset.i);else if(k==='tx'){VO.t=+b.dataset.i;voHush();voVList()}else if(k==='pace'){VS.pace=b.dataset.i;store('asalat-voice-pick',VS);voHush();voVList()}else if(k==='use'){VS.id=b.dataset.i;VS.nm=b.dataset.n;VO.noTts=0;store('asalat-voice-pick',VS);voVList();toast('تم اختيار الصوت')}else if(k==='ok')voOk();else if(k==='undo')voUndo();
  else if(k==='go'){const id=b.dataset.id;voClose();goOrder(id)}else if(k==='lf'){voClose();CRV.tab='i';FF.chip='late';view='follows';render()}
  else if(k==='fedit'){const t=VO.r.text.trim(),id=VO.o;voClose();fNew(id);if(FE){FE.f.type='other';FE.f.title=t;render()}}},true);
 window.addEventListener('keydown',e=>{if(e.key==='Escape'){const el=$('#vosheet');if(el&&!el.hidden)voClose()}});
