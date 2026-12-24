@@ -86,7 +86,7 @@ const vsOldRow=v=>VS_PEND.has(v.id)?`<div class="ntghost" role="status"><span>ح
  :`<div class="ntsw vssw" data-vssw="${esc(v.id)}"><div class="ntswbg" aria-hidden="true"><i data-lucide="trash-2"></i>حذف</div>${vsRow(v)}</div>`;
 function vVisits(){const M=CANW(),L=vsMine(),T=atToday(),old=M?VISITS.filter(v=>!vsLive(v)&&!v.hid&&!VS_GONE.has(v.id)&&(v.why!=='swap'||vsPaid(v))).sort((a,b)=>(b.okAt||0)-(a.okAt||0)).slice(0,40):[],hold=M?VISITS.filter(v=>v.feeAt==='agent'&&v.who!=='mgr'):[];
  const now=M?L.filter(v=>vsWait(v)||v.d<=T).sort((a,b)=>vsWait(b)-vsWait(a)||(a.d+a.t).localeCompare(b.d+b.t)):[],nx=M?L.filter(v=>!now.includes(v)).sort((a,b)=>(b.at||0)-(a.at||0)):L;
- return `${back(M?'more':'home',M?'المزيد':'الرئيسية')}<h2 style="margin-top:10px">مواعيد القياس</h2>${M?`<button class="btn main dlwide" data-vsnew><i data-lucide="circle-plus"></i>موعد جديد</button>`:''}
+ return `${back('home','الرئيسية')}<h2 style="margin-top:10px">مواعيد القياس</h2>${M?`<button class="btn main dlwide" data-vsnew><i data-lucide="circle-plus"></i>موعد جديد</button>`:''}
  ${hold.length?`<div class="warn" style="margin-top:12px">رسوم عند المندوب: ${dlDh(hold.reduce((t,v)=>t+(+v.fee||0),0))}</div>`:''}
  ${now.length?`<h3 class="ath">اليوم</h3>${now.map(vsRow).join('')}`:''}${M&&nx.length?`<h3 class="ath">القادمة</h3>`:''}<div${M&&nx.length?'':' style="margin-top:12px"'}>${nx.map(vsRow).join('')||(now.length?'':'<div class="empty">لا توجد مواعيد قادمة.</div>')}</div>
  ${old.length?`<h3 class="ath">السابقة</h3><p class="note vshelp">اسحب الموعد لليسار لحذفه. الموعد الملغى يُحذف وحده بعد 30 يوماً، إلا إذا دُفعت رسومه.</p>${old.map(vsOldRow).join('')}`:''}`}

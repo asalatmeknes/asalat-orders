@@ -14,11 +14,11 @@ with sync_playwright() as p:
         fs.sql(f"insert into docs(path,col,data) values('{path}','', jsonb_build_object('k','chat','to','{uid}','oid','{o}','ono',{no},'cnt',2,'at',public.fnow(),'from','{frm}'))")
     E(A, "(async()=>{await DB.refresh?.();return 1})()"); A.wait_for_timeout(800)
     E(A, "(()=>{view='notes';render();return 1})()"); A.wait_for_timeout(400)
-    ok('«المتابعات» tab: no number for chat messages', A.query_selector('.tabbar [data-view=follows] em') is None and E(A, "ntUnread()") == 0)
+    ok('«المتابعات» tab: no number for chat messages', E(A, 'fUnseen()') == 0 and E(A, "ntUnread()") == 0)
     E(A, "(()=>{view='home';render();return 1})()")   # 23/12: on the bell's page it would be read at once
     fs.sql(f"insert into docs(path,col,data) values('fnotes/nf1','', jsonb_build_object('k','reply','to','{uid}','at',public.fnow(),'title','x'))")
     E(A, "(async()=>{await DB.refresh?.();render();return 1})()"); A.wait_for_timeout(800)
-    ok('…but a follow-up notification counts there', (A.inner_text('.tabbar [data-view=follows] em') if A.query_selector('.tabbar [data-view=follows] em') else '') == '1')
+    ok('…but a follow-up notification counts there', E(A, 'fUnseen()') == 1)
     E(A, "(()=>{view='notes';render();return 1})()"); A.wait_for_timeout(400)
     fs.sql("delete from docs where path='fnotes/nf1'"); E(A, "(async()=>{await DB.refresh?.();render();return 1})()"); A.wait_for_timeout(500)
     ok('two chat rows, swipeable like the others', len(A.query_selector_all('.ntsw .cnrow')) == 2, len(A.query_selector_all('.cnrow')))

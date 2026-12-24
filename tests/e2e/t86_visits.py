@@ -11,7 +11,7 @@ with sync_playwright() as p:
     print('— the switch of the worker, the appointment')
     E(A, "(()=>{view='staff';STV.tab='w';STV.sel=['w','w1'];STV.orig=JSON.stringify(staff.workers[0]);render();return 1})()"); A.click('[data-stsw="ms"]'); shot(A, 'v0'); A.click('[data-stsave2]'); A.wait_for_timeout(600)
     ok('«يأخذ المقاسات» saved', len(fs.j("select 1 from docs where path='meta/staff' and data->'workers'->0->>'meas'='true'")[0]) == 1)
-    E(A, "(()=>{view='more';render();return 1})()"); A.click('[data-view="visits"]'); A.click('[data-vsnew]'); A.click('[data-vsnnew]'); A.click('[data-vsnsave]'); ok('the name is asked', 'اكتب اللقب أو الاسم' in app())
+    E(A, "(()=>{view='home';render();return 1})()"); A.click('[data-ht=v]'); A.click('#hmain [data-view="visits"]'); A.click('[data-vsnew]'); A.click('[data-vsnnew]'); A.click('[data-vsnsave]'); ok('the name is asked', 'اكتب اللقب أو الاسم' in app())
     A.fill('#vsn_name', 'منصور علي'); A.fill('#vsn_phone', '0501234567'); shot(A, 'v1a'); A.click('[data-vsnsave]'); A.fill('#vs_ad', 'الشارقة، الرحمانية'); A.click('[data-vspd="1"]'); A.fill('#vs_fee', '150'); A.click('[data-vswho="w1"]'); shot(A, 'v1'); A.click('[data-vssave]')
     ok('saved', wait(A, "document.querySelector('#app').innerText.includes('تأكيد الزبون')", 10000), A.inner_text('.crerr') if A.locator('.crerr').count() else ''); shot(A, 'v2')
     ok('the message: the fee is never given back', '%D9%84%D8%A7%20%D8%AA%D9%8F%D8%B1%D8%AF' in (wait(A, "!!document.querySelector('[data-vslk]')") and A.get_attribute('[data-vslk]', 'href')))

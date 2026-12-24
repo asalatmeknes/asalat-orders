@@ -9,7 +9,7 @@ with sync_playwright() as p:
     A.click('#tabbar .fab'); A.wait_for_timeout(400)
     ok('home: the + opens a new order straight away (no question)', E(A, "view") == 'new' and A.locator('[data-fabg]').count() == 0)
     E(A, "(()=>{view='follows';render();return 1})()"); A.wait_for_timeout(300)
-    ok('follow-ups page: the + says «متابعة جديدة»', 'متابعة جديدة' in A.inner_text('#tabbar .fab'))
+    ok('follow-ups page: the + says «إضافة متابعة» (24/12)', 'إضافة متابعة' in A.inner_text('#tabbar .fab'))
     ok('follow-ups page: «إضافة متابعة» in the middle of the empty box', A.locator('.empty [data-fabadd]').count() == 1)
     A.click('[data-fabadd]'); A.wait_for_timeout(300)
     ok('21/12 (ب2): a page, «طلبية موجودة» chosen, the orders listed at once', E(A, "view") == 'fpick' and A.get_attribute('[data-fpt="o"]', 'aria-pressed') == 'true' and A.locator('.fplist [data-fabo]').count() == 3)

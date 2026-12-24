@@ -39,7 +39,7 @@ with sync_playwright() as p:
     ok('without internet: kept, marked «لم تُرسل بعد»', 'لم تُرسل بعد' in txt(W)); cw.set_offline(False); W.evaluate("window.dispatchEvent(new Event('online'))"); ok('sent when the connection is back', until(lambda: row().get('f') == 1080 and row().get('t') == 1140)); a3 = row()['id']; W.wait_for_timeout(500)
     ok('three records, none twice', fs.j("select count(*) c from docs where col='att'")[0][0]['c'] == 3)
     ok('another worker sees nothing', E(X, 'ATT.length') == 0)
-    print('— manager'); wait(A, "window.__ev('ATT.length===3')"); go(A, 'more'); ok('badge on the tile', '3' in A.inner_text('[data-view=att]') and 'الحضور' in A.inner_text('[data-view=att]')); T(A, '[data-view=att]'); A.wait_for_timeout(300)
+    print('— manager'); wait(A, "window.__ev('ATT.length===3')"); go(A, 'home'); T(A, '[data-ht=a]'); ok('on the home page: the three requests', A.locator('#hmain [data-atopen]').count() == 3); T(A, '[data-htall=a]'); A.wait_for_timeout(300)
     ok('warning over 2 hours in a day', 'أكثر من ساعتين في هذا اليوم' in txt(A)); A.screenshot(path=D + '04-manager-list.png', full_page=True)
     T(A, f'[data-atdo="y:{a3}"]'); ok('approved with one tap', until(lambda: row(f"path='att/{a3}'")['status'] == 'y'))
     T(A, f'[data-atact="n:{a2}"]'); A.wait_for_timeout(200); T(A, '[data-atsend]'); A.wait_for_timeout(200); ok('a refusal needs a reason', row(f"path='att/{a2}'")['status'] == 'w'); T(A, '[data-atno="1"]'); A.screenshot(path=D + '05-manager-refuse.png', full_page=True); T(A, '[data-atsend]'); ok('refused', until(lambda: row(f"path='att/{a2}'")['status'] == 'n'))
