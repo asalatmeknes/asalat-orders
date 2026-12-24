@@ -11,7 +11,6 @@ function subCids(){if(!DB||subCids.on||!window.AUTH||!AUTH.active()||!CANW())ret
 if(window.AUTH&&AUTH.ready)AUTH.ready.then(()=>{let n=0;const go=()=>{if(DB&&AUTH.active()){if(CANW())subCids();else if(n++<20)setTimeout(go,1500)}else setTimeout(go,700)};go()});
 const cidOf=id=>CIDS[id]||{id},cidN=id=>{const d=CIDS[id]||{};return (d.f?1:0)+(d.b?1:0)};
 /* the mark on the client's card in the list (manager only: nobody else has the documents) */
-function cidBadge(c){if(!CANW())return'';const n=cidN(c.id);return n===2?'<span class="cidbg ok"><i data-lucide="badge-check"></i>الهوية</span>':n===1?'<span class="cidbg half">الهوية ناقصة</span>':''}
 function cidSlot(cid,k,t){const d=cidOf(cid)[k],busy=CIDX.busy===cid+':'+k;
  return d?`<div class="cidslot full"><button class="cidimg" data-cidzoom="${k}" aria-label="تكبير ${t}"><img src="${esc(d.thumb||'')}" alt=""></button><span class="cidtag">${t}</span><button class="cidx" data-cidrm="${k}" aria-label="حذف ${t}"><i data-lucide="x"></i></button></div>`
   :`<button type="button" class="cidslot" data-cidadd="${k}" ${busy?'disabled':''}><i data-lucide="${busy?'loader':'camera'}"></i><span>${busy?'جارٍ الرفع…':t}</span></button>`}
