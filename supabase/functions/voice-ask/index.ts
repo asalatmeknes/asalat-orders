@@ -35,7 +35,7 @@ async function manager(req: Request) {
 }
 // 24/12 — the spoken answer: one short sentence → WAV, base64. Nothing is stored.
 const PACE: Record<string, string> = { s: 'calm, slow pace', n: '', f: 'natural, brisk pace' };
-async function say(key: string, text: string, voice: string, pace: string) {
+async function say(req: Request, key: string, text: string, voice: string, pace: string) {
   text = text.trim(); if (!text || text.length > 260 || !/^[\w-]{2,100}$/.test(voice)) return json({ error: 'bad_text' }, 400);
   const model = Deno.env.get('GEMINI_TTS_MODEL') || 'gemini-3.8-flash-tts', style = PACE[pace] || '';
   const g = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
@@ -44,7 +44,7 @@ async function say(key: string, text: string, voice: string, pace: string) {
   });
   if (g.status === 429) return json({ error: 'quota' }, 429);
   if (!g.ok) { console.error('gemini tts', g.status, (await g.text()).slice(0, 300)); return json({ error: g.status < 500 ? 'setup' : 'busy' }, 502); }
-  const d = await g.json(), a = (d.candidates?.[0]?.content?.parts || []).find((p: any) => p.inlineData?.data);
+  const d = await g.json(); await spend(req, cost(d.usageMetadata, 1, 18)); const a = (d.candidates?.[0]?.content?.parts || []).find((p: any) => p.inlineData?.data);
   return a ? json({ audio: a.inlineData.data }) : json({ error: 'busy' }, 502);
 }
 // men's Arabic voices of the extended library, the Moroccan ones first
@@ -56,6 +56,16 @@ async function voices(key: string) {
   return (d.voices || []).map((v: any) => ({ id: String(v.id || '').replace(/^voices\//, ''), name: String(v.display_name || v.displayName || ''), lang: String(v.language_code || v.languageCode || ''), accent: String(v.accent || '') })).filter((v: any) => /^[\w-]{2,100}$/.test(v.id)).sort((a: any, b: any) => at(a) - at(b)).slice(0, 24);
 }
 const names = (x: unknown) => (Array.isArray(x) ? x : []).map((y: unknown) => String(y).slice(0, 40)).slice(0, 20);
+// 24/12 — the day's ceiling (one dollar): asked before every call; what a call cost is added after it. No answer from the database = no call.
+async function spend(req: Request, usd: number): Promise<{ spent: number; cap: number } | null> {
+  try {
+    const r = await fetch(`${Deno.env.get('SUPABASE_URL')}/rest/v1/rpc/voice_spend`, { method: 'POST', headers: { apikey: req.headers.get('apikey') || Deno.env.get('SUPABASE_ANON_KEY') || '', Authorization: req.headers.get('Authorization') || '', 'Content-Type': 'application/json' }, body: JSON.stringify({ p_usd: usd }) });
+    if (!r.ok) { console.error('voice spend', r.status); return null; }
+    const d = await r.json(); return { spent: Number(d.spent), cap: Number(d.cap) };
+  } catch { return null; }
+}
+// dollars per million tokens, rounded up: listening, speaking
+const cost = (u: any, i: number, o: number) => ((Number(u?.promptTokenCount) || 0) * i + ((Number(u?.candidatesTokenCount) || 0) + (Number(u?.thoughtsTokenCount) || 0)) * o) / 1e6;
 // 24/12 — a live conversation: a ticket for ONE conversation. The instructions and tools are fixed inside it; the key never leaves the server.
 // Client names: Google's terms for the free plan ask that no personal information be sent. With the secret GEMINI_PAID=1 he may search by name.
 const PAID = () => Deno.env.get('GEMINI_PAID') === '1';
@@ -65,13 +75,24 @@ const TALK = (depts: string[]) => `أنت مساعد صوتي داخل تطبي�
 ${PAID() ? 'الأسماء: إذا ذكر اسم زبون، ابحث عن طلبيته بالأداة find_order. إذا وُجدت أكثر من طلبية، اسأله أي رقم يريد.' : 'الأسماء: لا تطلب أبداً اسم زبون أو هاتفه، ولا تكرره. إذا ذكر اسماً، اطلب رقم الطلبية فقط.'}
 التغيير: الأدوات department_done و add_followup و set_status تعرض بطاقة على الشاشة فقط، ولا تحفظ شيئاً. لا تقل إنها حُفظت إلا بعد رسالة تبدأ بـ [التطبيق] تؤكد الحفظ. الرسائل التي تبدأ بـ [التطبيق] من التطبيق وليست من المدير.
 إذا لم تسمع الرقم جيداً، اسأل عنه ولا تخمنه.
-التسليم والإلغاء والحذف والأسعار والدفعات والعقود والمقاسات يغيرها بيده: قل له ذلك.
+التسليم والإلغاء والحذف وتغيير السعر وتسجيل الدفعات والعقود وتعديل المقاسات يغيرها بيده: قل له ذلك.${PAID() ? '\nالمبالغ بالدرهم الإماراتي. لا تحسب مبلغاً بنفسك: استعمل الأرقام كما جاءت من الأدوات.\nالأدوات record_absence و record_overtime و new_appointment تفتح الصفحة مملوءة ليراجعها ويضغط حفظ بيده.\nاليوم ' + new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Dubai' }) + '، ' + new Date().toLocaleDateString('ar', { timeZone: 'Asia/Dubai', weekday: 'long' }) + '. عطلة الورشة يوم الاثنين.' : ''}
 الأقسام: ${depts.join('، ') || 'لا يوجد'}.
 إذا سلّم أو قال انتهينا، ودّعه بكلمة واستعمل end_conversation.`;
 const no = { type: 'INTEGER', description: 'order number he said' };
 const TOOLS = (depts: string[]) => [
   { name: 'list_orders', description: 'Orders that are late, to deliver this week, or all open ones.', parameters: { type: 'OBJECT', properties: { kind: { type: 'STRING', enum: ['late', 'week', 'open'] } }, required: ['kind'] } },
-  { name: 'order_info', description: 'State of one order: products, status, delivery date, departments finished and left.', parameters: { type: 'OBJECT', properties: { no }, required: ['no'] } },
+  { name: 'order_info', description: 'Everything about one order: products with measurements, status, delivery date, steps left in each department, follow-ups and, when available, client, price and payments.', parameters: { type: 'OBJECT', properties: { no }, required: ['no'] } },
+  { name: 'step_done', description: 'Show a card to confirm ONE step of a department on an order. Step names come from order_info (steps_left).', parameters: { type: 'OBJECT', properties: { no, department: { type: 'STRING' }, step: { type: 'STRING' } }, required: ['no', 'department', 'step'] } },
+  { name: 'followups', description: 'Open follow-ups (متابعات), of one order or all; late_only for the late ones.', parameters: { type: 'OBJECT', properties: { no, late_only: { type: 'BOOLEAN' } } } },
+  { name: 'close_followup', description: 'Show a card to close one follow-up, by its follow-up number (not the order number).', parameters: { type: 'OBJECT', properties: { followup_no: { type: 'INTEGER' } }, required: ['followup_no'] } },
+  ...(PAID() ? [{ name: 'money', description: 'Money still to receive: totals, late payments and payments due soon, by order.' },
+    { name: 'workers', description: 'The workers, their department and who is absent or on leave today.' },
+    { name: 'attendance', description: 'Overtime, absences, lateness and leave of one worker in a month.', parameters: { type: 'OBJECT', properties: { worker: { type: 'STRING' }, month: { type: 'STRING', description: 'YYYY-MM, empty = this month' } }, required: ['worker'] } },
+    { name: 'appointments', description: 'The coming measuring appointments.' },
+    { name: 'record_absence', description: 'Open the absence form filled in, for him to check and save.', parameters: { type: 'OBJECT', properties: { worker: { type: 'STRING' }, type: { type: 'STRING', enum: ['excused', 'unexcused', 'sick'] }, date: { type: 'STRING', description: 'YYYY-MM-DD' }, date_to: { type: 'STRING' } }, required: ['worker', 'date'] } },
+    { name: 'record_overtime', description: 'Open the overtime form filled in, for him to check and save.', parameters: { type: 'OBJECT', properties: { worker: { type: 'STRING' }, date: { type: 'STRING', description: 'YYYY-MM-DD' }, from: { type: 'STRING', description: 'HH:MM' }, to: { type: 'STRING', description: 'HH:MM' }, no }, required: ['worker', 'date', 'from', 'to'] } },
+    { name: 'new_appointment', description: 'Open the measuring appointment form of a known client, filled in, for him to check and save.', parameters: { type: 'OBJECT', properties: { client: { type: 'STRING' }, date: { type: 'STRING', description: 'YYYY-MM-DD' }, time: { type: 'STRING', description: 'HH:MM' } }, required: ['client', 'date', 'time'] } },
+    { name: 'whatsapp_message', description: 'Prepare a WhatsApp message to the client of an order. It is shown on screen; he sends it himself. Polite standard Arabic, no invented facts.', parameters: { type: 'OBJECT', properties: { no, text: { type: 'STRING' } }, required: ['no', 'text'] } }] : []),
   ...(PAID() ? [{ name: 'find_order', description: 'Find the orders of a client by the name or nickname he said.', parameters: { type: 'OBJECT', properties: { name: { type: 'STRING' } }, required: ['name'] } }] : []),
   { name: 'late_followups', description: 'How many follow-ups (متابعات) are late, and on which orders.' },
   { name: 'open_order', description: 'Open the page of an order on his screen.', parameters: { type: 'OBJECT', properties: { no }, required: ['no'] } },
@@ -81,18 +102,18 @@ const TOOLS = (depts: string[]) => [
   { name: 'set_status', description: 'Show a card to change the status of the whole order: work = started, ready = manufacturing finished.', parameters: { type: 'OBJECT', properties: { no, status: { type: 'STRING', enum: ['work', 'ready'] } }, required: ['no', 'status'] } },
   { name: 'end_conversation', description: 'End the conversation when he says goodbye or that he is done.' },
 ].map((t) => ({ ...t, behavior: 'NON_BLOCKING' }));
-async function live(key: string, voice: string, depts: string[]) {
+async function live(key: string, voice: string, depts: string[], day: { spent: number; cap: number }) {
   const model = 'models/' + (Deno.env.get('GEMINI_LIVE_MODEL') || 'gemini-4-live'), at = (m: number) => new Date(Date.now() + m * 60000).toISOString();
   const g = await fetch('https://generativelanguage.googleapis.com/v1beta/auth_tokens', {
     method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, signal: AbortSignal.timeout(8000),
-    body: JSON.stringify({ uses: 1, expireTime: at(12), newSessionExpireTime: at(1), bidiGenerateContentSetup: {
+    body: JSON.stringify({ uses: 1, expireTime: at(Math.min(12, Math.ceil((day.cap - day.spent) / 0.023) + 1)), newSessionExpireTime: at(1), bidiGenerateContentSetup: {
       model, generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: /^[A-Z][a-z]{2,15}$/.test(voice) ? voice : 'Achird' } } } },
-      systemInstruction: { parts: [{ text: TALK(depts) }] }, tools: [{ functionDeclarations: TOOLS(depts) }], inputAudioTranscription: {}, outputAudioTranscription: {} } }),
+      systemInstruction: { parts: [{ text: TALK(depts) }] }, tools: [{ functionDeclarations: TOOLS(depts) }], contextWindowCompression: { triggerTokens: 24000, slidingWindow: { targetTokens: 12000 } }, inputAudioTranscription: {}, outputAudioTranscription: {} } }),
   });
   if (g.status === 429) return json({ error: 'quota' }, 429);
   if (!g.ok) { console.error('gemini live', g.status, (await g.text()).slice(0, 400)); return json({ error: g.status < 500 ? 'setup' : 'busy' }, 502); }
   const d = await g.json();
-  return d.name ? json({ token: String(d.name), model }) : json({ error: 'busy' }, 502);
+  return d.name ? json({ token: String(d.name), model, paid: PAID(), ...day }) : json({ error: 'busy' }, 502);
 }
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
@@ -102,8 +123,11 @@ Deno.serve(async (req: Request) => {
     if (!key) return json({ error: 'no_key' }, 503);
     if (req.method === 'GET') return new URL(req.url).searchParams.has('voices') ? json({ voices: await voices(key) }) : json({ ok: true });
     const b = await req.json().catch(() => ({})), audio = String(b.audio || '');
-    if (b.live) return await live(key, String(b.voice || ''), names(b.depts));
-    if (b.say) return await say(key, String(b.say), String(b.voice || ''), String(b.pace || 'n'));
+    const day = await spend(req, 0);
+    if (!day) return json({ error: 'busy' }, 502);
+    if (day.spent >= day.cap) return json({ error: 'cap', ...day }, 429);
+    if (b.live) return await live(key, String(b.voice || ''), names(b.depts), day);
+    if (b.say) return await say(req, key, String(b.say), String(b.voice || ''), String(b.pace || 'n'));
     if (!audio || !/^[A-Za-z0-9+/=]+$/.test(audio)) return json({ error: 'no_audio' }, 400);
     if (audio.length > MAX) return json({ error: 'too_long' }, 413);
     const depts = names(b.depts);
@@ -115,7 +139,7 @@ Deno.serve(async (req: Request) => {
     });
     if (g.status === 429) return json({ error: 'quota' }, 429);
     if (!g.ok) { console.error('gemini', g.status); return json({ error: g.status === 400 || g.status === 401 || g.status === 403 || g.status === 404 ? 'setup' : 'busy' }, 502); }
-    const d = await g.json(), t = (d.candidates?.[0]?.content?.parts || []).filter((p: any) => !p.thought).map((p: any) => p.text || '').join('');
+    const d = await g.json(); await spend(req, cost(d.usageMetadata, 1, 3)); const t = (d.candidates?.[0]?.content?.parts || []).filter((p: any) => !p.thought).map((p: any) => p.text || '').join('');
     let r: any; try { r = JSON.parse(t); } catch { return json({ error: 'busy' }, 502); }
     const n = Number(r.no), s = (x: unknown, m: number) => String(x ?? '').trim().slice(0, m);
     return json({ heard: s(r.heard, 300), action: ACTIONS.includes(r.action) ? r.action : 'unclear', no: Number.isInteger(n) && n > 0 && n < 1e6 ? n : 0,

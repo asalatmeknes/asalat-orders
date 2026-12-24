@@ -22,3 +22,17 @@ do $$ begin perform public.voice_dept_done('o1','["i1","i3"]','d1'); raise notic
 select 'V09 and nothing was half saved' t, d.data->'items'=k.v->'items' ok from docs d, keep k where d.path='ireps/o1' and k.k='before';
 reset role; set role anon;
 do $$ begin perform public.voice_dept_done('o1','["i1"]','d1'); raise notice 'V10 FAIL'; exception when others then raise notice 'V10 ok: no account, refused'; end $$;
+reset role; set role authenticated; select pg_temp.as_user('22222222-2222-2222-2222-222222222222');
+do $$ begin perform public.voice_spend(0.1); raise notice 'V11 FAIL'; exception when others then raise notice 'V11 ok: a worker is refused'; end $$;
+do $$ begin perform 1 from public.voice_use; raise notice 'V12 FAIL'; exception when others then raise notice 'V12 ok: the table is closed'; end $$;
+do $$ begin perform public.voice_step_done('o1','i1','d1',1); raise notice 'V13 FAIL'; exception when others then raise notice 'V13 ok: a worker is refused'; end $$;
+select pg_temp.as_user('11111111-1111-1111-1111-111111111111');
+select 'V14 adds up' t, (public.voice_spend(0.4)->>'spent')::numeric=0.4 and (public.voice_spend(0.3)->>'spent')::numeric=0.7 and (public.voice_spend(-5)->>'spent')::numeric=0.7 and (public.voice_spend(0)->>'cap')::numeric=1 ok;
+do $$ begin perform public.voice_step_done('o1','i1','d1',2); raise notice 'V15 FAIL'; exception when others then raise notice 'V15 ok: the one before it is not finished (%)', sqlerrm; end $$;
+insert into keep select 'u2', public.voice_step_done('o1','i1','d1',1)->'undo';
+select 'V16 one step, not the department' t, (data->'items'->'i1'->'d1'->'s'->'1'->>'m')::bool and not data->'items'->'i1'->'d1' ? 'done' ok from docs where path='ireps/o1';
+select 'V17 the last one closes the department' t, (public.voice_step_done('o1','i1','d1',2)->>'ok')::bool ok;
+select 'V17b closed' t, (data->'items'->'i1'->'d1'->>'done')::bool ok from docs where path='ireps/o1';
+select 'V18 undo of one' t, (public.voice_dept_undo('o1','d1',(select v from keep where k='u2'))->>'ok')::bool ok;
+select 'V18b only that step, the department open again' t, not data->'items'->'i1'->'d1'->'s' ? '1' and data->'items'->'i1'->'d1'->'s' ? '0' and not data->'items'->'i1'->'d1' ? 'done' ok from docs where path='ireps/o1';
+do $$ begin perform public.voice_step_done('o1','i3','d1',0); raise notice 'V19 FAIL'; exception when others then raise notice 'V19 ok: delivered, refused'; end $$;

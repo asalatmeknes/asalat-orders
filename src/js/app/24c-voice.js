@@ -34,7 +34,7 @@ async function voTts(t,id,pace){const k=[id,pace,t].join('|');if(VO_MEM.has(k))r
   const u=URL.createObjectURL(new Blob([Uint8Array.from(atob(d.audio),x=>x.charCodeAt(0))],{type:'audio/wav'}));VO_MEM.set(k,u);if(VO_MEM.size>40){const [o,x]=VO_MEM.entries().next().value;URL.revokeObjectURL(x);VO_MEM.delete(o)}return u}finally{clearTimeout(h)}}
 async function voPlay(u,n){if(n!==VO.say)return;VO_AU.onended=VO_AU.onerror=()=>voHushBtn(false);VO_AU.src=u;await VO_AU.play();if(n===VO.say)voHushBtn(true);else VO_AU.pause()}
 async function voSay(t){if(!t||window.LV_ON)return;voHush();const n=VO.say;if(!VS.id||Date.now()<VO.noTts){voPhone(t);return}
- try{await voPlay(await voTts(t,VS.id,VS.pace),n)}catch(e){if(e.message==='quota')VO.noTts=Date.now()+6e5;if(n===VO.say)voPhone(t)}}
+ try{await voPlay(await voTts(t,VS.id,VS.pace),n)}catch(e){if(['quota','cap'].includes(e.message))VO.noTts=Date.now()+6e5;if(n===VO.say)voPhone(t)}}
 
 /* ---------- «صوت التطبيق»: listen, then choose ---------- */
 async function voVoices(){voClose();VO.t=0;VO.lib=VO.lib||[];voVList();if(VO.libOk)return;const run=VO.run;try{const r=await fetch(voUrl()+'?voices=1',{headers:await voHead()}),d=await r.json();VO.lib=(d.voices||[]).filter(v=>v&&v.id);VO.libOk=r.ok}catch(e){}if(run===VO.run&&$('#vovl'))voVList()}
@@ -46,7 +46,7 @@ function voVList(){const L=[...VO.lib.map(v=>[v.id,v.name||v.id,VO_LANG[String(v
  <div class="vovr${VS.id?'':' on'}"><button class="btn" data-vo="try" data-i="" aria-label="استمع إلى صوت الهاتف"><i data-lucide="play"></i></button><span class="grow"><b>صوت الهاتف</b><small>بدون إنترنت</small></span><button class="btn${VS.id?'':' main'}" data-vo="use" data-i="" data-n="">${VS.id?'اختيار':'مختار'}</button></div>
  <p class="note" id="vovm" role="status"></p><button class="btn" style="width:100%" data-vo="x">إغلاق</button></div>`);$('#vosheet .vob').scrollTop=top}
 async function voTry(id){voUnlock();voHush();const n=VO.say,m=t=>{const e=$('#vovm');if(e)e.textContent=t},t=VO_TRY[VO.t||0];if(!id){voPhone(t);return}
- document.querySelectorAll('[data-vo=try]').forEach(b=>b.classList.toggle('wait',b.dataset.i===id));try{await voPlay(await voTts(t,id,VS.pace),n);m('')}catch(e){if(n===VO.say){const x=e.message==='quota'?'وصلتَ إلى حد الباقة المجانية. انتظر دقيقة، أو أكمل غداً.':'تعذّر تشغيل هذا الصوت.';m(x);toast(x)}}finally{document.querySelectorAll('[data-vo=try].wait').forEach(b=>b.classList.remove('wait'))}}
+ document.querySelectorAll('[data-vo=try]').forEach(b=>b.classList.toggle('wait',b.dataset.i===id));try{await voPlay(await voTts(t,id,VS.pace),n);m('')}catch(e){if(n===VO.say){const x=e.message==='cap'?'بلغتَ سقف اليوم (دولار).':e.message==='quota'?'وصلتَ إلى حد الاستعمال. انتظر دقيقة.':'تعذّر تشغيل هذا الصوت.';m(x);toast(x)}}finally{document.querySelectorAll('[data-vo=try].wait').forEach(b=>b.classList.remove('wait'))}}
 
 /* ---------- the window ---------- */
 function voBox(title,body){let el=$('#vosheet');if(!el){el=document.createElement('div');el.id='vosheet';el.className='sheet-bg';document.body.appendChild(el)}
@@ -81,7 +81,7 @@ async function voWav(ac,blob){const a=await ac.decodeAudioData(await blob.arrayB
  p.forEach((x,i)=>v.setInt16(44+i*2,Math.max(-1,Math.min(1,x))*32767,true));let o='';for(let i=0;i<b.length;i+=8192)o+=String.fromCharCode(...b.subarray(i,i+8192));return btoa(o)}
 async function voAsk(audio,run){let r,d={};try{r=await fetch(voUrl(),{method:'POST',headers:await voHead(),body:JSON.stringify({audio,depts:(staff.depts||[]).map(x=>x.name).filter(Boolean)})});d=await r.json()}catch(e){if(run===VO.run)voFail(navigator.onLine?'busy':'net');return}
  if(run!==VO.run)return;if(!r.ok||d.error){voFail(d.error);return}VO.r=d;voDo(d)}
-function voFail(k){VO.r=null;const T={quota:['بلغتَ حد الباقة المجانية','انتظر دقيقة ثم أعد المحاولة. إذا تكرر ذلك، فقد انتهت حصة اليوم. بقية التطبيق تعمل كالمعتاد، ولا يُدفع أي مبلغ.'],setup:['خدمة الصوت تحتاج إلى ضبط','مفتاح Gemini أو اسم النموذج غير مقبول.'],no_key:['خدمة الصوت غير مفعّلة','لم يُضف مفتاح Gemini بعد.'],forbidden:['التكلم مع التطبيق للمدير فقط',''],net:['انقطع الإنترنت','لم يتغيّر شيء.'],too_long:['التسجيل طويل','قل طلباً واحداً قصيراً.']}[k]||['تعذّر فهم الطلب الآن','لم يتغيّر شيء. أعد المحاولة.'];voAnswer(T[0],T[1]?`<p>${esc(T[1])}</p>`:'',{quota:'سالات الحصة المجانية، جرب من بعد.',net:'تقطع الإنترنت، عاود من بعد.',too_long:'التسجيل طويل، قول غير حاجة وحدة.'}[k]||'وقع مشكل، عاود من بعد.')}
+function voFail(k){VO.r=null;const T={cap:['بلغتَ سقف اليوم','وصل الاستهلاك إلى دولار اليوم. تعود المحادثة غداً، وبقية التطبيق تعمل كالمعتاد.'],quota:['وصلتَ إلى حد الاستعمال عند Google','انتظر دقيقة ثم أعد المحاولة. إذا تكرر ذلك، فراجع الرصيد في Google. بقية التطبيق تعمل كالمعتاد.'],setup:['خدمة الصوت تحتاج إلى ضبط','مفتاح Gemini أو اسم النموذج غير مقبول.'],no_key:['خدمة الصوت غير مفعّلة','لم يُضف مفتاح Gemini بعد.'],forbidden:['التكلم مع التطبيق للمدير فقط',''],net:['انقطع الإنترنت','لم يتغيّر شيء.'],too_long:['التسجيل طويل','قل طلباً واحداً قصيراً.']}[k]||['تعذّر فهم الطلب الآن','لم يتغيّر شيء. أعد المحاولة.'];voAnswer(T[0],T[1]?`<p>${esc(T[1])}</p>`:'',{cap:'كملنا دولار ديال اليوم، حتى لغدا.',quota:'وصلنا للحد، جرب من بعد.',net:'تقطع الإنترنت، عاود من بعد.',too_long:'التسجيل طويل، قول غير حاجة وحدة.'}[k]||'وقع مشكل، عاود من بعد.')}
 
 /* ---------- the answers, worked out in the app ---------- */
 const voCnt=(n,a,b,c,d)=>n===1?a:n===2?b:n<11?n+' '+c:n+' '+d,voDar=(n,a,b)=>n===1?a+' وحدة':n===2?'جوج '+b:n<11?n+' ديال ال'+b:n+' '+a,voDj=n=>voDar(n,'طلبية','طلبيات'),voOrd=n=>voCnt(n,'طلبية واحدة','طلبيتان','طلبيات','طلبية');
@@ -128,6 +128,7 @@ async function voOk(){const d=VO.r,oid=VO.o,o=orders.find(x=>x.id===oid);if(!d||
   voClose();VO.undo={k:'d',oid,dep,u:(r.data||{}).undo||[]};voToast(`الطلبية ${voNo(o)}: انتهى قسم ${nm}`)}}
 function voToast(m){const t=$('#toast');toast(m);t.insertAdjacentHTML('beforeend',' <button class="arcundo" data-vo="undo">تراجع</button>');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),7000);if(window.LV_ON){LV.wait=0;lvTell('ضغط تأكيد، وتم الحفظ.')}voSay('صافي، تسجلات.')}
 async function voUndo(){const u=VO.undo;if(!u)return;VO.undo=null;voHush();
+ if(u.k==='c'){fCall('follow_act',{p_id:u.id,p_act:'set',p_to:u.st,p_note:'',p_media:null},u.id);render(true);toast('أُعيد فتح المتابعة');return}
  if(u.k==='f'){fCall('follow_delete',{p_id:u.id},u.id);render(true);toast('أُلغيت المتابعة، وهي في سلة المحذوفات');return}
  let r;try{r=await AUTH.sb.rpc('voice_dept_undo',{p_order:u.oid,p_dept:u.dep,p_undo:u.u})}catch(e){r={error:e}}toast(r.error?'تعذّر التراجع: '+fErr(r.error):'تم التراجع')}
 window.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-vo]');if(!b){if(e.target.id==='vosheet')voClose();return}e.preventDefault();e.stopPropagation();const k=b.dataset.vo;

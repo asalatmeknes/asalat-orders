@@ -55,7 +55,7 @@ with sync_playwright() as p:
     say(action='order_status', no=25, status='work'); A.wait_for_timeout(300); ok('status: the app\'s own question', 'تغيير حالة الطلبية' in A.inner_text('#v6dlg')); A.click('#v6dlg button:has-text("تأكيد")'); A.wait_for_timeout(500); ok('status changed', E(A, "ostOf(orders.find(x=>x.id==='oV25'))") == 'work')
     say(action='open_sheet', no=25); A.wait_for_timeout(600); ok('the sheet is asked for (missing information first)', E(A, "!!PV||!document.querySelector('#v6dlg').hidden"))
     E(A, "(()=>{const b=document.querySelector('#v6dlg:not([hidden]) button:last-child');b&&b.click();if(PV)pvClose();view='home';render();return 1})()"); A.wait_for_timeout(300)
-    say(_s=429, error='quota'); ok('free quota reached: told plainly', 'حد الباقة المجانية' in T())
+    say(_s=429, error='quota'); ok('free quota reached: told plainly', 'حد الاستعمال' in T())
     A.click('#vosheet [data-vo=x]'); A.screenshot(path='/tmp/v0.png')
     ok('no voice chosen: nothing is sent to be spoken', SAID == [])
     E(A, "(voMic(),1)"); wait(A, "!!document.querySelector('[data-vo=stop]')"); A.click('[data-vo=voices]'); wait(A, "document.querySelector('#vovl')&&document.querySelector('#vovl').innerText.includes('Yassine')")

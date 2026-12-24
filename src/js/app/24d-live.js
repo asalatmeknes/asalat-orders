@@ -1,11 +1,12 @@
 /* =====================================================================
    24/12 (asked: «smooth, as if I were talking in Gemini») — a live conversation. The server function gives a one-time ticket
    (never the key) that already holds the instructions and the tools; the phone then talks to Gemini directly.
-   Gemini only ASKS for things («tools»); this file does them. It receives order numbers, products, states, dates and departments:
-   never a client's name, phone, address, price or note. Every change shows the same card as before and waits for «تأكيد».
+   Gemini only ASKS for things («tools»); this file does them. On the free plan it receives order numbers, products, measurements, states and dates only.
+   On the paid plan (secret GEMINI_PAID=1) also clients' names, prices and the workers' attendance; never a phone number, a contract or a chat.
+   One dollar a day at most (voice_spend in supabase/voice.sql): checked before the ticket, counted during the talk. Every change shows the same card as before and waits for «تأكيد».
    If the conversation cannot start, the one-sentence way (24c-voice.js) opens in its place.
    ===================================================================== */
-const LV={ws:null,ac:null,st:null,q:[],at:0,ok:0,mute:0,last:0,t0:0,run:0,note:null,wait:0,cap:'',me:'',tick:0};
+const LV={ws:null,ac:null,st:null,q:[],at:0,ok:0,mute:0,last:0,t0:0,run:0,note:null,wait:0,cap:'',me:'',tick:0,paid:false,use:0,sent:0,left:0,act:null};
 const LV_WS='wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained?access_token=';
 /* the microphone → 16 kHz, 16 bit, a piece every 100 ms */
 const LV_WK=`registerProcessor('lv',class extends AudioWorkletProcessor{constructor(){super();this.r=sampleRate/16000;this.p=0;this.s=0;this.n=0;this.o=new Int16Array(1600);this.i=0}
@@ -15,47 +16,92 @@ const lvSend=o=>{if(LV.ws&&LV.ws.readyState===1)LV.ws.send(JSON.stringify(o))};
 const lvTell=t=>{if(LV.ok){LV.last=Date.now();lvSend({realtimeInput:{text:'[التطبيق] '+t}})}};
 function lvBar(state){let b=$('#lvbar');if(!b){b=document.createElement('div');b.id='lvbar';b.setAttribute('role','region');b.setAttribute('aria-label','محادثة مع التطبيق');document.body.appendChild(b);
   b.innerHTML=`<span class="lvorb" aria-hidden="true"><i></i></span><span class="grow"><b id="lvst" role="status"></b><small id="lvcap"></small></span><button data-lv="mute" aria-pressed="false" aria-label="كتم الميكروفون"><i data-lucide="mic-off"></i></button><button data-lv="end" class="end" aria-label="إنهاء المحادثة"><i data-lucide="x"></i></button>`;icons()}
- b.hidden=false;b.dataset.s=state;$('#lvst').textContent=LV.mute&&state!=='say'?'الميكروفون مكتوم':{go:'لحظة…',hear:'أسمعك، تكلّم',say:'يتكلم… قاطعه متى شئت'}[state]||'';$('#lvcap').textContent=(state==='say'?LV.cap:LV.me)||'اذكر رقم الطلبية، دون أسماء'}
+ b.hidden=false;b.dataset.s=state;$('#lvst').textContent=LV.mute&&state!=='say'?'الميكروفون مكتوم':{go:'لحظة…',hear:'أسمعك، تكلّم',say:'يتكلم… قاطعه متى شئت'}[state]||'';$('#lvcap').textContent=(state==='say'?LV.cap:LV.me)||(LV.paid?'اسألني عن طلبية أو زبون أو عامل':'اذكر رقم الطلبية، دون أسماء')}
 async function lvStart(){if(window.LV_ON)return;if(rec){toast('أوقف التسجيل الجاري أولاً');return}voClose();if(!navigator.onLine){voMic();return}
- voUnlock();window.LV_ON=1;const run=++LV.run;Object.assign(LV,{ok:0,mute:0,q:[],at:0,cap:'',me:'',note:null,wait:0,t0:Date.now(),last:Date.now()});voSync();lvBar('go');
+ voUnlock();window.LV_ON=1;const run=++LV.run;Object.assign(LV,{ok:0,mute:0,q:[],at:0,cap:'',me:'',note:null,wait:0,act:null,paid:false,use:0,sent:0,left:0,t0:Date.now(),last:Date.now()});voSync();lvBar('go');
  try{if(navigator.audioSession)navigator.audioSession.type='play-and-record'}catch(e){}
  try{const AC=window.AudioContext||window.webkitAudioContext;LV.ac=new AC();LV.ac.resume();
   try{LV.st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}catch(e){lvEnd();voBox('الميكروفون غير متاح',`<p>اسمح للتطبيق باستعمال الميكروفون من إعدادات الهاتف، ثم أعد المحاولة.</p>${VO_AGAIN}`);return}
   if(run!==LV.run){return}
-  const r=await fetch(voUrl(),{method:'POST',headers:await voHead(),body:JSON.stringify({live:true,voice:VS.id,depts:(staff.depts||[]).map(x=>x.name).filter(Boolean)})}),d=await r.json();if(run!==LV.run)return;if(!r.ok||!d.token)throw new Error(d.error||'busy');
+  const r=await fetch(voUrl(),{method:'POST',headers:await voHead(),body:JSON.stringify({live:true,voice:VS.id,depts:(staff.depts||[]).map(x=>x.name).filter(Boolean)})}),d=await r.json();if(run!==LV.run)return;if(!r.ok||!d.token)throw new Error(d.error||'busy');LV.paid=d.paid===true;LV.left=Math.max(0,(+d.cap||0)-(+d.spent||0));
   const u=URL.createObjectURL(new Blob([LV_WK],{type:'text/javascript'}));await LV.ac.audioWorklet.addModule(u);URL.revokeObjectURL(u);if(run!==LV.run)return;
   const ws=LV.ws=new WebSocket(LV_WS+encodeURIComponent(d.token));ws.binaryType='arraybuffer';
   const late=setTimeout(()=>{if(run===LV.run&&!LV.ok)lvFail()},9000);
   ws.onopen=()=>ws.send(JSON.stringify({setup:{model:d.model}}));
   ws.onmessage=async e=>{if(run!==LV.run)return;let m;try{m=JSON.parse(typeof e.data==='string'?e.data:new TextDecoder().decode(e.data))}catch(x){return}if(m.setupComplete){clearTimeout(late);LV.ok=1;lvMic();lvBar('hear')}lvMsg(m)};
-  ws.onclose=e=>{clearTimeout(late);if(run!==LV.run)return;if(!LV.ok)lvFail(e.code===1011||/quota/i.test(e.reason||'')?'quota':'');else{const q=/quota|exhaust/i.test(e.reason||'');lvEnd();toast(q?'انتهت الحصة المجانية الآن. جرّب لاحقاً.':'انتهت المحادثة')}};
-  LV.tick=setInterval(()=>{const n=Date.now();if(n-LV.last>45000){lvEnd();toast('أُغلقت المحادثة لعدم الكلام')}else if(n-LV.t0>9.5*60000){lvEnd();toast('انتهت المحادثة. افتحها من جديد للمتابعة.')}},1000);
+  ws.onclose=e=>{clearTimeout(late);if(run!==LV.run)return;if(!LV.ok)lvFail(e.code===1011||/quota/i.test(e.reason||'')?'quota':'');else{const q=/quota|exhaust/i.test(e.reason||'');lvEnd();toast(q?'وصلتَ إلى حد الاستعمال أو انتهى الرصيد عند Google.':'انتهت المحادثة')}};
+  LV.tick=setInterval(()=>{const n=Date.now();lvPay();if(LV.left&&lvCost()>=LV.left){lvEnd();voFail('cap');return}if(n-LV.last>45000){lvEnd();toast('أُغلقت المحادثة لعدم الكلام')}else if(n-LV.t0>9.5*60000){lvEnd();toast('انتهت المحادثة. افتحها من جديد للمتابعة.')}},1000);
  }catch(e){if(run===LV.run)lvFail(e.message)}}
 /* it did not start: the one-sentence way */
-function lvFail(k){lvEnd();if(k==='quota'){voFail('quota');return}toast('المحادثة المباشرة غير متاحة الآن. قل جملة واحدة.');voMic()}
+function lvFail(k){lvEnd();if(k==='quota'||k==='cap'){voFail(k);return}toast('المحادثة المباشرة غير متاحة الآن. قل جملة واحدة.');voMic()}
 function lvMic(){const s=LV.ac.createMediaStreamSource(LV.st),w=new AudioWorkletNode(LV.ac,'lv',{numberOfOutputs:0});w.port.onmessage=e=>{if(!LV.mute&&LV.ok)lvSend({realtimeInput:{audio:{data:lvB64(e.data),mimeType:'audio/pcm;rate=16000'}}})};s.connect(w);LV.wk=w}
-function lvEnd(){LV.run++;window.LV_ON=0;clearInterval(LV.tick);lvQuiet();const w=LV.ws;LV.ws=null;LV.ok=0;try{if(w)w.close()}catch(e){}if(LV.st)LV.st.getTracks().forEach(t=>t.stop());if(LV.ac)LV.ac.close().catch(()=>{});LV.st=LV.ac=LV.wk=null;try{if(navigator.audioSession)navigator.audioSession.type='auto'}catch(e){}const b=$('#lvbar');if(b)b.remove();voSync()}
+/* the cost, rounded up: what Gemini counts, and never less than the price of the minutes */
+const lvCost=()=>LV.ok?Math.max(LV.use,(Date.now()-LV.t0)/6e4*.012):LV.use;
+function lvPay(all){const c=lvCost()-LV.sent;if(c<=0||(!all&&c<.01))return;LV.sent+=c;AUTH.sb.rpc('voice_spend',{p_usd:+c.toFixed(5)}).then(r=>{if(r&&r.error)console.warn('voice_spend',r.error.message)},()=>{})}
+function lvUse(u){const s=(L,n,a,t)=>{const D=L||[],k=D.reduce((x,y)=>x+(+y.tokenCount||0),0);return D.reduce((x,y)=>x+(+y.tokenCount||0)*(y.modality==='TEXT'?t:a),0)+Math.max(0,(+n||0)-k)*a};LV.use+=(s(u.promptTokensDetails,u.promptTokenCount,3,1.5)+s(u.responseTokensDetails,u.responseTokenCount,12,7.5)+(+u.thoughtsTokenCount||0)*7.5)/1e6}
+function lvEnd(){if(LV.ok)lvPay(true);LV.run++;window.LV_ON=0;clearInterval(LV.tick);lvQuiet();const w=LV.ws;LV.ws=null;LV.ok=0;try{if(w)w.close()}catch(e){}if(LV.st)LV.st.getTracks().forEach(t=>t.stop());if(LV.ac)LV.ac.close().catch(()=>{});LV.st=LV.ac=LV.wk=null;try{if(navigator.audioSession)navigator.audioSession.type='auto'}catch(e){}const b=$('#lvbar');if(b)b.remove();voSync()}
 /* ---------- his voice ---------- */
 function lvPlay(b){const a=LV.ac;if(!a)return;const p=new Int16Array(Uint8Array.from(atob(b),c=>c.charCodeAt(0)).buffer);if(!p.length)return;const f=a.createBuffer(1,p.length,24000),c=f.getChannelData(0);for(let i=0;i<p.length;i++)c[i]=p[i]/32768;
  const s=a.createBufferSource();s.buffer=f;s.connect(a.destination);LV.at=Math.max(LV.at,a.currentTime+.06);s.start(LV.at);LV.at+=f.duration;LV.q.push(s);s.onended=()=>{LV.q=LV.q.filter(x=>x!==s);LV.last=Date.now();if(!LV.q.length&&window.LV_ON)lvBar('hear')};lvBar('say')}
 function lvQuiet(){LV.q.forEach(s=>{s.onended=null;try{s.stop()}catch(e){}});LV.q=[];LV.at=0}
-function lvMsg(m){const c=m.serverContent;if(c){
+function lvMsg(m){if(m.usageMetadata)lvUse(m.usageMetadata);const c=m.serverContent;if(c){
   if(c.interrupted){lvQuiet();LV.cap='';lvBar('hear')}
   if(c.inputTranscription&&c.inputTranscription.text){LV.last=Date.now();if(LV.fresh!==0){LV.me='';LV.fresh=0}LV.me=(LV.me+c.inputTranscription.text).slice(-120);if(!LV.q.length)lvBar('hear')}
   if(c.outputTranscription&&c.outputTranscription.text){if(LV.fresh===0){LV.cap='';LV.fresh=1}LV.cap=(LV.cap+c.outputTranscription.text).slice(-160)}
   ((c.modelTurn||{}).parts||[]).forEach(p=>{if(p.inlineData&&p.inlineData.data){LV.last=Date.now();lvPlay(p.inlineData.data)}})}
  if(m.toolCall)(m.toolCall.functionCalls||[]).forEach(f=>{let r;try{r=lvTool(f.name,f.args||{})}catch(e){r={error:'تعذّر ذلك'}}LV.last=Date.now();lvSend({toolResponse:{functionResponses:[{id:f.id,name:f.name,response:r}]}})})}
 
+/* ---------- 24/12: the paid plan — clients, prices, workers. On the free plan (LV.paid false) none of this leaves the phone ---------- */
+const lvNorm=x=>String(x||'').toLowerCase().replace(/[\u064b-\u0652\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/\s+/g,' ').trim();
+const lvTxt=h=>String(h||'').replace(/<[^>]*>/g,' ').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/\s+/g,' ').trim();
+const lvFol=f=>({followup_no:+f.no||0,order_no:+f.ono||0,work:LV.paid?String(f.title||'').slice(0,160):(FTM[f.type]||[])[1]||'متابعة',status:FSN[f.status]||f.status,due:f.due?String(f.due).slice(0,10):'بدون موعد',late:fLate(f)});
+const lvFols=()=>follows.filter(f=>!f.deleted&&!f.proposed&&FOPEN(f.status));
+function lvMoney(o){const d=dealOf(o.id),q=d&&d.q,c=d&&d.c;if(!q||!+q.total)return null;const got=dlGot(d),D=c&&Array.isArray(c.pays)&&c.pays.length?dlDue(d).filter(x=>x.left>0):[];return {total_aed:+q.total,paid_aed:got,left_aed:Math.max(0,dlR(q.total-got)),stage:lvTxt(dlSub(o)),...(D[0]&&['signed','skip'].includes(c.st)?{next_payment_aed:D[0].left,next_payment_date:D[0].d,payment_late:!!D[0].d&&D[0].d<atToday()}:{})}}
+function lvFull(o){const x=lvOrder(o);x.items=o.items.filter(it=>it&&it.type).map((it,i)=>{const L=stLocked(o,it)?[]:stDepts(it).map(d=>({department:d.name,steps_left:(S=>S.G.flat().filter(y=>!S.s[y.i]).map(y=>y.name))(stepState(o,it,d.id))})).filter(y=>y.steps_left.length);
+  return {name:itemName(it,i),measurements_cm:lvTxt(line(it)),...(it.type==='salon'?{depth:it.depth||'',height:it.height||'',wood_color:it.color||''}:it.type==='curtain'?{width:it.width||'',height:it.height||'',fabrics:(it.fabrics||[]).filter(Boolean)}:{}),left:L}});
+ x.choices=chRows(o).filter(r=>r.v).map(r=>r.t+': '+r.v);x.followups=lvFols().filter(f=>f.order===o.id).slice(0,12).map(lvFol);if(LV.paid){x.emirate=(o.client||{}).emirate||'';const m=lvMoney(o);x.money=m||'لا يوجد عرض سعر'}return x}
+/* a worker by the name he said: one only, else the list to choose from */
+function lvWorker(n){const q=lvNorm(n),W=(staff.workers||[]).filter(w=>w.name);if(!q)return {error:'اسم العامل ناقص'};const E=W.filter(w=>lvNorm(w.name)===q),H=E.length?E:W.filter(w=>lvNorm(w.name).includes(q)||q.includes(lvNorm(w.name)));return H.length===1?{w:H[0]}:{error:H.length?'أكثر من عامل بهذا الاسم':'لا يوجد عامل بهذا الاسم',workers:(H.length?H:W).map(w=>w.name)}}
+const lvDate=d=>/^\d{4}-\d\d-\d\d$/.test(d||'')&&!isNaN(Date.parse(d+'T12:00:00Z'))?d:'',lvMin=t=>{const m=/^(\d{1,2}):(\d\d)$/.exec(String(t||'').trim());return m&&+m[1]<24&&+m[2]<60?+m[1]*60+ +m[2]:NaN};
+const lvForm='الصفحة مفتوحة ومملوءة. اطلب منه أن يراجعها ويضغط حفظ. لا تقل إنها حُفظت.';
+/* a card of this file: what «تأكيد» does is kept in LV.act */
+function lvAsk(small,big,act,btn){voClose();LV.act=act;LV.wait=1;voBox(btn?'رسالة واتساب':'هل أحفظ هذا؟',`<div class="vochg"><small>${small}</small>${big}</div><div class="row">${btn||'<button class="btn main" data-lv="ok">تأكيد</button>'}<button class="btn" data-vo="x">إلغاء</button></div>`);return {saved:false,shown_on_screen:true,next:'اطلب منه بكلمة قصيرة أن يضغط على الشاشة. لا تقل إن الأمر تم.'}}
+function lvMore(n,a,o,miss){const P=['money','workers','attendance','appointments','record_absence','record_overtime','new_appointment','whatsapp_message'];if(P.includes(n)&&!LV.paid)return {error:'غير متاح'};
+ const busy=()=>!VO_VIEWS.includes(view)&&!['att','visits'].includes(view)||(view==='att'&&ATV.p&&ATV.p!=='one');
+ if(n==='followups'){const L=lvFols().filter(f=>(!a.no||(o&&f.order===o.id))&&(!a.late_only||fLate(f)));return a.no&&!o?miss():{count:L.length,followups:L.slice(0,20).map(lvFol)}}
+ if(n==='close_followup'){const f=lvFols().find(x=>+x.no===+a.followup_no);if(!f)return {error:'لا توجد متابعة مفتوحة بهذا الرقم'};const fee=fFeeOpen(f);
+  return lvAsk(`${esc(fNo(f))} · الطلبية ${esc(String(f.ono||''))}`,`<b>إغلاق المتابعة</b><span>${esc(f.title||'')}</span>${fee?'<p class="warn">تنبيه: رسومها لم تُدفع بعد.</p>':''}`,async()=>{fCall('follow_act',{p_id:f.id,p_act:'close',p_to:null,p_note:'',p_media:null},f.id);render(true);return ['أُغلقت المتابعة '+fNo(f),{k:'c',id:f.id,st:f.status}]})}
+ if(n==='step_done'){if(!o)return miss();if(o.status!=='saved'||isDraft(o)||oLocked(o)||o.stage==='paused')return {error:'الطلبية مقفلة أو موقوفة'};const dp=(staff.depts||[]).find(x=>x.name&&lvNorm(x.name)===lvNorm(a.department));if(!dp)return {error:'لا يوجد قسم بهذا الاسم',departments:(staff.depts||[]).map(x=>x.name).filter(Boolean)};
+  const q=lvNorm(a.step),C=o.items.map((it,i)=>({it,i})).filter(({it})=>!stLocked(o,it)&&stDepts(it).some(x=>x.id===dp.id)).map(x=>{const S=stepState(o,x.it,dp.id),L=S.done?[]:S.G.flat().filter(y=>!S.s[y.i]);return {...x,S,L,s:L.find(y=>lvNorm(y.name)===q)}}),H=C.filter(x=>x.s);
+  if(!H.length)return {error:'هذه الخطوة غير موجودة أو انتهت من قبل',steps_left:[...new Set(C.flatMap(x=>x.L.map(y=>y.name)))]};const R=H.filter(x=>{const g=x.S.G.findIndex(G=>G.some(y=>y.i===x.s.i));return x.S.G.slice(0,g).flat().every(y=>x.S.s[y.i])});if(!R.length)return {error:'قبلها خطوات لم تنتهِ',steps_left:H[0].L.map(y=>y.name)};
+  return lvAsk(`الطلبية ${esc(oNo(o))} · ${esc(dp.name)}`,`<b>انتهت الخطوة: ${esc(R[0].s.name)}</b>${R.map(x=>`<label class="cncck"><input type="checkbox" data-voit="${esc(itemUid(x.it))}" data-ix="${x.s.i}" checked><span class="grow">${esc(itemName(x.it,x.i))}</span></label>`).join('')}`,async()=>{const T=[...document.querySelectorAll('[data-voit]:checked')].map(x=>[x.dataset.voit,+x.dataset.ix]);if(!T.length)throw new Error('اختر منتجاً واحداً على الأقل');let U=[];for(const [u,ix] of T){const r=await AUTH.sb.rpc('voice_step_done',{p_order:o.id,p_item:u,p_dept:dp.id,p_idx:ix});if(r.error){if(!U.length)throw new Error(fErr(r.error));toast('لم تُحفظ الخطوة في كل المنتجات');break}U=U.concat((r.data||{}).undo||[])}return ['انتهت الخطوة: '+R[0].s.name,{k:'d',oid:o.id,dep:dp.id,u:U}]})}
+ if(n==='money'){const L=orders.filter(x=>x.status==='saved'&&!x.deleted&&!oArc(x)&&!isDraft(x)).map(x=>[x,lvMoney(x)]).filter(([,m])=>m&&m.left_aed>0),row=([x,m])=>({no:+x.no,client:dn(x.client),left_aed:m.left_aed,next_payment_aed:m.next_payment_aed||null,next_payment_date:m.next_payment_date||''});
+  const S=L.filter(([,m])=>m.next_payment_aed);return {left_total_aed:dlR(S.reduce((t,[,m])=>t+m.left_aed,0)),late:S.filter(([,m])=>m.payment_late).slice(0,20).map(row),next_7_days:S.filter(([,m])=>m.next_payment_date>=atToday()&&m.next_payment_date<=atAdd(atToday(),7)).slice(0,20).map(row)}}
+ if(n==='workers'){const t=atToday(),A=attAll();return {today:t,workers:(staff.workers||[]).filter(w=>w.name).map(w=>{const x=A.find(y=>y.worker===w.id&&y.kind!=='ot'&&y.type!=='late'&&!['x','n','w'].includes(y.status)&&y.d<=t&&(y.d2||y.d)>=t);return {name:w.name,department:dName(w.dept)||'',today:x?lvTxt(atKind(x)):'لا يوجد غياب مسجل'}}),waiting_requests:attWait()}}
+ if(n==='attendance'){const w=lvWorker(a.worker);if(w.error)return w;const m=/^\d{4}-\d\d$/.test(a.month||'')?a.month:atToday().slice(0,7),s=atSum(attAll().filter(x=>x.worker===w.w.id),m);return {worker:w.w.name,month:m,overtime_hours:+atNum(s.ot),leave_days:s.leave,absent_excused_days:s.excused,absent_unexcused_days:s.unexcused,sick_days:s.sick,late_hours:+atNum(s.late),warnings:s.warn,waiting_requests:s.wait}}
+ if(n==='appointments'){const L=vsMine();return {count:L.length,appointments:L.slice(0,15).map(v=>({client:vsName(v),date:v.d,time:v.t,goes:v.who==='mgr'?'المدير':wName(v.who),status:lvTxt((vsCf(v)||[])[1]||''),address:v.ad||''}))}}
+ if(n==='record_absence'||n==='record_overtime'){if(busy())return {error:'هناك صفحة مفتوحة للتعديل. اطلب منه أن يحفظها أو يغلقها أولاً.'};const w=lvWorker(a.worker);if(w.error)return w;const d=lvDate(a.date);if(!d)return {error:'التاريخ ناقص'};
+  if(n==='record_overtime'){const f=lvMin(a.from),t=lvMin(a.to);if(isNaN(f)||isNaN(t))return {error:'الوقت ناقص'};voClose();atNew('ot');Object.assign(ATV.f,{d,f,t,worker:w.w.id,oid:o?o.id:a.no?null:''})}
+  else{const e=lvDate(a.date_to)||d;voClose();atNew('abs');Object.assign(ATV.f,{d,d2:e<d?d:e,worker:w.w.id,type:['excused','unexcused','sick'].includes(a.type)?a.type:''})}
+  render();window.scrollTo(0,0);const c=atCheck(),bad=c.err||c.miss||(c.hit?'هذا مسجل من قبل':'');return {opened:true,...(bad?{problem:bad}:{}),next:lvForm}}
+ if(n==='new_appointment'){if(busy())return {error:'هناك صفحة مفتوحة للتعديل. اطلب منه أن يحفظها أو يغلقها أولاً.'};const q=lvNorm(a.client),H=q.length<2?[]:clients.filter(c=>!c.mergedInto&&!c.deleted&&lvNorm((c.nick||'')+' '+(c.name||'')).includes(q)),d=lvDate(a.date),m=lvMin(a.time);if(H.length!==1)return {error:H.length?'أكثر من زبون بهذا الاسم. اطلب منه اسماً أوضح':'لا يوجد زبون بهذا الاسم. الزبون الجديد يُضاف باليد',clients:H.slice(0,6).map(dn)};if(!d||isNaN(m))return {error:'اليوم أو الساعة ناقصة'};if(d<atToday())return {error:'هذا اليوم مضى'};
+  const c=H[0],L=vsOrds(c.id);localStorage.removeItem('asalat-vsf');voClose();VSV.f={...vsFormNew(),cid:c.id,ph:c.phone||'',ad:c.address||'',map:c.map||'',oc:L.length===1?L[0].id:'',d,t:atT(m)};VSV.err='';VSQ.q='';VSQ.n=null;view='visit';render();window.scrollTo(0,0);return {opened:true,client:dn(c),next:lvForm}}
+ if(n==='whatsapp_message'){if(!o)return miss();const c=dtClient(o),ph=waNum((c&&c.phone)||(o.client||{}).phone||''),t=String(a.text||'').trim().slice(0,1200);if(ph.length<8)return {error:'لا يوجد رقم واتساب لهذا الزبون'};if(!t)return {error:'نص الرسالة ناقص'};
+  return lvAsk(`الطلبية ${esc(oNo(o))} · <span translate="no">${esc(dn(o.client))}</span>`,`<p style="white-space:pre-wrap;margin:8px 0 0">${esc(t)}</p>`,null,`<a class="btn wa main" href="https://wa.me/${ph}?text=${encodeURIComponent(t)}" target="_blank" rel="noopener" data-lv="wa">فتح واتساب</a>`)}
+ return null}
+async function lvOk(b){const f=LV.act;if(!f)return;b.disabled=true;try{const [m,u]=await f();LV.act=null;voClose();VO.undo=u;voToast(m)}catch(e){b.disabled=false;toast(/fetch|network/i.test(e.message||'')?'انقطع الإنترنت':e.message||'لم يُحفظ شيء')}}
+
 /* ---------- what it may ask for ---------- */
 function lvOrder(o){const L=o.items.filter(it=>it&&it.type),D={};L.forEach(it=>{if(stLocked(o,it))return;stDepts(it).forEach(d=>{const x=D[d.name]||(D[d.name]={n:0,k:0});x.n++;if(stepState(o,it,d.id).done)x.k++})});const due=voDue(o);
- return {no:+o.no,products:prodKinds(o),status:ostName(ostOf(o)),delivery_date:due||'بدون موعد (لا يوجد عقد)',late:!!due&&due<atToday()&&ostOf(o)!=='done',departments_finished:Object.keys(D).filter(k=>D[k].k===D[k].n),departments_left:Object.keys(D).filter(k=>D[k].k<D[k].n)}}
+ return {no:+o.no,...(LV.paid?{client:dn(o.client)}:{}),products:prodKinds(o),status:ostName(ostOf(o)),delivery_date:due||'بدون موعد (لا يوجد عقد)',late:!!due&&due<atToday()&&ostOf(o)!=='done',departments_finished:Object.keys(D).filter(k=>D[k].k===D[k].n),departments_left:Object.keys(D).filter(k=>D[k].k<D[k].n)}}
 function lvTool(n,a){
  const no=Math.floor(+a.no)||0,o=no?orders.find(x=>x.status!=='draft'&&!x.deleted&&x.noFinal&&+x.no===no):null,miss=()=>({error:no?'لا توجد طلبية برقم '+no:'رقم الطلبية ناقص'});
- if(n==='list_orders'){const t=atToday(),w=new Date(t+'T12:00:00Z');w.setUTCDate(w.getUTCDate()+6);const e=w.toISOString().slice(0,10),L=voLive(),H=L.filter(x=>{const d=voDue(x);return a.kind==='late'?d&&d<t:a.kind==='week'?d>=t&&d<=e:true});return {count:H.length,orders:H.slice(0,30).map(x=>{const y=lvOrder(x);return {no:y.no,products:y.products,status:y.status,delivery_date:y.delivery_date}}),orders_without_date:L.filter(x=>!voDue(x)).length}}
- if(n==='order_info')return o?lvOrder(o):miss();
+ if(n==='list_orders'){const t=atToday(),w=new Date(t+'T12:00:00Z');w.setUTCDate(w.getUTCDate()+6);const e=w.toISOString().slice(0,10),L=voLive(),H=L.filter(x=>{const d=voDue(x);return a.kind==='late'?d&&d<t:a.kind==='week'?d>=t&&d<=e:true});return {count:H.length,orders:H.slice(0,30).map(x=>{const y=lvOrder(x);return {no:y.no,...(y.client?{client:y.client}:{}),products:y.products,status:y.status,delivery_date:y.delivery_date}}),orders_without_date:L.filter(x=>!voDue(x)).length}}
+ if(n==='order_info')return o?lvFull(o):miss();
  /* offered by the server only on the paid plan; the search happens here, only numbers and states go back */
- if(n==='find_order'){const N=x=>String(x||'').toLowerCase().replace(/[\u064b-\u0652\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/\s+/g,' ').trim(),q=N(a.name);if(q.length<2)return {error:'الاسم ناقص'};const H=orders.filter(x=>x.status!=='draft'&&!x.deleted&&x.noFinal&&N((x.client||{}).nick+' '+(x.client||{}).name).includes(q));return {count:H.length,orders:H.slice(0,10).map(x=>({no:+x.no,products:prodKinds(x),status:ostName(ostOf(x))}))}}
+ if(n==='find_order'){if(!LV.paid)return {error:'غير متاح'};const N=lvNorm,q=N(a.name);if(q.length<2)return {error:'الاسم ناقص'};const H=orders.filter(x=>x.status!=='draft'&&!x.deleted&&x.noFinal&&N((x.client||{}).nick+' '+(x.client||{}).name).includes(q));return {count:H.length,orders:H.slice(0,10).map(x=>({no:+x.no,client:dn(x.client),products:prodKinds(x),status:ostName(ostOf(x))}))}}
  if(n==='late_followups'){const L=follows.filter(f=>!f.deleted&&fLate(f));return {count:L.length,order_numbers:[...new Set(L.map(f=>+f.ono||0).filter(Boolean))]}}
+ const ex=lvMore(n,a,o,miss);if(ex)return ex;
  if(n==='end_conversation'){setTimeout(()=>{const z=()=>LV.q.length?setTimeout(z,300):lvEnd();z()},1500);return {ok:true}}
  if(!['open_order','open_sheet','department_done','add_followup','set_status'].includes(n))return {error:'غير متاح'};
  if(!o)return miss();if(!VO_VIEWS.includes(view))return {error:'هناك صفحة مفتوحة للتعديل. اطلب منه أن يحفظها أو يغلقها أولاً.'};
@@ -64,6 +110,6 @@ function lvTool(n,a){
  if(n==='department_done'){d.action='dept_done';d.dept=String(a.department||'').trim()}else if(n==='add_followup'){d.action='add_follow';d.text=String(a.text||'').trim().slice(0,200)}else{d.action='order_status';d.status=['work','ready'].includes(a.status)?a.status:''}
  VO.r=d;LV.wait=0;voDo(d);if(LV.note)return {error:LV.note};LV.wait=n==='set_status'?0:1;return {saved:false,shown_on_screen:true,next:'اطلب منه بكلمة قصيرة أن يضغط تأكيد على الشاشة. لا تقل إنها حُفظت.'}}
 
-window.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-lv]');if(!b)return;e.preventDefault();e.stopPropagation();
- if(b.dataset.lv==='end')lvEnd();else{LV.mute=LV.mute?0:1;b.setAttribute('aria-pressed',!!LV.mute);if(LV.mute)lvSend({realtimeInput:{audioStreamEnd:true}});lvBar(LV.q.length?'say':'hear')}},true);
+window.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-lv]');if(!b||b.dataset.lv==='wa')return;e.preventDefault();e.stopPropagation();
+ if(b.dataset.lv==='ok'){lvOk(b);return}if(b.dataset.lv==='end')lvEnd();else{LV.mute=LV.mute?0:1;b.setAttribute('aria-pressed',!!LV.mute);if(LV.mute)lvSend({realtimeInput:{audioStreamEnd:true}});lvBar(LV.q.length?'say':'hear')}},true);
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&window.LV_ON)lvEnd()});

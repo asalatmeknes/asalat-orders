@@ -19,3 +19,4 @@ body.vo #app{padding-bottom:88px}
 .lvorb{width:42px;height:42px;border-radius:50%;background:#ffffff1f;display:grid;place-items:center;flex:none}.lvorb i{width:20px;height:20px;border-radius:50%;background:var(--gold);transition:transform .2s}#lvbar[data-s=hear] .lvorb i{animation:lvb 1.8s infinite ease-in-out}#lvbar[data-s=say] .lvorb i{animation:lvb .5s infinite ease-in-out}#lvbar[data-s=go] .lvorb i{opacity:.5}@keyframes lvb{50%{transform:scale(1.7)}}
 body.lv #vosheet{padding-bottom:calc(176px + env(safe-area-inset-bottom))}body.lv .vobox [data-vo=mic],body.lv .vobox [data-vo=voices],body.lv .vobox [data-vo=fedit]{display:none}
 @media (prefers-reduced-motion:reduce){#lvbar .lvorb i{animation:none!important}}
+body.lv #app{padding-bottom:96px}
