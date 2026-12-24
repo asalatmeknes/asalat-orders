@@ -50,7 +50,7 @@ function lvMsg(m){if(m.usageMetadata)lvUse(m.usageMetadata);if(m.serverContent&&
   if(c.inputTranscription&&c.inputTranscription.text){LV.last=Date.now();if(LV.fresh!==0){LV.me='';LV.fresh=0}LV.me=(LV.me+c.inputTranscription.text).slice(-120);if(!LV.q.length)lvBar('hear')}
   if(c.outputTranscription&&c.outputTranscription.text){if(LV.fresh===0){LV.cap='';LV.fresh=1}LV.cap=(LV.cap+c.outputTranscription.text).slice(-160)}
   ((c.modelTurn||{}).parts||[]).forEach(p=>{if(p.inlineData&&p.inlineData.data){LV.last=Date.now();lvPlay(p.inlineData.data)}})}
- if(m.toolCall)(m.toolCall.functionCalls||[]).forEach(f=>{let r;try{r=lvTool(f.name,f.args||{})}catch(e){r={error:'تعذّر ذلك'}}LV.last=Date.now();lvSend({toolResponse:{functionResponses:[{id:f.id,name:f.name,response:r}]}})})}
+ if(m.toolCall)(m.toolCall.functionCalls||[]).forEach(f=>{let r;try{r=lvTool(f.name,f.args||{})}catch(e){r={error:'تعذّر ذلك'}}const S=x=>{LV.last=Date.now();lvSend({toolResponse:{functionResponses:[{id:f.id,name:f.name,response:x}]}})};if(r&&r.then)r.then(S,()=>S({error:'تعذّر ذلك'}));else S(r)})}
 
 /* ---------- 24/12: the paid plan — clients, prices, workers. On the free plan (LV.paid false) none of this leaves the phone ---------- */
 const lvNorm=x=>String(x||'').toLowerCase().replace(/[\u064b-\u0652\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/\s+/g,' ').trim();
@@ -120,7 +120,7 @@ function lvTool(n,a){
  /* offered by the server only on the paid plan; the search happens here, only numbers and states go back */
  if(n==='find_order'){if(!LV.paid)return {error:'غير متاح'};const N=lvNorm,q=N(a.name);if(q.length<2)return {error:'الاسم ناقص'};const H=orders.filter(x=>x.status!=='draft'&&!x.deleted&&x.noFinal&&N((x.client||{}).nick+' '+(x.client||{}).name).includes(q));return {count:H.length,orders:H.slice(0,10).map(x=>({no:+x.no,client:dn(x.client),products:prodKinds(x),status:ostName(ostOf(x))}))}}
  if(n==='late_followups'){const L=follows.filter(f=>!f.deleted&&fLate(f));return {count:L.length,order_numbers:[...new Set(L.map(f=>+f.ono||0).filter(Boolean))]}}
- {const d=$('#v6dlg');if(d&&!d.hidden&&!['list_orders','order_info','find_order','money','workers','attendance','appointments','followups','client_info','order_notes','contract_info','requests'].includes(n))return {error:'هناك سؤال مفتوح على الشاشة. اطلب منه أن يجيب عنه أولاً.'}}
+ {const d=$('#v6dlg');if(d&&!d.hidden&&!['see_page','press','fill','lookup','list_orders','order_info','find_order','money','workers','attendance','appointments','followups','client_info','order_notes','contract_info','requests'].includes(n))return {error:'هناك سؤال مفتوح على الشاشة. اطلب منه أن يجيب عنه أولاً.'}}
  if(vdOn()&&['open_order','open_sheet','record_absence','record_overtime','new_appointment'].includes(n))return {error:'توجد مسودة طلبية مفتوحة. اطلب منه أن يحفظها أو يلغيها أولاً.'};
  const ex=lvExtra(n,a,o,miss)||lvMore(n,a,o,miss);if(ex)return ex;
  if(n==='end_conversation'){setTimeout(()=>{const z=()=>LV.q.length?setTimeout(z,300):lvEnd();z()},1500);return {ok:true}}
