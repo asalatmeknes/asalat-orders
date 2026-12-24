@@ -32,6 +32,14 @@ with sync_playwright() as p:
     X = lambda t: (G("(t=>G.say({serverContent:{outputTranscription:{text:t}}}))(%s)" % json.dumps(t)), A.wait_for_timeout(80), G("G.out.filter(x=>x.realtimeInput&&x.realtimeInput.text&&x.realtimeInput.text.includes('بلغة أخرى')).length"))[2]
     NEW = lambda t: G("(t=>{G.say({serverContent:{turnComplete:true}});G.say({serverContent:{inputTranscription:{text:t}}})})(%s)" % json.dumps(t))
     NEW('فتح الطلبيات'); ok('a sentence in Spanish: cut, darija asked', X('Claro, aquí tienes la lista') == 1); ok('once for one answer', X(' de los pedidos de hoy') == 1); NEW('واخا'); ok('darija with foreign words: left alone', X('ملف CNC MDF vitrage premium deluxe') == 1)
+    SAY = lambda parts, sec=0.6: (G("(L=>{G.say({serverContent:{turnComplete:true}});LV_=0;L.forEach(([t,s])=>{G.say({serverContent:{modelTurn:{parts:[{inlineData:{mimeType:'audio/pcm;rate=24000',data:btoa('\\0'.repeat(48000*s))}}]}}});if(t)G.say({serverContent:{outputTranscription:{text:t}}})})})(%s)".replace('LV_=0;', '') % json.dumps([[t, sec] for t in parts])), E(A, 'LV.q.length'))[1]
+    DONE = lambda: (G("G.say({serverContent:{turnComplete:true}})"), E(A, 'LV.q.length'), E(A, '(lvQuiet(),LV.cap)'))[1:]
+    for w in (['تم.'], ['Done'], ['وا', 'خا، ', 'ها هي'], ['تم ', 'الحفظ بنجاح']): n = SAY(w, .4); d = DONE(); ok('«%s»: never heard' % ''.join(w), n == 0 and d[0] == 0 and d[1] == '', [n, d])
+    for w in (['440. وB؟'], ['تم. ', 'شنو القسم؟'], ['أكّد'], ['ساعتين لعمر'], ['لا'], ['إيه']): n = SAY(w); d = DONE(); ok('«%s»: heard whole' % ''.join(w), d[0] == len(w), [n, d])
+    n = SAY([''] * 5); ok('sound without words: heard, not kept waiting', n >= 4, n); DONE()
+    bn = lambda: (A.wait_for_timeout(1000), E(A, 'LV.bn||0'))[1]
+    n = bn(); tool('open_order', {'no': 25}); SAY(['تم'], .4); DONE(); ok('opened, «تم» dropped: one beep', bn() == n + 1); n = bn(); tool('open_order', {'no': 99}); ok('refused: no beep', bn() == n)
+    tool('open_order', {'no': 25}); SAY(['خاصها النجارة']); ok('he speaks: no beep', bn() == n); DONE()
     NEW('تكلم معايا بالإنجليزية'); ok('another language when he asks for it', X('Sure, here are the late orders today') == 1)
     E(A, "(prefs.lang='en',1)"); A.wait_for_timeout(1300); ok('the language of the app changed: he follows', 'الإنجليزية' in G("G.out.filter(x=>x.realtimeInput&&x.realtimeInput.text).map(x=>x.realtimeInput.text).join('|')") and 'RESPOND IN ENGLISH' in E(A, 'lvNotes()')); E(A, "(prefs.lang='ar',1)"); A.wait_for_timeout(1200)
     r = tool('open_order', {'no': 25}); A.wait_for_timeout(200); ok('nothing to say after it: silent', tool('open_order', {'no': 25, 'done': True}) == {'result': 'ok', 'scheduling': 'SILENT'} and 'error' in tool('open_order', {'no': 99, 'done': True})); ok('opens the order, the talk goes on', r.get('opened') and E(A, "view+curOrder") == 'orderoV25' and A.locator('#lvbar:visible').count() == 1, r)
