@@ -67,8 +67,11 @@ const lvDate=d=>/^\d{4}-\d\d-\d\d$/.test(d||'')&&!isNaN(Date.parse(d+'T12:00:00Z
 const lvForm='الصفحة مفتوحة ومملوءة. اطلب منه أن يراجعها ويضغط حفظ. لا تقل إنها حُفظت.';
 /* a card of this file: what «تأكيد» does is kept in LV.act */
 function lvAsk(small,big,act,btn){voClose();LV.act=act;LV.wait=1;voBox(btn?'رسالة واتساب':'هل أحفظ هذا؟',`<div class="vochg"><small>${small}</small>${big}</div><div class="row">${btn||'<button class="btn main" data-lv="ok">تأكيد</button>'}<button class="btn" data-vo="x">إلغاء</button></div>`);return {saved:false,shown_on_screen:true,next:'اطلب منه بكلمة قصيرة أن يضغط على الشاشة. لا تقل إن الأمر تم.'}}
+/* may this page be left for another? not while something is being written */
+const lvFree=()=>!['new','fedit','visit'].includes(view)&&!rec&&!(typeof SET_HOLD!=='undefined'&&SET_HOLD&&view==='settings')&&!(view==='deal'&&DLV.f)&&!(view==='att'&&(ATV.p&&ATV.p!=='one'||ATV.act))&&!(view==='client'&&cdirty)&&!vdOn();
+const lvRecs=(L,m)=>L.filter(x=>x.status!=='x'&&atIn(x,m)).sort(atSort).slice(0,25).map(x=>({worker:wName(x.worker),kind:lvTxt(atKind(x)),when:lvTxt(atRange(x)),amount:lvTxt(atQty(x)),order_no:+x.ono||undefined,state:AT_ST[x.status][0]}));
 function lvMore(n,a,o,miss){const P=['money','workers','attendance','appointments','record_absence','record_overtime','new_appointment','whatsapp_message'];if(P.includes(n)&&!LV.paid)return {error:'غير متاح'};
- const busy=()=>!VO_VIEWS.includes(view)&&!['att','visits'].includes(view)||(view==='att'&&ATV.p&&ATV.p!=='one');
+ const busy=()=>!lvFree();
  if(n==='followups'){const L=lvFols().filter(f=>(!a.no||(o&&f.order===o.id))&&(!a.late_only||fLate(f)));return a.no&&!o?miss():{count:L.length,followups:L.slice(0,20).map(lvFol)}}
  if(n==='close_followup'){const f=lvFols().find(x=>+x.no===+a.followup_no);if(!f)return {error:'لا توجد متابعة مفتوحة بهذا الرقم'};const fee=fFeeOpen(f);
   return lvAsk(`${esc(fNo(f))} · الطلبية ${esc(String(f.ono||''))}`,`<b>إغلاق المتابعة</b><span>${esc(f.title||'')}</span>${fee?'<p class="warn">تنبيه: رسومها لم تُدفع بعد.</p>':''}`,async()=>{fCall('follow_act',{p_id:f.id,p_act:'close',p_to:null,p_note:'',p_media:null},f.id);render(true);return ['أُغلقت المتابعة '+fNo(f),{k:'c',id:f.id,st:f.status}]})}
@@ -79,7 +82,11 @@ function lvMore(n,a,o,miss){const P=['money','workers','attendance','appointment
  if(n==='money'){const L=orders.filter(x=>x.status==='saved'&&!x.deleted&&!oArc(x)&&!isDraft(x)).map(x=>[x,lvMoney(x)]).filter(([,m])=>m&&m.left_aed>0),row=([x,m])=>({no:+x.no,client:dn(x.client),left_aed:m.left_aed,next_payment_aed:m.next_payment_aed||null,next_payment_date:m.next_payment_date||''});
   const S=L.filter(([,m])=>m.next_payment_aed);return {left_total_aed:dlR(S.reduce((t,[,m])=>t+m.left_aed,0)),late:S.filter(([,m])=>m.payment_late).slice(0,20).map(row),next_7_days:S.filter(([,m])=>m.next_payment_date>=atToday()&&m.next_payment_date<=atAdd(atToday(),7)).slice(0,20).map(row)}}
  if(n==='workers'){const t=atToday(),A=attAll();return {today:t,workers:(staff.workers||[]).filter(w=>w.name).map(w=>{const x=A.find(y=>y.worker===w.id&&y.kind!=='ot'&&y.type!=='late'&&!['x','n','w'].includes(y.status)&&y.d<=t&&(y.d2||y.d)>=t);return {name:w.name,department:dName(w.dept)||'',today:x?lvTxt(atKind(x)):'لا يوجد غياب مسجل'}}),waiting_requests:attWait()}}
- if(n==='attendance'){const w=lvWorker(a.worker);if(w.error)return w;const m=/^\d{4}-\d\d$/.test(a.month||'')?a.month:atToday().slice(0,7),s=atSum(attAll().filter(x=>x.worker===w.w.id),m);return {worker:w.w.name,month:m,overtime_hours:+atNum(s.ot),leave_days:s.leave,absent_excused_days:s.excused,absent_unexcused_days:s.unexcused,sick_days:s.sick,late_hours:+atNum(s.late),warnings:s.warn,waiting_requests:s.wait}}
+ if(n==='attendance'){const m=/^\d{4}-\d\d$/.test(a.month||'')?a.month:atToday().slice(0,7),A=attAll(),one=L=>{const s=atSum(L,m);return {overtime_hours:+atNum(s.ot),leave_days:s.leave,absent_excused_days:s.excused,absent_unexcused_days:s.unexcused,sick_days:s.sick,late_hours:+atNum(s.late),warnings:s.warn,deduction_days:s.dd,deduction_hours:+atNum(s.dh),waiting_requests:s.wait}};
+  /* 24/12 (asked): «the overtime report» — no name needed; the page itself opens beside the answer */
+  const show=wid=>{if(!lvFree())return false;Object.assign(ATV,{p:'',tab:'w',m,w:wid||'',cur:'',f:null,act:null});view='att';render();window.scrollTo(0,0);return true};
+  if(!String(a.worker||'').trim()){const W=(staff.workers||[]).filter(w=>w.name).map(w=>({name:w.name,...one(A.filter(x=>x.worker===w.id))}));return {month:m,all_workers:one(A),workers:W,records:lvRecs(A.filter(x=>x.kind==='ot'),m),page_opened:show('')}}
+  const w=lvWorker(a.worker);if(w.error)return w;const L=A.filter(x=>x.worker===w.w.id);return {worker:w.w.name,month:m,...one(L),records:lvRecs(L,m),page_opened:show(w.w.id)}}
  if(n==='appointments'){const L=vsMine();return {count:L.length,appointments:L.slice(0,15).map(v=>({client:vsName(v),date:v.d,time:v.t,goes:v.who==='mgr'?'المدير':wName(v.who),status:lvTxt((vsCf(v)||[])[1]||''),address:v.ad||''}))}}
  if(n==='record_absence'||n==='record_overtime'){if(busy())return {error:'هناك صفحة مفتوحة للتعديل. اطلب منه أن يحفظها أو يغلقها أولاً.'};const w=lvWorker(a.worker);if(w.error)return w;const d=lvDate(a.date);if(!d)return {error:'التاريخ ناقص'};
   if(n==='record_overtime'){const f=lvMin(a.from),t=lvMin(a.to);if(isNaN(f)||isNaN(t))return {error:'الوقت ناقص'};voClose();atNew('ot');Object.assign(ATV.f,{d,f,t,worker:w.w.id,oid:o?o.id:a.no?null:''})}
@@ -107,7 +114,7 @@ function lvTool(n,a){
  const ex=lvExtra(n,a,o,miss)||lvMore(n,a,o,miss);if(ex)return ex;
  if(n==='end_conversation'){setTimeout(()=>{const z=()=>LV.q.length?setTimeout(z,300):lvEnd();z()},1500);return {ok:true}}
  if(!['open_order','open_sheet','department_done','add_followup','set_status'].includes(n))return {error:'غير متاح'};
- if(!o)return miss();if(!VO_VIEWS.includes(view))return {error:'هناك صفحة مفتوحة للتعديل. اطلب منه أن يحفظها أو يغلقها أولاً.'};
+ if(!o)return miss();if(!lvFree())return {error:'هناك صفحة مفتوحة للتعديل. اطلب منه أن يحفظها أو يغلقها أولاً.'};
  const d={person:false,no,heard:'',dept:'',status:'',text:''};LV.note=null;
  if(n==='open_order'||n==='open_sheet'){d.action=n;VO.r=d;voDo(d);return LV.note?{error:LV.note}:{ok:true,opened:true}}
  if(n==='department_done'){d.action='dept_done';d.dept=String(a.department||'').trim()}else if(n==='add_followup'){d.action='add_follow';d.text=String(a.text||'').trim().slice(0,200)}else{d.action='order_status';d.status=['work','ready'].includes(a.status)?a.status:''}
