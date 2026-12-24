@@ -1,17 +1,21 @@
 from base import *
 import base64
-build(); srv = serve(); fs = FakeSupa(); REP = {}; SENT = []; READY = {'v': False}
+build(); srv = serve(); fs = FakeSupa(); REP = {}; SAID = []; TTS = {'s': 200}; WAV = 'UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQIAAAAAAA=='; SENT = []; READY = {'v': False}
 def fn(r):
     q = r.request
     H = {'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*'}
     if q.method == 'OPTIONS': return r.fulfill(status=200, headers=H)
     if not READY['v']: return r.fulfill(status=404, headers=H, body='{}')
+    if 'voices=1' in q.url: return r.fulfill(status=200, headers=H, body='{"voices":[{"id":"ma-01","name":"Yassine","lang":"ar-MA","accent":"Moroccan"}]}')
     if q.method == 'GET': return r.fulfill(status=200, headers=H, body='{"ok":true}')
-    SENT.append(json.loads(q.post_data)); r.fulfill(status=REP.get('_s', 200), headers=H, body=json.dumps({k: v for k, v in REP.items() if k != '_s'}))
+    pd = json.loads(q.post_data)
+    if 'say' in pd:
+        SAID.append(pd); return r.fulfill(status=TTS['s'], headers=H, body=json.dumps({'audio': WAV} if TTS['s'] == 200 else {'error': 'quota'}))
+    SENT.append(pd); r.fulfill(status=REP.get('_s', 200), headers=H, body=json.dumps({k: v for k, v in REP.items() if k != '_s'}))
 def rep(**k): REP.clear(); REP.update({'heard': 'جملة', 'action': 'unclear', 'no': 0, 'dept': '', 'status': '', 'text': '', 'person': False}); REP.update(k)
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'])
-    ca, A = device(b, fs, permissions=['microphone']); ca.route('**/functions/v1/voice-ask', fn)
+    ca, A = device(b, fs, permissions=['microphone']); ca.route('**/functions/v1/voice-ask*', fn)
     register(A, 'المدير', '0501111111', 'secret1'); home(A); A.wait_for_timeout(1500)
     ok('the function is not there yet: no button, the app as before', A.locator('#vofab:visible').count() == 0)
     READY['v'] = True; E(A, "voProbe().then(()=>1)"); A.wait_for_timeout(300)
@@ -52,6 +56,15 @@ with sync_playwright() as p:
     E(A, "(()=>{const b=document.querySelector('#v6dlg:not([hidden]) button:last-child');b&&b.click();if(PV)pvClose();view='home';render();return 1})()"); A.wait_for_timeout(300)
     say(_s=429, error='quota'); ok('free quota reached: told plainly', 'حد الباقة المجانية' in T())
     A.click('#vosheet [data-vo=x]'); A.screenshot(path='/tmp/v0.png')
+    ok('no voice chosen: nothing is sent to be spoken', SAID == [])
+    A.evaluate("document.querySelector('#vofab').click()"); wait(A, "!!document.querySelector('[data-vo=stop]')"); A.click('[data-vo=voices]'); wait(A, "document.querySelector('#vovl')&&document.querySelector('#vovl').innerText.includes('Yassine')")
+    ok('the Moroccan voice comes first', 'مغربي' in A.locator('.vovr').first.inner_text(), T()[:200]); A.wait_for_timeout(200); A.screenshot(path='/tmp/vv.png')
+    ok('the recording was dropped', E(A, '!VO.mr'))
+    A.click('[data-vo=pace][data-i=s]'); A.locator('[data-vo=try]').first.click(); A.wait_for_timeout(500); ok('listening', SAID and SAID[-1] == {'say': 'عندك جوج طلبيات معطلين.', 'voice': 'ma-01', 'pace': 's'}, SAID)
+    A.locator('[data-vo=use]').first.click(); A.click('#vosheet [data-vo=x]'); say(action='late_orders'); ok('the answer in darija, in this voice', SAID[-1]['say'] == 'عندك طلبية وحدة معطلة.' and SAID[-1]['voice'] == 'ma-01', SAID[-1])
+    n = len(SAID); A.click('#vosheet [data-vo=x]'); say(action='late_orders'); ok('the same sentence is not asked twice', len(SAID) == n)
+    TTS['s'] = 429; say(action='open_order', no=25); A.wait_for_timeout(300); n = len(SAID); say(action='open_order', no=26); ok('quota used up: the phone voice takes over', len(SAID) == n and E(A, 'VO.noTts>Date.now()'))
+    ok('no client name was ever sent to be spoken', all('زبون سري' not in x['say'] for x in SAID))
     E(A, "(()=>{view='new';render();return 1})()"); ok('hidden while an order is being written', A.locator('#vofab:visible').count() == 0)
     ok('no page errors', not A.errs, A.errs)
     ctx, W = device(b, fs, permissions=['microphone']); ctx.route('**/functions/v1/voice-ask', fn); register(W, 'عمر', '0502222222', 'secret2'); W.wait_for_timeout(500)

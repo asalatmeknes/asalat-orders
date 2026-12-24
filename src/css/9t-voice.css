@@ -9,3 +9,6 @@ body.vo #app{padding-bottom:88px}
 .vowave{display:flex;justify-content:center;align-items:center;gap:6px;height:84px}.vowave i{width:7px;height:70px;border-radius:4px;background:var(--pri);transform:scaleY(.12);transition:transform .09s linear}
 .vowait{text-align:center;padding:24px 0}.volist{display:grid;gap:8px;margin-bottom:12px}#toast .arcundo[data-vo]{pointer-events:auto}
 @media (prefers-reduced-motion:reduce){#vofab,.vowave i{transition:none}}
+/* 24/12 — «صوت التطبيق» */
+.vopk{display:grid;gap:8px;margin-bottom:12px}.vopk.p3{grid-template-columns:repeat(3,1fr)}.vopk [aria-pressed=true]{border:2px solid var(--pri);font-weight:700;background:var(--soft)}
+.vovr{display:flex;align-items:center;gap:10px;padding:8px;border:1.5px solid var(--line);border-radius:14px;margin-bottom:8px}.vovr.on{border:2px solid var(--pri)}.vovr .grow{flex:1;min-width:0}.vovr small{display:block;color:var(--mut)}.vovr .btn{flex:none}.vovr .wait{opacity:.45}
