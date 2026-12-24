@@ -1,6 +1,6 @@
 /* Asalat Orders — the client's page on his phone (23/12): it opens without a connection, and shows his reminders.
    Its own worker, for the folder t/ only: it has nothing to do with the app of the workshop. */
-const C = 'asalat-t-20261224182741';
+const C = 'asalat-t-20261224185034';
 self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.add('./')).catch(() => {}).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('asalat-t-') && x !== C).map(x => caches.delete(x)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => { if (e.request.mode === 'navigate') e.respondWith(fetch(e.request).catch(() => caches.match('./').then(m => m || Response.error()))); });
