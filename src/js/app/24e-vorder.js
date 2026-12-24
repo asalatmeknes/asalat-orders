@@ -10,7 +10,7 @@ const vdOn=()=>!!VD&&!!$('#vdraft')&&!$('#vdraft').hidden;
 const vdKeep=()=>{if(VD){VD.at=Date.now();store(VD_KEY,VD)}else try{localStorage.removeItem(VD_KEY)}catch(e){}};
 const vdCli=()=>VD.cid?clients.find(c=>c.id===VD.cid):null;
 /* the walls (salon) and the width and height (curtain) of a product: [key, name, value] */
-const vdNums=it=>it.type==='salon'?(!it.shape?[]:it.shape==='R'?[['ra','طول القوس',num(it.ra)],['ro','عرض المدخل',num(it.ro)]]:sidesOf(it).map(k=>[k,(sF(it)?'الإسفنج ':'الجدار ')+k,num(it.wood[k])])):it.type==='curtain'?[...(cshape(it)==='I'?[['width','العرض',num(it.width)]]:cSegs(it).map(k=>['cs'+k,cshape(it)==='R'?'طول القوس':'الجزء '+k,num((it.cs||{})[k])])),['height','الارتفاع',num(it.height)]]:[];
+const vdNums=it=>it.type==='salon'?(!it.shape?[]:it.shape==='R'?[['ra','طول القوس',num(it.ra)],['ro','عرض المدخل',num(it.ro)]]:[...sidesOf(it).map(k=>[k,(sF(it)?'الإسفنج ':'الجدار ')+k,num(it.wood[k])]),...(isLF(it)?[['gap','الفتحة بين الجهتين',num(it.wood.gap)]]:[])]):it.type==='curtain'?[...(cshape(it)==='I'?[['width','العرض',num(it.width)]]:cSegs(it).map(k=>['cs'+k,cshape(it)==='R'?'طول القوس':'الجزء '+k,num((it.cs||{})[k])])),['height','الارتفاع',num(it.height)]]:[];
 const vdBad=(it,v)=>it.type==='salon'&&it.shape!=='R'&&v%5!==0;
 const vdLeft=()=>VD.items.flatMap((it,i)=>vdNums(it).filter(([k,,v])=>v&&(vdBad(it,v)||!VD.ok[it.uid+k])).map(([k])=>[i,k]));
 const vdMiss=()=>[...new Set([...Object.values(VD.a||{}).filter(x=>x.v===null).map(x=>x.n),...VD.items.flatMap((it,i)=>vdNums(it).filter(x=>!x[2]).map(([,n])=>n))])];

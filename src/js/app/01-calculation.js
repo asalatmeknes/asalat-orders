@@ -107,7 +107,7 @@ function issues(it){if(isSimple(it))return issuesSimple(it);const out=[];
 is longer than the wall facing it */
 if(it.shape==='O'){const a=num(it.wood.A),cc=num(it.wood.C),b=num(it.wood.B),dd=num(it.wood.D),g=cjoin(it);
 if(g==='D'||g==='B'){const op=g==='D'?'B':'D',cl=g==='D'?'D':'B',vo=num(it.wood[op]),vc=num(it.wood[cl]);if(vo&&vc&&vo-vc>5)out.push(`${op} (طرف المدخل) أطول من ${cl} بـ ${f1(vo-vc)}‎ cm.`)}
-else{if(a&&cc&&Math.abs(a-cc)>5)out.push(`A و C متقابلان ويختلفان بـ ${f1(Math.abs(a-cc))}‎ cm.`);if(b&&dd&&Math.abs(b-dd)>5)out.push(`B و D متقابلان ويختلفان بـ ${f1(Math.abs(b-dd))}‎ cm.`)}}
+else{if(g==='LF'&&!num(it.wood.gap))out.push('الفتحة بين الجهتين: القياس ناقص.');if(g!=='LF'&&a&&cc&&Math.abs(a-cc)>5)out.push(`A و C متقابلان ويختلفان بـ ${f1(Math.abs(a-cc))}‎ cm.`);if(b&&dd&&Math.abs(b-dd)>5)out.push(`B و D متقابلان ويختلفان بـ ${f1(Math.abs(b-dd))}‎ cm.`)}}
  it.corners.forEach((cn,i)=>{if(cn.type!=='pass'&&(!num(cn.a)||!num(cn.b)))out.push(`الزاوية ${i+1}: المقاس ناقص.`);else if(cn.type==='poly'){const t=Math.tan(polyAng(it)/2*Math.PI/180),mn=(num(it.depth)||75)/t;if(num(cn.a)<=mn)out.push(`الزاوية ${i+1}: مقاس الزاوية يجب أن يكون أكبر من ${f1(mn)}.`)}else if((cn.type==='tri'||cn.type==='cushion')&&!triGeom(num(cn.a),num(it.depth)||75).ok)out.push(`الزاوية ${i+1}: مقاس الزاوية يجب أن يكون أكبر من عمق الإسفنج.`)});
  return out}
 
@@ -121,6 +121,7 @@ function frames(it){syncR(it);const d=num(it.depth)||75,L=k=>woodEff(it,k)||(k==
   else if(gv==='LS'){W=Math.max(L('A'),L('C'));H=L('B')+g+d;F.A={o:[W-L('A'),0],u:[1,0],n:[0,1]};F.B={o:[W,0],u:[0,1],n:[-1,0]}}
   else{W=Math.max(L('A'),L('C'))+g+d;H=Math.max(L('B'),L('D'))+g+d;F.A={o:[W-L('A'),0],u:[1,0],n:[0,1]};F.B={o:[W,0],u:[0,1],n:[-1,0]};F.D={o:[0,H],u:[0,-1],n:[1,0]}}
   F.C=gv==='LL'?{o:[L('C'),H],u:[-1,0],n:[0,-1]}:{o:[(W+L('C'))/2,H],u:[-1,0],n:[0,-1]};return{d,W,H,L,F}}
+ if(gv==='LF'){const g=num(it.wood.gap)||120,W=L('C')+g+L('A');return{d,W,H:Math.max(L('B'),L('D')),L,F:{A:{o:[L('C')+g,0],u:[1,0],n:[0,1]},B:{o:[W,0],u:[0,1],n:[-1,0]},C:{o:[0,0],u:[1,0],n:[0,1]},D:{o:[0,L('D')],u:[0,-1],n:[1,0]}}}}
  if(gv==='M'||gv==='AA'){const gap=Math.max(90,d*1.2),wA=gv==='AA'?L('A1')+L('A2')+gap:L('A'),wC=L('C1')+L('C2')+gap,W=Math.max(wA,wC),H=Math.max(L('B'),L('D'));
   const F={B:{o:[W,0],u:[0,1],n:[-1,0]},C1:{o:[W,H],u:[-1,0],n:[0,-1]},C2:{o:[L('C2'),H],u:[-1,0],n:[0,-1]},D:{o:[0,H],u:[0,-1],n:[1,0]}};
   if(gv==='AA'){F.A1={o:[0,0],u:[1,0],n:[0,1]};F.A2={o:[W-L('A2'),0],u:[1,0],n:[0,1]}}else F.A={o:[0,0],u:[1,0],n:[0,1]};
@@ -180,6 +181,7 @@ if(mode!=='mat')labels.push({x:lp[0],y:lp[1],t:num(it.wood[k])?(wood?num(it.wood
 if(two&&!F[k].arc){const lq=at(k,len/2,off-G2);labels.push({x:lq[0],y:lq[1],t:f1(num(it.wood[k]))+'‎ cm',cls:'wallg',deg:ang,word:'قياس الجدار',ws:wsOf(F[k].n,ang)});pts.push(at(k,len/2,-62-bx-G2));/* 18/12: the wall line runs over the back thickness and the end pieces — longer than the wood line by what was deducted */
 const bc=backCut(it,k),ec=endCut(it,k),w0=-(bc.s+ec.s),w1=len+bc.e+ec.e;LN(k,w0,w1,-9-bx-G2,'g');lines.push([at(k,w0,-15-bx),at(k,w0,-15-bx-G2),'t']);lines.push([at(k,w1,-15-bx),at(k,w1,-15-bx-G2),'t']);pts.push(at(k,w0,-9-bx-G2),at(k,w1,-9-bx-G2));pts.push(at(k,len/2,-44-bx-G2))}
    if(wood)LN(k,0,len,-14-bx);else if((mode==='plan'||mode==='arms'||mode==='back')){LN(k,0,len,-9-bx,'w');lines.push([at(k,0,0),at(k,0,-15-bx),'t']);lines.push([at(k,len,0),at(k,len,-15-bx),'t'])}}});
+ if(!mini&&isLF(it)&&num(it.wood.gap)){const p1=at('C',L('C'),d/2),p2=at('A',0,d/2),y=d+(wood?50:22);pts.push([p1[0],y+14]);lines.push([p1,p2,'e']);labels.push({x:(p1[0]+p2[0])/2,y,t:(wood?'':'الفتحة ')+f1(num(it.wood.gap))+'‎ cm',cls:'edim'})}
  if(!mini&&it.shape==='R'){const len=L('A'),p1=at('A',0,0),p2=at('A',len,0),g=rGeo(it);lines.push([p1,p2,'e']);const m=[(p1[0]+p2[0])/2,(p1[1]+p2[1])/2+22];pts.push([m[0],m[1]+14]);labels.push({x:m[0],y:m[1],t:'المدخل '+f1(g.c)+'‎ cm',cls:'edim'})}
  /* decision of 17/12 (sheet, arms page): a decoration piece with an armrest/box — teal decoration and amber armrest/box, colours only: the numbers are on the card rows in the same colours (numbers in the small plan collided with the red circle) */
  const ECOL=!!(svg.dataset&&svg.dataset.bare);
@@ -257,7 +259,7 @@ if(l.cls==='bpid')return `<text x="${x}" y="${y+4}" transform="rotate(${l.deg} $
  /* 17/12: a decoration piece with its armrest/box gets one circle around both — [x, y, radius] (radius 0 = the usual small circle) */
  if(svg.__items)svg.__marks=svg.__items.map(o=>{const c=X(at(o.k,o.p,d/2));if(!o.span)return c;const a=X(at(o.k,o.p-o.span/2,0)),b=X(at(o.k,o.p+o.span/2,d));return [c[0],c[1],Math.hypot(b[0]-a[0],b[1]-a[1])/2]});
  svg.innerHTML=s;
- if(wood){const ov=svg.parentElement.querySelector('.ov');if(ov)ov.querySelectorAll('.dimin').forEach(el=>{const p=dims[el.dataset.k];if(p){el.style.left=p[0]+'px';el.style.top=p[1]+'px'}})}}
+ if(wood){const ov=svg.parentElement.querySelector('.ov');if(isLF(it)&&dims.A&&dims.C&&dims.A[0]-dims.C[0]<112){const m=(dims.A[0]+dims.C[0])/2;dims.A[0]=m+56;dims.C[0]=m-56}if(ov)ov.querySelectorAll('.dimin').forEach(el=>{const p=dims[el.dataset.k];if(p){el.style.left=p[0]+'px';el.style.top=p[1]+'px'}})}}
 function drawAll(){const it=edit!=null&&order.items[edit];if(!it||it.type!=='salon')return;document.querySelectorAll('svg[data-plan]').forEach(s=>drawPlan(s,it,s.dataset.hi||null,s.dataset.plan))}
 const LEGEND=`<div class="legend"><span><i style="background:#8b6b4a;opacity:.7"></i>الخشب</span><span><i style="background:#5a6fd6"></i>الإسفنج</span><span><i style="background:#262b3d"></i>مسند / زاوية خشبية</span><span><i style="background:#6b4a2b"></i>بوكس</span></div>`;
 const legendFor=it=>backT(it)?LEGEND.replace(/<\/div>$/,`<span><i style="background:${BACKC}"></i>الظهر</span></div>`):LEGEND;

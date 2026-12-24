@@ -140,9 +140,9 @@ with sync_playwright() as p:
         ok('carved front on the end panels too, flush with them', E(A, "(()=>{const n=S3D.ends();return n.length>0&&n.every(x=>x.len>70&&Math.abs(x.out-2)<.01&&x.m===1)&&n.length===endsOf(S3D.it).filter(([k,p])=>(S3D.it.etype[k+p]||'arm')!=='none').length})()"), E(A, 'JSON.stringify(S3D.ends())')); A.click('[data-s3="close"]'); A.wait_for_timeout(150)
     print('— G-lounges, polygons, model heights (19/12)')
     W8 = {'A': '520', 'B': '480', 'C': '360', 'D': '480', 'A1': '220', 'A2': '220', 'C1': '220', 'C2': '220'}
-    for cj in ('B', 'D', 'M', 'AA', 'US', 'LS', 'LL'):
+    for cj in ('B', 'D', 'M', 'AA', 'US', 'LS', 'LL', 'LF'):
         o = mk('O', W8, n='صالة ' + cj, cj=cj, ct='tri', back=['B']); page(A, o); A.click('[data-s3d]'); A.wait_for_timeout(500)
-        ok(f'G {cj}: drawn, every side, cushion and end of the order', E(A, "(()=>{const it=S3D.it,c=calc(it),P=S3D.PK();return P.filter(x=>x.t==='cu').length===cdList(it,c).length&&new Set(P.filter(x=>x.t==='fo').map(x=>x.key)).size===sidesOf(it).reduce((t,k)=>t+c[k].segs.length,0)&&P.filter(x=>x.t==='ar').length===endsOf(it).length&&S3D.ends().length===endsOf(it).length&&P.every(x=>x.o.every(Number.isFinite))})()") and not A.errs, A.errs[:2])
+        ok(f'G {cj}: drawn, every side, cushion and end of the order', E(A, "(()=>{const it=S3D.it,c=calc(it),P=S3D.PK();return P.filter(x=>x.t==='cu').length===cdList(it,c).length&&new Set(P.filter(x=>x.t==='fo').map(x=>x.key)).size===sidesOf(it).reduce((t,k)=>t+c[k].segs.length,0)&&P.filter(x=>x.t==='ar').length===endsOf(it).filter(([k,p])=>eKind(it,k+p)!=='none').length&&S3D.ends().length===endsOf(it).filter(([k,p])=>eKind(it,k+p)!=='none').length&&P.every(x=>x.o.every(Number.isFinite))})()") and not A.errs, A.errs[:2])
         shot(A, 'G' + cj); A.click('[data-s3="close"]'); A.wait_for_timeout(150)
     for pn in (3, 5, 6, 8, 12):
         o = mk('P', {k: '250' for k in 'ABCDEFGHIJK'[:pn - 1]}, n=f'مضلع {pn}', pn=pn, back=['A'] if pn == 6 else None); page(A, o); A.click('[data-s3d]'); A.wait_for_timeout(500)

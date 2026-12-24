@@ -18,7 +18,10 @@ const GDEF={B:{sides:['A','B','C','D'],corners:[['A','B'],['B','C'],['D','A']],e
  AA:{sides:['A1','A2','B','C1','C2','D'],corners:[['A2','B'],['B','C1'],['C2','D'],['D','A1']],ends:[['A1','e'],['A2','s'],['C1','e'],['C2','s']]},
  US:{sides:['D','A','B','C'],corners:[['D','A'],['A','B']],ends:[['D','s'],['B','e'],['C','s'],['C','e']]},
  LS:{sides:['A','B','C'],corners:[['A','B']],ends:[['A','s'],['B','e'],['C','s'],['C','e']]},
- LL:{sides:['A','B','C','D'],corners:[['A','B'],['C','D']],ends:[['A','s'],['B','e'],['C','s'],['D','e']]}};
+ LL:{sides:['A','B','C','D'],corners:[['A','B'],['C','D']],ends:[['A','s'],['B','e'],['C','s'],['D','e']]},
+ /* 24/12 (his drawing): two Ls side by side, C-D on the left and A-B on the right, open between C and A; the opening is written (it.wood.gap) */
+ LF:{sides:['A','B','C','D'],corners:[['A','B'],['D','C']],ends:[['A','s'],['B','e'],['C','e'],['D','s']]}};
+const isLF=it=>it.shape==='O'&&cjoin(it)==='LF';
 function rGeo(it){const len=num(it.ra)||900,c=Math.min(Math.max(num(it.ro)||0,1),len*.98),k=c/len;let lo=1e-6,hi=Math.PI-1e-6;for(let i=0;i<60;i++){const m=(lo+hi)/2;if(Math.sin(m)/m>k)lo=m;else hi=m}const th=lo+hi,Rr=len/th;return{len,c,R:Rr,D:2*Rr,th,al:2*Math.PI-th}}
 /* 24/12: the version of a salon — 'w' wood only, 'f' foam only (02b-salon-kind.js) */
 const sW=it=>!!it&&it.sv==='w',sF=it=>!!it&&it.sv==='f';
@@ -257,5 +260,5 @@ function ensure(it){const cs=cornersOf(it)||[];if(it.shape==='P'){while(it.corne
  while(it.corners.length<cs.length)it.corners.push({type:'cushion',a:settings.corner,b:settings.corner});it.corners.length=cs.length;
  cs.forEach(([p,n],i)=>{const c=it.corners[i];if(c.over!==p&&c.over!==n)c.over=n==='A'?n:p});
  if(!it.etype)it.etype={};if(it.sv)it.etype.sv=it.sv;/* 24/12: the only field of the version the client's page receives: no 3D there for wood or foam alone */if(!it.mids)it.mids={};
- (endsOf(it)||[]).forEach(([s,p])=>{if(it.ends[s+p]==null)it.ends[s+p]=settings.arm;if(!it.etype[s+p])it.etype[s+p]=num(it.ends[s+p])?'arm':'none'})}
+ (endsOf(it)||[]).forEach(([s,p])=>{/* beside the opening of LF: nothing at first, as on the model */if(it.ends[s+p]==null&&isLF(it)&&(s==='A'||s==='C')){it.ends[s+p]='0';it.etype[s+p]='none'}if(it.ends[s+p]==null)it.ends[s+p]=settings.arm;if(!it.etype[s+p])it.etype[s+p]=num(it.ends[s+p])?'arm':'none'})}
 
