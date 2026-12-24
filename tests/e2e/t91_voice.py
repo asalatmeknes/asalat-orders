@@ -66,7 +66,7 @@ with sync_playwright() as p:
     n = len(SAID); A.click('#vosheet [data-vo=x]'); say(action='late_orders'); ok('the same sentence is not asked twice', len(SAID) == n)
     TTS['s'] = 429; say(action='open_order', no=25); A.wait_for_timeout(300); n = len(SAID); say(action='open_order', no=26); ok('quota used up: the phone voice takes over', len(SAID) == n and E(A, 'VO.noTts>Date.now()'))
     ok('no client name was ever sent to be spoken', all('زبون سري' not in x['say'] for x in SAID))
-    E(A, "(()=>{view='new';render();return 1})()"); ok('hidden while an order is being written', A.locator('#vofab:visible').count() == 0)
+    E(A, "(()=>{view='new';render();return 1})()"); ok('smaller while an order is being written', A.locator('#vofab.sm:visible').count() == 1); A.wait_for_timeout(300); A.screenshot(path='/tmp/sm1.png'); E(A, "(view='chat',voSync(),1)"); ok('not over the chat', A.locator('#vofab:visible').count() == 0); E(A, "(view='new',voSync(),1)")
     ok('no page errors', not A.errs, A.errs)
     ctx, W = device(b, fs, permissions=['microphone']); ctx.route('**/functions/v1/voice-ask', fn); register(W, 'عمر', '0502222222', 'secret2'); W.wait_for_timeout(500)
     uid = fs.j("select uid from profiles where role<>'manager'")[0][0]['uid']; E(A, f"AUTH.sb.rpc('admin_set_profile',{{p_uid:'{uid}',p_status:'active',p_role:'worker',p_name:'عمر',p_worker:'w1'}}).then(r=>JSON.stringify(r))"); W.reload(); W.wait_for_timeout(3000)

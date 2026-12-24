@@ -7,14 +7,16 @@
    The button shows only where the function is ready: before that, nothing changes in the app.
    ===================================================================== */
 const VO={on:load('asalat-voice',false)===true,st:'',r:null,mr:null,undo:null,run:0};
-const VO_VIEWS=['home','orders','order','follows','follow','clients','client','more'];
+/* 24/12 (his remark: he leaves the app in the middle of the work, comes back, and the button is gone): the voice works on every page now, so its button is on every page; only the chat keeps its own microphone. On the pages where one writes it is smaller */
+const VO_VIEWS=['home','orders','order','follows','follow','clients','client','more'],VO_NOT=['chat'];
 const voUrl=()=>ASALAT_CFG.url.replace(/\/$/,'')+'/functions/v1/'+(ASALAT_CFG.voiceFn||'voice-ask');
 async function voHead(){const s=await AUTH.sb.auth.getSession(),t=s&&s.data&&s.data.session&&s.data.session.access_token;return {apikey:ASALAT_CFG.key,Authorization:'Bearer '+(t||''),'Content-Type':'application/json'}}
-async function voProbe(){try{const r=await fetch(voUrl(),{headers:await voHead()});VO.on=r.ok&&(await r.json()).ok===true;store('asalat-voice',VO.on)}catch(e){/* offline: as last time; the function missing: stays hidden */}voSync()}
+async function voProbe(){try{const r=await fetch(voUrl(),{headers:await voHead()});if(r.ok)VO.on=(await r.json()).ok===true;else if([403,404].includes(r.status))VO.on=false;store('asalat-voice',VO.on)}catch(e){/* offline: as last time; the function missing: stays hidden */}voSync()}
 if(window.AUTH&&AUTH.ready)AUTH.ready.then(()=>{let n=0;const go=()=>{if(AUTH.active()&&CANW()&&!AUTH.offline)voProbe();else if(++n<120)setTimeout(go,1000)};go()});
-function voSync(){document.body.classList.toggle('lv',!!window.LV_ON);const show=VO.on&&!window.LV_ON&&CANW()&&VO_VIEWS.includes(view)&&!document.body.classList.contains('gate');let b=$('#vofab');document.body.classList.toggle('vo',show);
+function voSync(){document.body.classList.toggle('lv',!!window.LV_ON);const show=VO.on&&!window.LV_ON&&CANW()&&!VO_NOT.includes(view)&&!document.body.classList.contains('gate');let b=$('#vofab');document.body.classList.toggle('vo',show);
  if(!b){if(!show)return;b=document.createElement('button');b.id='vofab';b.dataset.vo='live';b.setAttribute('aria-label','تكلّم مع التطبيق');b.innerHTML='<i data-lucide="mic"></i>';document.body.appendChild(b);icons()}
- b.hidden=!show;b.classList.remove('off')}
+ b.hidden=!show;b.classList.remove('off');b.classList.toggle('sm',!VO_VIEWS.includes(view))}
+document.addEventListener('visibilitychange',()=>{if(document.hidden||!window.VO_READY)return;setTimeout(()=>{if(window.LV_ON&&(!LV.ws||LV.ws.readyState>1)&&Date.now()-LV.t0>15000)lvEnd();voSync();if(!VO.on&&AUTH.active()&&CANW()&&!AUTH.offline)voProbe()},300)});
 {let y=0,h=0;addEventListener('scroll',()=>{const b=$('#vofab');if(!b||b.hidden)return;const n=window.scrollY,d=n-y;if(Math.abs(d)<6)return;y=n;b.classList.toggle('off',d>0&&n>40);clearTimeout(h);h=setTimeout(()=>b.classList.remove('off'),700)},{passive:true})}
 
 /* ---------- the voice of the phone ---------- */
