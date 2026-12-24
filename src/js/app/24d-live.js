@@ -69,6 +69,17 @@ const lvForm='الصفحة مفتوحة ومملوءة. اطلب منه أن ي�
 function lvAsk(small,big,act,btn){voClose();LV.act=act;LV.wait=1;voBox(btn?'رسالة واتساب':'هل أحفظ هذا؟',`<div class="vochg"><small>${small}</small>${big}</div><div class="row">${btn||'<button class="btn main" data-lv="ok">تأكيد</button>'}<button class="btn" data-vo="x">إلغاء</button></div>`);return {saved:false,shown_on_screen:true,next:'اطلب منه بكلمة قصيرة أن يضغط على الشاشة. لا تقل إن الأمر تم.'}}
 /* may this page be left for another? not while something is being written */
 const lvFree=()=>!['new','fedit','visit'].includes(view)&&!rec&&!(typeof SET_HOLD!=='undefined'&&SET_HOLD&&view==='settings')&&!(view==='deal'&&DLV.f)&&!(view==='att'&&(ATV.p&&ATV.p!=='one'||ATV.act))&&!(view==='client'&&cdirty)&&!vdOn();
+/* 24/12 (his example): «add 2 hours to Omar» — overtime starts when the work of that day ends (the hours of Settings), or lies in the break; on the weekly rest every hour counts.
+   «from 6 to 8» is the evening. What falls inside the working hours is never written: the start moves to the end of the work. */
+function lvOt(d,a){const S=atDay(d),H=Math.round((+a.hours||0)*60),hm=m=>atT(m%1440);let f=lvMin(a.from),t=lvMin(a.to),note='';if(H<0||H>960)return {error:'عدد الساعات غير معقول'};
+ if(!S.length){if(a.full_day){f=480;t=1080}else if(isNaN(f))return {error:'هذا يوم راحة، كل ساعاته إضافية. اسأله من أي ساعة بدأ'};if(isNaN(t)&&H)t=f+H;if(!isNaN(t)&&t<=f&&t+720>f)t+=720;return isNaN(t)?{error:'اسأله إلى أي ساعة'}:{f,t}}
+ const end=S[S.length-1][1],B=S.length>1?[S[0][1],S[1][0]]:null,pm=x=>x<=720&&(x+720>=end||(B&&x+720>=B[0]&&x+720<B[1]))?x+720:x;
+ if(a.during_break){if(!B)return {error:'لا توجد استراحة في هذا اليوم'};return {f:B[0],t:H?Math.min(B[1],B[0]+H):B[1]}}
+ if(isNaN(f)){f=end;if(!H&&isNaN(t))return {error:'اسأله كم ساعة'}}else f=pm(f);
+ if(isNaN(t))t=H?f+H:NaN;else if(t<=f&&t+720>f)t+=720;if(isNaN(t))return {error:'اسأله كم ساعة، أو إلى أي ساعة'};
+ if(B&&f>=B[0]&&f<B[1]&&t<=B[1])return {f,t};
+ if(t<=f)t+=1440;if(f<end){if(t<=end)return {error:`هذا داخل وقت العمل. الساعات الإضافية تبدأ من ${hm(end)}${B?` أو في الراحة بين ${hm(B[0])} و ${hm(B[1])}`:''}. اسأله من جديد`};f=end;note=`العمل ينتهي ${hm(end)}، فالحساب من ${hm(end)}`}
+ return {f,t,note}}
 const lvRecs=(L,m)=>L.filter(x=>x.status!=='x'&&atIn(x,m)).sort(atSort).slice(0,25).map(x=>({worker:wName(x.worker),kind:lvTxt(atKind(x)),when:lvTxt(atRange(x)),amount:lvTxt(atQty(x)),order_no:+x.ono||undefined,state:AT_ST[x.status][0]}));
 function lvMore(n,a,o,miss){const P=['money','workers','attendance','appointments','record_absence','record_overtime','new_appointment','whatsapp_message'];if(P.includes(n)&&!LV.paid)return {error:'غير متاح'};
  const busy=()=>!lvFree();
@@ -88,10 +99,10 @@ function lvMore(n,a,o,miss){const P=['money','workers','attendance','appointment
   if(!String(a.worker||'').trim()){const W=(staff.workers||[]).filter(w=>w.name).map(w=>({name:w.name,...one(A.filter(x=>x.worker===w.id))}));return {month:m,all_workers:one(A),workers:W,records:lvRecs(A.filter(x=>x.kind==='ot'),m),page_opened:show('')}}
   const w=lvWorker(a.worker);if(w.error)return w;const L=A.filter(x=>x.worker===w.w.id);return {worker:w.w.name,month:m,...one(L),records:lvRecs(L,m),page_opened:show(w.w.id)}}
  if(n==='appointments'){const L=vsMine();return {count:L.length,appointments:L.slice(0,15).map(v=>({client:vsName(v),date:v.d,time:v.t,goes:v.who==='mgr'?'المدير':wName(v.who),status:lvTxt((vsCf(v)||[])[1]||''),address:v.ad||''}))}}
- if(n==='record_absence'||n==='record_overtime'){if(busy())return {error:'هناك صفحة مفتوحة للتعديل. اطلب منه أن يحفظها أو يغلقها أولاً.'};const w=lvWorker(a.worker);if(w.error)return w;const d=lvDate(a.date);if(!d)return {error:'التاريخ ناقص'};
-  if(n==='record_overtime'){const f=lvMin(a.from),t=lvMin(a.to);if(isNaN(f)||isNaN(t))return {error:'الوقت ناقص'};voClose();atNew('ot');Object.assign(ATV.f,{d,f,t,worker:w.w.id,oid:o?o.id:a.no?null:''})}
+ if(n==='record_absence'||n==='record_overtime'){if(busy())return {error:'هناك صفحة مفتوحة للتعديل. اطلب منه أن يحفظها أو يغلقها أولاً.'};let fix=null;const w=lvWorker(a.worker);if(w.error)return w;const d=lvDate(a.date)||atToday();
+  if(n==='record_overtime'){const z=lvOt(d,a);if(z.error)return z;const{f,t}=z;fix=z;voClose();atNew('ot');Object.assign(ATV.f,{d,f,t,worker:w.w.id,oid:o?o.id:a.no?null:''})}
   else{const e=lvDate(a.date_to)||d;voClose();atNew('abs');Object.assign(ATV.f,{d,d2:e<d?d:e,worker:w.w.id,type:['excused','unexcused','sick'].includes(a.type)?a.type:''})}
-  render();window.scrollTo(0,0);const c=atCheck(),bad=c.err||c.miss||(c.hit?'هذا مسجل من قبل':'');return {opened:true,...(bad?{problem:bad}:{}),next:lvForm}}
+  render();window.scrollTo(0,0);const c=atCheck(),bad=c.err||c.miss||(c.hit?'هذا مسجل من قبل':'');return {opened:true,date:d,...(fix?{from:atT(fix.f),to:atT(fix.t%1440),hours:+atNum(atMins(d,fix.f,fix.t).n),...(fix.note?{note:fix.note}:{})}:{}),...(bad?{problem:bad}:{}),next:lvForm}}
  if(n==='new_appointment'){if(busy())return {error:'هناك صفحة مفتوحة للتعديل. اطلب منه أن يحفظها أو يغلقها أولاً.'};const q=lvNorm(a.client),H=q.length<2?[]:clients.filter(c=>!c.mergedInto&&!c.deleted&&lvNorm((c.nick||'')+' '+(c.name||'')).includes(q)),d=lvDate(a.date),m=lvMin(a.time);if(H.length!==1)return {error:H.length?'أكثر من زبون بهذا الاسم. اطلب منه اسماً أوضح':'لا يوجد زبون بهذا الاسم. الزبون الجديد يُضاف باليد',clients:H.slice(0,6).map(dn)};if(!d||isNaN(m))return {error:'اليوم أو الساعة ناقصة'};if(d<atToday())return {error:'هذا اليوم مضى'};
   const c=H[0],L=vsOrds(c.id);localStorage.removeItem('asalat-vsf');voClose();VSV.f={...vsFormNew(),cid:c.id,ph:c.phone||'',ad:c.address||'',map:c.map||'',oc:L.length===1?L[0].id:'',d,t:atT(m)};VSV.err='';VSQ.q='';VSQ.n=null;view='visit';render();window.scrollTo(0,0);return {opened:true,client:dn(c),next:lvForm}}
  if(n==='whatsapp_message'){if(!o)return miss();const c=dtClient(o),ph=waNum((c&&c.phone)||(o.client||{}).phone||''),t=String(a.text||'').trim().slice(0,1200);if(ph.length<8)return {error:'لا يوجد رقم واتساب لهذا الزبون'};if(!t)return {error:'نص الرسالة ناقص'};

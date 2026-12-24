@@ -117,6 +117,14 @@ with sync_playwright() as p:
     r = tool('lookup', {'what': 'clients', 'emirate': 'الشارقة'}); ok('of one emirate', r['count'] == 1 and r['list'][0]['name'] == 'سالم', r)
     r = tool('lookup', {'what': 'orders', 'status': 'delivered'}); ok('delivered orders', [o['no'] for o in r['list']] == [27], r); r = tool('lookup', {'what': 'orders', 'name': 'احمد', 'status': 'draft'}); ok('drafts of a client', r['count'] == 1, r)
     ok('departments, files, trash, models', all('error' not in tool('lookup', {'what': k}) for k in ('departments', 'files', 'trash', 'models')) and tool('lookup', {'what': 'departments'})['list'][0]['workers'] == ['عمر'])
+    E(A, "(view='home',ATV.p='',ATV.f=null,render(),1)")
+    wd = lambda k: E(A, "(()=>{const d=new Date(atToday()+'T12:00:00Z');while(d.getUTCDay()!==%d)d.setUTCDate(d.getUTCDate()-1);return d.toISOString().slice(0,10)})()" % k)
+    def ot(d, **k):
+        r = tool('record_overtime', {'worker': 'عمر', 'date': wd(d), **k}); f = E(A, "ATV.f?ATV.f.f+'-'+ATV.f.t:''") if r.get('opened') else r.get('error', ''); E(A, "(ATV.p='',ATV.f=null,view='home',render(),1)"); return f, r
+    for nm, d, k, w in [('2 hours: from 18:00', 3, {'hours': 2}, '1080-1200'), ('«from 6 to 8»: the evening', 3, {'from': '06:00', 'to': '08:00'}, '1080-1200'), ('18 to 20', 3, {'from': '18:00', 'to': '20:00'}, '1080-1200'), ('17 to 20: starts at 18', 3, {'from': '17:00', 'to': '20:00'}, '1080-1200'),
+        ('from 7, 3 hours', 3, {'from': '07:00', 'hours': 3}, '1140-1320'), ('the break', 3, {'during_break': True, 'hours': 1}, '780-840'), ('«from 1 to 2»', 3, {'from': '01:00', 'to': '02:00'}, '780-840'), ('Friday 3 hours', 5, {'hours': 3}, '1080-1260'), ('Friday break', 5, {'during_break': True}, '720-840'), ('Monday, the whole day', 1, {'full_day': True}, '480-1080'), ('Monday from 9 to 12', 1, {'from': '09:00', 'to': '12:00'}, '540-720')]:
+        g, r = ot(d, **k); ok('overtime: ' + nm, g == w, [g, r])
+    ok('inside the working hours: asked again', 'داخل وقت العمل' in ot(3, **{'from': '15:00', 'to': '17:00'})[0]); ok('Monday without a time: asked', 'يوم راحة' in ot(1, hours=2)[0])
     r = tool('edit_order', {'no': 26, 'stage': 'walls'}); ok('opens the order on its walls', r.get('opened') and E(A, 'view+edit+sstep') == 'new04', [r, E(A, 'view+edit+sstep')]); ok('and nothing else opens over it', 'error' in tool('open_page', {'page': 'home'})); E(A, "(view='home',render(),1)")
     TOK['paid'] = False; A.click('[data-lv=end]'); A.wait_for_timeout(300); A.click('#vofab'); wait(A, "!!document.querySelector('#lvbar[data-s=hear]')"); ok('free plan: all closed', all('error' in tool(n, {'no': 25, 'client': 'x', 'name': 'احمد'}) for n in ('new_order', 'client_info', 'contract_info', 'order_notes', 'cancel_order', 'record_payment', 'requests')))
     ok('no page errors', not A.errs, A.errs); b.close()
