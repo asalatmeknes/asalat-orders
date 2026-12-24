@@ -36,6 +36,7 @@ with sync_playwright() as p:
     print('— by hand, in the pages')
     r = tool('edit_order', {'no': 26, 'stage': 'walls'}); ok('the walls: rules and fields', 'مضاعفات 5' in r['how'] and find(r, 'الجدار A') is not None, r)
     ok('443 refused', 'مضاعفات' in fill(r, 'الجدار A', '443')['error']); r2 = fill(r, 'الجدار A', '450'); ok('the wall is written', r2.get('filled') and E(A, 'order.items[0].wood.A') == '450', r2)
+    c_ = find(r, 'الجدار A'); r3 = tool('fill', {'id': c_['id'], 'name': c_['field'], 'value': '450', 'done': True}); ok('a number is said back, never silent', r3.get('value') == '450' and 'scheduling' not in r3, r3)
     r = go(r, 'التالي'); ok('«التالي»: the next stage, its own rules', 'مقاسات الزوايا' in r['how'], r['how']); r = go(r, 'التالي'); r = go(r, 'بوكس'); ok('a choice is made', E(A, "Object.values(order.items[0].etype).includes('box')"), r.get('pressed'))
     E(A, "(sstep=SLAST,render(),1)"); r = tool('see_page', {}); r = go(r, 'حفظ الصالون'); ok('saving: lit up for his hand', r.get('pressed') is False and A.locator('.hvhl').count() == 1 and E(A, 'view+edit') == 'new0', r); A.screenshot(path='/tmp/h1.png')
     r = press({'id': 999, 'name': 'زر لا وجود له'}); ok('a button that is not there: the page again', 'error' in r and r['controls'])

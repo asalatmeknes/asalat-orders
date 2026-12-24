@@ -11,7 +11,8 @@ const LV={ws:null,ac:null,st:null,q:[],at:0,ok:0,mute:0,last:0,t0:0,run:0,note:n
 const LV_NOTES=[
  'لا تكرر كلامه ولا تصف ما فعلته إذا كان يراه على الشاشة. مثال: «رجع للصفحة الرئيسية» → افتحها واسكت، ولا تقل «رجعت للصفحة الرئيسية».',
  'إذا كان فتح صفحة أو كتابة خانة أو ضغط زر هو كل ما طلبه، أرسل done مع الطلب ثم اسكت تماماً. إذا بقيت خطوات، أكملها دون أن تعلن كل خطوة.',
- 'تكلم فقط لأحد هذه الأسباب: جواب عن سؤاله، سؤال عن معلومة ناقصة، سبب رفض أو مشكلة، أو زر يجب أن يضغطه بيده: قل «أكّد» فقط.',
+ 'ما فيه رقم مهم (مقاس، ساعات، مبلغ، تاريخ، رقم طلبية يتغير) أعده مرة واحدة في كلمات قليلة ليتأكد أنك سمعته، دون جملة طويلة. أمثلة: «ساعتين لعمر، من 6 لـ 8» أو «440. وB؟» أو «3200 درهم».',
+ 'تكلم فقط لأحد هذه الأسباب: جواب عن سؤاله، سؤال عن معلومة ناقصة، سبب رفض أو مشكلة، رقم مهم كما سبق، أو زر يجب أن يضغطه بيده: قل «أكّد» فقط.',
  'بعد رسالة [التطبيق] عن الحفظ لا تقل شيئاً، لأن التطبيق يظهرها له. تكلم فقط إذا بقي شيء من طلبه.',
  'لا مقدمات ولا مجاملات: لا «واخا، غادي ندير»، ولا «واش محتاج شي حاجة أخرى».'
 ].map(x=>'- '+x).join('\n');
@@ -58,7 +59,7 @@ function lvMsg(m){if(m.usageMetadata)lvUse(m.usageMetadata);if(m.serverContent&&
   if(c.inputTranscription&&c.inputTranscription.text){LV.last=Date.now();if(LV.fresh!==0){LV.me='';LV.fresh=0}LV.me=(LV.me+c.inputTranscription.text).slice(-120);if(!LV.q.length)lvBar('hear')}
   if(c.outputTranscription&&c.outputTranscription.text){if(LV.fresh===0){LV.cap='';LV.fresh=1}LV.cap=(LV.cap+c.outputTranscription.text).slice(-160)}
   ((c.modelTurn||{}).parts||[]).forEach(p=>{if(p.inlineData&&p.inlineData.data){LV.last=Date.now();lvPlay(p.inlineData.data)}})}
- if(m.toolCall)(m.toolCall.functionCalls||[]).forEach(f=>{let r;try{r=lvTool(f.name,f.args||{})}catch(e){r={error:'تعذّر ذلك'}}const S=x=>{if((f.args||{}).done===true&&x&&!x.error&&!x.problem&&x.pressed!==false&&(x.opened||x.filled||x.pressed))x={result:'ok',scheduling:'SILENT'};LV.last=Date.now();lvSend({toolResponse:{functionResponses:[{id:f.id,name:f.name,response:x}]}})};if(r&&r.then)r.then(S,()=>S({error:'تعذّر ذلك'}));else S(r)})}
+ if(m.toolCall)(m.toolCall.functionCalls||[]).forEach(f=>{let r;try{r=lvTool(f.name,f.args||{})}catch(e){r={error:'تعذّر ذلك'}}const S=x=>{if((f.args||{}).done===true&&x&&!x.error&&!x.problem&&x.pressed!==false&&(x.opened||x.pressed||(x.filled&&!/\d/.test(x.value||''))))x={result:'ok',scheduling:'SILENT'};LV.last=Date.now();lvSend({toolResponse:{functionResponses:[{id:f.id,name:f.name,response:x}]}})};if(r&&r.then)r.then(S,()=>S({error:'تعذّر ذلك'}));else S(r)})}
 
 /* ---------- 24/12: the paid plan — clients, prices, workers. On the free plan (LV.paid false) none of this leaves the phone ---------- */
 const lvNorm=x=>String(x||'').toLowerCase().replace(/[\u064b-\u0652\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/\s+/g,' ').trim();
