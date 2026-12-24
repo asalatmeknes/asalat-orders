@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261224165808 from src/js/app (66 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261224180428 from src/js/app (66 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -6492,6 +6492,7 @@ const LV_NOTES=[
  'بعد فتح أي صفحة أو مجلد: لا تقل إنه فارغ، ولا كم فيه، ولا أسماء ما بداخله، ولا تصفه. قل المحتوى فقط إذا سألك عنه («شنو كاين فيه؟»)، وعندها استدع see_page.',
  'أين هو الآن: كل جواب من التطبيق فيه screen_now أو where، وهو المكان المفتوح فعلاً على شاشته. لا تقل إنك فتحت شيئاً أو رجعت أو إن مكاناً فارغ إلا إذا كان where هو ذلك المكان. lookup يبحث فقط ولا يفتح شيئاً على الشاشة. إذا تكلم عن «هنا» أو «هذه الصفحة» أو سألك ما فيها، استدع see_page أولاً، لأنه قد يكون تنقل بيده.',
  'بعد رسالة [التطبيق] عن الحفظ لا تقل شيئاً، لأن التطبيق يظهرها له. تكلم فقط إذا بقي شيء من طلبه.',
+ 'بعد تنفيذ أي أمر لا تقل «تم» ولا «done» ولا «واخا» ولا «صافي» ولا «ها هي»: هو يرى النتيجة على الشاشة. اسكت، أو قل السؤال التالي مباشرة. إذا لم يُنفَّذ الأمر، قل السبب.',
  'لا مقدمات ولا مجاملات: لا «واخا، غادي ندير»، ولا «واش محتاج شي حاجة أخرى».'
 ].map(x=>'- '+x).join('\n');
 /* he speaks the language of the app («العربية» = darija), and another one only when he is asked to (24/12) */
@@ -6503,12 +6504,12 @@ const LV_WK=`registerProcessor('lv',class extends AudioWorkletProcessor{construc
 process(I){const x=I[0][0];if(x)for(let k=0;k<x.length;k++){this.s+=x[k];this.n++;this.p++;if(this.p>=this.r){this.p-=this.r;const v=Math.max(-1,Math.min(1,this.s/this.n));this.s=0;this.n=0;this.o[this.i++]=v*32767;if(this.i===1600){const c=this.o.slice();this.port.postMessage(c.buffer,[c.buffer]);this.i=0}}}return true}})`;
 const lvB64=b=>{const u=new Uint8Array(b);let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode(...u.subarray(i,i+8192));return btoa(s)};
 const lvSend=o=>{if(LV.ws&&LV.ws.readyState===1)LV.ws.send(JSON.stringify(o))};
-const lvTell=t=>{if(LV.ok){LV.last=Date.now();lvSend({realtimeInput:{text:'[التطبيق] '+t}})}};
+const lvTell=t=>{if(LV.ok){if(/تم الحفظ|حُفظت/.test(t))lvBeepOn();LV.last=Date.now();lvSend({realtimeInput:{text:'[التطبيق] '+t}})}};
 function lvBar(state){let b=$('#lvbar');if(!b){b=document.createElement('div');b.id='lvbar';b.setAttribute('role','region');b.setAttribute('aria-label','محادثة مع التطبيق');document.body.appendChild(b);
   b.innerHTML=`<span class="lvorb" aria-hidden="true"><i></i></span><span class="grow"><b id="lvst" role="status"></b><small id="lvcap"></small></span><button data-lv="mute" aria-pressed="false" aria-label="كتم الميكروفون"><i data-lucide="mic-off"></i></button><button data-lv="end" class="end" aria-label="إنهاء المحادثة"><i data-lucide="x"></i></button>`;icons()}
  b.hidden=false;b.dataset.s=state;$('#lvst').textContent=LV.mute&&state!=='say'?'الميكروفون مكتوم':{go:'لحظة…',hear:'أسمعك، تكلّم',say:'يتكلم… قاطعه متى شئت'}[state]||'';$('#lvcap').textContent=(state==='say'?LV.cap:LV.me)||(LV.paid?'اسألني عن طلبية أو زبون أو عامل':'اذكر رقم الطلبية، دون أسماء')}
 async function lvStart(){if(window.LV_ON)return;if(VD)vdShow();if(rec){toast('أوقف التسجيل الجاري أولاً');return}voClose();if(!navigator.onLine){voMic();return}
- voUnlock();window.LV_ON=1;const run=++LV.run;Object.assign(LV,{lg:0,sn:0,lt:-1,ok:0,mute:0,q:[],at:0,cap:'',me:'',note:null,wait:0,act:null,paid:false,use:0,tu:0,sent:0,left:0,t0:Date.now(),last:Date.now()});voSync();lvBar('go');
+ voUnlock();window.LV_ON=1;const run=++LV.run;Object.assign(LV,{hb:lvHb(),lg:0,sn:0,lt:-1,ok:0,mute:0,q:[],at:0,cap:'',me:'',note:null,wait:0,act:null,paid:false,use:0,tu:0,sent:0,left:0,t0:Date.now(),last:Date.now()});voSync();lvBar('go');
  try{if(navigator.audioSession)navigator.audioSession.type='play-and-record'}catch(e){}
  try{const AC=window.AudioContext||window.webkitAudioContext;LV.ac=new AC();LV.ac.resume();
   try{LV.st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}catch(e){lvEnd();voBox('الميكروفون غير متاح',`<p>اسمح للتطبيق باستعمال الميكروفون من إعدادات الهاتف، ثم أعد المحاولة.</p>${VO_AGAIN}`);return}
@@ -6530,19 +6531,30 @@ const lvCost=()=>LV.ok?Math.max(LV.use+LV.tu,(Date.now()-LV.t0)/6e4*.012):LV.use
 function lvPay(all){const c=lvCost()-LV.sent;if(c<=0||(!all&&c<.01))return;LV.sent+=c;AUTH.sb.rpc('voice_spend',{p_usd:+c.toFixed(5)}).then(r=>{if(r&&r.error)console.warn('voice_spend',r.error.message)},()=>{})}
 /* 24/12: Google sends the count several times during one turn, each time the whole of the turn; the last one, with turnComplete, is the final one. They are not added up. */
 function lvUse(u){const s=(L,n,a,t)=>{const D=L||[],k=D.reduce((x,y)=>x+(+y.tokenCount||0),0);return D.reduce((x,y)=>x+(+y.tokenCount||0)*(y.modality==='TEXT'?t:a),0)+Math.max(0,(+n||0)-k)*a};LV.tu=(s(u.promptTokensDetails,u.promptTokenCount,3,.75)+s(u.responseTokensDetails,u.responseTokenCount,12,4.5)+(+u.thoughtsTokenCount||0)*4.5)/1e6}
-function lvEnd(){if(LV.ok)lvPay(true);LV.run++;window.LV_ON=0;clearInterval(LV.tick);lvQuiet();const w=LV.ws;LV.ws=null;LV.ok=0;try{if(w)w.close()}catch(e){}if(LV.st)LV.st.getTracks().forEach(t=>t.stop());if(LV.ac)LV.ac.close().catch(()=>{});LV.st=LV.ac=LV.wk=null;try{if(navigator.audioSession)navigator.audioSession.type='auto'}catch(e){}const b=$('#lvbar');if(b)b.remove();hvPickOff();voSync()}
+function lvEnd(){if(LV.ok)lvPay(true);LV.run++;window.LV_ON=0;clearInterval(LV.tick);lvBeepOff();lvQuiet();const w=LV.ws;LV.ws=null;LV.ok=0;try{if(w)w.close()}catch(e){}if(LV.st)LV.st.getTracks().forEach(t=>t.stop());if(LV.ac)LV.ac.close().catch(()=>{});LV.st=LV.ac=LV.wk=null;try{if(navigator.audioSession)navigator.audioSession.type='auto'}catch(e){}const b=$('#lvbar');if(b)b.remove();hvPickOff();voSync()}
 /* ---------- his voice ---------- */
+const lvHb=()=>({q:[],n:0,t:'',go:0});
 function lvPlay(b){const a=LV.ac;if(!a)return;const p=new Int16Array(Uint8Array.from(atob(b),c=>c.charCodeAt(0)).buffer);if(!p.length)return;const f=a.createBuffer(1,p.length,24000),c=f.getChannelData(0);for(let i=0;i<p.length;i++)c[i]=p[i]/32768;
  const s=a.createBufferSource();s.buffer=f;s.connect(a.destination);LV.at=Math.max(LV.at,a.currentTime+.06);s.start(LV.at);LV.at+=f.duration;LV.q.push(s);s.onended=()=>{LV.q=LV.q.filter(x=>x!==s);LV.last=Date.now();if(!LV.q.length&&window.LV_ON)lvBar('hear')};lvBar('say')}
 function lvQuiet(){LV.q.forEach(s=>{s.onended=null;try{s.stop()}catch(e){}});LV.q=[];LV.at=0}
+/* 24/12 (his remark: «done» or «تم» after every order, while he sees the screen): the start of an answer waits until its words show that it says something.
+   An answer made only of such words is never heard; anything else is played at once and whole. */
+/* 24/12 (asked): a short beep in the place of «تم», when an order was carried out and he says nothing more. Never after a refusal */
+const LV_BP=[[[880,880,0,.09]],[[660,660,0,.08],[990,990,.1,.11]],[[1100,520,0,.12]],[[1320,1320,0,.45]]],LV_BEEP=1;
+function lvBeep(){const A=LV.ac;if(!A)return;LV.bn=(LV.bn||0)+1;const t=A.currentTime+.02;LV_BP[LV_BEEP].forEach(([f,g,d,n])=>{const o=A.createOscillator(),v=A.createGain();o.frequency.setValueAtTime(f,t+d);o.frequency.exponentialRampToValueAtTime(g,t+d+n);v.gain.setValueAtTime(.0001,t+d);v.gain.exponentialRampToValueAtTime(.25,t+d+.008);v.gain.exponentialRampToValueAtTime(.0001,t+d+n);o.connect(v);v.connect(A.destination);o.start(t+d);o.stop(t+d+n+.02)})}
+const lvBeepOff=()=>{clearTimeout(LV.bt);LV.bt=0},lvBeepOn=()=>{lvBeepOff();LV.bt=setTimeout(()=>{LV.bt=0;if(window.LV_ON&&!LV.q.length)lvBeep()},700)};
+const LV_ACK=new Set('تم تمام تمت دان ضان ضن دون ضل دن done ok okay اوك اوكي اوكاي واخا وخا صافي حاضر مزيان هاهو هاهي هاك ها هو هي راه راهي راهو ليك لك لي هنا دابا الان بنجاح الحفظ الفتح التغيير حليت حليتها حليتو حليته فتحت فتحتها فتحتو فتحته تفتح تفتحات تحل تحلات درتها درتو سجلتها سجلتو كتبتها كتبتو رجعت رجعنا مشيت مشينا سير يالله'.split(' '));
+function lvAck(t,end){const W=lvNorm(t).replace(/[^a-z\u0621-\u064a0-9 ]/g,' ').split(' ').filter(Boolean);return W.every((w,i)=>LV_ACK.has(w)||(!end&&i===W.length-1&&[...LV_ACK].some(a=>a.startsWith(w))))}
+/* p: a piece of sound · end: the answer is complete */
+function lvHear(p,end){const H=LV.hb;if(p){if(H.go){lvPlay(p);return}H.q.push(p);H.n+=p.length*.75/48000}if(!H.go&&((H.t.trim()&&!lvAck(H.t,end))||H.n>2.2||(end&&!H.t.trim()))){H.go=1;if(H.q.length)lvBeepOff();H.q.forEach(lvPlay);H.q=[];if(H.t)LV.cap=H.t.slice(-160)}if(end){if(!H.go)LV.cap='';LV.hb=lvHb()}}
 /* 24/12 (his remark: now and then a sentence in Spanish or English): a whole sentence without one Arabic letter is cut, and asked again in darija. Three times a talk at most */
-function lvLang(){if(!/^ar/.test(langOf(prefs.lang))||LV.lg>=3||LV.lt===LV.sn||/[\u0600-\u06ff]/.test(LV.cap)||(LV.cap.match(/[a-z\u00c0-\u024f]{2,}/gi)||[]).length<4)return;LV.lg++;LV.lt=LV.sn;lvQuiet();LV.cap='';lvTell('تكلمت بلغة أخرى. أعد الجواب نفسه بـ'+lvLg()[1]+' فقط، بكلمات قليلة.')}
+function lvLang(){if(!/^ar/.test(langOf(prefs.lang))||LV.lg>=3||LV.lt===LV.sn||/[\u0600-\u06ff]/.test(LV.cap)||(LV.cap.match(/[a-z\u00c0-\u024f]{2,}/gi)||[]).length<4)return;LV.lg++;LV.lt=LV.sn;LV.hb=lvHb();lvQuiet();LV.cap='';lvTell('تكلمت بلغة أخرى. أعد الجواب نفسه بـ'+lvLg()[1]+' فقط، بكلمات قليلة.')}
 function lvMsg(m){if(m.usageMetadata)lvUse(m.usageMetadata);if(m.serverContent&&m.serverContent.turnComplete){LV.use+=LV.tu;LV.tu=0;LV.sn++}const c=m.serverContent;if(c){
-  if(c.interrupted){lvQuiet();LV.cap='';lvBar('hear')}
+  if(c.interrupted){LV.hb=lvHb();lvQuiet();LV.cap='';lvBar('hear')}
   if(c.inputTranscription&&c.inputTranscription.text){LV.last=Date.now();if(LV.fresh!==0){LV.me='';LV.fresh=0}LV.me=(LV.me+c.inputTranscription.text).slice(-120);if(/(ب|تكلم|هضر|دوي|كلمني).{0,14}(انجليز|إنجليز|نجليز|نكليز|فرنس|اسبان|إسبان|سبنيول|لغة|لغه)|ترجم|english|fran[cç]ais|espa[nñ]ol/i.test(LV.me))LV.lg=9;if(!LV.q.length)lvBar('hear')}
-  if(c.outputTranscription&&c.outputTranscription.text){if(LV.fresh===0){LV.cap='';LV.fresh=1}LV.cap=(LV.cap+c.outputTranscription.text).slice(-160);lvLang()}
-  ((c.modelTurn||{}).parts||[]).forEach(p=>{if(p.inlineData&&p.inlineData.data){LV.last=Date.now();lvPlay(p.inlineData.data)}})}
- if(m.toolCall)(m.toolCall.functionCalls||[]).forEach(f=>{let r;try{r=lvTool(f.name,f.args||{})}catch(e){r={error:'تعذّر ذلك'}}const S=x=>{if(LV.paid&&x&&typeof x==='object'&&!x.where)x={...x,screen_now:hvWhere()};if((f.args||{}).done===true&&x&&!x.error&&!x.problem&&x.pressed!==false&&(x.opened||x.pressed||(x.filled&&!/\d/.test(x.value||''))))x={result:'ok',scheduling:'SILENT'};LV.last=Date.now();lvSend({toolResponse:{functionResponses:[{id:f.id,name:f.name,response:x}]}})};if(r&&r.then)r.then(S,()=>S({error:'تعذّر ذلك'}));else S(r)})}
+  if(c.outputTranscription&&c.outputTranscription.text){if(LV.fresh===0){LV.cap='';LV.fresh=1}LV.hb.t+=c.outputTranscription.text;LV.cap=(LV.cap+c.outputTranscription.text).slice(-160);lvLang();lvHear()}
+  ((c.modelTurn||{}).parts||[]).forEach(p=>{if(p.inlineData&&p.inlineData.data){LV.last=Date.now();lvHear(p.inlineData.data)}});if(c.turnComplete||c.generationComplete)lvHear(null,1)}
+ if(m.toolCall)(m.toolCall.functionCalls||[]).forEach(f=>{lvBeepOff();let r;try{r=lvTool(f.name,f.args||{})}catch(e){r={error:'تعذّر ذلك'}}const S=x=>{if(x&&!x.error&&!x.problem&&!x.ask&&!x.big_button&&(x.opened||(x.pressed&&x.pressed!==true)||x.filled||x.corrected))lvBeepOn();if(LV.paid&&x&&typeof x==='object'&&!x.where)x={...x,screen_now:hvWhere()};if((f.args||{}).done===true&&x&&!x.error&&!x.problem&&x.pressed!==false&&(x.opened||x.pressed||(x.filled&&!/\d/.test(x.value||''))))x={result:'ok',scheduling:'SILENT'};LV.last=Date.now();lvSend({toolResponse:{functionResponses:[{id:f.id,name:f.name,response:x}]}})};if(r&&r.then)r.then(S,()=>S({error:'تعذّر ذلك'}));else S(r)})}
 
 /* ---------- 24/12: the paid plan — clients, prices, workers. On the free plan (LV.paid false) none of this leaves the phone ---------- */
 const lvNorm=x=>String(x||'').toLowerCase().replace(/[\u064b-\u0652\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/\s+/g,' ').trim();
