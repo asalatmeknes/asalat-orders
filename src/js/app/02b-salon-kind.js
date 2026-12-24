@@ -21,8 +21,9 @@ const fxBack=(it,k,v)=>{if(it.fx)it.fx[k]=Math.max(0,num(v)-fxAdd(it,k))};
 const svNets=it=>{const c=calc(it)||{};return Object.fromEntries(sidesOf(it).map(k=>[k,c[k]?c[k].mat:0]))};
 
 /* ---------- the settings page ---------- */
-const svSetHtml=dis=>{const v=SVN[settings.salonV]?settings.salonV:'full';return `<p class="note">تُطبَّق على كل صالون جديد. الطلبيات المسجّلة من قبل تبقى كما هي.</p><div class="svset" role="group" aria-label="نسخة الصالون">${Object.entries(SVN).map(([k,[n,d]])=>`<button class="svcard" data-svset="${k}" aria-pressed="${v===k}" ${dis}>${svIco(k)}<span><b>${n}</b><small>${d}</small></span></button>`).join('')}</div>
- ${v==='foam'?'<p class="note">من مراجعة الصالون يمكن تحويل طلبية الإسفنج إلى صالون كامل: يبقى الإسفنج كما هو، ويُحسب الخشب حوله.</p>':''}`};
+/* 24/12 (his choices on the model): on the account page, under the name, one line with «تغيير»; the manager chooses for the whole company; called «نسخة عمل التطبيق» */
+let SV_OPEN=false;
+function svAcc(){const v=SVN[settings.salonV]?settings.salonV:'full';return `<div class="side svacc"><h3>نسخة عمل التطبيق</h3><div class="item lgcard">${svIco(v)}<span class="grow"><b>${SVN[v][0]}</b></span><button class="btn" data-svopen aria-expanded="${SV_OPEN}">${SV_OPEN?'إغلاق':'<i data-lucide="pencil"></i>تغيير'}</button></div>${SV_OPEN?`<div class="svset" role="group" aria-label="نسخة عمل التطبيق">${Object.entries(SVN).map(([k,[n,d]])=>`<button class="svcard" data-svset="${k}" aria-pressed="${v===k}">${svIco(k)}<span><b>${n}</b><small>${d}</small></span></button>`).join('')}</div>`:''}<p class="note">تُطبَّق على كل صالون جديد عند الجميع. الطلبيات المسجّلة من قبل تبقى كما هي.</p>${v==='foam'?'<p class="note">من مراجعة الصالون يمكن تحويل طلبية الإسفنج إلى صالون كامل: يبقى الإسفنج كما هو، ويُحسب الخشب حوله.</p>':''}</div>`}
 const svIco=v=>`<svg viewBox="0 0 84 62" aria-hidden="true">${v!=='foam'?'<path d="M4 4h76v54H54V30H4z" fill="#E3CFA6" stroke="#4a3520" stroke-width="2"/><path d="M4 4h8v26H4zM54 50h26v8H54z" fill="#6b4a2b"/>':''}${v!=='wood'?`<path d="${v==='foam'?'M4 4h76v54H54V30H4z':'M15 8h61v39H58V26H15z'}" fill="#5a6fd6" stroke="#16203a" stroke-width="2"/>`:''}</svg>`;
 
 /* ---------- from foam to the whole salon ---------- */
@@ -39,8 +40,9 @@ function vConv(it){const o=calc(it),B=CONV.net,cs=cornersOf(it)||[],ch=(a,b)=>Ma
  ${cs.map(([p,n],i)=>`<div class="side"><h3>الزاوية ${i+1} (${p}-${n})</h3><div class="srow">${[['cushion','إسفنج زاوية'],['tri','بوكس مثلث'],['pass','تداخل']].map(([v,t])=>`<button class="pill ${it.corners[i].type===v?'on':''}" data-cvc="${i}:${v}" aria-pressed="${it.corners[i].type===v}">${t}</button>`).join('')}</div></div>`).join('')}
  ${backOK(it)?`<div class="side"><h3>الظهر</h3><div class="srow">${sidesOf(it).map(k=>{const on=hasBack(it,k);return `<button class="pill ${on?'on':''}" data-bside="${k}" aria-pressed="${on}">${on?'✓ ':''}ظهر ${k}</button>`}).join('')}</div></div>`:''}
  <p class="note">بعد التأكيد تختار أشكال المساند ولون الخشب.</p></div>`}
-window.addEventListener('click',async e=>{const b=e.target.closest('[data-svset],[data-cvgo],[data-cvx],[data-cvok],[data-cvc],[data-cvord]');if(!b||!b.closest('#app'))return;const d=b.dataset;e.stopPropagation();
- if(d.svset){if(!(await needAdmin()))return;settings.salonV=d.svset;await saveCompany();render(true);return}
+window.addEventListener('click',async e=>{const b=e.target.closest('[data-svset],[data-svopen],[data-cvgo],[data-cvx],[data-cvok],[data-cvc],[data-cvord]');if(!b||!b.closest('#app'))return;const d=b.dataset;e.stopPropagation();
+ if(d.svopen!=null){SV_OPEN=!SV_OPEN;render(true);return}
+ if(d.svset){if(!(await needAdmin()))return;settings.salonV=d.svset;SV_OPEN=false;await saveCompany();render(true);return}
  if(d.cvord){const[id,i]=d.cvord.split(':');dtEditItem(id,+i,SLAST);const it=edit!=null&&order.id===id&&order.items[edit];if(it&&sF(it))cvStart(it);return}
  const it=edit!=null&&order.items[edit];if(!it||it.type!=='salon')return;
  if(d.cvgo!=null)return cvStart(it);

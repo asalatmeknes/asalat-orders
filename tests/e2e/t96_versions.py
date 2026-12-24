@@ -12,8 +12,8 @@ import os
 with sync_playwright() as p:
     b = launch(p); ca, A = device(b, fs); register(A, 'المدير', '0501111111', 'secret1'); ok('in', home(A), A.errs)
     print('— the setting'); ok('nothing chosen: the whole salon', E(A, NEW % 'كامل') == '')
-    E(A, "(view='settings',SET_SEC=null,render(),1)"); A.click('[data-setsec=salonv]'); A.wait_for_timeout(300); ok('three cards', A.locator('.svcard').count() == 3 and A.get_attribute('[data-svset=full]', 'aria-pressed') == 'true'); A.screenshot(path='/tmp/v0.png')
-    A.click('[data-svset=wood]'); A.wait_for_timeout(1200); v = fs.j("select data->>'salonV' v from docs where path='meta/settings'"); ok('kept in the database', 'wood' in json.dumps(v), v)
+    E(A, "(view='settings',SET_SEC=null,render(),1)"); ok('no longer in the settings', A.locator('.stg-row').count() == 12 and A.locator('[data-setsec=salonv]').count() == 0); E(A, "(view='account',render(),1)"); t = A.inner_text('.svacc'); ok('one line on the account page, under the name', 'نسخة عمل التطبيق' in t and 'صالون كامل' in t and A.locator('.svcard').count() == 0 and E(A, "document.querySelector('.acard').nextElementSibling.className") == 'side svacc', t); A.wait_for_timeout(4000); A.screenshot(path='/tmp/a0.png'); A.click('[data-svopen]'); A.wait_for_timeout(300); ok('three cards', A.locator('.svcard').count() == 3 and A.get_attribute('[data-svset=full]', 'aria-pressed') == 'true'); A.screenshot(path='/tmp/v0.png')
+    A.click('[data-svset=wood]'); A.wait_for_timeout(1200); v = fs.j("select data->>'salonV' v from docs where path='meta/settings'"); ok('kept in the database', 'wood' in json.dumps(v), v); ok('closed again, with the new choice', A.locator('.svcard').count() == 0 and 'خشب فقط' in A.inner_text('.svacc'))
     print('— wood only'); ok('a new salon is wood only', E(A, NEW % 'النجار') == 'w'); A.click('[data-shape=U]'); S = []
     while True:
         S.append(title(A))
@@ -26,7 +26,7 @@ with sync_playwright() as p:
     ok('nothing missing', E(A, 'issues(order.items[0])') == [], E(A, 'issues(order.items[0])')); t = A.inner_text('#app'); ok('the review: wood pieces, no cushions', 'قطع الخشب' in t and 'الإسفنج والمخدات' not in t, t); A.screenshot(path='/tmp/v2.png', full_page=True)
     ok('its name', E(A, 'itemTitle(order.items[0])') == 'صالون شكل U · خشب فقط'); t, cv = sheet(A, 'sw'); ok('the sheet: wood, no foam nor cushions', 'مقاسات تفصيل الخشب' in t and 'قياسات الإسفنج' not in t and 'تفصيل المخدات' not in t, t[:600]); ok('the cover', 'لون الخشب' in cv and 'الديزاين' not in cv and 'طاولات' not in cv)
     r = E(A, "[lblPieces(order.items[0]).map(x=>x.g),delivRows(order.items[0]).map(x=>x.kind)]"); ok('labels and delivery', set(r[0]) == {'w', 'c', 'e'} and 'الإسفنج' not in r[1] and 'الخشب' in r[1], [set(r[0]), set(r[1])])
-    print('— foam only'); E(A, "(view='settings',SET_SEC='salonv',render(),1)"); A.click('[data-svset=foam]'); A.wait_for_timeout(1200); ok('a new salon is foam only', E(A, NEW % 'الإسفنج') == 'f'); A.click('[data-shape=U]'); S = []
+    print('— foam only'); E(A, "(view='account',render(),1)"); A.click('[data-svopen]'); A.click('[data-svset=foam]'); A.wait_for_timeout(1200); ok('a new salon is foam only', E(A, NEW % 'الإسفنج') == 'f'); A.click('[data-shape=U]'); S = []
     while True:
         S.append(title(A))
         if S[-1] == 'مراجعة الصالون': break
