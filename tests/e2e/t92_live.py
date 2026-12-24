@@ -18,7 +18,7 @@ with sync_playwright() as p:
      const day=k=>new Date(Date.now()+k*864e5).toISOString().slice(0,10);DEALS={oV25:{id:'oV25',c:{st:'signed',date:day(-40),days:'10',pays:[]},q:{total:7777}}};view='home';render();return 1})()"""); A.wait_for_timeout(500)
     tool = lambda n, a: A.evaluate('([n,a])=>G.tool(n,a)', [n, a]); G = lambda x: A.evaluate(x)
     A.click('#vofab'); wait(A, "!!document.querySelector('#lvbar[data-s=hear]')"); ok('the conversation opens', True)
-    ok('a ticket is asked, the departments only', set(ASK[-1]) == {'live', 'voice', 'depts', 'notes'} and 'زبون' not in ASK[-1]['notes'], ASK[-1]); ok('the ticket is in the address', 'access_token=auth_tokens%2Fx1' in G('G.url'))
+    ok('a ticket is asked, the departments only', set(ASK[-1]) == {'live', 'voice', 'depts', 'notes'} and 'سري' not in ASK[-1]['notes'], ASK[-1]); ok('the ticket is in the address', 'access_token=auth_tokens%2Fx1' in G('G.url'))
     A.wait_for_timeout(700); au = G("G.out.filter(x=>x.realtimeInput&&x.realtimeInput.audio).map(x=>[x.realtimeInput.audio.mimeType,atob(x.realtimeInput.audio.data).length])"); ok('the sound flows, 100 ms at 16 kHz', 4 <= len(au) <= 12 and au[0] == ['audio/pcm;rate=16000', 3200], au[:2] + [len(au)])
     ok('the round button is hidden meanwhile', A.locator('#vofab:visible').count() == 0)
     r = tool('list_orders', {'kind': 'late'}); ok('late orders', r['count'] == 1 and r['orders'][0]['no'] == 25 and r['orders_without_date'] == 1, r)
