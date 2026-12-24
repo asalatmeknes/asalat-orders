@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261224143249 from src/js/app (63 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261224144628 from src/js/app (63 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -6410,7 +6410,7 @@ async function voWav(ac,blob){const a=await ac.decodeAudioData(await blob.arrayB
  p.forEach((x,i)=>v.setInt16(44+i*2,Math.max(-1,Math.min(1,x))*32767,true));let o='';for(let i=0;i<b.length;i+=8192)o+=String.fromCharCode(...b.subarray(i,i+8192));return btoa(o)}
 async function voAsk(audio,run){let r,d={};try{r=await fetch(voUrl(),{method:'POST',headers:await voHead(),body:JSON.stringify({audio,depts:(staff.depts||[]).map(x=>x.name).filter(Boolean)})});d=await r.json()}catch(e){if(run===VO.run)voFail(navigator.onLine?'busy':'net');return}
  if(run!==VO.run)return;if(!r.ok||d.error){voFail(d.error);return}VO.r=d;voDo(d)}
-function voFail(k){VO.r=null;const T={cap:['بلغتَ سقف اليوم','وصل الاستهلاك إلى دولار اليوم. تعود المحادثة غداً، وبقية التطبيق تعمل كالمعتاد.'],quota:['وصلتَ إلى حد الاستعمال عند Google','انتظر دقيقة ثم أعد المحاولة. إذا تكرر ذلك، فراجع الرصيد في Google. بقية التطبيق تعمل كالمعتاد.'],setup:['خدمة الصوت تحتاج إلى ضبط','مفتاح Gemini أو اسم النموذج غير مقبول.'],no_key:['خدمة الصوت غير مفعّلة','لم يُضف مفتاح Gemini بعد.'],forbidden:['التكلم مع التطبيق للمدير فقط',''],net:['انقطع الإنترنت','لم يتغيّر شيء.'],too_long:['التسجيل طويل','قل طلباً واحداً قصيراً.']}[k]||['تعذّر فهم الطلب الآن','لم يتغيّر شيء. أعد المحاولة.'];voAnswer(T[0],T[1]?`<p>${esc(T[1])}</p>`:'',{cap:'كملنا دولار ديال اليوم، حتى لغدا.',quota:'وصلنا للحد، جرب من بعد.',net:'تقطع الإنترنت، عاود من بعد.',too_long:'التسجيل طويل، قول غير حاجة وحدة.'}[k]||'وقع مشكل، عاود من بعد.')}
+function voFail(k){VO.r=null;const T={cap:['بلغتَ سقف اليوم','وصل الاستهلاك إلى السقف اليومي. تعود المحادثة غداً، وبقية التطبيق تعمل كالمعتاد.'],quota:['وصلتَ إلى حد الاستعمال عند Google','انتظر دقيقة ثم أعد المحاولة. إذا تكرر ذلك، فراجع الرصيد في Google. بقية التطبيق تعمل كالمعتاد.'],setup:['خدمة الصوت تحتاج إلى ضبط','مفتاح Gemini أو اسم النموذج غير مقبول.'],no_key:['خدمة الصوت غير مفعّلة','لم يُضف مفتاح Gemini بعد.'],forbidden:['التكلم مع التطبيق للمدير فقط',''],net:['انقطع الإنترنت','لم يتغيّر شيء.'],too_long:['التسجيل طويل','قل طلباً واحداً قصيراً.']}[k]||['تعذّر فهم الطلب الآن','لم يتغيّر شيء. أعد المحاولة.'];voAnswer(T[0],T[1]?`<p>${esc(T[1])}</p>`:'',{cap:'كمل السقف ديال اليوم، حتى لغدا.',quota:'وصلنا للحد، جرب من بعد.',net:'تقطع الإنترنت، عاود من بعد.',too_long:'التسجيل طويل، قول غير حاجة وحدة.'}[k]||'وقع مشكل، عاود من بعد.');if(k==='cap'){const b=document.querySelector('#vosheet [data-vo=mic]');if(b)b.remove()}}
 
 /* ---------- the answers, worked out in the app ---------- */
 const voCnt=(n,a,b,c,d)=>n===1?a:n===2?b:n<11?n+' '+c:n+' '+d,voDar=(n,a,b)=>n===1?a+' وحدة':n===2?'جوج '+b:n<11?n+' ديال ال'+b:n+' '+a,voDj=n=>voDar(n,'طلبية','طلبيات'),voOrd=n=>voCnt(n,'طلبية واحدة','طلبيتان','طلبيات','طلبية');
@@ -6644,7 +6644,9 @@ function vdTool(n,a){
  const it=VD.items[(parseInt(a.item)||(VD.items.length===1?1:0))-1];if(!it)return {error:'حدد رقم المنتج',...vdState()};
  if(n==='draft_set'){const er=vdRoomed(it,a);vdKeep();vdShow();return er?{error:er}:vdState()}
  if(n==='draft_measure'){const k=it.type==='salon'?String(a.side||'').toUpperCase():({w:'width',h:'height',width:'width',height:'height'})[String(a.side||'').toLowerCase()],x=vdNums(it).find(y=>y[0]===k),v=Math.round(+a.cm*10)/10;if(it.type==='salon'&&!it.shape)return {error:'اسأله عن شكل الصالون أولاً'};if(!x)return {error:'هذا الضلع غير موجود',sides:vdNums(it).map(y=>y[0])};if(!(v>=20&&v<=3000))return {error:'الرقم غير معقول، اسأله من جديد'};
-  if(vdBad(it,v))return {error:`سمعتَ ${v}، وهذا ليس من مضاعفات 5. اسأله عن الرقم من جديد`};vdPut(it,k,v);vdKeep();vdShow();return {heard:{side:k,cm:v},say:'أعد عليه الرقم بالكلمات واسأله هل هو صحيح، قبل الرقم التالي',next_missing:vdNums(it).filter(y=>!y[2]).map(y=>y[0]),numbers_he_must_touch_to_confirm:vdLeft().length}}
+  if(vdBad(it,v))return {error:`سمعتَ ${v}، وهذا ليس من مضاعفات 5. اسأله عن الرقم من جديد`};vdPut(it,k,v);vdKeep();vdShow();const nx=vdNums(it).filter(y=>!y[2]).map(y=>y[0]);
+  /* 24/12 (his choice): silent, the numbers are read on the screen; one short word only when nothing is missing */
+  return vdMiss().length?{result:'ok',scheduling:'SILENT',next_missing:nx}:{result:'ok',next:'كملت المقاسات. قل له بكلمات قليلة أن يؤكد الأرقام على الشاشة ويحفظ'}}
  return {error:'غير متاح'}}
 
 /* ---------- the sensitive actions: a long press ---------- */
