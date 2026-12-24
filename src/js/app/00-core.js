@@ -259,6 +259,6 @@ const newSalon=()=>({type:'salon',...(settings.salonV==='wood'?{sv:'w'}:settings
 function ensure(it){const cs=cornersOf(it)||[];if(it.shape==='P'){while(it.corners.length<cs.length)it.corners.push({type:'poly',a:settings.corner,b:settings.corner});it.corners.forEach(c=>{c.type='poly';c.b=c.a})}
  while(it.corners.length<cs.length)it.corners.push({type:'cushion',a:settings.corner,b:settings.corner});it.corners.length=cs.length;
  cs.forEach(([p,n],i)=>{const c=it.corners[i];if(c.over!==p&&c.over!==n)c.over=n==='A'?n:p});
- if(!it.etype)it.etype={};if(it.sv)it.etype.sv=it.sv;/* 24/12: the only field of the version the client's page receives: no 3D there for wood or foam alone */if(!it.mids)it.mids={};
+ if(!it.etype)it.etype={};if(it.sv)it.etype.sv=it.sv;/* 24/12: the only field of the version the client's page receives: its 3D is drawn from it */if(!it.mids)it.mids={};
  (endsOf(it)||[]).forEach(([s,p])=>{/* beside the opening of LF: nothing at first, as on the model */if(it.ends[s+p]==null&&isLF(it)&&(s==='A'||s==='C')){it.ends[s+p]='0';it.etype[s+p]='none'}if(it.ends[s+p]==null)it.ends[s+p]=settings.arm;if(!it.etype[s+p])it.etype[s+p]=num(it.ends[s+p])?'arm':'none'})}
 
