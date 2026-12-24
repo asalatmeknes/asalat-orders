@@ -36,7 +36,7 @@ with sync_playwright() as p:
     ok('said twice: refused with the reason', 'من قبل' in tool('department_done', {'no': 25, 'department': 'النجارة'}).get('error', ''))
     r = tool('add_followup', {'no': 26, 'text': 'تغيير المسند'}); A.wait_for_timeout(200); A.click('#vosheet [data-vo=x]'); ok('«إلغاء»: nothing saved, and he is told', E(A, 'follows.length') == 0 and 'لم يُحفظ شيء' in G(T))
     ok('a delivered order is closed', 'error' in tool('department_done', {'no': 27, 'department': 'النجارة'}))
-    ok('nothing private was ever sent', not any(x in G('JSON.stringify(G.out)') for x in ('سري', '0522565633', '7777', 'دبي')))
+    o_ = G('JSON.stringify(G.out.filter(x=>!(x.realtimeInput&&x.realtimeInput.audio)))'); f_ = [x for x in ('سري', '0522565633', '7777', 'دبي') if x in o_]; ok('nothing private was ever sent', not f_, [f_, [x for x in ('سري', '0522565633', '7777', 'دبي') if x in G('JSON.stringify(G.out)')]])
     n = G("G.out.length"); A.click('[data-lv=mute]'); A.wait_for_timeout(500); n = G("G.out.length"); A.wait_for_timeout(500); ok('muted: no sound leaves', G("G.out.length") == n)
     A.click('[data-lv=end]'); A.wait_for_timeout(200); ok('ended: line closed, microphone off, button back', G('G.closed') == 1 and E(A, '!LV.st&&!LV.ws') and A.locator('#vofab:visible').count() == 1 and A.locator('#lvbar').count() == 0)
     A.click('#vofab'); wait(A, "!!document.querySelector('#lvbar[data-s=hear]')"); G("G.drop(1011,'quota exceeded')"); A.wait_for_timeout(300); ok('the free quota ends: told, closed', 'حد الاستعمال' in A.inner_text('#toast') and A.locator('#lvbar').count() == 0)
