@@ -6,7 +6,7 @@
    One dollar a day at most (voice_spend in supabase/voice.sql): checked before the ticket, counted during the talk. Every change shows the same card as before and waits for «تأكيد».
    If the conversation cannot start, the one-sentence way (24c-voice.js) opens in its place.
    ===================================================================== */
-const LV={ws:null,ac:null,st:null,q:[],at:0,ok:0,mute:0,last:0,t0:0,run:0,note:null,wait:0,cap:'',me:'',tick:0,paid:false,use:0,sent:0,left:0,act:null};
+const LV={ws:null,ac:null,st:null,q:[],at:0,ok:0,mute:0,last:0,t0:0,run:0,note:null,wait:0,cap:'',me:'',tick:0,paid:false,use:0,tu:0,sent:0,left:0,act:null};
 const LV_WS='wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained?access_token=';
 /* the microphone → 16 kHz, 16 bit, a piece every 100 ms */
 const LV_WK=`registerProcessor('lv',class extends AudioWorkletProcessor{constructor(){super();this.r=sampleRate/16000;this.p=0;this.s=0;this.n=0;this.o=new Int16Array(1600);this.i=0}
@@ -18,7 +18,7 @@ function lvBar(state){let b=$('#lvbar');if(!b){b=document.createElement('div');b
   b.innerHTML=`<span class="lvorb" aria-hidden="true"><i></i></span><span class="grow"><b id="lvst" role="status"></b><small id="lvcap"></small></span><button data-lv="mute" aria-pressed="false" aria-label="كتم الميكروفون"><i data-lucide="mic-off"></i></button><button data-lv="end" class="end" aria-label="إنهاء المحادثة"><i data-lucide="x"></i></button>`;icons()}
  b.hidden=false;b.dataset.s=state;$('#lvst').textContent=LV.mute&&state!=='say'?'الميكروفون مكتوم':{go:'لحظة…',hear:'أسمعك، تكلّم',say:'يتكلم… قاطعه متى شئت'}[state]||'';$('#lvcap').textContent=(state==='say'?LV.cap:LV.me)||(LV.paid?'اسألني عن طلبية أو زبون أو عامل':'اذكر رقم الطلبية، دون أسماء')}
 async function lvStart(){if(window.LV_ON)return;if(VD)vdShow();if(rec){toast('أوقف التسجيل الجاري أولاً');return}voClose();if(!navigator.onLine){voMic();return}
- voUnlock();window.LV_ON=1;const run=++LV.run;Object.assign(LV,{ok:0,mute:0,q:[],at:0,cap:'',me:'',note:null,wait:0,act:null,paid:false,use:0,sent:0,left:0,t0:Date.now(),last:Date.now()});voSync();lvBar('go');
+ voUnlock();window.LV_ON=1;const run=++LV.run;Object.assign(LV,{ok:0,mute:0,q:[],at:0,cap:'',me:'',note:null,wait:0,act:null,paid:false,use:0,tu:0,sent:0,left:0,t0:Date.now(),last:Date.now()});voSync();lvBar('go');
  try{if(navigator.audioSession)navigator.audioSession.type='play-and-record'}catch(e){}
  try{const AC=window.AudioContext||window.webkitAudioContext;LV.ac=new AC();LV.ac.resume();
   try{LV.st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}catch(e){lvEnd();voBox('الميكروفون غير متاح',`<p>اسمح للتطبيق باستعمال الميكروفون من إعدادات الهاتف، ثم أعد المحاولة.</p>${VO_AGAIN}`);return}
@@ -36,15 +36,16 @@ async function lvStart(){if(window.LV_ON)return;if(VD)vdShow();if(rec){toast('أ
 function lvFail(k){lvEnd();if(k==='quota'||k==='cap'){voFail(k);return}toast('المحادثة المباشرة غير متاحة الآن. قل جملة واحدة.');voMic()}
 function lvMic(){const s=LV.ac.createMediaStreamSource(LV.st),w=new AudioWorkletNode(LV.ac,'lv',{numberOfOutputs:0});w.port.onmessage=e=>{if(!LV.mute&&LV.ok)lvSend({realtimeInput:{audio:{data:lvB64(e.data),mimeType:'audio/pcm;rate=16000'}}})};s.connect(w);LV.wk=w}
 /* the cost, rounded up: what Gemini counts, and never less than the price of the minutes */
-const lvCost=()=>LV.ok?Math.max(LV.use,(Date.now()-LV.t0)/6e4*.012):LV.use;
+const lvCost=()=>LV.ok?Math.max(LV.use+LV.tu,(Date.now()-LV.t0)/6e4*.012):LV.use+LV.tu;
 function lvPay(all){const c=lvCost()-LV.sent;if(c<=0||(!all&&c<.01))return;LV.sent+=c;AUTH.sb.rpc('voice_spend',{p_usd:+c.toFixed(5)}).then(r=>{if(r&&r.error)console.warn('voice_spend',r.error.message)},()=>{})}
-function lvUse(u){const s=(L,n,a,t)=>{const D=L||[],k=D.reduce((x,y)=>x+(+y.tokenCount||0),0);return D.reduce((x,y)=>x+(+y.tokenCount||0)*(y.modality==='TEXT'?t:a),0)+Math.max(0,(+n||0)-k)*a};LV.use+=(s(u.promptTokensDetails,u.promptTokenCount,3,.75)+s(u.responseTokensDetails,u.responseTokenCount,12,4.5)+(+u.thoughtsTokenCount||0)*4.5)/1e6}
+/* 24/12: Google sends the count several times during one turn, each time the whole of the turn; the last one, with turnComplete, is the final one. They are not added up. */
+function lvUse(u){const s=(L,n,a,t)=>{const D=L||[],k=D.reduce((x,y)=>x+(+y.tokenCount||0),0);return D.reduce((x,y)=>x+(+y.tokenCount||0)*(y.modality==='TEXT'?t:a),0)+Math.max(0,(+n||0)-k)*a};LV.tu=(s(u.promptTokensDetails,u.promptTokenCount,3,.75)+s(u.responseTokensDetails,u.responseTokenCount,12,4.5)+(+u.thoughtsTokenCount||0)*4.5)/1e6}
 function lvEnd(){if(LV.ok)lvPay(true);LV.run++;window.LV_ON=0;clearInterval(LV.tick);lvQuiet();const w=LV.ws;LV.ws=null;LV.ok=0;try{if(w)w.close()}catch(e){}if(LV.st)LV.st.getTracks().forEach(t=>t.stop());if(LV.ac)LV.ac.close().catch(()=>{});LV.st=LV.ac=LV.wk=null;try{if(navigator.audioSession)navigator.audioSession.type='auto'}catch(e){}const b=$('#lvbar');if(b)b.remove();voSync()}
 /* ---------- his voice ---------- */
 function lvPlay(b){const a=LV.ac;if(!a)return;const p=new Int16Array(Uint8Array.from(atob(b),c=>c.charCodeAt(0)).buffer);if(!p.length)return;const f=a.createBuffer(1,p.length,24000),c=f.getChannelData(0);for(let i=0;i<p.length;i++)c[i]=p[i]/32768;
  const s=a.createBufferSource();s.buffer=f;s.connect(a.destination);LV.at=Math.max(LV.at,a.currentTime+.06);s.start(LV.at);LV.at+=f.duration;LV.q.push(s);s.onended=()=>{LV.q=LV.q.filter(x=>x!==s);LV.last=Date.now();if(!LV.q.length&&window.LV_ON)lvBar('hear')};lvBar('say')}
 function lvQuiet(){LV.q.forEach(s=>{s.onended=null;try{s.stop()}catch(e){}});LV.q=[];LV.at=0}
-function lvMsg(m){if(m.usageMetadata)lvUse(m.usageMetadata);const c=m.serverContent;if(c){
+function lvMsg(m){if(m.usageMetadata)lvUse(m.usageMetadata);if(m.serverContent&&m.serverContent.turnComplete){LV.use+=LV.tu;LV.tu=0}const c=m.serverContent;if(c){
   if(c.interrupted){lvQuiet();LV.cap='';lvBar('hear')}
   if(c.inputTranscription&&c.inputTranscription.text){LV.last=Date.now();if(LV.fresh!==0){LV.me='';LV.fresh=0}LV.me=(LV.me+c.inputTranscription.text).slice(-120);if(!LV.q.length)lvBar('hear')}
   if(c.outputTranscription&&c.outputTranscription.text){if(LV.fresh===0){LV.cap='';LV.fresh=1}LV.cap=(LV.cap+c.outputTranscription.text).slice(-160)}
