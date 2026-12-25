@@ -3,5 +3,8 @@
 .ht4 [aria-selected=true]{background:var(--pri);color:light-dark(#fff,#0A4040);font-weight:700}.ht4 button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}.htat{display:grid;gap:8px}.htat .btn{min-height:54px}
 #hmain .sechead .btn{white-space:nowrap;flex:none}
 /* 26/12: the worker's + , shown only where he can add something */
-body.ro .tabbar [data-view="follows"]{display:none!important}body.ro .tabbar,body.ro.nocli .tabbar{grid-template-columns:repeat(3,minmax(0,1fr))}
-body.ro.wfab .tabbar [data-view="new"]{display:flex!important}body.ro.wfab .tabbar,body.ro.nocli.wfab .tabbar{grid-template-columns:repeat(4,minmax(0,1fr))}
+body.ro .tabbar,body.ro.nocli .tabbar{grid-template-columns:repeat(4,minmax(0,1fr))}
+body.ro.wfab .tabbar [data-view="new"]{display:flex!important}body.ro.wfab .tabbar,body.ro.nocli.wfab .tabbar{grid-template-columns:repeat(5,minmax(0,1fr))}
+/* «المحادثة» in the worker's bar and its list */
+.tabbar [data-view="chats"]{position:relative}.tabbar [data-view="chats"] em{position:absolute;top:2px;inset-inline-start:calc(50% + 5px);min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:#c0392b;color:#fff;font:700 12px/19px Tajawal,sans-serif;text-align:center}
+.chrow{width:100%;text-align:start;cursor:pointer;font:inherit;color:inherit}.chrow .cav{flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:var(--green,#0A4040);color:#fff;font-weight:700}.chrow small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.chrow .grow{min-width:0}.chrow.on small{color:var(--ink);font-weight:700}.chrt{flex:none;display:grid;justify-items:end;gap:5px}.chrow .ccnt{position:static}

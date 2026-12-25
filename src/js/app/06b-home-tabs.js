@@ -3,7 +3,7 @@
    24/12 (asked; chosen on the model «الصفحة الرئيسية الجديدة»): the manager's home page. The four statistics cards give way to four buttons in one row —
    مواعيد القياس · الحضور · الطلبيات · المتابعات — and what is under them follows the one pressed, as does the name of the + button.
    No numbers, no filters; «عرض الكل» opens the full page. It opens on the orders. In the bottom bar the statistics stand where the follow-ups were,
-   and «المزيد» no longer lists what moved. In a worker's bar «ساعاتي» stands where the clients were; his follow-ups are in the square of the home page only («عرض الكل» = the full page).
+   and «المزيد» no longer lists what moved. In a worker's bar «ساعاتي» stands where the clients were; his follow-ups are in the square of the home page only («عرض الكل» = the full page) and «المحادثة» took their place.
    ===================================================================== */
 let HT='o';
 /* 24/12: the order he asked for: orders, follow-ups, appointments, attendance */
@@ -33,7 +33,7 @@ function fabGoCtx(k){if(k==='v')vsNewOpen();else if(k==='a')htAttSheet();else fa
 /* the bottom bar: the statistics for the manager, the follow-ups for a worker */
 /* 26/12 (asked): a worker has «ساعاتي» where the clients were */
 function htBarMe(){const c=document.querySelector('#tabbar [data-view=clients],#tabbar [data-view=att]'),w=CANW()?'clients':'att';if(!c||c.dataset.view===w)return;c.dataset.view=w;c.innerHTML=w==='att'?'<i data-lucide="calendar-clock"></i>ساعاتي':'<i data-lucide="users"></i>الزبائن'}
-function htBar(){htBarMe();const b=document.querySelector('#tabbar [data-view=follows],#tabbar [data-view=stats]'),w=CANW()?'stats':'follows';if(!b)return;/* 25/12 (his order): the manager's bar is home, clients, +, statistics, more; the worker's stays home, follow-ups, +, clients, more */{const T=b.parentNode,c=T.querySelector('[data-view=clients],[data-view=att]'),f=T.querySelector('.fab'),m=CANW()?[c,b]:[b,c];if(c&&f&&f.previousElementSibling!==m[0]){T.insertBefore(m[0],f);f.after(m[1])}}if(b.dataset.view===w)return;b.dataset.view=w;b.innerHTML=w==='stats'?'<i data-lucide="chart-column"></i>الإحصائيات':'<i data-lucide="list-checks"></i>المتابعات'}
+function htBar(){htBarMe();const b=document.querySelector('#tabbar [data-view=follows],#tabbar [data-view=stats],#tabbar [data-view=chats]'),w=CANW()?'stats':'chats';if(!b)return;/* 25/12 (his order): the manager's bar is home, clients, +, statistics, more; the worker's stays home, follow-ups, +, clients, more */{const T=b.parentNode,c=T.querySelector('[data-view=clients],[data-view=att]'),f=T.querySelector('.fab'),m=CANW()?[c,b]:[b,c];if(c&&f&&f.previousElementSibling!==m[0]){T.insertBefore(m[0],f);f.after(m[1])}}if(b.dataset.view===w){chBar();return}b.dataset.view=w;b.innerHTML=w==='stats'?'<i data-lucide="chart-column"></i>الإحصائيات':'<i data-lucide="message-circle"></i>المحادثة';chBar()}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-ht],[data-htall],[data-hat],#hmain [data-atopen],#hmain [data-atdo],#hmain [data-atdep]');if(!b)return;const d=b.dataset;
  if(d.ht){HT=d.ht;render(true);return}
  if(d.hat){$('#shsheet').hidden=true;const fromHome=view==='home'||CANW();ATV.w='';atNew(d.hat,1);ATV.hm=fromHome?1:0;window.scrollTo(0,0);return}

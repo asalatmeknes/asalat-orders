@@ -12,7 +12,7 @@ const chLocked=o=>!o||o.status==='canceled'||stageOf(o)==='done';
 const chPend=oid=>fq.filter(e=>(e.fn==='chat_send'&&e.args.p_order===oid)||(e.fn==='_cmedia'&&e.chat&&e.chat.p_order===oid));
 const chTo=t=>t==='all'?'للجميع':t==='mgr'?'إلى المدير':t&&t.startsWith('d:')?'إلى قسم '+(dName(t.slice(2))||''):t&&t.startsWith('w:')?'إلى '+(wName(t.slice(2))||''):'';
 function subChats(){if(!DB||subChats.on||!window.AUTH||!AUTH.active())return;subChats.on=1;
- try{DB.collection('chats').onSnapshot(s=>{CHATS=s.docs.map(d=>d.data()).filter(c=>c&&c.id);store('asalat-chats',CHATS);if(view==='chat'){chSeen();chPaint()}else if(view==='order')render(true);chClean()},()=>{})}catch(e){}}
+ try{DB.collection('chats').onSnapshot(s=>{CHATS=s.docs.map(d=>d.data()).filter(c=>c&&c.id);store('asalat-chats',CHATS);if(view==='chat'){chSeen();chPaint()}else if(['order','chats'].includes(view))render(true);chBar();chClean()},()=>{})}catch(e){}}
 if(window.AUTH&&AUTH.ready)AUTH.ready.then(()=>{const go=()=>{if(DB&&AUTH.active())subChats();else setTimeout(go,700)};go()});
 function chSeen(){if(!curChat)return;const l=chOf(curChat),t=l.length?l[l.length-1].at||0:0;if(t>(CSEEN[curChat]||0)){CSEEN[curChat]=t;store('asalat-cseen',CSEEN)}}
 /* the chat is open on this phone: the server sends no notification for it (chat_presence) */
@@ -23,7 +23,16 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&CH.on){chP
 async function chClean(){if(!fMgr()||!DB||!ARC_OK||Date.now()-CH.clean<6*36e5)return;CH.clean=Date.now();const lim=Date.now()-30*864e5;
  const old=CHATS.filter(c=>{const o=orders.find(x=>x.id===c.order)||(trash.o||[]).find(x=>x.id===c.order);if(!o)return (c.at||0)<lim;return stageOf(o)==='done'&&((o.dates||{}).delivered||o.ts||0)<lim});
  for(const c of old){try{for(const p of ((c.media||{}).parts||[]))await ASSETS.delete(p).catch(()=>{});await DB.collection('chats').doc(c.id).delete()}catch(e){}}}
-function chOpen(oid){if(typeof cnClear==='function')cnClear(oid);curChat=oid;CH.att=[];view='chat';chSeen();render()}
+/* 26/12 (asked): «المحادثة» in a worker's bar: the conversations of all his orders, the unread first, then the latest */
+const chLast=o=>{const L=chOf(o.id);return L[L.length-1]||null};
+const chUnAll=()=>orders.reduce((n,o)=>n+(oArc(o)?0:chUnread(o.id)),0);
+function chPrev(c){if(!c)return '<span>لا رسائل بعد</span>';const w=c.by===chMe()?'<span>أنت</span>: ':c.name?`<span translate="no">${esc(c.name)}</span>: `:'';return w+(c.kind==='text'?`<span translate="no">${esc(String(c.text||'').slice(0,80))}</span>`:`<span>${c.kind==='audio'?'رسالة صوتية':c.kind==='image'?'صورة':'فيديو'}</span>`)}
+function chWhen(t){const d=new Date(t);return fmtDay(t)===fmtDay(Date.now())?`${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`:fmtDay(t).slice(0,5)}
+function vChats(){const L=orders.filter(o=>!o.deleted&&!oArc(o)).map(o=>[o,chLast(o),chUnread(o.id)]).filter(([o,c])=>c||!chLocked(o)).sort((a,b)=>!!b[2]-!!a[2]||((b[1]||{}).at||0)-((a[1]||{}).at||0)||(b[0].ts||0)-(a[0].ts||0));
+ return `${back('home','الرئيسية')}<h2 style="margin-top:10px">المحادثة</h2><p class="note">اختر الطلبية لتكتب إلى المدير.</p>${L.map(([o,c,n])=>`<button class="item chrow${n?' on':''}" data-chat="${o.id}" data-chfrom="1"><span class="cav">${esc(String(o.no||'').padStart(3,'0'))}</span><span class="grow"><b translate="no">${esc(dn(o.client))}</b><small>${chPrev(c)}</small></span><span class="chrt">${c?`<small dir="ltr">${chWhen(c.at||0)}</small>`:''}${n?`<span class="ccnt">${n}</span>`:''}</span></button>`).join('')||'<div class="empty">لا توجد طلبيات بعد.</div>'}`}
+/* the count of unread messages on the button of the bar */
+function chBar(){const b=document.querySelector('#tabbar [data-view=chats]');if(!b)return;const n=chUnAll();let e=b.querySelector('em');if(!n){if(e)e.remove();return}if(!e){e=document.createElement('em');b.append(e)}e.textContent=n>9?'9+':n}
+function chOpen(oid,from){CH.from=from||'';if(typeof cnClear==='function')cnClear(oid);curChat=oid;CH.att=[];view='chat';chSeen();render()}
 function chBubble(c){const me=c.by===chMe(),M=fMgr(),pend=!!c.pend;const tag=c.to==='all'?'<span class="cto all">للجميع</span>':M||me?`<span class="cto">${esc(chTo(c.to))}</span>`:'<span class="cto">خاصة بك</span>';
  const body=c.kind==='text'?`<div class="ctx">${esc(c.text).replace(/\n/g,'<br>')}</div>`:fMediaHtml([c.media||{}])+(c.text?`<div class="ctx">${esc(c.text)}</div>`:'');
  const d=new Date(c.at||Date.now()),tm=`${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`;
@@ -49,8 +58,8 @@ function chSend(to){const o=orders.find(x=>x.id===curChat);if(!o||chLocked(o))re
  if(t)fCall('chat_send',{p_id:nid(),p_order:o.id,p_to:to,p_kind:'text',p_text:t,p_media:null},null,null);
  CH.txt='';CH.att=[];render(true)}
 window.addEventListener('click',async e=>{const b=e.target.closest('[data-chat],[data-cback],[data-csend],[data-catt],[data-cattx],[data-cmic]');if(!b||!b.closest('#app'))return;const d=b.dataset;
- if(d.chat){e.stopPropagation();CH.back=backView;chOpen(d.chat);return}
- if(d.cback!=null){if(rec&&String(rec.tgt).startsWith('C:'))stopAudio();curOrder=curChat;backView=CH.back||backView;view='order';render();return}
+ if(d.chat){e.stopPropagation();CH.back=backView;chOpen(d.chat,d.chfrom?'chats':'');return}
+ if(d.cback!=null){if(rec&&String(rec.tgt).startsWith('C:'))stopAudio();if(CH.from==='chats'){view='chats';render();return}curOrder=curChat;backView=CH.back||backView;view='order';render();return}
  if(d.csend){chSend(d.csend);return}
  if(d.cattx!=null){CH.att.splice(+d.cattx,1);render(true);return}
  if(d.catt){fPickFiles(async ms=>{for(const m of ms){if(m.kind==='video'&&(m.dur||0)>61){toast('الفيديو أطول من دقيقة. صوّر مقطعاً أقصر أو قصّه ثم أرسله.');continue}CH.att.push(m)}render(true)},d.catt==='cam'?'video':'');return}
