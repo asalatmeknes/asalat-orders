@@ -59,7 +59,7 @@ addEventListener('hashchange',ntHash);
 if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='open')ntOpen(e.data.url)});
 
 /* ---------- order events (manager) ---------- */
-function ntOrder(kind,oid,aud,items){if(!CANW()||!oid)return;fCall('order_notify',{p_order:oid,p_kind:kind,p_aud:aud||null,p_items:items||null,p_eid:null},null,null)}
+function ntOrder(kind,oid,aud,items){if(!CANW()||!oid)return;if(cfNeed(orders.find(x=>x.id===oid)))return;/* 26/12: not confirmed = the workers do not have it */fCall('order_notify',{p_order:oid,p_kind:kind,p_aud:aud||null,p_items:items||null,p_eid:null},null,null)}
 /* an approved edit = ONE notification with the products that changed */
 const NTSNAP={};
 function ntSnap(o){NTSNAP[o.id]=Object.fromEntries((o.items||[]).map(it=>[itemUid(it),ntItemSig(it)]))}

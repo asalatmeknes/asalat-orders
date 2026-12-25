@@ -147,7 +147,7 @@ input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;displa
   /* 25/12 (his words): one line for the whole way. Measuring is behind him once the page of an order is sent; «مؤكدة» only when the first
      payment is in (or when the work has begun without it), never before */
   const STEPS = ['أخذ القياس', 'التصميم', 'عرض السعر', 'مؤكدة', 'قيد التنفيذ', 'جاهزة', 'مُسلّمة'];
-  const stK = () => { const P = j.deal && j.deal.phase; return j.stage === 'done' ? 7 : j.pre && !(j.visit && j.visit.st === 'done') ? 0 : j.stage === 'ready' ? 5 : j.stage === 'work' || j.stage === 'paused' ? 4 : P === 'open' ? 3 : P ? 2 : 1; };
+  const stK = () => { const P = j.deal && j.deal.phase; return j.stage === 'done' ? 7 : j.pre && !(j.visit && j.visit.st === 'done') ? 0 : j.stage === 'ready' ? 5 : j.stage === 'work' || j.stage === 'paused' ? 4 : P === 'open' || j.conf ? 3 : P ? 2 : 1; };
   const okd = stK() >= 3;
   const stp = () => { if (j.stage === 'canceled' || (j.deal && j.deal.phase === 'closed') || (j.visit && j.visit.st === 'x') || (j.stage === 'done' && !(j.vis || j.deal))) return ''; const k = stK();
     return `<section class="cd"><h2>${j.pre ? 'المراحل' : 'حالة الطلبية'} <small>آخر تحديث: ${at}</small></h2><ol class="stp">${STEPS.map((x, i) => `<li class="${i < k ? 'on' : i === k ? 'cur' : ''}"${i === k ? ' aria-current="step"' : ''}><i>${i < k ? '✓' : i + 1}</i>${x}</li>`).join('')}</ol>${k === 1 ? '<p class="stl">نجهّز لك عرض السعر</p>' : ''}</section>`; };

@@ -60,7 +60,7 @@ function chSend(to){const o=orders.find(x=>x.id===curChat);if(!o||chLocked(o))re
  if(t)fCall('chat_send',{p_id:nid(),p_order:o.id,p_to:to,p_kind:'text',p_text:t,p_media:null},null,null);
  CH.txt='';CH.att=[];render(true)}
 window.addEventListener('click',async e=>{const b=e.target.closest('[data-chat],[data-cback],[data-csend],[data-catt],[data-cattx],[data-cmic]');if(!b||!b.closest('#app'))return;const d=b.dataset;
- if(d.chat){e.stopPropagation();CH.back=backView;chOpen(d.chat,d.chfrom?'chats':'');return}
+ if(d.chat){e.stopPropagation();if(CANW()&&cfNeed(orders.find(x=>x.id===d.chat))){toast('أكّد الطلبية أولاً: العمال لا يرونها بعد');return}CH.back=backView;chOpen(d.chat,d.chfrom?'chats':'');return}
  if(d.cback!=null){if(rec&&String(rec.tgt).startsWith('C:'))stopAudio();if(CH.from==='chats'){view='chats';render();return}curOrder=curChat;backView=CH.back||backView;view='order';render();return}
  if(d.csend){chSend(d.csend);return}
  if(d.cattx!=null){CH.att.splice(+d.cattx,1);render(true);return}
