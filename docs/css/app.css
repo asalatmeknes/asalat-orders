@@ -937,6 +937,9 @@ body.s3open{overflow:hidden}
 /* small cushions (21/12) */
 .s3sh.sc3{grid-template-columns:repeat(3,minmax(0,1fr))}.scic{display:block;position:relative;width:62px;height:36px;border-radius:8px;border:1px solid #0003;margin:0 auto 5px;overflow:hidden}.scic i{position:absolute;inset:0 0 auto}.scic u{position:absolute;left:0;right:0;height:5px;background:#cfb27e}
 .scz{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}.scz button{min-height:46px;border:2px solid #e3dfd4!important;border-radius:12px;background:#fff;padding:4px}.scz i{display:block;width:28px;height:28px;border-radius:50%;border:1px solid #0003;margin:auto}#s3d .scz [aria-pressed=true]{border-color:#0A4040!important;box-shadow:0 0 0 2px #0a404033}
+/* 26/12: the stage «الخشب والأقمشة» */
+.wfg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.wfg button{border:1px solid var(--line);border-radius:12px;background:var(--card,transparent);color:inherit;font:inherit;font-size:14px;padding:6px 4px;min-height:76px;cursor:pointer}.wfg svg{display:block;width:100%;height:38px;border-radius:8px;margin-bottom:5px}.wfg [aria-pressed=true]{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold);font-weight:700}
+.wfs h3{text-align:start;margin:14px 0 10px}.wfs h3:first-child{margin-top:0}
 
 /* 21/12 (chosen on the models): a follow-up type opens its own page, its fields in steps */
 .fehd{display:flex;align-items:center;gap:12px;margin:12px 0 10px;padding:12px;border-radius:16px;background:var(--soft)}
@@ -1068,6 +1071,7 @@ body.vsed .tabbar [data-view=new]{display:none}body.vsed .tabbar{grid-template-c
 .vssw .vsr{position:relative;margin:0;touch-action:pan-y;background:var(--card,var(--bg));-webkit-user-select:none;user-select:none}.vsfe{color:var(--mut);margin-top:2px}.vsfe.no{color:var(--bad)}.vshelp{margin:0 4px 8px}.vscl{margin:0}.vsol{display:grid;gap:8px}.vsol .btn{width:100%;justify-content:center}.vsol .btn[aria-pressed=true]{border-color:var(--pri);background:var(--soft);font-weight:700}
 a.btn.dlwide{text-decoration:none;color:inherit}a.btn.wa.dlwide{color:#fff}
 .ctl{margin:8px 0 0}.ctc .warn{margin:0}.cltl:not(:has(.wa)){grid-template-columns:repeat(auto-fit,minmax(80px,1fr))}
+.chl{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--line)}.chl span{color:var(--mut);flex:none}.chl b{text-align:end;overflow-wrap:anywhere}.chl .m{color:#8a5a12;font-weight:500}.chh2{margin-top:10px}.chh2>summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--mut)}
 
 /* 23/12 — did the notification reach the worker (src/js/app/05h-reach.js) */
 .rc{border:1.5px solid var(--line);border-radius:var(--r,16px);padding:4px 14px;margin-top:12px;background:var(--bg)}.rc>summary{display:flex;align-items:center;gap:8px;min-height:48px;cursor:pointer;list-style:none}.rc>summary::-webkit-details-marker{display:none}.rc>summary b{flex:1}.rc .note{margin:0 0 8px}
