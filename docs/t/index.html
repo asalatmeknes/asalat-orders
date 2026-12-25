@@ -31,7 +31,7 @@
 <script>(function(){var i=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1),l=document.createElement("link");l.rel="manifest";l.href=i?"ios.webmanifest":"app.webmanifest";document.head.appendChild(l);window.ASL_IOS=i;addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.ASL_BIP=e;dispatchEvent(new Event("asl-bip"))})})()</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../css/salon3d.css?v=20261226001158">
+<link rel="stylesheet" href="../css/salon3d.css?v=20261226012737">
 <!-- Asalat Orders — the client's tracking page (decision of 13/12). Public, no account: it reads ONE order
      through client_view(token) (supabase/client_link.sql). What it shows is decided in that function. -->
 <style>
@@ -187,10 +187,10 @@ input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;displa
   const sgv = p => `<svg viewBox="0 0 300 120" width="200" height="80" role="img" aria-label="التوقيع">${(p || []).map(q => `<polyline points="${esc(q)}" fill="none" stroke="#111" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`).join('')}</svg>`;
   const dtm = t => new Date(+t).toLocaleString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Dubai' });
   const offH = q => `${q.co ? `<p class="dn" style="margin:0 0 4px">مقدَّم من ${esc(q.co)}</p>` : ''}${q.hi ? `<p class="dn" style="color:var(--ink);white-space:pre-wrap">${esc(q.hi)}</p>` : ''}${(() => { const G = [...new Set(q.lines.map(x => x.g || ''))].sort((a, b) => !a - !b), v = x => Math.round(x.q * x.p * 100) / 100; return `<table class="oft"><thead><tr><th>العمل</th><th>الكمية</th><th>سعر الوحدة</th><th>المجموع</th></tr></thead><tbody>${G.map(g => (g && G.length > 1 ? `<tr class="gh"><td colspan="4">${esc(g)}</td></tr>` : '') + q.lines.filter(x => (x.g || '') === g).map(x => `<tr><td>${esc(x.d)}${x.n ? `<small>${esc(x.n)}</small>` : ''}</td><td><bdi>${+x.q}${x.u ? ' ' + esc(x.u) : ''}</bdi></td><td>${f2(x.p)}</td><td>${f2(v(x))}</td></tr>`).join('')).join('')}</tbody></table>`; })()}
-    ${[...(+q.fee || +q.tax || +q.disc || +q.ship ? [['المجموع', q.sub]] : []), ...(+q.disc ? [['الخصم', q.disc, 1]] : []), ...(+q.ship ? [['التوصيل' + (q.em ? ' · ' + q.em : ''), q.ship]] : [])].map(([t, n, m]) => `<div class="ln"><span>${esc(t)}</span><b>${m ? '\u200e-' : ''}${f2(n)}</b></div>`).join('')}${+q.tax ? `<div class="ln"><span>ضريبة القيمة المضافة 5%<small>الرقم الضريبي ${esc(q.trn)}</small></span><b>${f2(q.tax)}</b></div>` : ''}${+q.fee ? `<div class="ln"><span>رسوم الزيارة المدفوعة</span><b>- ${f2(q.fee)}</b></div>` : ''}<div class="ln tt"><span>الإجمالي</span><b>${f2(q.total)} درهم</b></div>${q.note ? `<p class="dn" style="color:var(--ink);white-space:pre-wrap">${esc(q.note)}</p>` : ''}`;
+    ${[...(+q.fee || +q.tax || +q.disc || +q.ship ? [['المجموع', q.sub]] : []), ...(+q.ship ? [['التوصيل' + (q.em ? ' · ' + q.em : ''), q.ship]] : []), ...(+q.disc && +q.ship ? [['قبل الخصم', Math.round((+q.sub + +q.ship) * 100) / 100]] : []), ...(+q.disc ? [['الخصم', q.disc, 1]] : [])].map(([t, n, m]) => `<div class="ln"><span>${esc(t)}</span><b>${m ? '\u200e-' : ''}${f2(n)}</b></div>`).join('')}${+q.tax ? `<div class="ln"><span>ضريبة القيمة المضافة 5%<small>الرقم الضريبي ${esc(q.trn)}</small></span><b>${f2(q.tax)}</b></div>` : ''}${+q.fee ? `<div class="ln"><span>رسوم الزيارة المدفوعة</span><b>- ${f2(q.fee)}</b></div>` : ''}<div class="ln tt"><span>الإجمالي</span><b>${f2(q.total)} درهم</b></div>${q.note ? `<p class="dn" style="color:var(--ink);white-space:pre-wrap">${esc(q.note)}</p>` : ''}`;
   /* 26/12 (asked): what he chose is not shown here any more; the 3D is, under the offer. «تحميل PDF» = the same paper as the manager's (docs/js/offerpdf.js, made by build.py) */
   const offT = (q, x) => `<h2 class="oth">عرض السعر<button type="button" class="opd nop" data-dpdf>${D.pdf ? 'جارٍ التحضير…' : 'تحميل PDF'}</button></h2>${x || ''}<p class="er" id="dpe" aria-live="polite">${esc(D.pdfE || '')}</p>`;
-  const pdfJs = () => window.OFFERPDF ? Promise.resolve() : new Promise((ok, no) => { const x = document.createElement('script'); x.src = '../js/offerpdf.js?v=20261226001158'; x.onload = ok; x.onerror = () => { x.remove(); no(new Error('load')); }; document.head.append(x); });
+  const pdfJs = () => window.OFFERPDF ? Promise.resolve() : new Promise((ok, no) => { const x = document.createElement('script'); x.src = '../js/offerpdf.js?v=20261226012737'; x.onload = ok; x.onerror = () => { x.remove(); no(new Error('load')); }; document.head.append(x); });
   const pdfGo = async () => { if (D.pdf) return; D.pdf = 1; D.pdfE = ''; dDraw();
     try { await pdfJs(); const r = await OFFERPDF.make(j.deal.offer, { name: first, ono: no ? '#' + no : '', logo: 'logo.png' }), f = new File([r.bytes], r.filename, { type: 'application/pdf' }); window.ASL_PDF = r.bytes;
       let done = false; if (ios && navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f] }); done = true; } catch (e) { done = e && e.name === 'AbortError'; } }
@@ -459,7 +459,7 @@ input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;displa
   /* 21/12: after delivery the page shows «تم التسليم», the after-sales service and the inquiries only (no 3D salon) */
   const gs = j.stage === 'done' ? [] : (j.items || []).filter(it => it.g);
   if (gs.length) {
-    const js = document.createElement('script'); js.src = '../js/salon3d.js?v=20261226001158';
+    const js = document.createElement('script'); js.src = '../js/salon3d.js?v=20261226012737';
     js.onload = () => setTimeout(async () => { for (let n = 0; n < gs.length; n++) {
       if (SALON3D.miss && SALON3D.miss(gs[n].g)) continue;  /* 21/12: shown always, so a salon with missing measurements is left out */
       const it = gs[n], im = await SALON3D.photos(it.g, id => rpc('client_photo', { p_token: tk, p_id: id }, 20000).catch(() => null));

@@ -9,7 +9,7 @@
    ===================================================================== */
 const SVN={full:['صالون كامل','خشب وإسفنج ومخدات وطاولات'],wood:['خشب فقط','للنجار: بدون إسفنج ولا مخدات'],foam:['إسفنج فقط','القياس مباشرة على الإسفنج']};
 const svTail=it=>sW(it)?' · خشب فقط':sF(it)?' · إسفنج فقط':'';
-const sstN=(it,i)=>i===4&&sF(it)?'قياس الإسفنج':i===8&&sF(it)?'المخدات':SST[i]||'',sstL=it=>SST.map((_,i)=>sstN(it,i));
+const sstN=(it,i)=>i===4&&sF(it)?'قياس الإسفنج':i===7&&sF(it)?'المخدات':i===10&&sW(it)?'شكل الخشب ولونه':i===10&&sF(it)?'الأقمشة':SST[i]||'',sstL=it=>SST.map((_,i)=>sstN(it,i));
 /* a corner by its name in this version: the carpenter has no foam corner, the foam order no triangular box */
 const ctN=(it,k)=>sW(it)&&k==='cushion'?'خشب الزاوية':(CTYPE[k]||{}).n||'',ctD=(it,k)=>sW(it)?({cushion:'قطعة خشب كاملة',tri:'بوكس مثلث + خشب مقصوص',pass:'ضلع يمر حتى الجدار'}[k]||CTYPE[k].d):sF(it)&&k==='tri'?'إسفنج مقصوص، بدون البوكس':(CTYPE[k]||{}).d||'';
 const svTri=(it,s)=>sF(it)?s.replace(/fill="#6b4a2b"/g,'fill="#ffffff"').replace(/<text[^>]*>بوكس مثلث<\/text>/,''):s;
@@ -43,7 +43,7 @@ function vConv(it){const o=calc(it),B=CONV.net,cs=cornersOf(it)||[],ch=(a,b)=>Ma
  ${(endsOf(it)||[]).map(([k,p])=>{const e=k+p,t=(it.etype||{})[e]||'arm';return `<div class="side"><h3>${p==='s'?'بداية':'نهاية'} ${k}</h3><div class="srow">${T.map(([v,n])=>`<button class="pill ${t===v?'on':''}" data-etype="${e}:${v}" aria-pressed="${t===v}">${n}</button>`).join('')}</div>${t==='decor'?`<label class="lbl" for="dlen${e}">طول قطعة الديكور</label><div class="unit"><input id="dlen${e}" data-dlen="${e}" inputmode="decimal" lang="en" dir="ltr" value="${esc((it.dlen||{})[e]||'')}"><span>cm</span></div>`:''}</div>`}).join('')}
  ${cs.map(([p,n],i)=>`<div class="side"><h3>الزاوية ${i+1} (${p}-${n})</h3><div class="srow">${[['cushion','إسفنج زاوية'],['tri','بوكس مثلث'],['pass','تداخل']].map(([v,t])=>`<button class="pill ${it.corners[i].type===v?'on':''}" data-cvc="${i}:${v}" aria-pressed="${it.corners[i].type===v}">${t}</button>`).join('')}</div></div>`).join('')}
  ${backOK(it)?`<div class="side"><h3>الظهر</h3><div class="srow">${sidesOf(it).map(k=>{const on=hasBack(it,k);return `<button class="pill ${on?'on':''}" data-bside="${k}" aria-pressed="${on}">${on?'✓ ':''}ظهر ${k}</button>`}).join('')}</div></div>`:''}
- <p class="note">بعد التأكيد تختار أشكال المساند ولون الخشب.</p></div>`}
+ <p class="note">بعد التأكيد تختار أشكال المساند، ثم الخشب في المرحلة الأخيرة.</p></div>`}
 window.addEventListener('click',async e=>{const b=e.target.closest('[data-svset],[data-svopen],[data-cvgo],[data-cvx],[data-cvok],[data-cvc],[data-cvord]');if(!b||!b.closest('#app,#shsheet'))return;const d=b.dataset;e.stopPropagation();
  if(d.svopen!=null){svSheet();return}
  if(d.svset){if(!(await needAdmin()))return;settings.salonV=d.svset;$('#shsheet').hidden=true;await saveCompany();render(true);return}
@@ -52,4 +52,4 @@ window.addEventListener('click',async e=>{const b=e.target.closest('[data-svset]
  if(d.cvgo!=null)return cvStart(it);
  if(d.cvc){/* the corner keeps its size: only what is made of changes */const[i,v]=d.cvc.split(':'),c=it.corners[i],s=CONV&&JSON.parse(CONV.snap).corners[i];c.type=v;if(v!=='pass'){const z=s&&s.type!=='pass'&&num(s.a)||100;c.a=c.b=String(z)}save();render(true);return}
  if(d.cvx!=null){if(CONV&&cvOn(it)){order.items[edit]=JSON.parse(CONV.snap);CONV=null;sstep=SLAST;save();render();window.scrollTo(0,0)}return}
- if(d.cvok!=null){CONV=null;sstep=(endsOf(it)||[]).some(([k,p])=>eKind(it,k+p)!=='none')?6:7;tab='arms';save();render();window.scrollTo(0,0);toast('تحوّلت الطلبية إلى صالون كامل. اختر أشكال المساند ثم لون الخشب.')}},true);
+ if(d.cvok!=null){CONV=null;sstep=(endsOf(it)||[]).some(([k,p])=>eKind(it,k+p)!=='none')?6:7;tab='arms';save();render();window.scrollTo(0,0);toast('تحوّلت الطلبية إلى صالون كامل. اختر أشكال المساند، ثم الخشب في المرحلة الأخيرة.')}},true);

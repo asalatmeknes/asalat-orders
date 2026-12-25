@@ -7,6 +7,10 @@
    · curtain: the fabric of each layer = 2 m for each metre of width; sewing and rail = width × layers; 2 tie-backs and one installation a curtain.
    Default prices and the delivery of each emirate: deals/_prices, read by the manager only (never in meta/settings, which the workers' phones hold).
    A piece without a price stays red and stops «التالي»; 0 written by hand = free.
+   26/12 (his remarks): the number, the validity (counted from the day it is sent) and the greeting (settings, «العقود والدفعات») are not asked here any more.
+   The discount in three ways: n = the price agreed with the client, delivery and tax inside: the discount is what is missing from it; f = an amount; t = a percentage
+   of everything. The server receives an amount (dt f) each time; «p» (a percentage of the pieces) lives only in the offers made before. A price or a delivery changed
+   after the agreement asks: keep the price or keep the discount (fb, fd = the total before the discount and the discount, the day it was agreed).
    ===================================================================== */
 const OQ_P={seat:['الجلسة','متر'],back:['الظهر','متر'],arm:['مسند','قطعة'],box:['بوكس مسند','قطعة'],tri:['بوكس مثلث','قطعة'],sq:['بوكس مربع','قطعة'],mid:['بوكس وسط','قطعة'],tb:['طاولة كبيرة','قطعة'],ts:['طاولة صغيرة','قطعة'],
  f1:['قماش الستارة','متر'],sew:['التفصيل والخياطة','متر'],rail:['الحديد','متر'],tie:['المرابط','قطعة'],inst:['التركيب','ستارة']};
@@ -34,19 +38,33 @@ function oqAll(o){const P=oqPr().pr,L=[],seen={};(o.items||[]).filter(it=>itStag
   if(!pc)L.push({k:sk||'x',d:t,q:String(n),p:sk?oqV(P[sk]):'',u:sk?'قطعة':'',n:'',m:'',g:''});
   else pc.forEach(x=>L.push({k:x.k,d:OQ_P[x.k][0],u:OQ_P[x.k][1],q:x.q>0?String(dlR(x.q*n)):'',p:oqV(P[x.k]),n:x.n,m:x.m+(n>1?(x.m?' · ':'')+n+' قطع من المنتج':''),g:t,s:oqSub(it)}))});return L}
 const oqNo=o=>{const n=String(oNo(o)||'').replace(/\D/g,'');return n?n+'-1':''};
+const oqUntil=()=>atAdd(atToday(),Math.max(1,+settings.lDays||15)),oqHi=()=>String(settings.lHi||'').trim();
 function dlNewQ(o){const q=(dealOf(o.id)||{}).q,now=oqAll(o),E=EMIRATES.includes((dtClient(o)||{}).emirate||o.client.emirate)?(dtClient(o)||{}).emirate||o.client.emirate:'',D=oqPr().em,key=x=>[x.g,x.k,x.n].join('|');
  /* an offer already saved keeps its figures; a measure changed since then is said beside its piece */
  const L=q?q.lines.map(x=>{const c=x.k&&x.k!=='x'&&x.g?now.find(y=>key(y)===key({g:x.g,k:x.k,n:x.n||''})):null,ch=c&&(q.ms||[]).find(y=>key({...y,n:y.n||''})===key(c)),df=ch&&c.q&&dlR(+c.q)!==dlR(+x.q)&&dlR(+ch.q)!==dlR(+c.q);return{k:x.k||'x',d:x.d,u:x.u||'',n:x.n||'',g:x.g||'',s:c?c.s:'',m:df?'':c?c.m:'',w:df?'القياس الآن: '+oqF(c.q)+' '+c.u:'',q:String(x.q),p:String(x.p)}}):now.length?now:[];
- return{k:'q',st:0,L,op:{},er:0,ms:q?q.ms||[]:oqMs(o),vat:q?!!q.vat:!!settings.lTrn,until:q&&q.until>=atToday()?q.until:atAdd(atToday(),Math.max(1,+settings.lDays||15)),note:q?q.note||'':'',hi:q?q.hi||'':'',
-  no:q&&q.no?(q.st==='draft'?q.no:q.no.replace(/-(\d+)$/,(m,n)=>'-'+(+n+1))):oqNo(o),em:q&&q.em!=null?q.em:E,sh:q&&q.em!=null?(+q.ship?String(q.ship):''):oqV(D[E]),dt:q&&q.dt||'p',dv:q&&+q.dv?String(q.dv):''}}
+ return{k:'q',st:0,L,op:{},er:0,ms:q?q.ms||[]:oqMs(o),vat:q?!!q.vat:!!settings.lTrn,until:oqUntil(),note:q?q.note||'':'',hi:oqHi(),
+  no:q&&q.no?(q.st==='draft'?q.no:q.no.replace(/-(\d+)$/,(m,n)=>'-'+(+n+1))):oqNo(o),em:q&&q.em!=null?q.em:E,sh:q&&q.em!=null?(+q.ship?String(q.ship):''):oqV(D[E]),...(q&&+q.disc>0?{dt:'n',dv:String(+q.total),fd:+q.disc,fb:dlR(+q.sub+(+q.ship||0)+(+q.tax?oqTax(+q.sub+(+q.ship||0)):0)-(+q.fee||0))}:{dt:'n',dv:'',fd:null,fb:null})}}
 /* a form kept on the phone since before 25/12 has only its lines */
-const oqOld=f=>{if(f.k==='q'&&f.st==null)Object.assign(f,{st:0,op:{},er:0,hi:'',no:'',em:'',sh:'',dt:'p',dv:'',L:f.L.map(x=>({k:'x',u:'',n:'',m:'',g:'',...x}))});return f};
+const oqOld=f=>{if(f.k==='q'&&f.st==null)Object.assign(f,{st:0,op:{},er:0,hi:'',no:'',em:'',sh:'',dt:'n',dv:'',L:f.L.map(x=>({k:'x',u:'',n:'',m:'',g:'',...x}))});if(f.k==='q'){if(f.dt==='p')f.dt=dlN(f.dv)>0?'t':'n';f.until=oqUntil();f.hi=oqHi()}return f};
 
 /* ---------- sums: the same as deal_set on the server ---------- */
-function oqCalc(L,x){const s=dlR(L.reduce((t,y)=>t+dlR((dlN(y.q)||0)*(dlN(y.p)||0)),0)),dv=dlN(x.dv)||0,d=Math.min(s,dlR(x.dt==='f'?dv:s*Math.min(100,dv)/100)),h=dlN(x.sh)||0,v=x.vat&&settings.lTrn?dlR((s-d+h)*.05):0,w=x.fee||0;return{s,d,h,em:x.em||'',v,w,t:dlR(s-d+h+v-w)}}
+const oqTax=n=>Math.floor((Math.round(n*100)*5+50)/100)/100;
+/* what is left before the tax, so that the client pays exactly g (one figure in 21 does not exist with a 5% tax: then one fils less) */
+function oqNet(g,vat){if(!vat)return dlR(g);let n=dlR(g/1.05)+.01;for(let i=0;i<4;i++){n=dlR(n);if(dlR(n+oqTax(n))<=g)return n;n-=.01}return dlR(n)}
+function oqCalc(L,x){const s=dlR(L.reduce((t,y)=>t+dlR((dlN(y.q)||0)*(dlN(y.p)||0)),0)),dv=dlN(x.dv)||0,h=dlN(x.sh)||0,w=x.fee||0,vt=!!(x.vat&&settings.lTrn),d=Math.min(s,Math.max(0,dlR(x.dt==='n'?(dv>0?s+h-oqNet(dv+w,vt):0):x.dt==='f'?dv:(x.dt==='t'?s+h:s)*Math.min(100,dv)/100))),v=vt?oqTax(dlR(s-d+h)):0;return{s,d,h,em:x.em||'',v,w,t:dlR(s-d+h+v-w)}}
 const dlSum=f=>oqCalc(f.L,{...f,fee:dlFee(DLV.oid)}),oqQS=q=>({s:+q.sub,d:+q.disc||0,h:+q.ship||0,em:q.em||'',v:+q.tax||0,w:+q.fee||0,t:+q.total});
-const oqRows=S=>[...(S.d||S.h||S.v||S.w?[['المجموع',S.s]]:[]),...(S.d?[['الخصم',-S.d]]:[]),...(S.h?[['التوصيل'+(S.em?' · '+S.em:''),S.h]]:[]),...(S.v?[['ضريبة القيمة المضافة 5%',S.v]]:[]),...(S.w?[['رسوم الزيارة المدفوعة',-S.w]]:[])];
+const oqRows=S=>[...(S.d||S.h||S.v||S.w?[['المجموع',S.s]]:[]),...(S.h?[['التوصيل'+(S.em?' · '+S.em:''),S.h]]:[]),...(S.d&&S.h?[['قبل الخصم',dlR(S.s+S.h)]]:[]),...(S.d?[['الخصم',-S.d]]:[]),...(S.v?[['ضريبة القيمة المضافة 5%',S.v]]:[]),...(S.w?[['رسوم الزيارة المدفوعة',-S.w]]:[])];
 const dlTot=S=>oqRows(S).map(([t,n])=>`<div><span>${esc(t)}</span><b>${n<0?'\u200e-':''}${dlDh(Math.abs(n))}</b></div>`).join('')+`<div class="big"><span>الإجمالي</span><b>${dlDh(S.t)}</b></div>`;
+/* the discount of the form: the total before it, the moment it is agreed, what changed since */
+const oqBase=f=>dlSum({...f,dt:'f',dv:''}).t,OQ_DT={n:['السعر النهائي','السعر المتفق عليه، شامل التوصيل والضريبة (درهم)'],f:['مبلغ الخصم','الخصم (درهم)'],t:['نسبة %','الخصم (%)']};
+function oqDvErr(f){const t=String(f.dv||'').trim();if(!t)return'';const v=dlN(t),b=oqBase(f);if(!(v>=0)||f.dt==='n'&&!v)return f.dt==='n'?'السعر النهائي غير صحيح':'الخصم غير صحيح';
+ if(f.dt==='n')return v>b?`السعر النهائي أعلى من السعر الأصلي (${dlF(b)} درهم)`:dlSum(f).t-v>.011?'الخصم أكبر من مجموع القطع':'';
+ return f.dt==='f'?v>dlSum(f).s?'الخصم أكبر من مجموع القطع':'':v>100?'الخصم غير صحيح':''}
+const oqAgr=f=>{const on=f.dt==='n'&&dlN(f.dv)>0&&!oqDvErr(f);f.fb=on?oqBase(f):null;f.fd=on?dlSum(f).d:null};
+const oqMoved=f=>f.dt==='n'&&f.fb!=null&&dlN(f.dv)>0&&Math.abs(oqBase(f)-f.fb)>.004;
+const oqHint=f=>{const S=dlSum(f);if(!S.d||oqDvErr(f))return'';const p=dlF(dlR(S.d/(S.s+S.h)*100))+'%';return(f.dt==='t'?`الخصم ${dlF(S.d)} درهم`:f.dt==='f'?`يعادل ${p}`:`الخصم ${dlF(S.d)} درهم · ${p}`)+(f.dt==='t'?'':' (النسبة لك فقط)')};
+const oqAskKeep=f=>oqMoved(f)?`<div class="prw bad"><b>تغيّر العرض بعد الاتفاق</b><span>السعر قبل الخصم كان ${dlF(f.fb)} وأصبح ${dlF(oqBase(f))} درهم. ماذا تريد؟</span><div class="grid2"><button class="btn" data-oqkeep="n">يبقى السعر ${dlF(dlN(f.dv))}</button><button class="btn" data-oqkeep="f">${f.fd?`يبقى الخصم ${dlF(f.fd)}`:'بدون خصم'}</button></div></div>`:'';
+const oqLive=f=>{[['[data-dltot]',()=>dlTot(dlSum(f))],['[data-oqhint]',()=>esc(oqHint(f))],['[data-oqwarn]',()=>oqAskKeep(f)]].forEach(([s,h])=>{const x=document.querySelector(s);if(x)x.innerHTML=h()})};
 const oqVal=x=>dlR((dlN(x.q)||0)*(dlN(x.p)||0)),oqBad=x=>!(dlN(x.q)>0)||!(dlN(x.p)>=0);
 const oqGrp=L=>{const G=[];L.forEach((x,i)=>{const g=x.g||'';let y=G.find(z=>z.g===g);if(!y)G.push(y={g,s:'',L:[]});y.s=y.s||x.s||'';y.L.push([x,i])});return G.sort((a,b)=>!a.g-!b.g)};
 const oqQty=x=>`<bdi>${oqF(dlN(x.q))}${x.u?' '+esc(x.u):''}</bdi> × ${dlF(dlN(x.p))}`;
@@ -61,11 +79,10 @@ function dlFormQ(o){const f=oqOld(DLV.f),S=dlSum(f),G=oqGrp(f.L),st=f.st,er=`<p 
  if(!st)return top+`<section class="dlc oqp">${G.map((g,n)=>{const bad=g.L.filter(([x])=>oqBad(x)).length,on=!g.g||(f.op[g.g]!=null?f.op[g.g]:n===0),sum=dlF(dlR(g.L.reduce((t,[x])=>t+oqVal(x),0)));
    return `<div class="oqg">${g.g?`<button class="oqh" data-oqop="${n}" aria-expanded="${on}"><span class="grow"><b translate="no">${G.length>1?n+1+'. ':''}${esc(g.g)}</b>${g.s?`<small>${esc(g.s)}</small>`:''}${bad?`<small><em>${bad===1?'قطعة واحدة ناقصة':bad===2?'قطعتان ناقصتان':bad+' قطع ناقصة'}</em></small>`:''}</span><b>${sum}</b><i data-lucide="chevron-${on?'up':'down'}"></i></button>`:''}${on?g.L.map(([x,i])=>oqLine(x,i,f.er)).join(''):''}</div>`}).join('')}
   <button class="btn dlwide oqadd" data-dladd><i data-lucide="circle-plus"></i>إضافة عنصر آخر</button>${tot}${er}<button class="btn main dlwide" data-oqst="1">التالي: التفاصيل</button><button class="btn dlwide" data-dlcancel>إلغاء</button></section>`;
- if(st===1)return top+chCard(o)+`<section class="card dlc"><h3>التفاصيل</h3><div class="grid2"><div>${dlIn('no','رقم العرض',f.no,{a:'dir="ltr" autocomplete="off" maxlength="30"'})}</div><div>${dlIn('until','صالح حتى',f.until,{a:`type="date" min="${atToday()}"`})}</div></div>
-  <h4>التوصيل</h4><div class="grid2"><div><label class="lbl" for="dl_em">الإمارة</label><select id="dl_em" data-dlf="em"><option value="">بدون</option>${EMIRATES.map(e=>`<option${f.em===e?' selected':''}>${e}</option>`).join('')}</select></div><div>${dlIn('sh','سعر التوصيل (درهم)',f.sh,{a:num+' placeholder="0"'})}</div></div>
-  <h4>خصم على العرض كله (اختياري)</h4><div class="grid2"><div><label class="lbl" for="dl_dt">نوع الخصم</label><select id="dl_dt" data-dlf="dt"><option value="p"${f.dt!=='f'?' selected':''}>نسبة مئوية</option><option value="f"${f.dt==='f'?' selected':''}>مبلغ</option></select></div><div>${dlIn('dv',f.dt==='f'?'الخصم (درهم)':'الخصم (%)',f.dv,{a:num+' placeholder="0"'})}</div></div>
+ if(st===1)return top+chCard(o)+`<section class="card dlc"><h3>التوصيل</h3><div class="grid2"><div><label class="lbl" for="dl_em">الإمارة</label><select id="dl_em" data-dlf="em"><option value="">بدون</option>${EMIRATES.map(e=>`<option${f.em===e?' selected':''}>${e}</option>`).join('')}</select></div><div>${dlIn('sh','سعر التوصيل (درهم)',f.sh,{a:num+' placeholder="0"'})}</div></div>
+  <h4>خصم على العرض كله (اختياري)</h4><div class="oqdt" role="group" aria-label="نوع الخصم">${Object.entries(OQ_DT).map(([k,[t]])=>`<button class="btn" data-oqdt="${k}" aria-pressed="${f.dt===k}">${t}</button>`).join('')}</div>${dlIn('dv',OQ_DT[f.dt][1],f.dv,{a:num+' placeholder="0" aria-describedby="dl_dvh"'})}<p class="note" id="dl_dvh" data-oqhint aria-live="polite">${esc(oqHint(f))}</p><div data-oqwarn aria-live="polite">${oqAskKeep(f)}</div>
   ${settings.lTrn?`<label class="aopt"><input type="checkbox" data-dlvat ${f.vat?'checked':''}><span><b>ضريبة القيمة المضافة 5%</b></span></label>`:''}
-  ${dlIn('hi','مقدمة أو تحية (اختياري)',f.hi,{area:1})}${dlIn('note','ملاحظة تظهر للزبون (اختياري)',f.note,{area:1})}${tot}${er}<button class="btn main dlwide" data-oqst="2">حفظ ورؤية الورقة</button></section>`;
+  ${f.nt||f.note.trim()?dlIn('note','ملاحظة تظهر للزبون (اختياري)',f.note,{area:1}):'<button class="btn dlwide oqadd" data-oqnt><i data-lucide="circle-plus"></i>إضافة ملاحظة</button>'}${tot}${er}<button class="btn main dlwide" data-oqst="2">حفظ ورؤية الورقة</button></section>`;
  return top+`<section class="card dlc oqpp"><h3>عرض سعر <bdi>${esc(f.no)}</bdi></h3><p style="margin:0">إلى: <b translate="no">${esc(clName(o))}</b></p>${f.hi.trim()?`<p class="oqhi" translate="no">${esc(f.hi.trim())}</p>`:''}${oqTable(f.L)}${tot}<p class="note">صالح حتى ${dlD(f.until)}</p>${f.note.trim()?`<p class="oqhi" translate="no">${esc(f.note.trim())}</p>`:''}</section>
   <section class="dlc">${er}<button class="btn main dlwide" data-dlgo="q1" ${DLV.busy?'disabled':''}><i data-lucide="send"></i>إرسال العرض للزبون</button><div class="grid2"><button class="btn" data-dlpv="q"><i data-lucide="file-text"></i>PDF</button><button class="btn" data-dlgo="q0" ${DLV.busy?'disabled':''}>حفظ دون إرسال</button></div></section>`}
 /* one piece in a window from the bottom */
@@ -76,8 +93,11 @@ function oqSheet(i){const x=i==null?{k:'x',d:'',q:'1',p:'',u:''}:DLV.f.L[i],num=
  <button class="btn main dlwide" data-oqs="ok">حفظ</button>${i==null?'':'<button class="btn dlwide vsx" data-oqs="rm">حذف القطعة من العرض</button>'}<button class="btn dlwide" data-oqs="x">إلغاء</button></div>`);
  const e=$(i==null?'#oq_d':'#oq_p');if(e){e.focus();try{e.select()}catch(_){}}}
 const oqShut=()=>{OQS=null;$('#shsheet').hidden=true};
-window.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-oql],[data-oqop],[data-oqst],[data-oqs]');if(!b||!CANW())return;const f=DLV.f,d=b.dataset;if(view!=='deal'||!f||f.k!=='q')return;e.preventDefault();e.stopPropagation();
+window.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-oql],[data-oqop],[data-oqst],[data-oqs],[data-oqdt],[data-oqkeep],[data-oqnt]');if(!b||!CANW())return;const f=DLV.f,d=b.dataset;if(view!=='deal'||!f||f.k!=='q')return;e.preventDefault();e.stopPropagation();
  if(d.oql!=null)return oqSheet(+d.oql);
+ if(d.oqnt!=null){f.nt=1;dlKeep();render(true);const x=$('#dl_note');if(x)x.focus();return}
+ if(d.oqdt){if(d.oqdt===f.dt)return;const S=dlSum(f),ok=S.d>0&&!oqDvErr(f);f.dt=d.oqdt;f.dv=!ok?'':String(f.dt==='n'?S.t:f.dt==='f'?S.d:dlR(S.d/(S.s+S.h)*100));oqAgr(f);DLV.err='';dlKeep();return render(true)}
+ if(d.oqkeep){if(d.oqkeep==='f')f.dv=f.fd?String(dlSum({...f,dt:'f',dv:String(f.fd)}).t):'';oqAgr(f);DLV.err='';dlKeep();return render(true)}
  if(d.oqop!=null){const g=oqGrp(f.L)[+d.oqop];f.op[g.g]=b.getAttribute('aria-expanded')!=='true';dlKeep();return render(true)}
  if(d.oqs){if(!OQS)return oqShut();const i=OQS.i;if(d.oqs==='x')return oqShut();if(d.oqs==='rm'){f.L.splice(i,1);dlKeep();oqShut();return render(true)}
   const q=$('#oq_q').value.trim(),p=$('#oq_p').value.trim(),n=$('#oq_d'),er=n&&!n.value.trim()?'اكتب اسم العنصر':!(dlN(q)>0)?'الكمية غير صحيحة':!(dlN(p)>=0)?'اكتب السعر':'';if(er){$('#oq_e').textContent=er;return}
@@ -88,13 +108,13 @@ window.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('
 document.addEventListener('keydown',e=>{if(OQS&&e.key==='Enter'&&e.target.closest&&e.target.closest('.oqs')){e.preventDefault();const b=$('[data-oqs=ok]');if(b)b.click()}});
 /* what stops the next step */
 function oqCheck(f,to){if(!f.L.length)return'أضف عنصراً واحداً على الأقل';const b=f.L.find(oqBad);if(b)return!b.d.trim()?'اكتب وصف كل سطر':!(dlN(b.q)>0)?'الكمية غير صحيحة: '+b.d:'اكتب سعر: '+b.d;
- if(to>1){if(f.sh.trim()&&!(dlN(f.sh)>=0))return'سعر التوصيل غير صحيح';if(f.dv.trim()&&!(dlN(f.dv)>=0&&(f.dt==='f'?dlN(f.dv)<=dlSum(f).s:dlN(f.dv)<=100)))return'الخصم غير صحيح';if(!f.until||f.until<atToday())return'تاريخ صلاحية العرض مضى'}
+ if(to>1){if(f.sh.trim()&&!(dlN(f.sh)>=0))return'سعر التوصيل غير صحيح';const e=oqDvErr(f);if(oqMoved(f))return'تغيّر العرض بعد الاتفاق: اختر هل يبقى السعر أم الخصم';if(e)return e}
  return dlSum(f).t>0?'':'اكتب الأسعار أولاً'}
 const dlCheckQ=f=>oqCheck(f,2);
 const oqNum=x=>({d:x.d.trim(),q:dlN(x.q),p:dlN(x.p),k:x.k||'x',u:x.u||'',n:x.n||'',g:x.g||''});
 const dlQof=f=>{const S=dlSum(f);return{lines:f.L.map(oqNum),sub:S.s,disc:S.d,ship:S.h,em:f.em,tax:S.v,fee:S.w,total:S.t,until:f.until,no:f.no.trim(),hi:f.hi.trim(),note:f.note.trim(),at:Date.now()}};
 /* what deal_set receives, from the form or from an offer already saved */
-const oqPay=(f,o,send)=>({lines:f.L.map(x=>{const y=oqNum(x);return{...y,q:String(y.q),p:String(y.p)}}),vat:!!(f.vat&&settings.lTrn),until:f.until,note:f.note||'',hi:f.hi||'',no:f.no||'',em:f.em||'',ship:String(dlN(f.sh)||0),dt:f.dt==='f'?'f':'p',dv:String(dlN(f.dv)||0),co:settings.lName,wa:waNum(settings.lPhone||settings.cPhone||''),ch:chRows(o),ms:f.ms||[],pt:dlParty(),send});
+const oqPay=(f,o,send)=>({lines:f.L.map(x=>{const y=oqNum(x);return{...y,q:String(y.q),p:String(y.p)}}),vat:!!(f.vat&&settings.lTrn),until:f.until,note:f.note||'',hi:f.hi||'',no:f.no||'',em:f.em||'',ship:String(dlN(f.sh)||0),...(f.dt==='p'?{dt:'p',dv:String(dlN(f.dv)||0)}:{dt:'f',dv:String(dlSum(f).d)}),co:settings.lName,wa:waNum(settings.lPhone||settings.cPhone||''),ch:chRows(o),ms:f.ms||[],pt:dlParty(),send});
 const oqOf=q=>({ms:q.ms||[],L:q.lines.map(x=>({...x,q:String(x.q),p:String(x.p)})),vat:!!q.vat,until:q.until,note:q.note||'',hi:q.hi||'',no:q.no||'',em:q.em||'',sh:String(q.ship||0),dt:q.dt||'p',dv:String(q.dv||0)});
 /* the voice asks for the prices still missing, one by one */
 const oqAsk=()=>{const f=DLV.f;if(!f||f.k!=='q'||f.st)return null;const i=f.L.findIndex(oqBad);if(i<0)return null;const x=f.L[i],qn=!(dlN(x.q)>0),nm=[x.d,x.n,x.g].filter(Boolean).join('، ');

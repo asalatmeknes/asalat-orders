@@ -1,7 +1,7 @@
 from base import *
 build(); srv = serve(); fs = FakeSupa()
 NEW = """(()=>{order=blank();order.client={nick:'حدود المخدات',name:'',phone:'0501231288',emirate:'دبي'};const it=newSalon();it.shape='L';order.items.push(it);edit=0;step=1;view='new';
- it.wood.A='400';it.wood.B='300';sstep=8;tab='mat';render();return 1})()"""
+ it.wood.A='400';it.wood.B='300';sstep=7;tab='mat';render();return 1})()"""
 SEG = "Object.values(calc(order.items[0])).flatMap(o=>o.segs||[])"
 with sync_playwright() as p:
     b = launch(p)
@@ -21,7 +21,7 @@ with sync_playwright() as p:
     A.click('[data-next]'); A.wait_for_timeout(300)
     ok('next → asked', 'مقاس مخدات غير مقبول' in A.inner_text('#v6dlg'), A.inner_text('#v6dlg') if A.query_selector('#v6dlg') else 'no dlg')
     A.click('#v6dlg [data-v6ok]'); A.wait_for_timeout(300)
-    ok('«صحّح الآن» stays on the stage', E(A, "sstep") == 8)
+    ok('«صحّح الآن» stays on the stage', E(A, "sstep") == 7)
     A.click('#cseg%s .cops button >> nth=0' % k); A.wait_for_timeout(300)
     ok('suggestion → no longer red', 'bad' not in A.get_attribute('#cseg%s' % k, 'class') and not E(A, SEG + "[0].bad"))
     n0 = E(A, SEG + "[0].cn")

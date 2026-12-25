@@ -10,11 +10,6 @@ const woodNorm=s=>String(s||'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').re
 const woodFind=t=>{const x=woodNorm(t);if(!x)return null;const L=woodAll();return L.find(w=>woodNorm(w.n)===x)||L.filter(w=>x.includes(woodNorm(w.n))).sort((a,b)=>b.n.length-a.n.length)[0]||null};
 const woodHex=it=>{const t=String(it.color||'').trim(),c=it.wcol;if(c&&c.n===t&&/^#[0-9a-f]{6}$/i.test(c.h||''))return c.h;const w=woodFind(t);if(w)return w.h;const x=woodNorm(t);return/اسود/.test(x)?'#2b2523':/ابيض/.test(x)?'#e8e2d6':/كريم|بيج/.test(x)?'#d9c7a3':/فاتح|طبيعي|زان/.test(x)?'#a9744a':/ذهب/.test(x)?'#b5883e':'#6a4328'};
 function woodSet(it,w){it.color=w.n;it.wcol={n:w.n,h:w.h}}
-/* the stage «لون الخشب» of the order */
-function sColor(it){const cur=String(it.color||'').trim(),L=woodAll(),used=woodColors().filter(x=>!L.some(w=>w.n===x));return `<h2>لون الخشب</h2><p class="note">لون واحد لكل القطع الخشبية: خشب الصالون والواجهة والزوايا والمساند والبوكسات والطاولات. يظهر في أوراق التصنيع وفي عرض 3D.</p>
- <div class="side"><div class="wdlib">${L.map(w=>`<button data-wd="${esc(w.id)}" aria-pressed="${cur===w.n}"><i style="background:${w.h}"></i>${esc(w.n)}</button>`).join('')}</div>
- ${used.length?`<h3>ألوان مكتوبة سابقاً</h3><div class="wclrs">${used.map(x=>`<button class="pill ${x===cur?'on':''}" data-wclr="${esc(x)}">${esc(x)}</button>`).join('')}</div>`:''}
- <label class="lbl" for="wclr">أو اكتب لوناً آخر</label><input id="wclr" data-f="color" value="${esc(it.color||'')}" placeholder="مثال: بني جوزي" aria-label="لون الخشب"></div>`}
 /* Settings → المقاسات والقيم الافتراضية → ألوان الخشب */
 function wdEditor(dis){const L=woodAll();return `<div class="srow"><button class="nav prev" data-dft="home"><i data-lucide="chevron-right"></i>المقاسات الافتراضية</button></div><h3 class="dfh">ألوان الخشب</h3>
  <p class="note">يظهر اللون في الطلبية وورقة التصنيع وعرض 3D. تعديل لون هنا لا يغيّر الطلبيات التي اختير فيها من قبل.</p>

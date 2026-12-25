@@ -31,3 +31,6 @@
 .dosl{margin-top:12px}.dosr{display:flex;align-items:center;gap:10px;padding:10px 14px;border-top:1px solid var(--line)}.dosr:first-child{border-top:0}.dosr small{display:block}.dosr i{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:700;background:color-mix(in srgb,var(--good) 14%,var(--bg));color:var(--good)}.dosr i.q{background:color-mix(in srgb,#f3c969 35%,var(--bg));color:var(--ink)}
 /* while he talks with the app, its bar never covers «حفظ» in the window of a piece */
 body:has(#lvbar) #shsheet:has(.oqs) .osheet{padding-bottom:calc(180px + env(safe-area-inset-bottom))}
+/* 26/12: the details of the offer: the list and the field beside it have one height (on an iPhone the list was lower), the three ways of the discount */
+.dlc .grid2>div>.lbl{display:block}.dlc .grid2>div>input,.dlc .grid2>div>select{display:block;box-sizing:border-box;height:52px;margin:0}
+.oqdt{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0 4px}.oqdt .btn{padding:0 2px;min-height:48px;justify-content:center;font-size:calc(15px*var(--fs,1))}.oqdt .btn[aria-pressed=true]{background:var(--pri);color:#fff;border-color:var(--pri)}[data-oqhint]:empty{display:none}

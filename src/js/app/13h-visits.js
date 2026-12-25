@@ -51,27 +51,36 @@ function vsEdit(v,i){const L=vsLocal(v);order=JSON.parse(JSON.stringify(L));step
 
 /* ---------- the choices ---------- */
 function chNeed(o){const S=(o.items||[]).filter(it=>it.type==='salon'),aW=S.length>0&&S.every(sW),aF=S.length>0&&S.every(sF),C=(o.items||[]).some(it=>it.type==='curtain');return CHK.filter(([k])=>k==='cur'?C:!S.length||(aW&&k==='fab')||(aF&&(k==='wood'||k==='arm'))?false:k==='corn'?S.some(it=>(cornersOf(it)||[]).length):true)}
-const choOf=(o,k)=>((o.ch||{})[k])||{s:'',v:''};
+/* 26/12: what the measures already say counts as asked: it is read each time, so it follows a change; what he wrote himself stays */
+const choOf=(o,k)=>{const c=(o.ch||{})[k];if(c&&c.s)return c;const v=chAuto(o,k);return v?{s:'e',v,a:1}:{s:'',v:''}};
 const choMiss=o=>chNeed(o).filter(([k])=>{const c=choOf(o,k);return !c.s||(c.s!=='n'&&!String(c.v||'').trim())});
 const chApx=o=>chNeed(o).filter(([k])=>choOf(o,k).s==='x');
-/* what the order already says, proposed as the text */
-function chAuto(o,k){const S=(o.items||[]).filter(it=>it.type==='salon'),u=a=>[...new Set(a.filter(Boolean))].join('، ');try{
- if(k==='wood')return u(S.map(it=>it.color?'لون '+it.color:''));
- if(k==='corn')return u(S.flatMap(it=>(cornersOf(it)||[]).map((_,i)=>((CTYPE[((it.corners||[])[i]||{}).type])||{}).n)));
- if(k==='arm')return u(S.flatMap(it=>(endsOf(it)||[]).map(([a,p])=>{const t=eKind(it,a+p);return a+': '+(t==='none'?'بدون':t==='box'?'بوكس':'مسند')})));
- if(k==='cur')return u((o.items||[]).filter(it=>it.type==='curtain').flatMap(it=>it.fabrics||[]))}catch(e){}return''}
-function chForm(o,lk){const N=chNeed(o);if(!N.length)return'<p class="note">لا توجد اختيارات مطلوبة لهذه المنتجات.</p>';const au=N.filter(([k])=>!choOf(o,k).s&&chAuto(o,k));
- return `${au.length&&!lk?`<button class="btn dlwide" style="margin-top:0" data-chauto>أخذ المسجّل في المقاسات (${au.length})</button>`:''}${N.map(([k,t,ex])=>{const c=choOf(o,k);return `<div class="chi"><div class="chh"><b>${t}</b>${c.s?`<span class="stc ${CHS[c.s][1]}">${CHS[c.s][0]}</span>`:'<span class="stc late">لم يُسأل عنه</span>'}</div>
+/* what the order already says; '' while a part of it is missing */
+function chAuto(o,k){const S=(o.items||[]).filter(it=>it.type==='salon'),all=a=>a.length&&a.every(x=>String(x||'').trim())?[...new Set(a.map(x=>String(x).trim()))].join('، '):'';try{
+ if(k==='wood')return all(S.filter(it=>!sF(it)).map(it=>wfN(it)?(((it.s3f||{}).W?'':'نقش ')+wfN(it)+(String(it.color||'').trim()?'، لون '+String(it.color).trim():'')):''));
+ if(k==='fab')return all(S.filter(it=>!sW(it)).map(fbAllTxt));
+ if(k==='corn')return all(S.flatMap(it=>(cornersOf(it)||[]).map((_,i)=>((CTYPE[((it.corners||[])[i]||{}).type])||{}).n)));
+ if(k==='arm'){const W=S.filter(it=>!sF(it));return W.some(it=>armMissing(it).length)?'':all(W.flatMap(it=>(endsOf(it)||[]).map(([a,p])=>{const t=eKind(it,a+p);return a+': '+(t==='none'?'بدون':t==='box'?'بوكس':'مسند')})))}
+ if(k==='cur')return all((o.items||[]).filter(it=>it.type==='curtain').flatMap(it=>Array.from({length:Math.min(3,+it.layers||1)},(_,j)=>(it.fabrics||[])[j])))}catch(e){}return''}
+function chForm(o,lk){const N=chNeed(o);if(!N.length)return'<p class="note">لا توجد اختيارات مطلوبة لهذه المنتجات.</p>';
+ return `${N.map(([k,t,ex])=>{const c=choOf(o,k);return `<div class="chi"><div class="chh"><b>${t}</b>${c.s?`<span class="stc ${CHS[c.s][1]}">${CHS[c.s][0]}</span>`:'<span class="stc late">لم يُسأل عنه</span>'}</div>
  ${lk?`<p translate="no">${esc(c.v||'')}</p>`:`<div class="segc" role="group" aria-label="${t}">${Object.entries(CHS).map(([s,[n]])=>`<button data-chs="${k}:${s}" aria-pressed="${c.s===s}">${n}</button>`).join('')}</div>${c.s==='e'||c.s==='x'?`<input data-ffree data-chv="${k}" aria-label="${t}" maxlength="200" value="${esc(c.v||'')}" placeholder="${esc(chAuto(o,k)||'مثلاً: '+ex)}">`:''}`}</div>`}).join('')}`}
 const chRows=o=>chNeed(o).map(([k,t])=>{const c=choOf(o,k);return{t,v:c.s==='n'?'بدون':String(c.v||'').trim(),s:c.s||''}});
 /* the order whose choices are on the screen: the worker's copy in his visit, the order itself for the manager */
 function chHost(){if(view==='visit'&&!CANW())return VSL[VSV.id]||null;if(view==='deal')return orders.find(x=>x.id===DLV.oid)||null;return null}
-function chSet(k,p){const o=chHost();if(!o)return;const ch={...(o.ch||{}),[k]:{...choOf(o,k),...p}};if(o.visit_){o.ch=ch;o.chg=1;store('asalat-vsl',VSL);return}
+function chSet(k,p){const o=chHost();if(!o)return;const ch={...(o.ch||{}),[k]:(({a,...c})=>c)({...choOf(o,k),...p})};if(o.visit_){o.ch=ch;o.chg=1;store('asalat-vsl',VSL);return}
  const c=JSON.parse(JSON.stringify(o));c.ch=ch;saveOrderObj(c)}
 /* the card in the page of the offer */
-function chCard(o){const N=chNeed(o);if(!N.length)return'';const op=choMiss(o),ax=chApx(o),L=[...op,...ax],c=dtClient(o),ph=waNum((c&&c.phone)||o.client.phone||'');
- return `<details class="card dlc chc"${op.length||(ax.length&&(dealOf(o.id)||{}).q&&dealOf(o.id).q.st==='ok')?' open':''}><summary><b>اختيارات الزبون</b>${op.length?`<span class="stc late">ينقص ${op.length}</span>`:ax.length?`<span class="stc hot">${ax.length} تقريبي</span>`:'<span class="stc ok">محددة</span>'}</summary>${chForm(o)}
- ${L.length&&ph.length>7?`<a class="btn wa dlwide" target="_blank" rel="noopener" href="https://wa.me/${ph}?text=${encodeURIComponent(`السلام عليكم ${clName(o)}، نحتاج اختيارك النهائي في:\n${L.map(x=>'- '+x[1]).join('\n')}`)}"><i data-lucide="send"></i>اسأله عبر واتساب عن الناقص</a>`:''}</details>`}
+/* 26/12: one line, opened when needed; before the contract it opens by itself if something is still missing or approximate */
+let CHO={};
+document.addEventListener('toggle',e=>{const k=e.target.dataset&&e.target.dataset.cho;if(k&&view==='deal')CHO[k]=e.target.open},true);
+function chCard(o){const N=chNeed(o);if(!N.length)return'';if(CHO.id!==o.id)CHO={id:o.id};const op=choMiss(o),ax=chApx(o),L=[...op,...ax],c=dtClient(o),ph=waNum((c&&c.phone)||o.client.phone||''),ct=((dealOf(o.id)||{}).q||{}).st==='ok',opn=k=>CHO[k]==null?k==='a'&&ct&&L.length>0:CHO[k];
+ const S=(o.items||[]).map((it,i)=>[it,i]).filter(([it])=>it.type==='salon'),cl=[...new Set(S.filter(([it])=>!sF(it)&&String(it.color||'').trim()).map(([it])=>String(it.color).trim()))].join('، ');
+ return `<details class="card dlc chc" data-cho="a"${opn('a')?' open':''}><summary><b>اختيارات الزبون</b>${op.length?`<span class="stc hot">يُحدد لاحقاً: ${op.length}</span>`:ax.length?`<span class="stc hot">${ax.length} تقريبي</span>`:'<span class="stc ok">كاملة ✓</span>'}</summary>
+ ${N.map(([k,t])=>{const x=choOf(o,k),m=op.some(y=>y[0]===k);return `<div class="chl"><span>${t}</span><b translate="no"${m?' class="m"':''}>${m?(k==='wood'&&cl?'اللون '+esc(cl)+'، النقش ':'')+'يُحدد لاحقاً':x.s==='n'?'بدون':esc(x.v)+(x.s==='x'?' (تقريبي)':'')}</b></div>`}).join('')}
+ ${oLocked(o)?'':S.map(([it,i])=>`<button class="btn dlwide" data-chst="${i}">فتح مرحلة «${sstN(it,10)}»${S.length>1?' · '+esc(itemName(it,i)):''}</button>`).join('')}
+ ${L.length&&ph.length>7?`<a class="btn wa dlwide" target="_blank" rel="noopener" href="https://wa.me/${ph}?text=${encodeURIComponent(`السلام عليكم ${clName(o)}، نحتاج اختيارك النهائي في:\n${L.map(x=>'- '+x[1]).join('\n')}`)}"><i data-lucide="send"></i>اسأله عبر واتساب عن الناقص</a>`:''}
+ <details class="chh2" data-cho="b"${opn('b')?' open':''}><summary>تعديل باليد: محدد، تقريبي، بدون</summary>${chForm(o)}</details></details>`}
 
 /* ---------- pages ---------- */
 function vsHome(){const L=vsMine();if(!L.length)return'';const w=CANW()?L.filter(vsWait).length:0,v=L[0];
@@ -230,10 +239,10 @@ async function vsSend(v){const L=VSL[v.id];if(!L)return;const S=L.items.filter(i
  const items=vsClean(JSON.parse(JSON.stringify(L.items))).map(it=>{itemUid(it);(it.media||[]).forEach(m=>{delete m.busy;delete m.local});return it});
  const pr=vsRpc('visit_send',{p_id:v.id,p:{items,ch:vsClean(L.ch||{}),note:vsClean(L.note||'')}});render(true);if(await pr){delete L.chg;store('asalat-vsl',VSL);toast('أُرسلت إلى المدير')}render(true)}
 
-window.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-vsnew],[data-vsopen],[data-vsback],[data-vssave],[data-vscx],[data-vswk],[data-vspd],[data-vswho],[data-vslv],[data-vspk],[data-vsunc],[data-vsedit],[data-vsmy],[data-vsok],[data-vsfee],[data-vsord],[data-vscancel],[data-vscf],[data-vsnnew],[data-vsnx],[data-vsnsave],[data-vsfix],[data-vsfixx],[data-vsoc],[data-vsagain],[data-vsdel],[data-vsundo],[data-vsadd],[data-vsit],[data-vssend],[data-chs],[data-chauto]');
+window.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-vsnew],[data-vsopen],[data-vsback],[data-vssave],[data-vscx],[data-vswk],[data-vspd],[data-vswho],[data-vslv],[data-vspk],[data-vsunc],[data-vsedit],[data-vsmy],[data-vsok],[data-vsfee],[data-vsord],[data-vscancel],[data-vscf],[data-vsnnew],[data-vsnx],[data-vsnsave],[data-vsfix],[data-vsfixx],[data-vsoc],[data-vsagain],[data-vsdel],[data-vsundo],[data-vsadd],[data-vsit],[data-vssend],[data-chs],[data-chst]');
  if(!b||!b.closest('#app'))return;const d=b.dataset;e.stopPropagation();e.preventDefault();const f=VSV.f,v=VISITS.find(x=>x.id===VSV.id),keep=()=>{if(!f.edit)store('asalat-vsf',f);VSV.err='';render(true)};
- if(d.chs){const[k,s]=d.chs.split(':'),o=chHost();if(!o)return;const c=choOf(o,k);chSet(k,{s,v:s==='n'?'':c.v||(s==='e'?chAuto(o,k):'')});VSV.err='';render(true);return}
- if(d.chauto!=null){const o=chHost();if(!o)return;chNeed(o).forEach(([k])=>{const h=chHost();if(!choOf(h,k).s&&chAuto(h,k))chSet(k,{s:'e',v:chAuto(h,k)})});render(true);return}
+ if(d.chs){const[k,s]=d.chs.split(':'),o=chHost();if(!o)return;const c=choOf(o,k),au=chAuto(o,k);chSet(k,s==='e'&&au&&(!c.v||c.v===au)?{s:'',v:''}:{s,v:s==='n'?'':c.v||''});VSV.err='';render(true);return}
+ if(d.chst!=null){const o=chHost();if(o)dtEditItem(o.id,+d.chst,10);return}
  if(d.vsopen){if(Date.now()-VSV.sw<500)return;vsGo(d.vsopen);return}
  if(d.vsback!=null||d.vscx!=null){const go=()=>{VSV.f=null;VSV.err='';view=f&&f.edit?'visit':'visits';render()};if(f&&f.pick){f.pick=0;f.cid=f.cid0;VSV.err='';render(true);return}if(vsDirty()){vsOut(go);return}if(d.vscx!=null&&!(f&&f.edit))localStorage.removeItem('asalat-vsf');go();return}
  if(d.vsnew!=null){if(!CANW())return;VSV.f=vsFormNew();VSV.err='';VSQ.q='';VSQ.n=null;view='visit';render();window.scrollTo(0,0);return}

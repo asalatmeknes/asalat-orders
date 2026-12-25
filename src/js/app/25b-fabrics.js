@@ -23,7 +23,7 @@ const fbGet=id=>id?fbAll().find(x=>x.id===id)||null:null;
 const fsAll=()=>(Array.isArray(settings.fsets)?settings.fsets:[]).filter(s=>s&&s.id);
 const fbHex=h=>/^#[0-9a-f]{6}$/i.test(h||'')?h:'#d6d2c8';
 const fbBg=x=>!x?'background:none':/^data:image\/[a-z]+;base64,[A-Za-z0-9+/=]+$/.test(x.th||'')?`background:url(${x.th}) center/cover`:`background:${fbHex(x.h)}`;
-const fbInfo=x=>`<bdi dir="ltr">${esc(x.no)} · ${esc(x.w)} cm</bdi>`;
+const fbInfo=x=>x.w?`<bdi dir="ltr">${esc(x.no)} · ${esc(x.w)} cm</bdi>`:`<bdi>${esc(x.no)}</bdi>`;
 const fbStrip=s=>`<span class="fbst">${['A','B','D','C'].map(k=>fbGet(s[k])).filter(Boolean).map(x=>`<i style="${fbBg(x)}"></i>`).join('')}</span>`;
 const fbInSets=id=>fsAll().filter(s=>['A','B','D','C'].some(k=>s[k]===id));
 const fbNo=s=>String(s||'').replace(/\s+/g,' ').trim().toLowerCase();
