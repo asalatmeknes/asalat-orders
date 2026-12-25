@@ -3,7 +3,7 @@
    24/12 (asked; chosen on the model «الصفحة الرئيسية الجديدة»): the manager's home page. The four statistics cards give way to four buttons in one row —
    مواعيد القياس · الحضور · الطلبيات · المتابعات — and what is under them follows the one pressed, as does the name of the + button.
    No numbers, no filters; «عرض الكل» opens the full page. It opens on the orders. In the bottom bar the statistics stand where the follow-ups were,
-   and «المزيد» no longer lists what moved. In a worker's bar «ساعاتي» stands where the clients were.
+   and «المزيد» no longer lists what moved. In a worker's bar «ساعاتي» stands where the clients were; his follow-ups are in the square of the home page only («عرض الكل» = the full page).
    ===================================================================== */
 let HT='o';
 /* 24/12: the order he asked for: orders, follow-ups, appointments, attendance */
