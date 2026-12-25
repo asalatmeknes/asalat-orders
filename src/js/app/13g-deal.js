@@ -62,7 +62,7 @@ function dlBtn(o){if(!CANW()||o.status==='canceled'&&!dealOf(o.id))return'';cons
    has to do now (offer → contract → first payment → approve). While the client is awaited: a sentence and a WhatsApp reminder. Once confirmed nothing is shown but a late
    payment; the offer, the contract and the payments are in ⋮ */
 const DL_STEPS=['أخذ القياس','التصميم','عرض السعر','مؤكدة','قيد التنفيذ','جاهزة','مُسلّمة'];
-const dlK=o=>{const s=o.stage,p=dlPhase(dealOf(o.id));return o.status==='saved'&&s==='done'?7:o.status==='saved'&&s==='ready'?5:o.status==='saved'&&(s==='work'||s==='paused')?4:p==='open'||(o.status==='saved'&&o.conf)?3:p?2:VISITS.some(v=>v.oid===o.id&&vsLive(v))?0:1};
+const dlK=o=>{const s=o.stage,p=dlPhase(dealOf(o.id));return o.status==='saved'&&s==='done'?7:o.status==='saved'&&s==='ready'?5:o.status==='saved'&&(s==='work'||s==='paused')?4:p==='open'||(o.status==='saved'&&o.conf)?3:p||dzOK(o)?2:VISITS.some(v=>v.oid===o.id&&vsLive(v))?0:1};
 /* what comes next: {a: the button, go: the form it opens, ed: approve the order} or {w: whom we wait for, m: the reminder}; l = what is wrong */
 function dlNext(o){const d=dealOf(o.id),q=d&&d.q,c=d&&d.c,p=dlPhase(d),k=dlK(o);if(!d)return k>=4||oArc(o)?null:{a:'إعداد عرض السعر',go:'q'};
  if(p==='none')return{a:'متابعة عرض السعر وإرساله'};
@@ -81,7 +81,7 @@ function dlNudge(o,x){const L=CL[o.id];if(L===undefined){clLoad(o.id);return''}c
 const dlPaid=o=>{const d=dealOf(o.id),c=d&&d.c;return c&&(c.st==='signed'||c.st==='skip')?`${dlF(dlGot(d))} من ${dlF(d.q.total)}`:''};
 function dlBar(o){if(!CANW()||o.status==='canceled')return'';const d=dealOf(o.id);if(d&&d.lost)return dlBtn(o);const k=dlK(o),x=dlNext(o),nd=x&&(x.w||x.pr)?dlNudge(o,x):'',t=x&&x.w?ctCur(o):null,rw=t&&ctRow(o.id,t.s);
  return `<section class="osg" aria-label="مراحل الطلبية"><ol class="osr">${DL_STEPS.map((n,i)=>{const m=i<k?'✓':i+1;return `<li class="${i<k?'ok':i===k?'cur':''}"${i===k?' aria-current="step"':''}>${i===2&&d?`<button data-dlopen="${esc(o.id)}" aria-label="فتح عرض السعر والعقد">${m}</button>`:`<i>${m}</i>`}${n}</li>`}).join('')}</ol>
- ${oqWarn(o)}${x&&x.ack?prBox(o,x.ack,1):''}${d&&!(x&&x.ack)&&d.c&&d.c.rcv&&!d.c.rcv.rep&&d.c.rcv.how==='wa'?prBox(o,'c'):d&&!(x&&x.ack)&&d.q.rcv&&!d.q.rcv.rep&&d.q.rcv.how==='wa'&&!(d.c&&d.c.st!=='draft')?prBox(o,'q'):''}${prPay(o)}
+ ${dzHtml(o)}${oqWarn(o)}${x&&x.ack?prBox(o,x.ack,1):''}${d&&!(x&&x.ack)&&d.c&&d.c.rcv&&!d.c.rcv.rep&&d.c.rcv.how==='wa'?prBox(o,'c'):d&&!(x&&x.ack)&&d.q.rcv&&!d.q.rcv.rep&&d.q.rcv.how==='wa'&&!(d.c&&d.c.st!=='draft')?prBox(o,'q'):''}${prPay(o)}
  ${x&&x.l?`<div class="oslate${x.due?' due':''}"><span>${x.l}</span>${x.pr?nd:''}</div>`:''}${x&&x.a?`<button class="btn main dlwide osgo" ${x.ed?`data-editorder="${esc(o.id)}"`:`data-dlopen="${esc(o.id)}"${x.go?` data-dlnext="${x.go}"`:''}`}><i data-lucide="${x.go==='p'?'circle-plus':x.ed?'clipboard-check':'file-text'}"></i>${x.a}</button>`:''}
  ${x&&x.w?`<div class="oswait"><button data-dlopen="${esc(o.id)}"><b>${t&&t.nudge?t.t.replace(/\.$/,''):x.w}</b>${rw?`<small>${ctLine(rw)}</small>`:''}</button>${nd}</div>`:''}${cfHtml(o)}</section>`}
 /* the bar already tells him about the offer or the contract sent: no second card for it */
