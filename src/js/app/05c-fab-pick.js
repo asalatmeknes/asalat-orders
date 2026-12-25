@@ -51,7 +51,7 @@ function fabOrdersOf(G){const st=o=>{try{return esc(stLabel?stLabel(o):'')}catch
 /* decision of 12/12 (2nd): the + is «طلبية جديدة» everywhere but on the follow-ups page, where it is «متابعة جديدة»;
    the follow-ups page also has «إضافة متابعة» in the middle */
 const fabAddBtn=()=>`<button class="btn main" data-fabadd><i data-lucide="plus"></i>إضافة متابعة</button>`;
-function fabLabel(){const f=document.querySelector('#tabbar .fab');if(!f)return;const t=fabName();
+function fabLabel(){const f=document.querySelector('#tabbar .fab');if(!f)return;document.body.classList.toggle('wfab',fabOnW());const t=fabName();
  if(f.dataset.lbl!==t){f.dataset.lbl=t;[...f.childNodes].forEach(n=>{if(n.nodeType===3)n.remove()});f.append(t)}}
 document.addEventListener('click',e=>{if(e.target.closest('[data-fabadd]')){e.preventDefault();if(fabCanFollow())fabClients();return}
  const f=e.target.closest('#tabbar .fab');if(!f)return;const k=fabCtx();if(k==='o')return;e.stopImmediatePropagation();e.preventDefault();fabGoCtx(k)},true);
