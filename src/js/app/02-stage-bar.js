@@ -108,9 +108,7 @@ function sReview(it){const is=vsM()?issues(it).filter(x=>/^الضلع|شكل ا�
  ${DL&&!vsOn()?`<div class="row"><button class="btn main" data-pdf="${edit}"><i data-lucide="file-down"></i>PDF لهذا الصالون</button></div>`:''}
  ${tbList(it).length?`<div class="sheet"><h3>الطاولات</h3><p class="note" style="margin:0">${esc(tbLine(it))}</p></div>`:''}
  <label class="lbl" for="nt">ملاحظات (لون، قماش، للورشة)</label><textarea id="nt" data-f="note" rows="2">${esc(it.note)}</textarea>
- <span class="lbl">ملاحظات صوتية وفيديو لهذا الصالون</span>${mediaBlock(edit)}
- <span class="lbl">إضافة منتج آخر لنفس الزبون</span><div class="tiles"><button class="tile" style="min-height:96px" data-add="curtain">${ICON.curtain}+ ستائر</button><button class="tile" style="min-height:96px" data-add="salon">${ICON.salon}+ صالون آخر</button></div>
- <div class="row"><button class="btn" data-delitem><i data-lucide="trash-2"></i>حذف هذا الصالون</button></div>`}
+ <span class="lbl">ملاحظات صوتية وفيديو لهذا الصالون</span>${mediaBlock(edit)}`}/* 26/12 (asked): no «+ ستائر», «+ صالون آخر» or «حذف هذا الصالون» here: another product and the deletion are on the order's page */
 function vSalon(it){ensure(it);if(cvOn(it))return vConv(it);const skip=sskip(it);if(!(sstep>=0&&sstep<=SLAST))sstep=0;while(skip.includes(sstep)&&sstep<SLAST)sstep++;
  return stageBar(sstL(it),sstep,skip,sstep===SLAST?'حفظ الصالون':'التالي',!!it.shape)+[sShape,it=>it.shape==='P'?sPType(it):sGType(it),sBack,sCorners,sDims,sDims,sDims,sColor,sDims,sCush,sTables,sReview][sstep](it)}
 function vCurtain(it){ensureC(it);const n=Math.min(3,+it.layers||1);
