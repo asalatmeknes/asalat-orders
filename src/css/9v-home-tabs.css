@@ -5,4 +5,3 @@
 /* 26/12: the worker's + , shown only where he can add something */
 body.ro .tabbar [data-view="follows"]{display:none!important}body.ro .tabbar,body.ro.nocli .tabbar{grid-template-columns:repeat(3,minmax(0,1fr))}
 body.ro.wfab .tabbar [data-view="new"]{display:flex!important}body.ro.wfab .tabbar,body.ro.nocli.wfab .tabbar{grid-template-columns:repeat(4,minmax(0,1fr))}
-body.ro.nomore .tabbar [data-view="more"]{display:none}body.ro.nomore .tabbar,body.ro.nocli.nomore .tabbar{grid-template-columns:repeat(2,minmax(0,1fr))}body.ro.nomore.wfab .tabbar,body.ro.nocli.nomore.wfab .tabbar{grid-template-columns:repeat(3,minmax(0,1fr))}
