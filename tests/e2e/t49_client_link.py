@@ -18,9 +18,9 @@ with sync_playwright() as p:
     cc.expose_binding('__sb', lambda s, r: fs.handle(s, r)); cc.add_init_script(SUPA_JS)
     C = cc.new_page(); C.errs = []; C.on('pageerror', lambda e: C.errs.append(str(e)))
     C.goto(f'http://127.0.0.1:{PORT}/t/#{tok}')
-    ok('client page opens without the app or an account', wait(C, "!!document.querySelector('.tl')", 10000))
+    ok('client page opens without the app or an account', wait(C, "!!document.querySelector('.stp')", 10000))
     t = C.inner_text('main')
-    ok('client sees his name, the stage and the product', 'مرحباً زبوننا العزيز' in t and 'ابراهيم' not in t and 'صالون مغربي' in t and 'الصالة' in t and C.query_selector('.tl li.cur') is not None, t[:200])
+    ok('client sees his name, the stage and the product', 'مرحباً زبوننا العزيز' in t and 'ابراهيم' not in t and 'صالون مغربي' in t and 'الصالة' in t and C.query_selector('.stp li.cur') is not None, t[:200])
     ok('…no price, no phone', '18500' not in t and '18,500' not in t and '0522' not in t)
     C.screenshot(path='/tmp/cl_client.png', full_page=True)
     cv = lambda: fs.j("select data from docs where col='fnotes' and data->>'k'='cview'")[0]
@@ -40,7 +40,7 @@ with sync_playwright() as p:
     ok('21/12: after «إيقاف» no new link is made by itself; «إنشاء رابط جديد» is offered', A.locator('.clk [data-clmake]').count() == 1 and fs.j("select count(*) n from client_links")[0][0]['n'] == 0)
     A.click('.clk [data-clmake]'); wait(A, "!!document.querySelector('.clk a.wa')", 8000)
     pv = A.get_attribute('.clk [data-clpv]', 'href'); t2 = pv.split('/t/#')[1].replace('&pv', ''); n0 = fs.j("select opens from client_links")[0][0]['opens']
-    C.goto(pv.replace(pv.split('/t/')[0], f'http://127.0.0.1:{PORT}')); C.reload(); ok('21/12: «معاينة» shows the page without counting it', wait(C, "!!document.querySelector('.tl')", 10000) and fs.j("select opens from client_links")[0][0]['opens'] == n0)
+    C.goto(pv.replace(pv.split('/t/')[0], f'http://127.0.0.1:{PORT}')); C.reload(); ok('21/12: «معاينة» shows the page without counting it', wait(C, "!!document.querySelector('.stp')", 10000) and fs.j("select opens from client_links")[0][0]['opens'] == n0)
     # trial (13/12): offer to send the link right after approving an order
     E(A, """(()=>{const it=newSalon();it.shape='L';it.room='المجلس';it.wood=Object.assign(it.wood,{A:'300',B:'200'});ensure(it);order=blank();order.client={nick:'سالم',name:'',phone:'0501231234',emirate:'دبي'};order.items=[it];view='new';render();setTimeout(()=>approveOrder(),0);return 1})()""")
     wait(A, "!document.getElementById('v6dlg').hidden"); A.click('#v6dlg [data-v6ok]')

@@ -15,7 +15,7 @@ with sync_playwright() as p:
     for o in (U, L, I): toks[o] = E(A, "(async()=>(await AUTH.sb.rpc('admin_client_link',{p_order:'%s'})).data.token)()" % o)
     def client(tok):
         cc = b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2); block_cdn(cc); cc.expose_binding('__sb', lambda s, r: fs.handle(s, r)); cc.add_init_script(SUPA_JS)
-        C = cc.new_page(); C.errs = []; C.reqs = []; C.on('pageerror', lambda e: C.errs.append(str(e))); C.on('request', lambda r: C.reqs.append(r.url)); C.goto(f'http://127.0.0.1:{PORT}/t/#{tok}'); wait(C, "!!document.querySelector('.tl')", 10000); C.wait_for_timeout(2500); return C
+        C = cc.new_page(); C.errs = []; C.reqs = []; C.on('pageerror', lambda e: C.errs.append(str(e))); C.on('request', lambda r: C.reqs.append(r.url)); C.goto(f'http://127.0.0.1:{PORT}/t/#{tok}'); wait(C, "!!document.querySelector('.stp')", 10000); C.wait_for_timeout(2500); return C
     cv = lambda o: fs.sql("select public.client_view('%s')" % toks[o], role='anon')[0]
     print('— 21/12: shown always, no switch')
     ok('21/12: the salon is in the link from the start (no switch)', '"g"' in cv(U))
@@ -43,7 +43,7 @@ with sync_playwright() as p:
     ok('…and no other one', ph(U, 'zz') in ('', None, 'null') and ph(U, '../x') in ('', None, 'null'))
     v = cv(U); ok('the fields to draw the salon', '"g"' in v and '"s3c"' in v and '"front"' in v and '"fgap"' in v and '"eshape": {"Be": "slant", "Cs": "curve"}' in v); ok('no notes, media, fabric numbers, table or back notes, names', not any(x in v for x in ('SECRET', 'منصور', '0522', 'tsmall', '"uid"', '"note"', '"media"')), v[:600])
     print('— the client')
-    C = client(toks[U]); ok('card with a picture of his salon', C.locator('.v3 img').count() == 1 and C.evaluate("document.querySelector('.v3 img').naturalWidth") > 300 and 'شاهد صالونك 3D' in C.inner_text('.v3') and 'للتوضيح' in C.inner_text('main'), C.errs)
+    C = client(toks[U]); ok('25/12: no offer yet: measured, at the design, not confirmed', C.locator('.stp li').count() == 7 and C.locator('.stp .on').count() == 1 and C.inner_text('.stp .cur').endswith('التصميم') and C.inner_text('.stp + .stl') == 'نجهّز لك عرض السعر' and 'سنتواصل معك عندما تجهز' not in C.inner_text('main') and C.locator('.it .chip').count() == 0, C.inner_text('main')[:300]); ok('the app\'s large logo, no name under it', C.evaluate("(()=>{const i=document.querySelector('img.lg');return i.naturalWidth===480&&i.height===84&&!document.querySelector('.top b')})()") and C.evaluate('document.documentElement.scrollWidth<=innerWidth')); C.screenshot(path='/tmp/cl1.png'); ok('card with a picture of his salon', C.locator('.v3 img').count() == 1 and C.evaluate("document.querySelector('.v3 img').naturalWidth") > 300 and 'شاهد صالونك 3D' in C.inner_text('.v3') and 'للتوضيح' in C.inner_text('main'), C.errs)
     red = C.evaluate("(()=>{const i=document.querySelector('.v3 img'),c=document.createElement('canvas');c.width=i.naturalWidth;c.height=i.naturalHeight;const g=c.getContext('2d');g.drawImage(i,0,0);const d=g.getImageData(0,0,c.width,c.height).data;let n=0;for(let k=0;k<d.length;k+=4)if(d[k]>120&&d[k+1]<60&&d[k+2]<60)n++;return n})()")
     ok('his picture is drawn with the fabric photo', red > 800, red)
     if SHOT: C.screenshot(path=f'{SHOT}/c1.png')
