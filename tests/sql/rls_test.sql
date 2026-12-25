@@ -10,7 +10,7 @@ select 'T02 later accounts are worker/pending' t, bool_and(role='worker' and sta
 create function pg_temp.as_user(u text) returns void language sql as $$ select set_config('request.jwt.claim.sub',u,false) $$;
 
 set role authenticated; select pg_temp.as_user('11111111-1111-1111-1111-111111111111');
-insert into docs(path,data) values('orders/o1','{"id":"o1","status":"saved","client":{"nick":"س"},"items":[]}'),('meta/settings','{"company":"أصالة"}'),('shares/s1','{"active":true,"ct":"x","assets":["a/obj1"]}');
+insert into docs(path,data) values('orders/o1','{"id":"o1","status":"saved","conf":{"at":1,"by":"hand"},"client":{"nick":"س"},"items":[]}'),('meta/settings','{"company":"أصالة"}'),('shares/s1','{"active":true,"ct":"x","assets":["a/obj1"]}');
 select 'T03 manager writes docs' t, count(*)=3 ok from docs where col<>'fnotes';
 select 'T04 col derived from path' t, bool_and(col=split_part(path,'/',1)) ok from docs;
 select public.admin_set_profile('22222222-2222-2222-2222-222222222222','active','worker','حميد','w1');select 'T05 manager activates worker' t, status='active' ok from profiles where uid='22222222-2222-2222-2222-222222222222';

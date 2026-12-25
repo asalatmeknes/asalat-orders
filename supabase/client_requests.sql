@@ -249,7 +249,7 @@ drop policy if exists docs_read on public.docs;
 create policy docs_read on public.docs for select to anon, authenticated
   using (col = 'shares'
       or (public.is_active() and col not in ('follows','follow_fin','fnotes','chats','orders','creqs'))
-      or (col = 'orders'     and public.is_active() and (public.is_manager() or coalesce(data->>'status','') in ('saved','canceled')))
+      or (col = 'orders'     and public.is_active() and (public.is_manager() or public.order_open(data)))
       or (col = 'follows'    and public.follow_visible(data))
       or (col = 'follow_fin' and (public.is_manager() or (coalesce((data->>'paid')::boolean,false) and public.follow_collector(split_part(path,'/',2)))))
       or (col = 'fnotes'     and public.is_active() and (data->>'to' = auth.uid()::text or (data->>'to' = 'mgr' and public.is_manager())))

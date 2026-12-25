@@ -61,6 +61,43 @@ begin
   delete from public.client_links where order_id = p_order;
 end $$;
 
+-- 26/12: the design he agrees to: these fields of each salon (the same list as DZ_F in the app, 13d2-design-ok.js), empty ones left out
+create or replace function public.order_design(o jsonb) returns jsonb language sql immutable set search_path = public as $$
+  select coalesce(jsonb_agg((select coalesce(jsonb_object_agg(e.key, e.value), '{}'::jsonb) from jsonb_each(it) e
+    where e.key = any(array['shape','pn','cjoin','bstyle','depth','height','front','fgap','wood','corners','ends','etype','eshape','dafter','dlen','mids','cush','color','wcol','s3c','s3f','cdes','back','tables'])
+      and e.value not in ('null'::jsonb, '""'::jsonb, '{}'::jsonb, '[]'::jsonb)) order by i), '[]'::jsonb)
+  from jsonb_array_elements(coalesce(o->'items','[]'::jsonb)) with ordinality z(it,i) where it->>'type' = 'salon' and coalesce(it->>'stage','') <> 'canceled' $$;
+-- what his page asks: v = the design shown; st = his answer to this very design; old = his answer to an earlier one. Null: nothing to ask
+create or replace function public.design_client(o jsonb) returns jsonb language sql immutable set search_path = public as $$
+  select case when g = '[]'::jsonb or o->>'status' is distinct from 'saved' or o ? 'deleted' or coalesce(o->>'stage','new') not in ('','new') or coalesce(o->'conf'->>'by','old') <> 'old' then null
+    else jsonb_build_object('v', md5(g::text)) || case when jsonb_typeof(o->'dz') is distinct from 'object' then '{}'::jsonb
+      when o->'dz'->'g' = g then jsonb_build_object('st', o->'dz'->'st', 'at', o->'dz'->'at', 't', coalesce(o->'dz'->>'t','')) else jsonb_build_object('old', o->'dz'->'st') end end
+  from (select public.order_design(o) g) x $$;
+-- «موافق على التصميم», or «طلب تعديل» with a message. Only for the design he was shown (p_v), before any offer
+create or replace function public.client_design(p_token text, p_v text, p_ok boolean, p_t text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare oid text; o jsonb; z jsonb; t text := left(btrim(coalesce(p_t,'')),1000); r jsonb; nm text;
+begin
+  if p_token is null or length(p_token) < 10 or p_ok is null then raise exception 'bad_link'; end if;
+  select order_id into oid from public.client_links where token = p_token;
+  if oid is null then raise exception 'bad_link'; end if;
+  select data into o from public.docs where path = 'orders/' || oid for update;
+  z := public.design_client(o);
+  if z is null or z->>'v' is distinct from p_v or public.deal_client(oid) is not null then raise exception 'changed'; end if;
+  if not p_ok and t = '' then raise exception 'why'; end if;
+  if (p_ok and z->>'st' = 'ok') or (not p_ok and z->>'st' = 'chg' and z->>'t' = t) then return jsonb_build_object('ok', true, 'dz', z); end if;
+  if (select count(*) from jsonb_array_elements(coalesce(o->'dzh','[]'::jsonb)) h where (h->>'at')::bigint > public.fnow() - 3600000) >= 20 then raise exception 'many'; end if;
+  r := jsonb_build_object('st', case when p_ok then 'ok' else 'chg' end, 'at', public.fnow(), 't', case when p_ok then '' else t end);
+  o := o || jsonb_build_object('dz', r || jsonb_build_object('g', public.order_design(o)), 'ts', public.fnow(), 'rev', coalesce((o->>'rev')::int,0) + 1,
+    'dzh', (select jsonb_agg(h order by i) from (select h, i from jsonb_array_elements(coalesce(o->'dzh','[]'::jsonb) || jsonb_build_array(r)) with ordinality y(h,i) order by i desc limit 30) k));
+  update public.docs set data = o where path = 'orders/' || oid;
+  nm := coalesce(nullif(o->'client'->>'nick',''), nullif(o->'client'->>'name',''), '');
+  perform public.fput('fnotes/n' || replace(gen_random_uuid()::text,'-',''), jsonb_build_object('k', case when p_ok then 'dzok' else 'dzno' end, 'to', 'mgr', 'oid', oid, 'ono', o->'no', 'title', nm, 'from', nm, 'at', public.fnow()));
+  return jsonb_build_object('ok', true, 'dz', public.design_client(o));
+end $$;
+revoke all on function public.client_design(text, text, boolean, text) from public;
+grant execute on function public.client_design(text, text, boolean, text) to anon, authenticated;
+
 -- the client's page: only what the client may see
 -- 21/12: p_pv = the manager's «معاينة» (not counted, no notice)
 drop function if exists public.client_view(text);
@@ -127,7 +164,7 @@ begin
   end if;
   -- 21/12: his requests («خدمة ما بعد البيع», «استفسار») and the folder for their files (client_requests.sql)
   return jsonb_build_object('ok', true, 'name', nm, 'no', o->'no', 'stage', ost, 'items', items,
-    'deal', case when ost <> 'canceled' then dl end, 'pre', o->>'status' = 'draft' and dl is null, 'vis', vs is not null,
+    'deal', case when ost <> 'canceled' then dl end, 'conf', coalesce(o->'conf'->>'by','old') <> 'old', 'dz', case when dl is null then public.design_client(o) end, 'pre', o->>'status' = 'draft' and dl is null, 'vis', vs is not null,
     'visit', case when ost <> 'canceled' and (vs->>'st' = 'new' or (dl is null and o->>'status' = 'draft')) then vs end,
     'reqs', public.creq_of_order(l.order_id), 'canreq', o->>'status' = 'saved' and (dl is null or dl->>'phase' = 'open'),
     'up', case when ost <> 'canceled' then encode(sha256(convert_to(l.token, 'UTF8')), 'hex') end,

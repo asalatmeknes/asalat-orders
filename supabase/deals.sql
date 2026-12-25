@@ -184,6 +184,10 @@ begin
   else raise exception 'bad'; end if;
   d := public.deal_h(d, jsonb_build_object('k', p_act, 'by', public.my_name()) || e);
   perform public.fput('deals/' || p_order, d);
+  -- 26/12: the first payment confirms the order: the workers see it from now on (order_open, drafts.sql)
+  if p_act = 'pay' and o->>'status' = 'saved' and not o ? 'deleted' and jsonb_typeof(o->'conf') is distinct from 'object' and not coalesce((d->>'force')::boolean,false) and public.deal_phase(d) = 'open' then
+    update public.docs set data = data || jsonb_build_object('conf', jsonb_build_object('at', public.fnow(), 'by', 'pay'), 'ts', public.fnow(), 'rev', coalesce((data->>'rev')::int,0) + 1) where path = 'orders/' || p_order;
+  end if;
   return jsonb_build_object('ok', true, 'deal', d);
 end $$;
 

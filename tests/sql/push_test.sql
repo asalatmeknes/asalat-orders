@@ -9,7 +9,7 @@ update public.push_cfg set fn_url='https://x.supabase.co/functions/v1/push-send'
 set role authenticated; select pg_temp.as_user('11111111-1111-1111-1111-111111111111');
 select public.admin_set_profile('22222222-2222-2222-2222-222222222222','active','worker','حميد','w1');
 select public.admin_set_profile('33333333-3333-3333-3333-333333333333','active','worker','سعيد','w2');
-insert into docs(path,data) values('orders/o1','{"id":"o1","no":3,"client":{"nick":"الشيخ"},"items":[{"uid":"i1"},{"uid":"i2"}],"status":"saved"}'),
+insert into docs(path,data) values('orders/o1','{"id":"o1","no":3,"status":"saved","conf":{"at":1,"by":"hand"},"client":{"nick":"الشيخ"},"items":[{"uid":"i1"},{"uid":"i2"}],"status":"saved"}'),
  ('meta/staff','{"depts":[{"id":"d1","name":"الخياطة"},{"id":"d2","name":"النجارة"}],"workers":[{"id":"w1","name":"حميد","dept":"d1"},{"id":"w2","name":"سعيد","dept":"d2"}]}');
 select 'P01 sheet to the sewing dept = assignment for w1' t, public.order_notify('o1','sheet','["d:d1"]','["i1"]','e1')->>'kind'='oassign' ok;
 select 'P02 same order, same dept again = sheet updated' t, public.order_notify('o1','sheet','["d:d1"]','["i1"]','e2')->>'kind'='osheet' ok;

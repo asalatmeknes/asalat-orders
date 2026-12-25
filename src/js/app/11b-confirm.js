@@ -14,7 +14,7 @@ async function cfAsk(id){const o=orders.find(x=>x.id===id);if(!o||!cfNeed(o)||!C
 async function cfUndo(id){const o=orders.find(x=>x.id===id);if(!o||!cfCan(o))return;
  if(!(await askDlg({title:'التراجع عن التأكيد؟',msg:'تختفي الطلبية من عند العمال حتى تؤكدها من جديد.',ok:'تراجع عن التأكيد',danger:1})))return;cfPut(o,null);render(true);toast('الطلبية غير مؤكدة، ولا يراها العمال')}
 /* taken back only while nothing is done yet, and not when a payment confirmed it */
-const cfCan=o=>CANW()&&!!o.conf&&o.conf.by==='hand'&&o.status==='saved'&&(o.stage||'new')==='new'&&!(o.items||[]).some(it=>itStage(o,it)!=='new'&&itStage(o,it)!=='canceled');
+const cfCan=o=>CANW()&&!!o.conf&&o.conf.by!=='pay'&&o.status==='saved'&&(o.stage||'new')==='new'&&!(o.items||[]).some(it=>itStage(o,it)!=='new'&&itStage(o,it)!=='canceled');
 function cfHtml(o){if(!CANW()||o.status!=='saved'||oArc(o))return'';
  if(cfNeed(o))return `<div class="cfbox"><p><i data-lucide="eye-off"></i><span>العمال لا يرون هذه الطلبية. تظهر لهم عند تسجيل الدفعة الأولى، أو بهذا الزر.</span></p><button class="btn" data-cfok="${esc(o.id)}"><i data-lucide="circle-check"></i>تأكيد الطلبية</button></div>`;
  return o.conf&&(o.stage||'new')==='new'?`<div class="cfbox ok"><p><i data-lucide="eye"></i><span>${o.conf.by==='pay'?'تأكدت بالدفعة الأولى. يراها العمال.':'مؤكدة. يراها العمال.'}</span></p>${cfCan(o)?`<button class="cfun" data-cfun="${esc(o.id)}">تراجع</button>`:''}</div>`:''}
