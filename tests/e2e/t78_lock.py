@@ -48,7 +48,7 @@ with sync_playwright() as p:
     A.click('.lklinks [data-lkgo]'); A.wait_for_timeout(300); ok('…a tap opens it', E(A, "curOrder==='%s'" % nid))
     print('— one product delivered, the other not')
     pid = E(A, MK % ("b.stage='done';", '[a,b]', 'work')); go(A, pid)
-    ok('«إضافة منتج» stays; the delivered product alone is locked', A.locator('[data-dtadd]').count() == 1 and A.locator('[data-dtedit]').count() == 1 and A.locator('[data-istset]').count() == 4 and 'المنتج المُسلَّم' in A.inner_text('.lkbar'))
+    per = [(A.locator('.dtpk [data-dtsel]').nth(i).click(), A.wait_for_timeout(200), [A.locator('[data-dtedit]').count(), A.locator('[data-istset]').count(), A.locator('[data-dtim]').count()])[2] for i in range(A.locator('.dtpk').count())]; ok('«إضافة منتج» stays; the delivered product alone is locked', A.locator('[data-dtadd]').count() == 1 and sorted(per) == [[0, 0, 0], [1, 4, 1]] and 'المنتج المُسلَّم' in A.inner_text('.lkbar'))
     if SHOT: A.screenshot(path=f'{SHOT}/l3.png', full_page=True)
     print('— the orders list')
     E(A, "(()=>{view='orders';render();return 1})()"); A.wait_for_timeout(300)

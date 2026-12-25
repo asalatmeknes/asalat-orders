@@ -55,7 +55,7 @@ with sync_playwright() as p:
     E(A, f"(()=>{{goOrder('{oid}');DT.tab='miss';render();return 1}})()"); A.wait_for_timeout(300)
     ok('SV05 open count next to the tab', '1' in A.inner_text('[data-dttab=miss]'))
     A.click('[data-dttab=items]'); A.wait_for_timeout(200)
-    ok('SV06 «متابعة» button on each product card', len(A.query_selector_all('.dtc [data-fadd]')) == 2)
+    ok('SV06 «متابعة» for the order, and for each product when it is chosen', len(A.query_selector_all('.dtc [data-fadd]')) == 1 and all((E(A, "(()=>{document.querySelectorAll('.dtpk [data-dtsel]')[%d].click();return 1})()" % i), A.wait_for_timeout(200), E(A, "(()=>{const u=document.querySelector('.dtpk.on [data-dtsel]').dataset.dtsel;return document.querySelector('.dtc [data-fadd]').dataset.fadd.endsWith(':'+u)})()"))[2] for i in range(2)))
     E(A, "(()=>{view='orders';render();return 1})()"); A.wait_for_timeout(200)
     ok('SV12 order card shows open follow-ups', 'متابعة' in A.inner_text('#app'))
     E(A, "(()=>{view='home';render();return 1})()"); A.wait_for_timeout(200)
