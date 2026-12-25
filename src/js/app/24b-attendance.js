@@ -128,8 +128,7 @@ function vAtt(){const M=CANW();if(!M&&!fMe())return `${back('more','المزيد
  return M?vAtMgr():vAtWrk()}
 const atBack=t=>`<div class="srow"><button class="nav prev" data-atback><i data-lucide="chevron-right"></i>${t}</button></div>`;
 function vAtWrk(){const A=attAll().sort(atSort),me=A.filter(atMine),m=atM(),L=A.filter(x=>atIn(x,m)&&!atMine(x));
- return `${back('home','الرئيسية')}<h2 style="margin-top:10px">ساعاتي</h2>
- <div class="grid2 atnew at3"><button class="btn main" data-atnew="ot"><i data-lucide="alarm-clock-plus"></i>ساعات إضافية</button><button class="btn" data-atnew="abs"><i data-lucide="user-x"></i>تسجيل غياب</button><button class="btn" data-atnew="leave"><i data-lucide="calendar-off"></i>طلب إجازة</button></div>
+ return `${back('home','الرئيسية')}<h2 style="margin-top:10px">ساعاتي</h2>${/* 26/12 (asked): the three buttons are in the + only */''}
  ${me.length?`<h3 class="ath">ينتظر ردك</h3>${me.map(x=>{const h=atLast(x,['e','u','n','ded','new']);return atCard(x,A,{act:1})+(h&&h.why?`<p class="atwhy"><span>سبب المدير:</span> ${atWhyT(h.why)}</p>`:'')}).join('')}`:''}
  ${atMonthNav()}${atSumHtml(atSum(A,m))}
  ${L.map(x=>atCard(x,A)).join('')||(me.length?'':'<div class="empty">لا يوجد شيء مسجل في هذا الشهر.</div>')}`}
