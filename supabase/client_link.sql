@@ -73,6 +73,7 @@ begin
   select * into l from public.client_links where token = p_token;
   if l.order_id is null then return jsonb_build_object('ok', false); end if;
   select data into o from public.docs where path = 'orders/' || l.order_id;
+  if o ? 'deleted' then return jsonb_build_object('ok', false, 'gone', true); end if;   -- 26/12: an order in the bin is not shown; taken out of the bin, it is back
   vs := public.visit_client(l.order_id);   -- 23/12: the measuring appointment (client_visit.sql), the first step of the same link
   if o is null or (coalesce(o->>'status','') not in ('saved','canceled') and not (o->>'status' = 'draft' and (public.deal_client(l.order_id) is not null or vs is not null))) then return jsonb_build_object('ok', false); end if;
   -- 21/12: the link no longer stops 30 days after delivery (after delivery the page shows «تم التسليم» and the after-sales service)
@@ -145,7 +146,7 @@ begin
   select * into l from public.client_links where token = p_token;
   if l.order_id is null then return null; end if;
   select data into o from public.docs where path = 'orders/' || l.order_id;
-  if o is null or coalesce(o->>'status','') not in ('saved','draft') or (o->>'status' = 'draft' and public.deal_client(l.order_id) is null) then return null; end if;
+  if o is null or o ? 'deleted' or coalesce(o->>'status','') not in ('saved','draft') or (o->>'status' = 'draft' and public.deal_client(l.order_id) is null) then return null; end if;
   if coalesce(public.deal_client(l.order_id)->>'phase','open') <> 'open' and not coalesce((public.deal_client(l.order_id)->>'d3')::boolean,false) then return null; end if;   -- 23/12
   if not exists (select 1 from jsonb_array_elements(coalesce(o->'items','[]'::jsonb)) it, jsonb_each(case when jsonb_typeof(it->'s3f') = 'object' then it->'s3f' else '{}'::jsonb end) f
                  where it->>'type' = 'salon' and f.key in ('A','B','C','D','W','R') and f.value->>'id' = p_id) then return null; end if;

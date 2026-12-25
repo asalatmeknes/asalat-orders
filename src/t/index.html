@@ -131,6 +131,7 @@ input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;displa
     catch (e) { j = null; if (n < 2) await new Promise(r => setTimeout(r, 1200 * (n + 1))); }
   }
   if (!j) { fail('تعذّر التحميل الآن', 'تحقّق من الاتصال بالإنترنت ثم حاول مرة أخرى.<br><button class="retry" type="button" onclick="location.reload()">إعادة المحاولة</button>'); return; }
+  if (j && j.gone) return fail('هذه الطلبية لم تعد متاحة', 'تواصل معنا.');   /* 26/12: the order is in the manager's bin */
   if (!j || !j.ok) return fail(j && j.expired ? 'انتهت صلاحية هذا الرابط' : 'هذا الرابط غير صالح', 'للاستفسار تواصل معنا مباشرة.');
   if (!pv) { try { localStorage.setItem('asl-tk', tk); } catch (e) {} if (!h0) try { history.replaceState(null, '', '#' + tk); } catch (e) {} }
   if (j.company) document.getElementById('co').alt = j.company;

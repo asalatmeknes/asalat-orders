@@ -48,3 +48,10 @@ set role anon;
 select 'L17 21/12: does not stop 30 days after delivery; no 3D salon after delivery' t, (public.client_view((select tk from k2))->>'ok')::boolean and public.client_view((select tk from k2))->>'stage'='done' and public.client_view((select tk from k2))::text not like '%"g"%' ok;
 reset role; set role authenticated; select pg_temp.as_user('11111111-1111-1111-1111-111111111111'); select public.admin_client_unlink('o1'); reset role;
 select 'L18 the manager stops the link' t, (select count(*) from client_links)=0 ok;
+-- 26/12: an order in the bin is not shown to the client; taken out of the bin, the same link shows it again
+set role authenticated; select pg_temp.as_user('11111111-1111-1111-1111-111111111111');
+create temp table k3 as select public.admin_client_link('o1', false)->>'token' tk; reset role; grant select on k3 to anon;
+update docs set data = data || '{"deleted":1}' where path='orders/o1'; set role anon;
+select 'L19 in the bin: gone, nothing of the order' t, public.client_view((select tk from k3))='{"ok":false,"gone":true}'::jsonb ok;
+reset role; update docs set data = data - 'deleted' where path='orders/o1'; set role anon;
+select 'L20 taken out of the bin: shown again' t, (public.client_view((select tk from k3))->>'ok')::boolean ok; reset role;
