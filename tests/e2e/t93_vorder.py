@@ -42,12 +42,16 @@ with sync_playwright() as p:
     r = tool('fill', {'id': 0, 'name': 'الجدار A', 'value': '460'}); ok('a wall corrected, the place kept', E(A, 'VD.items[0].wood.A') == '460' and 'ندوزو' in r['ask'], r); ok('443 as a correction: refused', '5' in tool('fill', {'id': 0, 'name': 'الجدار A', 'value': '443'})['error']); tool('fill', {'id': 0, 'name': 'الجدار A', 'value': '440'})
     r = say_('التالي'); ok('then the size of the corner', 'مقاس الزاوية 100' in r['ask'], r); say_('نعم'); r = say_('التالي'); ok('then the ends', 'بداية A' in r['ask'], r)
     r = say_('مسند'); ok('shape of the armrest', 'مقوّس' in r['choices'], r); r = say_('مائل'); ok('its width', 'عرض المسند' in r['ask'], r); say_('نعم'); r = say_('بوكس'); ok('kind of the box', len(r['choices']) == 2 and 'نهاية B' in r['ask'], r); r = say_('بدون درج'); say_('نعم'); r = say_('لا'); r = say_('التالي')
-    ok('then the wood', 'لون' in r['ask'] and r['choices'], r); say_(r['choices'][0]); r = say_('التالي'); ok('then the cushions', 'شحال من مخدة في A' in r['ask'], r); ok('a wrong count is refused', 'غير مناسب' in say_('1')['error'])
+    ok('then the cushions', 'شحال من مخدة في A' in r['ask'], r); ok('a wrong count is refused', 'غير مناسب' in say_('1')['error'])
     k = r['choices'][0].split(' ')[0]; r = say_(k); ok('then B', ' B' in r['ask'], r); r = say_(r['choices'][0].split(' ')[0]); r = say_('التالي'); ok('each cushion', 'المخدة 1 في A' in r['ask'], r); A.wait_for_timeout(200); A.screenshot(path='/tmp/v9.png')
     r = say_(r['choices'][0]); ok('the second one', 'المخدة 2 في A' in r['ask'] and 'نفس السابقة' in r['choices'], r); r = say_('نفس السابقة'); r = say_('نفسها للباقي كامل'); ok('the same for the rest', 'ندوزو' in r['ask'] and E(A, "(()=>{const i=VD.items[0];return cdMissing(i).length})()") == 0, r)
     r = say_('التالي')
     while 'طاولة' in r['ask']: r = say_('بدون')
     if 'ندوزو' in r['ask']: r = say_('التالي')
+    ok('then the pattern of the wood', 'نقش' in r['ask'] and len(r['choices']) == 4, r); r = say_('ورود'); ok('its colour', 'لون' in r['ask'] and r['choices'], r); r = say_(r['choices'][0]); ok('the fabrics', 'قماش' in r['ask'], r)
+    n = 0
+    while 'قماش' in r['ask'] and n < 5: r = say_('بيج 214'); n += 1
+    ok('kept in the salon', E(A, "wfN(VD.items[0])+fbAllTxt(VD.items[0]).split('بيج 214').length") == 'ورود' + str(n + 1), n); r = say_('التالي')
     ok('then the note', 'ملاحظة' in r['ask'], r); r = say_('لا'); ok('another product?', 'منتج آخر' in r['ask'], r); A.screenshot(path='/tmp/v10.png')
     ok('nothing missing in the app itself', E(A, "issues(VD.items[0]).join('|')") == '', E(A, "issues(VD.items[0]).join('|')"))
     r = say_('نعم'); r = say_('ستارة'); ok('a curtain', 'فين' in r['ask'], r); say_('المجلس'); say_('مستقيمة'); r = say_('283'); ok('a curtain takes any number', 'الارتفاع' in r['ask'], r); say_('310'); say_('سكة'); say_('هوك'); r = say_('2'); ok('each layer', 'الطبقة 1' in r['ask'], r)

@@ -1,7 +1,7 @@
 from base import *
 build(); srv = serve(); fs = FakeSupa()
 NEW = """(()=>{order=blank();order.client={nick:'زبون',name:'',phone:'0501231234',emirate:'دبي'};const it=newSalon();it.shape='U';ensure(it);
- Object.assign(it.wood,{A:'492',B:'500',C:'500'});it.corners.forEach(c=>{c.type='cushion';c.a='100';c.b='100'});it.mids={A:[{pos:'',w:'40',style:'closed'}]};order.items.push(it);edit=0;step=1;sstep=8;view='new';render();return 1})()"""
+ Object.assign(it.wood,{A:'492',B:'500',C:'500'});it.corners.forEach(c=>{c.type='cushion';c.a='100';c.b='100'});it.mids={A:[{pos:'',w:'40',style:'closed'}]};order.items.push(it);edit=0;step=1;sstep=7;view='new';render();return 1})()"""
 with sync_playwright() as p:
     b = launch(p); ca, A = device(b, fs); register(A, 'المدير', '0501111111', 'secret1'); home(A)
     E(A, NEW); A.wait_for_timeout(300)
@@ -21,15 +21,15 @@ with sync_playwright() as p:
     A.click('[data-next]'); A.wait_for_timeout(300)
     ok('next with parts missing → warning', 'عدد المخدات ناقص' in A.inner_text('#v6dlg') and 'A1' in A.inner_text('#v6dlg'))
     A.click('#v6dlg [data-v6ok]'); A.wait_for_timeout(400)
-    ok('«أكمل الآن»: stays, missing parts outlined', E(A, "sstep") == 8 and A.query_selector('#csegA1.bad') is not None and A.query_selector('#csegC.bad') is None)
+    ok('«أكمل الآن»: stays, missing parts outlined', E(A, "sstep") == 7 and A.query_selector('#csegA1.bad') is not None and A.query_selector('#csegC.bad') is None)
     A.fill('#cnA1', '2'); A.wait_for_timeout(200)
     ok('typed count framed', 'on' in A.get_attribute('#cnA1', 'class'))
     for kk in ('A1','A2','B'): A.click('#cseg%s .cops button >> nth=0' % kk); A.wait_for_timeout(150)  # 18/12: a typed size outside 75–100 is now asked before going on
     A.click('[data-next]'); A.wait_for_timeout(300)
-    ok('all chosen → goes on', E(A, "sstep") == 9)
-    E(A, "(()=>{delete order.items[0].cush.B;sstep=8;render();return 1})()"); A.click('[data-next]'); A.wait_for_timeout(300)
+    ok('all chosen → goes on', E(A, "sstep") == 8)
+    E(A, "(()=>{delete order.items[0].cush.B;sstep=7;render();return 1})()"); A.click('[data-next]'); A.wait_for_timeout(300)
     A.click('#v6dlg [data-v6no]'); A.wait_for_timeout(300)
-    ok('«لاحقاً» goes on anyway', E(A, "sstep") == 9)
+    ok('«لاحقاً» goes on anyway', E(A, "sstep") == 8)
     E(A, "(()=>{prefs.font='xl';applyTheme&&applyTheme();document.querySelector('#tabbar').style.paddingBottom='60px';return 1})()"); A.wait_for_timeout(600)
     ok('«التالي» bar always above the tab bar (tall tab bar)', A.evaluate("document.querySelector('.wnav').getBoundingClientRect().bottom<=document.querySelector('#tabbar').getBoundingClientRect().top+1"), A.evaluate("[document.querySelector('.wnav').getBoundingClientRect().bottom,document.querySelector('#tabbar').getBoundingClientRect().top]"))
     ok('a tap on «التالي» reaches it, not the tab bar', A.evaluate("(()=>{const r=document.querySelector('[data-next]').getBoundingClientRect();return !!document.elementFromPoint(r.left+r.width/2,r.bottom-2).closest('[data-next]')})()"))

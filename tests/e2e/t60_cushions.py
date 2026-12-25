@@ -2,7 +2,7 @@ from base import *
 build(); srv = serve(); fs = FakeSupa()
 TXT = """(async()=>{const o=JSON.parse(JSON.stringify(%s));const _p=pText,T=[];pText=(...a)=>{T.push(String(a[2]));return _p(...a)};try{await sheetPDF(o,[0],'all',{},TPLS.all)}finally{pText=_p}return T.join(' | ')})()"""
 NEW = """(()=>{order=blank();order.client={nick:'زبون المخدات',name:'',phone:'0501231299',emirate:'دبي'};const it=newSalon();it.shape='L';order.items.push(it);edit=0;step=1;view='new';
- it.wood.A='400';it.wood.B='300';sstep=8;tab='mat';render();return 1})()"""
+ it.wood.A='400';it.wood.B='300';sstep=7;tab='mat';render();return 1})()"""
 with sync_playwright() as p:
     b = launch(p)
     ca, A = device(b, fs); register(A, 'المدير', '0501111111', 'secret1'); ok('in', home(A), A.errs)
@@ -33,13 +33,13 @@ with sync_playwright() as p:
     ok('cushions counted', n > 0, n)
     ok('no designs under the foam any more', A.query_selector('#cdblk') is None)
     A.click('[data-next]'); A.wait_for_timeout(300)
-    ok('own stage after the foam', (A.inner_text('#app h2') or '').strip() == 'تصاميم المخدات' and E(A, "sstep") == 9)
+    ok('own stage after the foam', (A.inner_text('#app h2') or '').strip() == 'تصاميم المخدات' and E(A, "sstep") == 8)
     ok('cushions only on the plan (no list)', len(A.query_selector_all('.cdfoam')) == 0 and len(A.query_selector_all('[data-cdcu]')) == n)
     ok('missing designs listed', any('تصميم المخدات' in x for x in E(A, "issues(order.items[0])")))
     A.click('[data-next]'); A.wait_for_timeout(300)
     ok('next with empty cushions → asked', 'تصميم المخدات ناقص' in A.inner_text('#v6dlg'))
     A.click('#v6dlg [data-v6ok]'); A.wait_for_timeout(300)
-    ok('…the first empty cushion opens its designs', A.query_selector('.tbsheet [data-cdfb]') is not None and E(A, "sstep") == 9)
+    ok('…the first empty cushion opens its designs', A.query_selector('.tbsheet [data-cdfb]') is not None and E(A, "sstep") == 8)
     ok('20/12: no fabric numbers, no fabric width in this stage', A.query_selector('[data-cfab],[data-cfw]') is None and 'عرض الثوب' not in A.inner_text('#app') and 'رقم القماش' not in A.inner_text('#app'))
     ok('20/12: fabric and shape both shown from the start', [x.get_attribute('data-cdfb') for x in A.query_selector_all('[data-cdfb]')] == ['A','B','D','C'] and len(A.query_selector_all('[data-cdsh]')) >= 4)
     A.click('[data-cdsh="m6"]'); A.wait_for_timeout(200)

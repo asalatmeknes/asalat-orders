@@ -2,7 +2,7 @@ from base import *
 build(); srv = serve(); fs = FakeSupa()
 MK = """(()=>{order=blank();const it=newSalon();it.shape='U';ensure(it);Object.assign(it.wood,{A:'500',B:'300',C:'270'});ensure(it);
  it.corners.forEach(c=>{c.type='pass';c.over='A'});it.mids={A:[{w:'40',pos:'',style:'closed'}]};it.etype={Ce:'none',Be:'arm'};it.ends={Ce:'',Be:'10'};it.eshape={Be:'curve'};ensure(it);
- order.items.push(it);edit=0;step=1;sstep=8;view='new';render();return 1})()"""
+ order.items.push(it);edit=0;step=1;sstep=7;view='new';render();return 1})()"""
 with sync_playwright() as p:
     b = launch(p); ca, A = device(b, fs); register(A, 'المدير', '0501111111', 'secret1'); home(A)
     E(A, MK); A.wait_for_timeout(500)
