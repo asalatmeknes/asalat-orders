@@ -64,10 +64,15 @@ function vSummary(){const miss=orderMissing(order),ok=order.items.filter(it=>!is
 async function approveOrder(){if(approving)return;if(!order.items.length){toast('أضف منتجاً واحداً على الأقل، أو احفظ الطلبية كمسودة');return}
  const miss=orderMissing(order);approving=true;
  try{const okk=await askDlg({/* 26/12 (asked): «تسجيل», not «اعتماد»: recording an order does not send it to the workers; confirming it does (11b-confirm.js) */title:'تسجيل الطلبية؟',msg:(miss.length?`تحتوي الطلبية على ${miss.length} معلومات ناقصة. ستُحفظ مع الطلبية لاستكمالها لاحقاً.`:`${order.items.length} منتجات.`)+(oConf(order)?' الطلبية مؤكدة، وستظهر للعمال.':' لا يراها العمال حتى تؤكدها أو تُسجَّل الدفعة الأولى.'),ok:'تسجيل'});if(!okk)return;
-  const first=!(order.dates&&order.dates.approved);
-  linkClient();order.status='saved';if(!order.stage)order.stage='new';order.missing=miss;order.dates=Object.assign({},order.dates,{approved:order.dates&&order.dates.approved||Date.now()});save();persist(order,true);
-  const id=order.id;if(first&&typeof clOffer==='function')clOffer(id);order=blank();step=0;edit=null;store('asalat-draft',order);toast('سُجّلت الطلبية');/* 26/12 (asked): back to the home page, on the orders, the new one first */HT='o';view='home';render();window.scrollTo(0,0)}
+  recordOrder(miss)}
  finally{setTimeout(()=>{approving=false},600)}}
+/* the order is recorded (the workers do not see it before it is confirmed), then the home page */
+function recordOrder(miss){const first=!(order.dates&&order.dates.approved),was=order.status==='saved';
+  linkClient();order.status='saved';if(!order.stage)order.stage='new';order.missing=miss;order.dates=Object.assign({},order.dates,{approved:order.dates&&order.dates.approved||Date.now()});save();persist(order,true);if(was)ntEdited(order);
+  const id=order.id;if(first&&typeof clOffer==='function')clOffer(id);order=blank();step=0;edit=null;store('asalat-draft',order);toast(was?'حُفظ التعديل':'سُجّلت الطلبية');/* 26/12 (asked): back to the home page, on the orders, the new one first */HT='o';view='home';render();window.scrollTo(0,0)}
+/* 26/12 (asked): «حفظ الصالون» finishes: the order is recorded with what is missing and he is back on the home page. Not in a measuring visit; a draft already
+   confirmed by a payment would reach the workers at once, so it is asked first */
+function salonSaved(){if(vsOn())return false;if(isDraft(order)&&oConf(order)){step=2;render();approveOrder();return true}recordOrder(orderMissing(order));return true}
 function saveDraftLeave(){if(!hasContent(order)){toast('لا يوجد ما يُحفظ');return}save();persist(order,true);order=blank();step=0;edit=null;store('asalat-draft',order);view='home';render();toast('حُفظت المسودة')}
 /* keep the missing-info list of saved orders up to date */
 function refreshMissing(o){if(o&&o.status==='saved')o.missing=orderMissing(o)}
