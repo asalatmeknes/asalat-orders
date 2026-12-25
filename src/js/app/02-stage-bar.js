@@ -1,7 +1,7 @@
 /* ---------- stage bar ---------- */
 /* decision of 08/12: wood, corner sizes, arms, foam and tables are separate stages */
 /* 16/12: «تصاميم المخدات» is its own stage after the foam and cushions (9); the tables and the review move to 10 and 11 */
-const SST=['الشكل','النوع','الظهر','الزوايا','قياس الجدار','مقاسات الزوايا','المساند','لون الخشب','الإسفنج والمخدات','تصاميم المخدات','الطاولات','المراجعة'],SLAST=11,SSTAB={4:'wood',5:'corners',6:'arms',8:'mat'};
+const SST=['الشكل','النوع','الظهر','الزوايا','قياس الجدار','مقاسات الزوايا','المساند','لون الخشب','الإسفنج والمخدات','تصاميم المخدات','الطاولات','المرفقات والملاحظات','المراجعة'],SLAST=12,SSTAB={4:'wood',5:'corners',6:'arms',8:'mat'};
 let selE='';
 const ARMSH={straight:'مستقيم',slant:'مائل',curve:'مقوّس',steps:'مدرّج'};
 function sskip(it){const k=vsM()?[2,3,5,6,7,8,9,10]:[];if(it.shape!=='O'&&it.shape!=='P')k.push(1);if(it.shape==='P'||!(cornersOf(it)||[]).length)k.push(3,5);if(!SHAPES[it.shape]||!cdList(it,calc(it)).length)k.push(9);if(sW(it))k.push(8,9,10);if(sF(it))k.push(2,6,7,10);return k}
@@ -106,11 +106,14 @@ function sReview(it){const is=vsM()?issues(it).filter(x=>/^الضلع|شكل ا�
  ${vsM()?'':sheetHTML(it)}
  ${sF(it)&&!vsOn()&&sidesOf(it).some(k=>num(it.wood[k]))?'<button class="btn cvgo" data-cvgo><i data-lucide="sofa"></i>تحويل إلى صالون كامل</button>':''}
  ${DL&&!vsOn()?`<div class="row"><button class="btn main" data-pdf="${edit}"><i data-lucide="file-down"></i>PDF لهذا الصالون</button></div>`:''}
- ${tbList(it).length?`<div class="sheet"><h3>الطاولات</h3><p class="note" style="margin:0">${esc(tbLine(it))}</p></div>`:''}
- <label class="lbl" for="nt">ملاحظات (لون، قماش، للورشة)</label><textarea id="nt" data-f="note" rows="2">${esc(it.note)}</textarea>
- <span class="lbl">ملاحظات صوتية وفيديو لهذا الصالون</span>${mediaBlock(edit)}`}/* 26/12 (asked): no «+ ستائر», «+ صالون آخر» or «حذف هذا الصالون» here: another product and the deletion are on the order's page */
+ ${tbList(it).length?`<div class="sheet"><h3>الطاولات</h3><p class="note" style="margin:0">${esc(tbLine(it))}</p></div>`:''}${String(it.note||'').trim()?`<div class="sheet"><h3>ملاحظات</h3><p class="note" style="margin:0;white-space:pre-line" translate="no">${esc(it.note)}</p></div>`:''}
+ ${(it.media||[]).length?`<span class="lbl">التسجيلات والصور</span>${mediaList(it,false)}`:''}`}
+/* 26/12 (asked): the recordings, videos, photos and the written note have a step of their own, just before the review */
+function sMedia(it){return `<h2>المرفقات والملاحظات</h2><p class="note">سجّل صوتاً أو فيديو، أو أرفق صوراً، أو اكتب ملاحظة. هذه المرحلة اختيارية.</p>${mediaBlock(edit)}
+ <label class="lbl" for="nt">ملاحظات (لون، قماش، للورشة)</label><textarea id="nt" data-f="note" rows="3">${esc(it.note)}</textarea>`}
+/* 26/12 (asked): no «+ ستائر», «+ صالون آخر» or «حذف هذا الصالون» here: another product and the deletion are on the order's page */
 function vSalon(it){ensure(it);if(cvOn(it))return vConv(it);const skip=sskip(it);if(!(sstep>=0&&sstep<=SLAST))sstep=0;while(skip.includes(sstep)&&sstep<SLAST)sstep++;
- return stageBar(sstL(it),sstep,skip,sstep===SLAST?'حفظ الصالون':'التالي',!!it.shape)+[sShape,it=>it.shape==='P'?sPType(it):sGType(it),sBack,sCorners,sDims,sDims,sDims,sColor,sDims,sCush,sTables,sReview][sstep](it)}
+ return stageBar(sstL(it),sstep,skip,sstep===SLAST?'حفظ الصالون':'التالي',!!it.shape)+[sShape,it=>it.shape==='P'?sPType(it):sGType(it),sBack,sCorners,sDims,sDims,sDims,sColor,sDims,sCush,sTables,sMedia,sReview][sstep](it)}
 function vCurtain(it){ensureC(it);const n=Math.min(3,+it.layers||1);
  return stageBar(['الستارة'],0,[],'حفظ والعودة',true)+`<h2>ستارة</h2>
  <div class="plan" style="height:260px;background:var(--soft)"><div id="cprev" style="position:absolute;inset:0;display:grid;place-items:center">${curtainSVG(it,360,260).replace('<svg ','<svg style="width:100%;height:100%" ')}</div></div>
