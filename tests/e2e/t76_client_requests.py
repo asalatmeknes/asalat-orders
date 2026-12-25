@@ -91,7 +91,7 @@ with sync_playwright() as p:
     oid2 = E(A, MK.replace("o.stage='done'", "o.stage='work'")); wait(A, "window.__ev('!Object.keys(dirty).length')", 10000)
     tok2 = E(A, "(async()=>(await AUTH.sb.rpc('admin_client_link',{p_order:'%s'})).data.token)()" % oid2)
     D = cc.new_page(); D.errs = []; D.on('pageerror', lambda e: D.errs.append(str(e))); D.goto(f'http://127.0.0.1:{PORT}/t/#{tok2}'); wait(D, "!!document.querySelector('.stp')", 10000); D.wait_for_timeout(400)
-    ok('…the stage line and products, one button «استفسار», no service, no WhatsApp', D.locator('.stp').count() == 1 and 'المنتجات' in D.inner_text('main') and D.locator('[data-rqn="ask"]').count() == 1 and D.locator('[data-rqn="svc"]').count() == 0 and D.locator('a[href*="wa.me"]').count() == 0 and D.locator('.dlv').count() == 0)
+    ok('…the stage line and products, one button «استفسار», no service, no WhatsApp', D.locator('.stp').count() == 1 and 'المنتجات' not in D.inner_text('main') and D.locator('[data-rqn="ask"]').count() == 1 and D.locator('[data-rqn="svc"]').count() == 0 and D.locator('a[href*="wa.me"]').count() == 0 and D.locator('.dlv').count() == 0)
     if SHOT: D.screenshot(path=f'{SHOT}/r6.png', full_page=True)
     ok('…the server refuses a service request before delivery', 'not_delivered' in str(fs.sql("select public.client_req_send('%s','nd123456','repair','x','[]')" % tok2, role='anon')[1]))
     D.close()

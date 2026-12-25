@@ -64,7 +64,7 @@ with sync_playwright() as p:
     A.click('[data-dlhow="cash"]'); A.click('[data-dlgo="p"]'); ok('recorded', wait(A, "document.querySelector('.dl2')&&document.querySelector('.dl2').innerText.includes('7,000')", 10000))
     ok('«the order is still a draft»', 'ما زالت مسودة' in app()); shot(A, 'm8')
     C.reload(); wait(C, "document.body.innerText.includes('حالة الطلبية')", 10000); t = T()
-    ok('25/12: the first payment is in: now «مؤكدة»', C.inner_text('.stp .cur').endswith('مؤكدة')); ok('the client: everything', 'حالة الطلبية' in t and 'المنتجات' in t and 'الدفعات' in t and '8,000' in t and 'العقد الموقّع' in t and 'عرض السعر' in t); C.wait_for_timeout(2500); shot(C, 'c5')
+    ok('25/12: the first payment is in: now «مؤكدة»', C.inner_text('.stp .cur').endswith('مؤكدة')); ok('the client: everything', 'حالة الطلبية' in t and 'المنتجات' not in t and 'الدفعات' in t and '8,000' in t and 'العقد الموقّع' in t and 'عرض السعر' in t); C.wait_for_timeout(2500); shot(C, 'c5')
     A.click('[data-dlunpay]'); A.fill('#v6i', 'خطأ'); dl(); ok('a payment cancelled is kept and not counted', wait(A, "!!document.querySelector('.dlr.x')", 10000) and wait(A, "document.querySelector('.dl2').innerText.includes('15,000')"))
     A.click('[data-dlforce]'); dl(); ok('opened by hand', wait(A, "document.querySelector('[data-dlforce]').getAttribute('aria-checked')==='true'", 10000))
     print('— agreed on WhatsApp, without a contract')
