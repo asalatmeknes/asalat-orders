@@ -12,13 +12,11 @@ const HTABS=[['o','clipboard-list','الطلبيات','طلبية جديدة'],[
    Under «الحضور» and «المتابعات» he has the + ; an order is made by the manager only, so there is no + under «الطلبيات» */
 const htMine=()=>{try{return !!fMe()}catch(e){return false}};
 const htTabs=()=>CANW()?HTABS:HTABS.filter(([k])=>k==='o'||k==='f'||(k==='a'&&htMine()));
-const htK=()=>htTabs().some(x=>x[0]===HT)?HT:'o';
-function htWorkerAtt(){const A=attAll().sort(atSort),me=A.filter(x=>atMine(x)&&x.status!=='x'),m=atToday().slice(0,7),L=A.filter(x=>x.status!=='x'&&!atMine(x)).slice(0,HT_N);
- return `${me.length?`<h3 class="ath">ينتظر ردك</h3>${me.map(x=>atCard(x,A,{act:1})).join('')}`:''}${atSumHtml(atSum(A,m))}${L.map(x=>atCard(x,A)).join('')||(me.length?'':htEmpty('لا يوجد شيء مسجل بعد. اضغط «حضور أو غياب» للتسجيل.'))}`}
+const htK=()=>htTabs().some(x=>x[0]===HT)&&(CANW()||HT!=='a')?HT:'o';
 const HT_N=6,htEmpty=t=>`<div class="empty">${t}</div>`;
 const HT_BODY={
  v:()=>{const T=atToday(),L=vsMine(),now=L.filter(v=>vsWait(v)||v.d<=T).sort((a,b)=>vsWait(b)-vsWait(a)||(a.d+a.t).localeCompare(b.d+b.t)),nx=L.filter(v=>!now.includes(v));return ['المواعيد القادمة','data-view="visits"',[...now,...nx].slice(0,HT_N).map(vsRow).join('')||htEmpty('لا توجد مواعيد قادمة.')]},
- a:()=>!CANW()?['ساعاتي هذا الشهر','data-htall="a"',htWorkerAtt()]:['طلبات العمال','data-htall="a"',atBoard(attAll()),'الأرشيف'],
+ a:()=>['طلبات العمال','data-htall="a"',atBoard(attAll()),'الأرشيف'],
  o:()=>['آخر الطلبيات','data-allorders',(()=>{/* 25/12: an order whose client waits for an answer is first, and never cut */const L=orders.map(o=>[o,cqNew(o.id)?1:0]).filter(([o,q])=>q||!oArc(o)).sort((a,b)=>b[1]-a[1]||(b[0].ts||0)-(a[0].ts||0));return L.slice(0,Math.max(5,L.filter(x=>x[1]).length)).map(x=>x[0])})().map(homeCard).join('')||htEmpty(CANW()?'لا توجد طلبيات بعد. اضغط «طلبية جديدة» لتسجيل أول طلبية.':'لا توجد طلبيات بعد.')],
  f:()=>{const C=crSort(crSvc().filter(r=>r.status==='new')),L=follows.filter(f=>!f.deleted&&!f.proposed&&FOPEN(f.status)).sort((a,b)=>fLate(b)-fLate(a)||!!b.urgent-!!a.urgent||(b.no||0)-(a.no||0));return ['المتابعات المفتوحة','data-htall="f"',[...C.map(crCard),...L.map(f=>fCard(f))].slice(0,HT_N).join('')||htEmpty('لا توجد متابعات مفتوحة.')]}};
 function hTabs(){const K=htK(),[t,all,h,al]=HT_BODY[K]();/* the first drawing of the app comes before 24b is read */try{Object.assign(ATV,{hm:0,dep:null,tab:'w'})}catch(e){}return `<div class="ht4" style="--n:${htTabs().length}" role="tablist" aria-label="أقسام الرئيسية">${htTabs().map(([k,ic,n])=>`<button role="tab" data-ht="${k}" aria-selected="${K===k}"><i data-lucide="${ic}"></i><span>${n}</span></button>`).join('')}</div>
@@ -36,12 +34,12 @@ function fabGoCtx(k){if(k==='v')vsNewOpen();else if(k==='a')htAttSheet();else fa
 /* 26/12 (asked): a worker has «ساعاتي» where the clients were */
 function htBarMe(){const c=document.querySelector('#tabbar [data-view=clients],#tabbar [data-view=att]'),w=CANW()?'clients':'att';if(!c||c.dataset.view===w)return;c.dataset.view=w;c.innerHTML=w==='att'?'<i data-lucide="calendar-clock"></i>ساعاتي':'<i data-lucide="users"></i>الزبائن'}
 function htBar(){htBarMe();const b=document.querySelector('#tabbar [data-view=follows],#tabbar [data-view=stats]'),w=CANW()?'stats':'follows';if(!b)return;/* 25/12 (his order): the manager's bar is home, clients, +, statistics, more; the worker's stays home, follow-ups, +, clients, more */{const T=b.parentNode,c=T.querySelector('[data-view=clients],[data-view=att]'),f=T.querySelector('.fab'),m=CANW()?[c,b]:[b,c];if(c&&f&&f.previousElementSibling!==m[0]){T.insertBefore(m[0],f);f.after(m[1])}}if(b.dataset.view===w)return;b.dataset.view=w;b.innerHTML=w==='stats'?'<i data-lucide="chart-column"></i>الإحصائيات':'<i data-lucide="list-checks"></i>المتابعات'}
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-ht],[data-htall],[data-hat],#hmain [data-atact],#hmain [data-atopen],#hmain [data-atdo],#hmain [data-atdep]');if(!b)return;const d=b.dataset;
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-ht],[data-htall],[data-hat],#hmain [data-atopen],#hmain [data-atdo],#hmain [data-atdep]');if(!b)return;const d=b.dataset;
+ if(d.ht==='a'&&!CANW()){/* 26/12 (asked): a worker's «الحضور» opens his page «ساعاتي» itself */Object.assign(ATV,{p:'',w:'',f:null,act:null,hm:0});view='att';render();window.scrollTo(0,0);return}
  if(d.ht){HT=d.ht;render(true);return}
  if(d.hat){$('#shsheet').hidden=true;const fromHome=view==='home'||CANW();ATV.w='';atNew(d.hat,1);ATV.hm=fromHome?1:0;window.scrollTo(0,0);return}
  if(d.htall){if(d.htall==='a'){Object.assign(ATV,{p:'',tab:'a',dep:null,hm:0,w:'',f:null,act:null});view='att'}else{CRV.tab='i';view='follows'}render();window.scrollTo(0,0);return}
  if(view!=='home')return;
- if(d.atact){const i=d.atact.indexOf(':'),k=d.atact.slice(0,i),id=d.atact.slice(i+1),x=attAll().find(y=>y.id===id);if(!x)return;attGo(id);ATV.hm=1;ATV.act={k,id,h:x.h||x.h0||60,why:'',no:null};render(true);const c=document.querySelector('.atact');if(c)c.scrollIntoView({block:'center'});return}
  if(d.atdo){const i=d.atdo.indexOf(':');atDo(d.atdo.slice(0,i),d.atdo.slice(i+1)).then(()=>{if(view==='home')render(true)});return}
  if(d.atdep!=null){Object.assign(ATV,{p:'',tab:'w',dep:d.atdep,hm:1,w:'',f:null,act:null});view='att';render();window.scrollTo(0,0);return}
  if(d.atopen){Object.assign(ATV,{tab:'w',w:'',dep:null});attGo(d.atopen);ATV.hm=1;window.scrollTo(0,0)}});
