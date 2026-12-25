@@ -57,7 +57,8 @@ main{max-width:520px;margin:0 auto;padding:14px 14px calc(24px + env(safe-area-i
 .chip.fee{background:var(--wkbg);color:var(--wk)}.chip.no{background:#fbe3e3;color:#a33}.chip.ans{background:var(--okbg);color:var(--ok)}
 .rp{background:#f4f1ea;border-radius:12px;padding:8px 12px;margin-top:8px;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}.rp small{display:block}
 .fee{background:var(--wkbg);color:var(--wk);border-radius:12px;padding:9px 12px;margin-top:6px;font-size:14px;font-weight:500}
-.chip.feeno{background:var(--wkbg);color:var(--wk)}
+.chip.feeno{background:var(--wkbg);color:var(--wk)}#rqw .rp{background:#fff}#rqw .fbtn{position:sticky;bottom:calc(-16px - env(safe-area-inset-bottom));margin:10px -14px calc(-16px - env(safe-area-inset-bottom));padding:10px 14px calc(16px + env(safe-area-inset-bottom));background:#F7F5F0}.chip.nwr{background:var(--gold);color:var(--g);font-weight:700}
+.qln{display:flex;align-items:center;gap:10px;width:100%;min-height:54px;margin-bottom:12px;padding:10px 14px;border:1.5px solid var(--line);border-radius:16px;background:#fff;color:var(--ink);font:inherit;text-align:start;cursor:pointer}.qln b{flex:1;font-size:16px}.qln svg{width:20px;height:20px;flex:none;fill:none;stroke:var(--mut);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.qln:focus-visible{outline:3px solid var(--gold)}
 .old{margin-top:6px;font-size:13px;color:var(--mut)}.old s{display:block}.old small{display:block}
 .cxb{background:#fbe3e3;color:#a33;border-radius:12px;padding:9px 12px;margin-top:6px;font-size:14px;font-weight:500;overflow-wrap:anywhere}
 .fee .sm{font-size:13px;font-weight:400}
@@ -303,14 +304,23 @@ input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;displa
   const whyN = k => (WHY.find(w => w[0] === k) || [, ''])[1];
   const whyT = (w, n) => [whyN(w), n].filter(Boolean).map(esc).join(' · ');
   let RF = null;
+  /* 25/12 (his choices on the models): however many questions, the page has one line, «استفساراتي (5)»; it opens a window with all of them.
+     A reply not opened yet: the mark «رد جديد» on the line (which replies were opened is kept on this phone) */
+  const QW = { nw: [], back: null, seen: (() => { try { const a = JSON.parse(localStorage.getItem('asl-rqs') || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } })() };
+  const qNew = () => RQ.reqs.filter(r => r.kind === 'ask' && r.status === 'ans' && !QW.seen.includes(r.id)).map(r => r.id);
+  const qOpen = () => { if (document.getElementById('rqw')) return; QW.nw = qNew(); QW.back = document.activeElement;
+    const d = document.createElement('div'); d.className = 'dlg'; d.id = 'rqw';
+    d.innerHTML = `<div class="bx" role="dialog" aria-modal="true" aria-labelledby="rqwh"><h3 id="rqwh">استفساراتي</h3>${RQ.reqs.filter(r => r.kind === 'ask').map(rqCard).join('')}<div class="fbtn"><button type="button" data-qwx>إغلاق</button></div></div>`;
+    d.addEventListener('click', e => { if (e.target === d) qClose(); }); document.body.append(d); document.body.style.overflow = 'hidden'; d.querySelector('[data-qwx]').focus({ preventScroll: true });
+    QW.seen = [...QW.seen, ...QW.nw].slice(-300); try { localStorage.setItem('asl-rqs', JSON.stringify(QW.seen)); } catch (e) {} };
+  const qClose = () => { const d = document.getElementById('rqw'); if (!d) return; d.remove(); document.body.style.overflow = ''; QW.nw = []; rqDraw(); const b = document.querySelector('[data-qw]'); if (b) b.focus({ preventScroll: true }); };
   const SVG = d => `<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const IC = { svc: SVG('<path d="M3 11a9 9 0 0 1 18 0v5a2 2 0 0 1-2 2h-1v-6h3M3 11v5a2 2 0 0 0 2 2h1v-6H3"/>'), ask: SVG('<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17h.01"/>') };
   const dh = v => (+v).toLocaleString('en-US', { maximumFractionDigits: 2 }) + ' درهم';
-  const rqCard = r => `<div class="rq" data-r="${esc(r.id)}"><div class="h"><b>${KN[r.kind] || ''}</b><span class="chip ${esc(r.status)}">${SN[r.status] || ''}</span></div>
+  const rqCard = r => `<div class="rq" data-r="${esc(r.id)}"><div class="h"><b>${KN[r.kind] || ''}</b><span class="chip ${QW.nw.includes(r.id) ? 'nwr' : esc(r.status)}">${QW.nw.includes(r.id) ? 'رد جديد' : SN[r.status] || ''}</span></div>
     ${r.text ? `<p>${esc(r.text)}</p>` : ''}${r.img || r.vid ? `<small>${[r.img ? r.img + ' صور' : '', r.vid ? r.vid + ' فيديو' : ''].filter(Boolean).join(' · ')}</small>` : ''}
     ${r.reply ? `<div class="rp"><small>رد ${esc(j.company || 'أصالة مكناس')}</small>${esc(r.reply)}</div>` : ''}
-    ${feeHtml(r)}
-    ${r.kind === 'ask' && r.status === 'ans' ? '<small>لسؤال آخر، أرسل استفساراً جديداً</small>' : ''}</div>`;
+    ${feeHtml(r)}</div>`;
   function feeHtml(r) {
     const of = r.offers || [], st = r.status, last = (r.offer || 1) >= 2;
     const old = L => L.map((o, i) => `<div class="old"><s>العرض ${i + 1}: ${dh(o.fee)}</s><small>رفضتَه${o.why ? ' · ' + whyT(o.why, o.note) : ''}</small></div>`).join('');
@@ -338,7 +348,7 @@ input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;displa
     if (up && st) { let q = document.getElementById('rqb'); if (!q) { q = document.createElement('div'); q.id = 'rqb'; st.before(q); st.after(box); } q.innerHTML = j.canreq ? '<button type="button" class="qb" data-rqn="ask">عندك سؤال؟</button>' : ''; }
     box.innerHTML = (j.canreq && !up ? `<div class="rqb"><button type="button" data-rqn="svc">${IC.svc}خدمة ما بعد البيع</button><button type="button" data-rqn="ask">${IC.ask}استفسار</button></div>` : '')
       + (sv.length ? `<section class="cd"><h2>طلبات خدمة ما بعد البيع <small>${sv.length}</small></h2>${sv.map(rqCard).join('')}</section>` : '')
-      + (qs.length ? `<section class="cd"><h2>استفساراتي <small>${qs.length}</small></h2>${qs.map(rqCard).join('')}</section>` : '');
+      + (qs.length ? `<button type="button" class="qln" data-qw aria-haspopup="dialog"><b>استفساراتي (${qs.length})</b>${qNew().length ? '<span class="chip nwr">رد جديد</span>' : qs.some(r => r.status === 'new') ? '<span class="chip">في انتظار الرد</span>' : ''}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>` : '');
   };
   const errOf = e => { const t = String((e && e.message) || e || ''); return /too_many/.test(t) ? 'أرسلت طلبات كثيرة اليوم. تواصل معنا عبر واتساب.' : /not_delivered/.test(t) ? 'خدمة ما بعد البيع متاحة بعد تسليم الطلبية.' : /bad_link/.test(t) ? 'لم يعد هذا الرابط يقبل الطلبات. تواصل معنا عبر واتساب.' : /bad_step/.test(t) ? 'تغيّرت حالة الطلب. أعد فتح الصفحة.' : 'تعذّر الإرسال. تحقّق من الاتصال ثم حاول مرة أخرى.'; };
   const rid = n => { const a = new Uint8Array(n); crypto.getRandomValues(a); return Array.from(a, x => 'abcdefghijklmnopqrstuvwxyz0123456789'[x % 36]).join(''); };
@@ -390,8 +400,9 @@ input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;displa
     } catch (e) { console.warn(e); F.busy = false; F.pg = ''; F.err = errOf(e); fDraw(); }
   };
   document.addEventListener('click', async e => {
-    const b = e.target.closest('[data-rqn],[data-k],[data-add],[data-rm],[data-x],[data-send],[data-fok],[data-fno],[data-fwhy],[data-fback],[data-fsend]'); if (!b) return;
+    const b = e.target.closest('[data-qw],[data-qwx],[data-rqn],[data-k],[data-add],[data-rm],[data-x],[data-send],[data-fok],[data-fno],[data-fwhy],[data-fback],[data-fsend]'); if (!b) return;
     const d = b.dataset;
+    if (d.qw != null) return qOpen(); if (d.qwx != null) return qClose();
     if (d.rqn) return fOpen(d.rqn);
     if (d.fno) { RF = { id: d.fno, why: '', note: '', err: '' }; rqDraw(); const x = document.querySelector('.rf'); if (x) x.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
     if (d.fwhy) { if (!RF) return; RF.why = d.fwhy; RF.err = ''; rqDraw(); const x = document.getElementById('rfn'); if (x && d.fwhy === 'other') x.focus(); return; }
@@ -416,7 +427,7 @@ input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;displa
     try { const r = await rpc('client_req_fee', { p_token: tk, p_id: id, p_ok: ok }, 20000); if (!r || !r.ok) throw new Error('fee'); RQ.reqs = RQ.reqs.map(x => x.id === id ? r.req : x); rqDraw(); }
     catch (er) { b.disabled = false; const p = document.querySelector(`[data-fer="${CSS.escape(id)}"]`); if (p) p.textContent = errOf(er); }
   });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && F) fClose(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (F) fClose(); else qClose(); } });
   document.addEventListener('input', e => { if (e.target.matches && e.target.matches('[data-fnote]') && RF) RF.note = e.target.value; });
   rqDraw();
   /* 19/12: the client's salon in 3D, to look at only. The drawing code is loaded after the page, and only when there is a salon to show;
