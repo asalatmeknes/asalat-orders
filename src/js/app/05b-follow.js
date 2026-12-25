@@ -165,7 +165,7 @@ function fTab(o,miss){const L=fFor(o).sort((a,b)=>(FOPEN(b.status)-FOPEN(a.statu
  const canAdd=o.status==='saved'&&(fMgr()||AUTH.active());
  return `<div class="sechead" style="margin-top:4px"><h3>المتابعات</h3>${canAdd?`<button class="btn main" data-fadd="${o.id}"><i data-lucide="plus"></i>${fMgr()?'إضافة متابعة':'تسجيل متابعة'}</button>`:''}</div>
  ${canAdd&&fMgr()?`<button class="btn" data-fcoll="${o.id}" style="width:100%;margin-bottom:8px"><i data-lucide="banknote"></i>إضافة مبلغ للتحصيل</button>`:''}
- ${o.status!=='saved'?'<p class="note">تُضاف المتابعات بعد اعتماد الطلبية.</p>':''}
+ ${o.status!=='saved'?'<p class="note">تُضاف المتابعات بعد تسجيل الطلبية.</p>':''}
  ${open.map(f=>fCard(f,{noOrder:1})).join('')||(o.status==='saved'?'<div class="empty">لا توجد متابعات مفتوحة لهذه الطلبية.</div>':'')}
  ${done.length?`<button class="btn" data-fdone style="width:100%;margin-top:8px"><i data-lucide="${FD.done?'eye-off':'eye'}"></i>${FD.done?'إخفاء':'إظهار'} المتابعات المكتملة والملغية (${done.length})</button>${FD.done?done.map(f=>fCard(f,{noOrder:1,noSteps:1})).join(''):''}`:''}
  ${miss.length?`<h3 style="margin-top:18px">النواقص التلقائية</h3>${dtMiss(o,miss)}`:''}`}

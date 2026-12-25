@@ -53,20 +53,20 @@ function vSimple(it){return stageBar(['المنتج'],0,[],'حفظ والعود�
 /* ---------- step 2: review & approval (NO54–NO72) ---------- */
 let approving=false;
 function vSummary(){const miss=orderMissing(order),ok=order.items.filter(it=>!issues(it).length).length,pct=order.items.length?Math.round(ok/order.items.length*100):0;
- return stageBar(MAIN,2,[],'اعتماد الطلبية',order.items.length>0)+`<h2>مراجعة الطلبية</h2><p class="note">${esc(dn(order.client))} · ${order.items.length} <span>منتج</span></p>
- ${order.items.length?`<div class="side"><b>اكتمال المعلومات</b> <b>${pct}%</b><div class="prog"><i style="inline-size:${pct}%"></i></div>${miss.length?`<p class="note">${miss.length} <span>معلومات ناقصة. يمكن اعتماد الطلبية واستكمالها لاحقاً.</span></p>`:''}</div>`:'<div class="warn">لا يمكن اعتماد طلبية بلا منتجات، لكن يمكن حفظها كمسودة.</div>'}
+ return stageBar(MAIN,2,[],'تسجيل الطلبية',order.items.length>0)+`<h2>مراجعة الطلبية</h2><p class="note">${esc(dn(order.client))} · ${order.items.length} <span>منتج</span></p>
+ ${order.items.length?`<div class="side"><b>اكتمال المعلومات</b> <b>${pct}%</b><div class="prog"><i style="inline-size:${pct}%"></i></div>${miss.length?`<p class="note">${miss.length} <span>معلومات ناقصة. يمكن تسجيل الطلبية واستكمالها لاحقاً.</span></p>`:''}</div>`:'<div class="warn">لا يمكن تسجيل طلبية بلا منتجات، لكن يمكن حفظها كمسودة.</div>'}
  ${order.items.map((it,i)=>{const is=issues(it),ph=(it.media||[]).filter(m=>m.kind==='image').length,rec=(it.media||[]).filter(m=>m.kind!=='image').length;return `<div class="side rcard"><div class="rch"><b>${i+1}. ${esc(itemTitle(it))}${qtyOf(it)>1?` × ${qtyOf(it)}`:''}</b><span><button class="btn" data-edit="${i}"><i data-lucide="pencil"></i>تعديل</button><button class="kebab" data-idel="${i}" aria-label="حذف المنتج"><i data-lucide="trash-2"></i></button></span></div>
   <small>${line(it)}</small><small>${rec} <span>تسجيل</span> · ${ph} <span>صورة</span></small>${is.length?`<ul class="miss">${is.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'<small class="okc">مكتمل ✓</small>'}</div>`}).join('')}
  <span class="lbl">أضف منتجاً</span>${addTiles()}
  <h3 style="margin-top:18px">ملاحظات عامة للطلبية</h3><textarea id="onote" data-on="note" rows="3" placeholder="ملاحظات الطلبية…">${esc(order.note||'')}</textarea>${mediaBlock('o')}
- <div class="row"><button class="btn" data-savedraft><i data-lucide="save"></i>حفظ كمسودة</button><button class="btn main" data-approve ${order.items.length?'':'disabled'}><i data-lucide="check-check"></i>اعتماد الطلبية</button></div>
+ <div class="row"><button class="btn" data-savedraft><i data-lucide="save"></i>حفظ كمسودة</button><button class="btn main" data-approve ${order.items.length?'':'disabled'}><i data-lucide="clipboard-check"></i>تسجيل الطلبية</button>${oConf(order)?'':'<p class="note" style="margin:8px 0 0;text-align:center">تُسجَّل عندك فقط. لا يراها العمال حتى تتأكد.</p>'}</div>
  ${orders.some(x=>x.id===order.id)?`<div class="row"><button class="btn" data-delorder="${order.id}"><i data-lucide="trash-2"></i>حذف الطلبية</button></div>`:''}`}
 async function approveOrder(){if(approving)return;if(!order.items.length){toast('أضف منتجاً واحداً على الأقل، أو احفظ الطلبية كمسودة');return}
  const miss=orderMissing(order);approving=true;
- try{const okk=await askDlg({title:'اعتماد الطلبية؟',msg:miss.length?`تحتوي الطلبية على ${miss.length} معلومات ناقصة. ستُحفظ مع الطلبية لاستكمالها لاحقاً.`:`${order.items.length} منتجات. ستصبح الطلبية «في انتظار التنفيذ».`,ok:'اعتماد'});if(!okk)return;
+ try{const okk=await askDlg({/* 26/12 (asked): «تسجيل», not «اعتماد»: recording an order does not send it to the workers; confirming it does (11b-confirm.js) */title:'تسجيل الطلبية؟',msg:(miss.length?`تحتوي الطلبية على ${miss.length} معلومات ناقصة. ستُحفظ مع الطلبية لاستكمالها لاحقاً.`:`${order.items.length} منتجات.`)+(oConf(order)?' الطلبية مؤكدة، وستظهر للعمال.':' لا يراها العمال حتى تؤكدها أو تُسجَّل الدفعة الأولى.'),ok:'تسجيل'});if(!okk)return;
   const first=!(order.dates&&order.dates.approved);
   linkClient();order.status='saved';if(!order.stage)order.stage='new';order.missing=miss;order.dates=Object.assign({},order.dates,{approved:order.dates&&order.dates.approved||Date.now()});save();persist(order,true);
-  const id=order.id;if(first&&typeof clOffer==='function')clOffer(id);order=blank();step=0;edit=null;store('asalat-draft',order);toast('تم حفظ الطلبية');scrollMem.order=0;backView='orders';curOrder=id;view='order';render()}
+  const id=order.id;if(first&&typeof clOffer==='function')clOffer(id);order=blank();step=0;edit=null;store('asalat-draft',order);toast('سُجّلت الطلبية');scrollMem.order=0;backView='orders';curOrder=id;view='order';render()}
  finally{setTimeout(()=>{approving=false},600)}}
 function saveDraftLeave(){if(!hasContent(order)){toast('لا يوجد ما يُحفظ');return}save();persist(order,true);order=blank();step=0;edit=null;store('asalat-draft',order);view='home';render();toast('حُفظت المسودة')}
 /* keep the missing-info list of saved orders up to date */

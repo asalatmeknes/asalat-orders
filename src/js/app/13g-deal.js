@@ -73,7 +73,7 @@ function dlNext(o){const d=dealOf(o.id),q=d&&d.q,c=d&&d.c,p=dlPhase(d),k=dlK(o);
  if(p==='pay'){const R=dlRem(d);return{a:'تسجيل الدفعة الأولى',go:'p',...(R?{pr:1,due:!R.late,l:R.late?`الدفعة الأولى متأخرة منذ ${dlD(R.d)}`:R.n===0?'اليوم موعد الدفعة الأولى':`الدفعة الأولى يوم ${dlD(R.d)}`}:{})}}
  if(prWait(d)==='d')return{ack:'d'};
  const R=dlRem(d);if(R&&R.late)return{pr:1,l:`الدفعة ${DL_ORD[R.i]} متأخرة منذ ${dlD(R.d)}`,a:`تسجيل الدفعة ${DL_ORD[R.i]}`,go:'p'};
- return p==='open'&&isDraft(o)?{a:'مراجعة الطلبية واعتمادها',ed:1}:null}
+ return p==='open'&&isDraft(o)?{a:'مراجعة الطلبية وتسجيلها',ed:1}:null}
 /* the reminder: the link of his page in WhatsApp; nothing without a link or a phone («إخبار الزبون» then says what is missing) */
 function dlNudge(o,x){const L=CL[o.id];if(L===undefined){clLoad(o.id);return''}const c=dtClient(o),ph=waNum((c&&c.phone)||o.client.phone||''),t=ctCur(o);if(!L||!L.token||ph.length<8||!t)return'';const told=ctRow(o.id,t.s);
  if(t.k==='payrem'&&ctSub(o.id))return ctNeed(o)?`<button class="btn" data-ctpush="${esc(t.s)}" data-cto="${esc(o.id)}"><i data-lucide="bell-ring"></i>تذكير</button>`:'';
@@ -148,7 +148,7 @@ function vDeal(){const o=orders.find(x=>x.id===DLV.oid);if(!o||!CANW())return `$
   ${L&&L.token?`<div class="cltl"><button class="cltile" data-clcopy="${esc(o.id)}"><i data-lucide="copy"></i>نسخ</button><a class="cltile" href="${esc(clUrl(L.token))}&pv" target="_blank" rel="noopener"><i data-lucide="eye"></i>معاينة</a></div>`:L===null?`<button class="btn dlwide" data-dllink><i data-lucide="link"></i>إنشاء رابط الزبون</button>`:''}
   ${ph!=='open'?`<label class="dtpz dlforce${d.d3!==false?' on':''}"><span>إظهار الـ3D مع العرض<small>يظهر دائماً، إلا إذا أوقفته لهذا الزبون</small></span><button class="tgl" role="switch" data-dl3 aria-checked="${d.d3!==false}" aria-label="إظهار الـ3D مع العرض"></button></label>`:''}
   ${ph!=='open'||d.force?`<label class="dtpz dlforce${d.force?' on':''}"><span>فتح الصفحة كاملة الآن<small>${d.force?'مفتوحة يدوياً، دون انتظار المراحل':'تخطي المراحل الباقية لهذا الزبون'}</small></span><button class="tgl" role="switch" data-dlforce aria-checked="${!!d.force}" aria-label="فتح الصفحة كاملة الآن"></button></label>`:''}</section>`;
- const appr=ph==='open'&&isDraft(o)?`<div class="warn">الطلبية ما زالت مسودة، ولا يراها العمال. راجعها ثم اعتمدها ليبدأ العمل.<button class="btn main dlwide" data-editorder="${esc(o.id)}"><i data-lucide="clipboard-check"></i>مراجعة الطلبية واعتمادها</button></div>`:'';
+ const appr=ph==='open'&&isDraft(o)?`<div class="warn">الطلبية ما زالت مسودة، ولا يراها العمال. راجعها ثم سجّلها ليبدأ العمل.<button class="btn main dlwide" data-editorder="${esc(o.id)}"><i data-lucide="clipboard-check"></i>مراجعة الطلبية وتسجيلها</button></div>`:'';
  const dos=done||(d.old||[]).length||q.st==='ok'?`<section class="card dlc"><h3>عند النزاع</h3><button class="btn dlwide" data-dosopen="${esc(o.id)}"><i data-lucide="folder-archive"></i>ملف التوثيق</button></section>`:'';
  return head+oqWarn(o)+prPay(o)+(d.dl?`<section class="card dlc"><h3>الاستلام</h3>${prBox(o,'d',1)}</section>`:'')+ctCard(o)+appr+(!done?chCard(o):'')+(done?pc+lk+cc+qc:lk&&c&&c.st==='sent'?lk+cc+qc:cc+qc+lk)+dos}
 /* what each payment still waits for: the money received fills them in order */
