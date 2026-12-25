@@ -49,15 +49,23 @@ with sync_playwright() as p:
     if SHOT: C.screenshot(path=f'{SHOT}/c1.png')
     ok('25/12: «اضغط لمشاهدته 3D» on the picture, a frame only', C.evaluate("(()=>{const x=document.querySelector('.v3 span'),c=getComputedStyle(x),r=x.getBoundingClientRect(),i=document.querySelector('.v3 img').getBoundingClientRect();return x.innerText==='اضغط لمشاهدته 3D'&&c.backgroundColor==='rgb(255, 255, 255)'&&c.color===c.borderTopColor&&r.bottom<i.bottom&&r.left>i.left&&r.height<50})()")); C.locator('.v3').scroll_into_view_if_needed(); C.screenshot(path='/tmp/salon-button.png')
     ok('25/12: no title over the picture, no products card', 'المنتجات' not in C.inner_text('main') and 'صالونك' not in C.inner_text('main') and 'المجلس' not in C.inner_text('main') and C.locator('#v3 h2').count() == 0)
+    C.evaluate("(()=>{const f=SALON3D.open;SALON3D.open=(g,im)=>window.S3D=f(g,im)})()")
     C.click('.v3'); C.wait_for_timeout(900)
     ok('opens full screen, no colours button, no save, no sizes', C.locator('#s3d').count() == 1 and C.locator('[data-s3="pal"]').count() == 0 and not C.is_visible('.s3save') and not any(x.is_visible() for x in C.query_selector_all('.s3lb')) and not C.is_visible('.s3tag'))
     if SHOT: C.screenshot(path=f'{SHOT}/c2.png')
+    ok('25/12: HD always, without its button', C.evaluate('S3D.hd()') == 1 and C.locator('[data-s3="rq"]').count() == 0 and C.locator('.s3rq button').count() == 2 and C.evaluate("localStorage.getItem('asalat-s3rq')") is None); C.screenshot(path='/tmp/hd1.png')
     ok('realistic picture button on the client page (21/12)', C.locator('[data-s3="shot"]').count() == 1 and not C.is_visible('#s3d .s3shot'))
     C.click('[data-s3="shot"]'); C.wait_for_timeout(5000); ok('…makes the picture, shown over the salon', C.is_visible('#s3d .s3shot img') and C.evaluate("document.querySelector('#s3d .s3shot img').naturalWidth") > 600)
     C.click('[data-s3="shx"]'); C.wait_for_timeout(200); ok('…and closes', not C.is_visible('#s3d .s3shot'))
     bx = C.locator('#s3d canvas').bounding_box()
     for fx, fy in ((.3, .4), (.5, .45), (.6, .5), (.7, .55), (.2, .5)): C.mouse.click(bx['x'] + bx['width'] * fx, bx['y'] + bx['height'] * fy)
     ok('touching changes nothing', not C.is_visible('.s3sheet')); C.keyboard.press('Escape'); C.wait_for_timeout(200); ok('closes', C.locator('#s3d').count() == 0)
+    ck = "window.__raf=window.__raf||requestAnimationFrame;window.__t=5e3;window.requestAnimationFrame=f=>__raf(()=>f(window.__t+=%d));1"
+    def turn(ms):
+        C.evaluate('window.__s3weak=0;' + ck % ms); C.click('.v3'); C.wait_for_timeout(400); h0 = C.evaluate('S3D.hd()')
+        C.evaluate("(()=>{window.__iv=0;const f=()=>{if(window.S3D||1){const c=document.querySelector('#s3d canvas');if(!c)return;if(++__iv<60){c.dispatchEvent(new WheelEvent('wheel',{deltaY:__iv%2?3:-3,cancelable:true}));__raf(f)}}};__raf(f)})()"); wait(C, 'window.__iv>=60', 60000); h1 = C.evaluate('S3D.hd()'); C.wait_for_timeout(300); C.screenshot(path='/tmp/hd_%d.png' % ms); C.keyboard.press('Escape'); C.wait_for_timeout(200); return h0, h1
+    r1 = turn(16); ok('a good phone stays on HD', r1 == (1, 1), r1); r2 = turn(33); ok('…also one that saves its battery (30 pictures a second)', r2 == (1, 1), r2)
+    r3 = turn(110); ok('a weak phone goes to the plain view by itself, nothing said', r3 == (1, 0) and not C.errs, (r3, C.errs[:2])); C.click('.v3'); C.wait_for_timeout(300); ok('…and opens plain next time on this page', C.evaluate('S3D.hd()') == 0); C.keyboard.press('Escape'); C.wait_for_timeout(200)
     same = "(()=>{const it=%s;const n=it=>JSON.stringify([cdList(it,calc(it)),cdExt(it,calc(it)),cdMads(it,calc(it)),cdCorners(it)]);return n(it)})()"
     P6 = mk('P', {k: '250' for k in 'ABCDE'}, n='مضلع', pn=6); GL = mk('O', {'A': '520', 'B': '480', 'C': '360', 'D': '480'}, n='صالة', cj='D', ct='tri')
     synced()
