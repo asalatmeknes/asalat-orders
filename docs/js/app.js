@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261225233740 from src/js/app (73 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261226001158 from src/js/app (74 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -3522,7 +3522,7 @@ function vDeal(){const o=orders.find(x=>x.id===DLV.oid);if(!o||!CANW())return `$
   ${(d.rc||[]).length?`<h4>المبالغ المستلمة</h4>${d.rc.slice().reverse().map(x=>`<div class="dlr${x.x?' x':''}"><span class="grow"><b>${dlF(x.a)}</b> <small>${dlD(x.d)} · ${DL_HOW[x.how]}${x.note?` · <span translate="no">${esc(x.note)}</span>`:''}${x.x?` · ملغاة: <span translate="no">${esc(x.xwhy)}</span>`:''}</small></span>${x.x?'':`<button class="btn" data-dlunpay="${esc(x.id)}">إلغاء</button>`}</div>${x.x?'':`<div class="prrc">${x.msg?`<small>أُرسل الإيصال ${dlAt(x.msg)}</small>`:''}${prRcA(o,x)}</div>`}`).join('')}`:''}</section>`;
  const lk=!sent||cx?'':`<section class="card dlc"><h3>صفحة الزبون</h3><p class="note">${ph==='open'?'يرى كل شيء: حالة الطلبية والدفعات والعقد والعرض.':ph==='pay'?'يرى العقد والدفعة الأولى المطلوبة.':ph==='contract'?'يرى العقد ليوقّعه، والعرض.':ph==='none'?'يرى أنك تحضّر له عرضاً جديداً.':'يرى عرض السعر فقط.'}${L&&L.opens?` فتحها ${L.opens} ${L.opens>2&&L.opens<11?'مرات':'مرة'}، آخرها ${dlAt(L.last_open)}.`:''}</p>
   ${L&&L.token?`<div class="cltl"><button class="cltile" data-clcopy="${esc(o.id)}"><i data-lucide="copy"></i>نسخ</button><a class="cltile" href="${esc(clUrl(L.token))}&pv" target="_blank" rel="noopener"><i data-lucide="eye"></i>معاينة</a></div>`:L===null?`<button class="btn dlwide" data-dllink><i data-lucide="link"></i>إنشاء رابط الزبون</button>`:''}
-  ${ph!=='open'?`<label class="dtpz dlforce${d.d3?' on':''}"><span>إظهار الـ3D مع العرض<small>الـ3D وحده، وبقية الصفحة مغلقة</small></span><button class="tgl" role="switch" data-dl3 aria-checked="${!!d.d3}" aria-label="إظهار الـ3D مع العرض"></button></label>`:''}
+  ${ph!=='open'?`<label class="dtpz dlforce${d.d3!==false?' on':''}"><span>إظهار الـ3D مع العرض<small>يظهر دائماً، إلا إذا أوقفته لهذا الزبون</small></span><button class="tgl" role="switch" data-dl3 aria-checked="${d.d3!==false}" aria-label="إظهار الـ3D مع العرض"></button></label>`:''}
   ${ph!=='open'||d.force?`<label class="dtpz dlforce${d.force?' on':''}"><span>فتح الصفحة كاملة الآن<small>${d.force?'مفتوحة يدوياً، دون انتظار المراحل':'تخطي المراحل الباقية لهذا الزبون'}</small></span><button class="tgl" role="switch" data-dlforce aria-checked="${!!d.force}" aria-label="فتح الصفحة كاملة الآن"></button></label>`:''}</section>`;
  const appr=ph==='open'&&isDraft(o)?`<div class="warn">الطلبية ما زالت مسودة، ولا يراها العمال. راجعها ثم اعتمدها ليبدأ العمل.<button class="btn main dlwide" data-editorder="${esc(o.id)}"><i data-lucide="clipboard-check"></i>مراجعة الطلبية واعتمادها</button></div>`:'';
  const dos=done||(d.old||[]).length||q.st==='ok'?`<section class="card dlc"><h3>عند النزاع</h3><button class="btn dlwide" data-dosopen="${esc(o.id)}"><i data-lucide="folder-archive"></i>ملف التوثيق</button></section>`:'';
@@ -3549,18 +3549,17 @@ function dlParts(f,total,P){const m=dlF(total);return[
 
 /* ---------- the PDF (always in Arabic, whatever the language of the screen) ---------- */
 /* the body of the offer and of the contract: used by their own papers and by «ملف التوثيق» */
-function dlBkQ(q){const B=[];B.push(...(q.hi?bPara(q.hi):[]),bGap(6),...tblBlocks('',[.46,.16,.18,.2],['الوصف','الكمية','سعر الوحدة','المجموع'],oqGrp(q.lines).flatMap(G=>[...(G.g?[[{t:G.g,b:true},'','',{t:dlF(dlR(G.L.reduce((t,[x])=>t+oqVal(x),0))),b:true}]]:[]),...G.L.map(([x])=>[x.d+(x.n?' · '+x.n:''),oqF(x.q)+(x.u?' '+x.u:''),dlF(x.p),{t:dlF(oqVal(x)),b:!G.g}])])),bGap(10));
-   oqRows(oqQS(q)).forEach(([t,n])=>B.push(...bPara(`${t}: ${n<0?'- ':''}${dlF(Math.abs(n))} درهم`)));if(+q.tax)B.push(...bPara(`الرقم الضريبي: ${q.trn||settings.lTrn}`));
-   B.push(...bPara(`الإجمالي: ${dlF(q.total)} درهم`,{b:true,size:17}),...bPara(`(${dlWords(+q.total)})`,{size:11.5,c:PC.m}),bGap(8),...bPara('العرض صالح حتى '+dlD(q.until)));if(q.note)B.push(bGap(6),...bPara('ملاحظة: '+q.note));if(q.code)B.push(...bPara('رمز التحقق: '+q.code,{size:11,c:PC.m}));return B}
+const dlBkQ=q=>[...(q.hi?bPara(q.hi):[]),bGap(6),...oqTb(q)];
 function dlBkC(c,pt){const B=[];B.push(...bPara(`إنه في تاريخ ${dlD(c.date)} وبعون من الله تعالى تم الاتفاق بين كل من:`),bGap(6),
    ...tblBlocks('',[.5,.5],['الطرف الأول','الطرف الثاني'],[[{t:[pt.n,'رخصة رقم '+pt.lic,'هاتف: '+pt.ph,'مقرها ب'+pt.ad].join('\n'),size:12},{t:[c.name,c.idn&&'رقم الهوية: '+c.idn,c.phone&&'هاتف: '+c.phone,c.email&&'الإيميل: '+c.email].filter(Boolean).join('\n'),size:12}]]),bGap(6));
    c.terms.forEach(x=>{B.push(bHead(x.h));(x.p||[]).forEach(t=>B.push(...bPara(t,{size:12})));if(x.b)B.push(...bPara(x.b,{b:true}));if(x.t)B.push(...tblBlocks('',[.2,.2,.18,.42],['الدفعة','المبلغ','التاريخ','كتابةً'],x.t.map(r=>[r[0],{t:r[1],b:true},r[2],{t:r[3],size:10.5}])),bGap(4));(x.q||[]).forEach(t=>B.push(...bPara(t,{size:12}),bGap(2)));
     (x.l||[]).forEach((t,i)=>B.push({group:true,items:[...bPara(`${i+1}. ${t}`,{size:11}),bGap(3)]}));B.push(bGap(6))});
    B.push({h:104,draw:(P,pg,y)=>{const m=PW/2;pText(P,pg,'الطرف الأول',XR-4,y-16,{size:12,bold:true,align:'r'});pText(P,pg,pt.n,XR-4,y-34,{size:11,align:'r'});pText(P,pg,'الطرف الثاني',m-10,y-16,{size:12,bold:true,align:'r'});pText(P,pg,c.sig?c.sig.n:c.name,m-10,y-34,{size:11,align:'r'});
     if(c.sig){const k=.45,x0=m-150,y0=y-40;c.sig.p.forEach(s=>{const a=s.split(' ').map(z=>z.split(',').map(Number));if(a.length===1)a.push([a[0][0]+.6,a[0][1]+.6]);for(let i=1;i<a.length;i++)pLine(pg,x0+a[i-1][0]*k,y0-a[i-1][1]*k,x0+a[i][0]*k,y0-a[i][1]*k,'#111111',1.2)});pText(P,pg,'وُقّع إلكترونيًا بتاريخ '+dlD(new Date(+c.sig.at).toLocaleDateString('en-CA',{timeZone:'Asia/Dubai'}))+' '+dlAt(c.sig.at).slice(-5),m-10,y-101,{size:9,color:PC.m,align:'r'})}else pLine(pg,m-150,y-80,m-10,y-80,PC.m,.6);pLine(pg,XR-144,y-80,XR-4,y-80,PC.m,.6)}});if(c.code)B.push(...bPara('رمز التحقق: '+c.code,{size:11,c:PC.m}));return B}
-async function dlPdf(kind,q,c,o){const L=prefs.lang,P=pdfNew(),pt=(c&&c.party&&c.party.n?c.party:dlParty()),B=[],cName=c?c.name:clName(o),no=c&&c.no||'';let bytes;
+async function dlPdf(kind,q,c,o){if(kind==='q'){const l=prefs.lang;try{prefs.lang='ar';return await oqPaper({...q,trn:q.trn||settings.lTrn},{name:clName(o),ono:String(oNo(o)||'').replace(/[\u2066\u2069]/g,''),pt:dlParty(),logo:logoHero(),white:!!settings.logo})}finally{prefs.lang=l;PMIR=!isRTL(pdfLang())}}
+ const L=prefs.lang,P=pdfNew(),pt=(c&&c.party&&c.party.n?c.party:dlParty()),B=[],cName=c?c.name:clName(o),no=c&&c.no||'';let bytes;
  try{prefs.lang='ar';PMIR=false;
-  if(kind==='q')B.push(...bPara('إلى: '+cName,{b:true}),...dlBkQ(q));else B.push(...dlBkC(c,pt));
+  B.push(...dlBkC(c,pt));
   P.head={};P.h1=78;paginate(P,[{hd:{},blocks:B}]);
   const n=P.pages.length,ttl=kind==='q'?'عرض سعر':'عقد تصنيع وتوريد أثاث',sub=kind==='q'?[q.no&&'رقم '+q.no,oNo(o)&&'طلبية '+oNo(o).replace(/[\u2066\u2069]/g,''),'التاريخ: '+dlD(new Date(q.at||Date.now()).toLocaleDateString('en-CA',{timeZone:'Asia/Dubai'}))].filter(Boolean).join(' · '):no?'رقم العقد: '+no:'مسودة للمعاينة';
   P.pages.forEach((pg,k)=>{const sv=pg.ops,t=PH-PMG;pg.ops=[];if(!k){pText(P,pg,pt.n,XR,t-14,{size:13,bold:true,align:'r'});pText(P,pg,`رخصة رقم ${pt.lic} · هاتف ${pt.ph} · ${pt.ad}`,XR,t-30,{size:10,color:PC.m,align:'r'});pText(P,pg,ttl,PW/2,t-56,{size:19,bold:true,align:'c'});pText(P,pg,sub,PMG,t-14,{size:10.5,color:PC.m,align:'l'});pLine(pg,PMG,t-68,XR,t-68,PC.go,1.2)}
@@ -3606,7 +3605,7 @@ window.addEventListener('click',async e=>{const b=e.target.closest&&e.target.clo
  if(d.dlagreed!=null){if(!(await askDlg({title:'اتفقت مع الزبون عبر واتساب؟',msg:`تُسجَّل موافقته على العرض: ${dlF(D.q.total)} درهم، وتنتقل إلى العقد.`,ok:'نعم، اتفقنا'})))return;if(await dlSet('agreed',{}))toast('سُجّل الاتفاق');render(true);return}
  if(d.dlvoid!=null){const w=await askDlg({title:D.c.st==='skip'?'إلغاء خطة الدفعات؟':'إلغاء العقد؟',msg:'يبقى محفوظاً في السجل، ويمكنك تعديل العرض أو تحضير عقد جديد. اكتب السبب:',input:'text',ok:'إلغاء العقد',cancel:'رجوع',danger:true});if(w==null)return;if(!w.trim()){toast('اكتب السبب');return}await dlSet('cvoid',{why:w});render(true);return}
  if(d.dlunpay){const w=await askDlg({title:'إلغاء هذه الدفعة؟',msg:'تبقى ظاهرة عندك كملغاة، ولا تُحسب. اكتب السبب:',input:'text',ok:'إلغاء الدفعة',cancel:'رجوع',danger:true});if(w==null)return;if(!w.trim()){toast('اكتب السبب');return}await dlSet('unpay',{id:d.dlunpay,why:w});render(true);return}
- if(d.dl3!=null){await dlSet('d3',{on:!D.d3});render(true);return}
+ if(d.dl3!=null){await dlSet('d3',{on:D.d3===false});render(true);return}
  if(d.dllost!=null){const y=await dlWhy();if(!y)return;if(await dlSet('lost',{why:y})){dlDrop();arcSet(DLV.oid,true);toast('أُرشفت الطلبية')}render(true);return}
  if(d.dlre!=null){if(await dlSet('back',{})){arcSet(DLV.oid,false);toast('أُعيد فتح الطلبية')}render(true);return}
  if(d.dlforce!=null){const on=!D.force;if(on&&!(await askDlg({title:'فتح الصفحة كاملة؟',msg:'يرى الزبون حالة الطلبية ومنتجاتها الآن، دون انتظار العقد أو الدفعة الأولى.',ok:'فتح الصفحة'})))return;await dlSet('open',{on});render(true)}},true);
@@ -3664,13 +3663,13 @@ const oqOld=f=>{if(f.k==='q'&&f.st==null)Object.assign(f,{st:0,op:{},er:0,hi:'',
 /* ---------- sums: the same as deal_set on the server ---------- */
 function oqCalc(L,x){const s=dlR(L.reduce((t,y)=>t+dlR((dlN(y.q)||0)*(dlN(y.p)||0)),0)),dv=dlN(x.dv)||0,d=Math.min(s,dlR(x.dt==='f'?dv:s*Math.min(100,dv)/100)),h=dlN(x.sh)||0,v=x.vat&&settings.lTrn?dlR((s-d+h)*.05):0,w=x.fee||0;return{s,d,h,em:x.em||'',v,w,t:dlR(s-d+h+v-w)}}
 const dlSum=f=>oqCalc(f.L,{...f,fee:dlFee(DLV.oid)}),oqQS=q=>({s:+q.sub,d:+q.disc||0,h:+q.ship||0,em:q.em||'',v:+q.tax||0,w:+q.fee||0,t:+q.total});
-const oqRows=S=>[...(S.d||S.h||S.v||S.w?[['المجموع',S.s]]:[]),...(S.d?[['الخصم',-S.d]]:[]),...(S.h?[['التوصيل'+(S.em?' · '+S.em:''),S.h]]:[]),...(S.v?[['الضريبة 5%',S.v]]:[]),...(S.w?[['رسوم الزيارة المدفوعة',-S.w]]:[])];
-const dlTot=S=>oqRows(S).map(([t,n])=>`<div><span>${esc(t)}</span><b>${n<0?'- ':''}${dlDh(Math.abs(n))}</b></div>`).join('')+`<div class="big"><span>الإجمالي</span><b>${dlDh(S.t)}</b></div>`;
+const oqRows=S=>[...(S.d||S.h||S.v||S.w?[['المجموع',S.s]]:[]),...(S.d?[['الخصم',-S.d]]:[]),...(S.h?[['التوصيل'+(S.em?' · '+S.em:''),S.h]]:[]),...(S.v?[['ضريبة القيمة المضافة 5%',S.v]]:[]),...(S.w?[['رسوم الزيارة المدفوعة',-S.w]]:[])];
+const dlTot=S=>oqRows(S).map(([t,n])=>`<div><span>${esc(t)}</span><b>${n<0?'\u200e-':''}${dlDh(Math.abs(n))}</b></div>`).join('')+`<div class="big"><span>الإجمالي</span><b>${dlDh(S.t)}</b></div>`;
 const oqVal=x=>dlR((dlN(x.q)||0)*(dlN(x.p)||0)),oqBad=x=>!(dlN(x.q)>0)||!(dlN(x.p)>=0);
 const oqGrp=L=>{const G=[];L.forEach((x,i)=>{const g=x.g||'';let y=G.find(z=>z.g===g);if(!y)G.push(y={g,s:'',L:[]});y.s=y.s||x.s||'';y.L.push([x,i])});return G.sort((a,b)=>!a.g-!b.g)};
 const oqQty=x=>`<bdi>${oqF(dlN(x.q))}${x.u?' '+esc(x.u):''}</bdi> × ${dlF(dlN(x.p))}`;
-/* the lines as the client reads them: each product with its pieces and its sum */
-const oqTable=L=>`<table class="oqt">${oqGrp(L).map(G=>`${G.g?`<tr class="gh"><td translate="no">${esc(G.g)}</td><td>${dlF(dlR(G.L.reduce((t,[x])=>t+oqVal(x),0)))}</td></tr>`:''}${G.L.map(([x])=>`<tr><td translate="no">${esc(x.d)}${x.n?`<small>${esc(x.n)}</small>`:''}${x.u||+dlN(x.q)!==1?`<small>${oqQty(x)}</small>`:''}</td><td>${dlF(oqVal(x))}</td></tr>`).join('')}`).join('')}</table>`;
+/* the lines as the client reads them: the table of the paper (13g5-paper.js); the name of a product only when there are several */
+const oqTable=L=>`<table class="oqt"><thead><tr><th>العمل</th><th>الكمية</th><th>سعر الوحدة</th><th>المجموع</th></tr></thead><tbody>${oqGrp(L).map(G=>`${G.g&&oqMulti(L)?`<tr class="gh"><td colspan="4" translate="no">${esc(G.g)}</td></tr>`:''}${G.L.map(([x])=>`<tr><td translate="no">${esc(x.d)}${x.n?`<small>${esc(x.n)}</small>`:''}</td><td><bdi>${oqF(dlN(x.q))}${x.u?' '+esc(x.u):''}</bdi></td><td>${dlF(dlN(x.p))}</td><td>${dlF(oqVal(x))}</td></tr>`).join('')}`).join('')}</tbody></table>`;
 
 /* ---------- the page ---------- */
 const OQ_ST=['القطع والأسعار','التفاصيل','الحفظ'];
@@ -3713,7 +3712,7 @@ const dlCheckQ=f=>oqCheck(f,2);
 const oqNum=x=>({d:x.d.trim(),q:dlN(x.q),p:dlN(x.p),k:x.k||'x',u:x.u||'',n:x.n||'',g:x.g||''});
 const dlQof=f=>{const S=dlSum(f);return{lines:f.L.map(oqNum),sub:S.s,disc:S.d,ship:S.h,em:f.em,tax:S.v,fee:S.w,total:S.t,until:f.until,no:f.no.trim(),hi:f.hi.trim(),note:f.note.trim(),at:Date.now()}};
 /* what deal_set receives, from the form or from an offer already saved */
-const oqPay=(f,o,send)=>({lines:f.L.map(x=>{const y=oqNum(x);return{...y,q:String(y.q),p:String(y.p)}}),vat:!!(f.vat&&settings.lTrn),until:f.until,note:f.note||'',hi:f.hi||'',no:f.no||'',em:f.em||'',ship:String(dlN(f.sh)||0),dt:f.dt==='f'?'f':'p',dv:String(dlN(f.dv)||0),co:settings.lName,wa:waNum(settings.lPhone||settings.cPhone||''),ch:chRows(o),ms:f.ms||[],send});
+const oqPay=(f,o,send)=>({lines:f.L.map(x=>{const y=oqNum(x);return{...y,q:String(y.q),p:String(y.p)}}),vat:!!(f.vat&&settings.lTrn),until:f.until,note:f.note||'',hi:f.hi||'',no:f.no||'',em:f.em||'',ship:String(dlN(f.sh)||0),dt:f.dt==='f'?'f':'p',dv:String(dlN(f.dv)||0),co:settings.lName,wa:waNum(settings.lPhone||settings.cPhone||''),ch:chRows(o),ms:f.ms||[],pt:dlParty(),send});
 const oqOf=q=>({ms:q.ms||[],L:q.lines.map(x=>({...x,q:String(x.q),p:String(x.p)})),vat:!!q.vat,until:q.until,note:q.note||'',hi:q.hi||'',no:q.no||'',em:q.em||'',sh:String(q.ship||0),dt:q.dt||'p',dv:String(q.dv||0)});
 /* the voice asks for the prices still missing, one by one */
 const oqAsk=()=>{const f=DLV.f;if(!f||f.k!=='q'||f.st)return null;const i=f.L.findIndex(oqBad);if(i<0)return null;const x=f.L[i],qn=!(dlN(x.q)>0),nm=[x.d,x.n,x.g].filter(Boolean).join('، ');
@@ -3874,6 +3873,33 @@ window.addEventListener('click',async e=>{const b=e.target.closest&&e.target.clo
  if(d.dosup!=null)return dosUp(o);if(DOS.busy)return;DOS.busy=d.dospdf!=null?'pdf':'zip';render(true);
  try{if(d.dospdf!=null){pvOpen({title:'ملف التوثيق'});const r=await dosPdf(o);pvSet(r.bytes,dosName(o)+'.pdf')}else{const r=await dosZip(o);await DL.save({filename:dosName(o)+'.zip',data:r.data});toast(r.miss.length?`تم · تعذّر تحميل ${r.miss.length} من الملفات`:'الملف المضغوط جاهز')}}
  catch(x){console.warn(x);if(d.dospdf!=null)pvClose();if(!(x&&x.code==='declined'))toast('تعذّر إنشاء الملف')}DOS.busy='';render(true)},true);
+/* =====================================================================
+   26/12 (chosen on the model «عرض السعر عند الزبون») — the paper of the price offer: a green band with the logo, a table (the work, the quantity, the unit price,
+   the sum) and the sums. The same drawing for the manager and for the client's «تحميل PDF»: build.py copies this file and what it needs into docs/js/offerpdf.js.
+   One product: its pieces without a name over them. Two or more: the name of each one, without an amount.
+   ===================================================================== */
+const OQC={g:'#0A4040',go:'#D1AF82',iv:'#F4EFE4',l:'#E6DFD2',m:'#5C6B69'};
+const oqMulti=L=>new Set(L.map(x=>x.g||'')).size>1;
+function oqTb(q){const W=[.07,.41,.17,.16,.19],xs=[];let x=XR;W.forEach(w=>{xs.push([x-w*PCW,x]);x-=w*PCW});const mid=i=>(xs[i][0]+xs[i][1])/2,out=[];
+ const head={h:27,keep:true,draw:(P,pg,y)=>{pRect(pg,PMG,y-27,PCW,27,{fill:OQC.g});['#','العمل','الكمية','سعر الوحدة','المجموع'].forEach((t,i)=>pText(P,pg,t,i===1?xs[1][1]-6:mid(i),y-18,{size:11.5,bold:true,color:'#FFFFFF',align:i===1?'r':'c'}))}};out.push(head);const T={head,title:''};
+ let n=0;const many=oqMulti(q.lines);oqGrp(q.lines).forEach(G=>{if(many&&G.g){const ls=tWrap(G.g,true,12.5,PCW-16),h=ls.length*16+10;out.push({h,keep:true,tbl:T,draw:(P,pg,y)=>{pRect(pg,PMG,y-h,PCW,h,{fill:OQC.iv});ls.forEach((t,j)=>pText(P,pg,t,XR-8,y-17-j*16,{size:12.5,bold:true,align:'r'}))}})}
+  G.L.forEach(([r])=>{const k=++n,a=tWrap(r.d,false,12.5,W[1]*PCW-12),b=r.n?tWrap(r.n,false,10.5,W[1]*PCW-12):[],h=a.length*15+b.length*12+8;out.push({h,tbl:T,draw:(P,pg,y)=>{a.forEach((t,j)=>pText(P,pg,t,xs[1][1]-6,y-15-j*15,{size:12.5,align:'r'}));b.forEach((t,j)=>pText(P,pg,t,xs[1][1]-6,y-12-a.length*15-j*12,{size:10.5,color:OQC.m,align:'r'}));
+    [String(k),null,oqF(dlN(r.q))+(r.u?' '+r.u:''),dlF(dlN(r.p)),dlF(oqVal(r))].forEach((t,i)=>{if(t!=null)pText(P,pg,t,mid(i),y-h/2-4,{size:12.5,bold:i===4,align:'c'})});pLine(pg,PMG,y-h,XR,y-h,OQC.l,.7)}})})});
+ const S=oqQS(q),R=oqRows(S),w=PCW*.56,x0=PMG,x1=PMG+w,rh=21,H=R.length*rh+36;out.push(bGap(10),{h:H,draw:(P,pg,y)=>{R.forEach(([t,v],i)=>{const yy=y-15-i*rh;pText(P,pg,t,x1-10,yy,{size:12.5,align:'r'});pText(P,pg,'\u2066'+(v<0?'-':'')+dlF(Math.abs(v))+'\u2069',x0+10,yy,{size:12.5,bold:true,align:'l'});pLine(pg,x0,yy-7,x1,yy-7,OQC.l,.6)});
+  const b=y-R.length*rh-4;pRect(pg,x0,b-30,w,30,{fill:OQC.g,r:5});pText(P,pg,'الإجمالي',x1-10,b-20,{size:14.5,bold:true,color:'#FFFFFF',align:'r'});pText(P,pg,dlF(S.t)+' درهم',x0+10,b-20,{size:14.5,bold:true,color:'#FFFFFF',align:'l'})}});
+ out.push(bGap(6),...bPara(`(${dlWords(+q.total)})`,{size:11.5,c:OQC.m}));if(q.note)out.push(bGap(8),...bPara('ملاحظة: '+q.note,{size:12}));if(q.code)out.push(bGap(6),...bPara('رمز التحقق: '+q.code,{size:11,c:OQC.m}));return out}
+/* o: name (the client), ono (the order), pt (the company), logo (an image), white = a logo of another company: on a white card */
+async function oqPaper(q,o){const P=pdfNew(),pt=q.pt&&q.pt.n?q.pt:o.pt||{n:q.co||''},pg1=PH-PMG,BH=92,B=[];try{if(o.logo)P.img=await pImg(o.logo)}catch(e){}PCOLOR++;try{
+ if(q.hi)B.push(...bPara(q.hi,{size:12.5}),bGap(8));B.push(...oqTb(q));P.head={};P.h1=170;paginate(P,[{hd:{},blocks:B}]);
+ const n=P.pages.length,day=dlD(new Date(+q.at||Date.now()).toLocaleDateString('en-CA',{timeZone:'Asia/Dubai'}));
+ P.pages.forEach((pg,k)=>{const sv=pg.ops;pg.ops=[];if(!k){pRect(pg,0,PH-BH,PW,BH,{fill:OQC.g});pRect(pg,0,PH-BH-3,PW,3,{fill:OQC.go});let y=PH-34;tWrap(pt.n,true,14.5,PCW-150).slice(0,2).forEach(t=>{pText(P,pg,t,XR,y,{size:14.5,bold:true,color:'#FFFFFF',align:'r'});y-=18});
+   [[pt.lic&&'رخصة رقم '+pt.lic,pt.ph&&'هاتف '+pt.ph,pt.ad].filter(Boolean).join(' · '),q.trn&&+q.tax?'الرقم الضريبي: '+q.trn:''].filter(Boolean).forEach(t=>{pText(P,pg,t,XR,y,{size:10.5,color:'#E6EFEC',align:'r'});y-=15});
+   if(P.img){const lh=58,lw=Math.min(130,lh*P.img.w/P.img.h),h=lw*P.img.h/P.img.w;if(o.white)pRect(pg,PMG-4,PH-BH/2-h/2-4,lw+8,h+8,{fill:'#FFFFFF',r:6});pg.ops.push(`q ${nf(lw)} 0 0 ${nf(h)} ${nf(PMG)} ${nf(PH-BH/2-h/2)} cm /Im1 Do Q\n`)}
+   pText(P,pg,'عرض سعر',XR,PH-BH-34,{size:21,bold:true,color:OQC.g,align:'r'});pText(P,pg,[q.no&&'رقم '+q.no,o.ono&&'طلبية '+o.ono].filter(Boolean).join(' · '),PMG,PH-BH-24,{size:11.5,align:'l'});pText(P,pg,'التاريخ: '+day,PMG,PH-BH-40,{size:11.5,align:'l'});
+   const w=(PCW-10)/2,t=PH-BH-50;[['إلى',o.name],['العرض صالح حتى',dlD(q.until)]].forEach(([a,b],i)=>{const x=XR-w-i*(w+10);pRect(pg,x,t-46,w,46,{stroke:OQC.l,lw:1,r:6});pText(P,pg,a,x+w-10,t-17,{size:10.5,color:OQC.m,align:'r'});pText(P,pg,tWrap(b||'—',true,13,w-20)[0],x+w-10,t-36,{size:13,bold:true,align:'r'})})}
+  pLine(pg,PMG,PMG+16,XR,PMG+16,OQC.l,.6);pText(P,pg,`صفحة ${k+1} من ${n}`,PW/2,PMG+4,{size:9.5,color:OQC.m,align:'c'});pText(P,pg,'عرض سعر'+(q.no?' '+q.no:''),XR,PMG+4,{size:9,color:OQC.m,align:'r'});pg.ops=pg.ops.concat(sv)})}finally{PCOLOR--}
+ return{bytes:await pdfBytes(P,{title:'عرض سعر '+(q.no||o.name||'')}),filename:`عرض سعر ${String(q.no||o.name||'').replace(/[^\p{L}\p{N} _-]/gu,'').trim()}.pdf`,pages:n0(P)}}
+const n0=P=>P.pages.length;
 /* =====================================================================
    23/12 (agreed step by step) — the appointments for the measurements, and the client's choices.
    · «مواعيد القياس»: the manager writes the client, the address, the day, the fee (never given back, taken off the price) and who goes:
