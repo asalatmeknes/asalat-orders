@@ -15,6 +15,13 @@ select pg_temp.bad('V02 no contract before an offer', $$select pg_temp.s('contra
 select pg_temp.bad('V03 a cancelled order has no offer', $$select public.deal_set('o3','offer','{}','x')$$, 'canceled');
 select 'V04 an offer in preparation: the client sees nothing of it' t, x->'q'->>'total'='18000.00' and pg_temp.v()->>'deal' is null ok from pg_temp.s('offer', jsonb_build_object('lines','[{"d":"صالون","q":"1","p":"15000"},{"d":"طاولة","q":"2","p":"1500"}]'::jsonb,'until',pg_temp.d(15))) x;
 select pg_temp.bad('V05 VAT needs the registration number', format('select pg_temp.s(''offer'',%L)', jsonb_build_object('lines','[{"d":"صالون","q":"1","p":"15000"}]'::jsonb,'until',pg_temp.d(15),'vat',true)), 'trn');
+select 'V05b pieces, discount, delivery: 5.5 x 1000 + 7 x 300 = 7600, 5% off, 300 delivery' t, x->'q'->>'total'='7520.00' and x->'q'->>'disc'='380.00' and x->'q'->'lines'->0->>'u'='متر' and x->'q'->'lines'->0->>'g'='صالون' and x->'q'->>'em'='دبي' ok from (select public.deal_set('o2','offer', jsonb_build_object('lines','[{"d":"الجلسة","q":"5.5","p":"1000","u":"متر","g":"صالون","k":"seat"},{"d":"الظهر","q":"7","p":"300","u":"متر","g":"صالون","k":"back"}]'::jsonb,'until',pg_temp.d(15),'dt','p','dv','5','ship','300','em','دبي','no','12-1'), 'v05b')->'deal' x) z;
+select pg_temp.bad('V05c no discount over the sum', format('select pg_temp.s(''offer'',%L)', jsonb_build_object('lines','[{"d":"صالون","q":"1","p":"100"}]'::jsonb,'until',pg_temp.d(15),'dt','f','dv','101')), 'num');
+select 'V05d default prices kept' t, r->'prices'->'pr'->>'seat'='1000' and r->'prices'->'em'->>'دبي'='300.50' ok from public.deal_prices('{"pr":{"seat":"1000"},"em":{"دبي":"300.50"}}') r;
+select pg_temp.as_user('22222222-2222-2222-2222-222222222222');
+select pg_temp.bad('V05e a worker sets no price', $$select public.deal_prices('{"pr":{},"em":{}}')$$, 'forbidden');
+select 'V05f nor reads them' t, count(*)=0 ok from docs where path='deals/_prices';
+select pg_temp.as_user('11111111-1111-1111-1111-111111111111');
 select pg_temp.bad('V06 no negative price', format('select pg_temp.s(''offer'',%L)', jsonb_build_object('lines','[{"d":"صالون","q":"1","p":"-5"}]'::jsonb,'until',pg_temp.d(15))), 'num');
 select 'V07 sent' t, x->'q'->>'st'='sent' ok from pg_temp.s('offer', jsonb_build_object('lines','[{"d":"صالون","q":"1","p":"15000"},{"d":"طاولة","q":"2","p":"1500"}]'::jsonb,'until',pg_temp.d(15),'send',true)) x;
 select pg_temp.as_user('22222222-2222-2222-2222-222222222222');

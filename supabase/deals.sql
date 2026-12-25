@@ -2,7 +2,7 @@
 -- Asalat Orders — the price offer, the contract and the payments of an order, and what the client's page shows (decisions of 23/12). visits.sql comes first.
 -- Run AFTER attendance.sql and BEFORE client_link.sql / client_requests.sql (client_view calls deal_client). Re-runnable, changes no data.
 --   deals/<order id> = { id, ono,
---     q:  { v, st 'draft'|'sent'|'ok'|'no', lines:[{d,q,p}], vat, trn, sub, tax, total, note, until, at, okAt, okBy 'client'|'mgr', why, seen },
+--     q:  { v, st 'draft'|'sent'|'ok'|'no', lines:[{d,q,p,g,k,u,n}], disc, dt, dv, ship, em, no, hi, vat, trn, sub, tax, total, note, until, at, okAt, okBy 'client'|'mgr', why, seen },
 --     c:  { no, st 'draft'|'sent'|'signed'|'skip', date, name, idn, phone, email, days, storage, fine, notes, sp:{}, pays:[{a,d}], party:{}, terms:[], at,
 --           sig:{n, at, p:[...]}, sha }          the text is copied into the contract: a later change of the terms never touches it
 --     rc: [ { id, a, d, how, note, at, by, x } ]  what was received (x = cancelled, kept)
@@ -59,7 +59,7 @@ end $$;
 -- everything the manager does
 create or replace function public.deal_set(p_order text, p_act text, p jsonb, p_eid text) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare o jsonb; d jsonb; q jsonb; c jsonb; x jsonb; L jsonb := '[]'::jsonb; sub numeric := 0; tax numeric := 0; a numeric; n numeric; t text; s jsonb; td date := (now() at time zone 'Asia/Dubai')::date; e jsonb := '{}'::jsonb; fee numeric;
+declare o jsonb; d jsonb; q jsonb; c jsonb; x jsonb; L jsonb := '[]'::jsonb; sub numeric := 0; tax numeric := 0; a numeric; n numeric; t text; s jsonb; td date := (now() at time zone 'Asia/Dubai')::date; e jsonb := '{}'::jsonb; fee numeric; disc numeric := 0; ship numeric := 0; dv numeric := 0;
 begin
   if not public.is_manager() then raise exception 'forbidden'; end if;
   if not public.att_once(p_eid) then return jsonb_build_object('ok', true, 'deal', (select data from public.docs where path = 'deals/' || p_order)); end if;
@@ -78,23 +78,28 @@ begin
 
   if p_act = 'offer' then                         -- write or change the offer (send = the client sees it)
     if coalesce(c->>'st','') in ('sent','signed','skip') then raise exception 'step'; end if;
-    if jsonb_typeof(p->'lines') <> 'array' or jsonb_array_length(p->'lines') not between 1 and 40 then raise exception 'lines'; end if;
+    if jsonb_typeof(p->'lines') <> 'array' or jsonb_array_length(p->'lines') not between 1 and 150 then raise exception 'lines'; end if;
     for x in select * from jsonb_array_elements(p->'lines') loop
       t := left(btrim(coalesce(x->>'d','')),200); if t = '' then raise exception 'lines'; end if;
       n := public.deal_num(x->>'q', 9999); a := public.deal_num(x->>'p', 100000000); if n <= 0 then raise exception 'lines'; end if;
-      sub := sub + round(n*a,2); L := L || jsonb_build_array(jsonb_build_object('d',t,'q',n,'p',a));
+      sub := sub + round(n*a,2); L := L || jsonb_build_array(jsonb_strip_nulls(jsonb_build_object('d',t,'q',n,'p',a,   -- 25/12: g the product, k the piece, u the unit, n a word beside it
+        'g',nullif(left(btrim(coalesce(x->>'g','')),200),''),'k',nullif(left(coalesce(x->>'k',''),10),''),'u',nullif(left(btrim(coalesce(x->>'u','')),20),''),'n',nullif(left(btrim(coalesce(x->>'n','')),200),''))));
     end loop;
     if sub <= 0 then raise exception 'lines'; end if;
+    -- 25/12: a discount on the whole offer (percent or amount) and the delivery; the tax is counted on what is left
+    dv := public.deal_num(coalesce(nullif(p->>'dv',''),'0'), 100000000); ship := public.deal_num(coalesce(nullif(p->>'ship',''),'0'), 1000000);
+    if p->>'dt' = 'f' then disc := dv; else if dv > 100 then raise exception 'num'; end if; disc := round(sub*dv/100,2); end if;
+    if disc > sub then raise exception 'num'; end if;
     if coalesce((p->>'vat')::boolean,false) then
       select data into s from public.docs where path = 'meta/settings';
       if coalesce(s->>'lTrn','') !~ '^\d{15}$' then raise exception 'trn'; end if;
-      tax := round(sub*0.05,2);
+      tax := round((sub-disc+ship)*0.05,2);
     end if;
     if (p->>'until')::date < td then raise exception 'dates'; end if;
     fee := public.visit_paid(p_order);                                    -- the visit's fee, already paid, is taken off
-    if sub + tax - fee <= 0 then raise exception 'lines'; end if;
+    if sub - disc + ship + tax - fee <= 0 then raise exception 'lines'; end if;
     q := jsonb_build_object('v', coalesce((q->>'v')::int,0) + 1, 'st', case when coalesce((p->>'send')::boolean,false) then 'sent' else 'draft' end, 'lines', L, 'vat', tax > 0,
-           'sub', sub, 'tax', tax, 'fee', fee, 'total', sub + tax - fee, 'note', left(btrim(coalesce(p->>'note','')),1000), 'until', (p->>'until')::date::text, 'co', left(btrim(coalesce(p->>'co','')),120), 'wa', left(regexp_replace(coalesce(p->>'wa',''),'\D','','g'),15), 'ch', case when jsonb_typeof(p->'ch') = 'array' then p->'ch' else '[]'::jsonb end, 'at', public.fnow())
+           'sub', sub, 'tax', tax, 'fee', fee, 'total', sub - disc + ship + tax - fee, 'disc', disc, 'dt', case when p->>'dt' = 'f' then 'f' else 'p' end, 'dv', dv, 'ship', ship, 'em', left(btrim(coalesce(p->>'em','')),40), 'no', left(btrim(coalesce(p->>'no','')),30), 'hi', left(btrim(coalesce(p->>'hi','')),1000), 'note', left(btrim(coalesce(p->>'note','')),1000), 'until', (p->>'until')::date::text, 'co', left(btrim(coalesce(p->>'co','')),120), 'wa', left(regexp_replace(coalesce(p->>'wa',''),'\D','','g'),15), 'ch', case when jsonb_typeof(p->'ch') = 'array' then p->'ch' else '[]'::jsonb end, 'at', public.fnow())
          || case when tax > 0 then jsonb_build_object('trn', s->>'lTrn') else '{}'::jsonb end;
     d := (d - 'c' - 'force') || jsonb_build_object('q', q); e := jsonb_build_object('v', q->'v', 'total', q->'total', 'send', q->>'st' = 'sent');
   elsif p_act = 'agreed' then                     -- agreed on WhatsApp: the offer was sent, the client does not have to press
@@ -145,6 +150,25 @@ begin
   d := public.deal_h(d, jsonb_build_object('k', p_act, 'by', public.my_name()) || e);
   perform public.fput('deals/' || p_order, d);
   return jsonb_build_object('ok', true, 'deal', d);
+end $$;
+
+-- 25/12: the default prices of the pieces and of the delivery: deals/_prices, the manager only (meta/settings is on every worker's phone)
+create or replace function public.deal_prices(p jsonb) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare d jsonb := jsonb_build_object('id','_prices','at',public.fnow()); r jsonb; g text; x record;
+begin
+  if not public.is_manager() then raise exception 'forbidden'; end if;
+  foreach g in array array['pr','em'] loop
+    r := '{}'::jsonb;
+    if jsonb_typeof(p->g) <> 'object' or (select count(*) from jsonb_object_keys(p->g)) > 60 then raise exception 'bad'; end if;
+    for x in select * from jsonb_each_text(p->g) loop
+      if length(x.key) > 40 then raise exception 'bad'; end if;
+      r := r || jsonb_build_object(x.key, public.deal_num(x.value, 100000000));
+    end loop;
+    d := d || jsonb_build_object(g, r);
+  end loop;
+  perform public.fput('deals/_prices', d);
+  return jsonb_build_object('ok', true, 'prices', d);
 end $$;
 
 -- what the client may see of it (null: nothing was sent, the page stays as it is today)
@@ -250,7 +274,7 @@ do $$ begin
 end $$;
 
 revoke all on function public.deal_scan(), public.deal_num(text,numeric), public.deal_got(jsonb), public.deal_phase(jsonb), public.deal_h(jsonb,jsonb), public.deal_pays(jsonb,numeric), public.deal_client(text),
-  public.deal_set(text,text,jsonb,text), public.client_deal(text,text,jsonb) from public, anon, authenticated;
-grant execute on function public.deal_set(text,text,jsonb,text) to authenticated;
+  public.deal_set(text,text,jsonb,text), public.deal_prices(jsonb), public.client_deal(text,text,jsonb) from public, anon, authenticated;
+grant execute on function public.deal_set(text,text,jsonb,text), public.deal_prices(jsonb) to authenticated;
 grant execute on function public.client_deal(text,text,jsonb) to anon, authenticated;
 select 'Asalat deals ready' as result;
