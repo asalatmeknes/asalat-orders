@@ -1,4 +1,4 @@
-/* Asalat Orders — the paper of the price offer for the client page, built 20261226010057 by build.py from src/js/app. Do not edit. */
+/* Asalat Orders — the paper of the price offer for the client page, built 20261226012737 by build.py from src/js/app. Do not edit. */
 (()=>{
 const prefs={lang:"ar"},pdfLang=()=>"ar",isRTL=()=>true,trText=s=>s,unitText=s=>s,esc=s=>s;
 const dlN=v=>{const s=String(v==null?'':v).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/٫/g,'.').replace(/[,\s،٬]/g,'');return /^\d+(\.\d{1,2})?$/.test(s)?+s:NaN};
@@ -12,7 +12,7 @@ function dlWords(n){const U=['','واحد','اثنان','ثلاثة','أربعة
 const oqM=cm=>dlR(cm/100),oqF=n=>String(dlR(+n||0)),oqL=t=>'\u2066'+t+'\u2069';
 /* the seat: [metres, how it was counted] */
 const dlSum=f=>oqCalc(f.L,{...f,fee:dlFee(DLV.oid)}),oqQS=q=>({s:+q.sub,d:+q.disc||0,h:+q.ship||0,em:q.em||'',v:+q.tax||0,w:+q.fee||0,t:+q.total});
-const oqRows=S=>[...(S.d||S.h||S.v||S.w?[['المجموع',S.s]]:[]),...(S.d?[['الخصم',-S.d]]:[]),...(S.h?[['التوصيل'+(S.em?' · '+S.em:''),S.h]]:[]),...(S.v?[['ضريبة القيمة المضافة 5%',S.v]]:[]),...(S.w?[['رسوم الزيارة المدفوعة',-S.w]]:[])];
+const oqRows=S=>[...(S.d||S.h||S.v||S.w?[['المجموع',S.s]]:[]),...(S.h?[['التوصيل'+(S.em?' · '+S.em:''),S.h]]:[]),...(S.d&&S.h?[['قبل الخصم',dlR(S.s+S.h)]]:[]),...(S.d?[['الخصم',-S.d]]:[]),...(S.v?[['ضريبة القيمة المضافة 5%',S.v]]:[]),...(S.w?[['رسوم الزيارة المدفوعة',-S.w]]:[])];
 const oqVal=x=>dlR((dlN(x.q)||0)*(dlN(x.p)||0)),oqBad=x=>!(dlN(x.q)>0)||!(dlN(x.p)>=0);
 const oqGrp=L=>{const G=[];L.forEach((x,i)=>{const g=x.g||'';let y=G.find(z=>z.g===g);if(!y)G.push(y={g,s:'',L:[]});y.s=y.s||x.s||'';y.L.push([x,i])});return G.sort((a,b)=>!a.g-!b.g)};
 const OQC={g:'#0A4040',go:'#D1AF82',iv:'#F4EFE4',l:'#E6DFD2',m:'#5C6B69'};
