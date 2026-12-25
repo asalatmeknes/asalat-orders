@@ -8,3 +8,6 @@
 .crtell{width:100%;min-height:48px;justify-content:center}.crtold{text-align:center;margin:8px 0 0;color:var(--good)}
 /* 22/12: refused fee, second offer, cancel reason */
 .crwhy{color:var(--draft)}.crold s{color:var(--mut)}.crold b{font-weight:500;color:var(--mut)}.crcx{color:var(--bad);margin-top:8px}
+/* 25/12: the questions in the order */
+.cqs{display:flex;flex-direction:column;gap:10px}.cq{border:1.5px solid var(--line);border-radius:14px;padding:12px;background:var(--bg)}.cqh{display:flex;justify-content:space-between;align-items:center;gap:8px}.cqh small,.cqr small{color:var(--mut)}.cqh .stc{margin:0;flex:none}.cq>.crtxt{margin:6px 0 0;font-weight:600}.cq textarea{width:100%}.cq>.btn.main{width:100%;justify-content:center}.cqr{background:var(--soft);border-radius:10px;padding:8px 12px;margin-top:8px}.cqr .crtxt{margin:2px 0 0}.cq .card{margin:10px 0 0;padding:0;border:0;box-shadow:none;background:none}.cq .crtell{width:100%;justify-content:center}.cqa{width:100%;justify-content:center}
+.dtpzon{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;padding:8px 14px;border-radius:14px;background:color-mix(in srgb,var(--gold) 28%,var(--bg));color:var(--ink)}.dtpzon b,.dtpzon small{display:block}.dtpzon .btn{flex:none}.ddm small{color:var(--mut)}

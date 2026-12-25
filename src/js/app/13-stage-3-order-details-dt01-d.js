@@ -13,16 +13,19 @@ function dtSync(o){const p=dirty[keyOf('orders',o.id)]||allMedia(o).some(m=>!mDo
 function vOrderView(){const o=orders.find(x=>x.id===curOrder);if(!o)return `<div class="empty">الطلبية غير موجودة.</div><div class="row"><button class="btn" data-view="orders">رجوع</button></div>`;
  if(DT.id!==o.id){DT={id:o.id,tab:'items',menu:false,sig:''}}DT.sig=dtSig(o);
  const miss=orderMissing(o),act=o.items.filter(it=>itStage(o,it)!=='canceled'),done=act.filter(it=>['ready','done'].includes(itStage(o,it))).length,saved=o.status==='saved';
+  /* 25/12 (his choices on the models): the products come sooner — the appointment is in «مواعيد القياس» only; the pause and «وصول الإشعارات» are in ⋮ (a paused order says so on its page);
+     «إخبار الزبون» only when he has to tell the client himself, otherwise with the client's link; the questions beside the chat */
+  const pzOk=saved&&(o.stage!=='done'||o.stage==='paused')&&CANW(),rc=rcHtml('oid',o.id),rcN=(rc.match(/\d+ من \d+/)||[''])[0];
   const tabs=[['items','المنتجات',o.items.length],['miss','المتابعات',fOpenOf(o)||''],['media','الوسائط',allMedia(o).length],['sheets','الأوراق','']];
  return `<div class="srow" style="justify-content:space-between"><button class="nav prev" data-oback style="margin-inline-end:auto"><i data-lucide="chevron-right"></i>${({home:'الرئيسية',stats:'الإحصائيات',client:'الزبون'})[backView]||'الطلبيات'}</button>
- <span class="dd"><button class="kebab" data-dtmenu aria-haspopup="true" aria-expanded="${DT.menu}" aria-label="خيارات الطلبية"><i data-lucide="more-vertical"></i></button>${DT.menu?`<div class="ddm">${oLocked(o)?`<button data-lkopen="${o.id}"><i data-lucide="lock-open"></i>فتح للتعديل</button>`:`<button data-editorder="${o.id}"><i data-lucide="pencil"></i>تعديل</button><button data-dtdel="${o.id}"><i data-lucide="trash-2"></i>حذف</button>`}</div>`:''}</span></div>
+ <span class="dd"><button class="kebab" data-dtmenu aria-haspopup="true" aria-expanded="${DT.menu}" aria-label="خيارات الطلبية"><i data-lucide="more-vertical"></i></button>${DT.menu?`<div class="ddm">${pzOk&&o.stage!=='paused'?`<button data-dtpz="${o.id}"><i data-lucide="pause"></i>إيقاف الطلبية مؤقتاً</button>`:''}${rcN?`<button data-dtrc aria-expanded="${!!DT.rc}"><i data-lucide="bell-ring"></i>وصول الإشعارات <small>${rcN}</small></button>`:''}${oLocked(o)?`<button data-lkopen="${o.id}"><i data-lucide="lock-open"></i>فتح للتعديل</button>`:`<button data-editorder="${o.id}"><i data-lucide="pencil"></i>تعديل</button><button data-dtdel="${o.id}"><i data-lucide="trash-2"></i>حذف</button>`}</div>`:''}</span></div>
  <div class="dthead"><h2>${oNo(o)?`<span class="dtno">${oNo(o)}</span> `:''}${dtClient(o)&&cCan('file')?`<button class="dtcli" data-oclient="${o.id}">${esc(dn(o.client))}<i data-lucide="contact-round"></i></button>`:esc(dn(o.client))}</h2>${o.client.phone?`<small><bdi dir="ltr">${esc(o.client.phone)}</bdi></small>`:''}
  <div class="dtst">${o.status==='canceled'?stChip(o):saved?'':`<span class="stc dr">مسودة</span>`}${dtSync(o)}</div>
- ${saved||o.status==='canceled'?`<div class="dtbar2"><button class="btn chatb" data-chat="${o.id}"><i data-lucide="message-circle"></i><span>المحادثة</span>${chUnread(o.id)?`<span class="ccnt">${chUnread(o.id)}</span>`:''}</button>${typeof clCard==='function'&&CANW()&&saved?`<button class="btn" data-dtcl aria-expanded="${!!DT.cl}"><i data-lucide="link"></i><span>${CL[o.id]&&CL[o.id].token?'رابط الزبون':'إنشاء رابط الزبون'}</span></button>`:''}</div>`:''}
- ${vsOrd(o)}${dlBtn(o)}${ctCard(o)}${rcHtml('oid',o.id)}
- ${DT.cl&&typeof clCard==='function'?clCard(o):''}
+ ${saved||o.status==='canceled'?`<div class="dtbar2"><button class="btn chatb" data-chat="${o.id}"><i data-lucide="message-circle"></i><span>المحادثة</span>${chUnread(o.id)?`<span class="ccnt">${chUnread(o.id)}</span>`:''}</button>${cqBtn(o)}${typeof clCard==='function'&&CANW()&&saved?`<button class="btn" data-dtcl aria-expanded="${!!DT.cl}"><i data-lucide="link"></i><span>${CL[o.id]&&CL[o.id].token?'رابط الزبون':'إنشاء رابط الزبون'}</span></button>`:''}</div>`:''}
+ ${pzOk&&o.stage==='paused'?`<div class="dtpzon"><span><b>الطلبية موقوفة مؤقتاً</b><small>عند التشغيل ترجع إلى «${esc(ostName(o.prevStage||'new'))}»</small></span><button class="btn" data-dtpz="${o.id}"><i data-lucide="play"></i>تشغيل</button></div>`:''}
+ ${DT.rc?rc.replace('<details class="rc">','<details class="rc" open>'):''}${dlBtn(o)}${ctNeed(o)?ctCard(o):''}
+ ${DT.cl&&typeof clCard==='function'?clCard(o)+(ctNeed(o)?'':ctCard(o)):''}
  ${typeof arcBar==='function'?arcBar(o):''}${lkBar(o)}${lkLinks(o)}
- ${saved&&o.status!=='canceled'&&(o.stage!=='done'||o.stage==='paused')&&CANW()?`<label class="dtpz${o.stage==='paused'?' on':''}"><span><i data-lucide="pause"></i>إيقاف الطلبية مؤقتاً${o.stage==='paused'?`<small>موقوفة · عند الإطفاء ترجع إلى «${esc(ostName(o.prevStage||'new'))}»</small>`:'<small>تتوقف كل منتجاتها، وعند الإطفاء ترجع كما كانت</small>'}</span><button class="tgl" role="switch" data-dtpz="${o.id}" aria-checked="${o.stage==='paused'}" aria-label="إيقاف الطلبية مؤقتاً"></button></label>`:''}
  ${saved&&act.length?`<small class="dtprog" role="progressbar" aria-valuemin="0" aria-valuemax="${act.length}" aria-valuenow="${done}"><b>${done}</b> <span>من</span> <b>${act.length}</b> <span>منتجات تم تنفيذها أو تسليمها</span></small>`:''}
 </div>
  <div class="dttabs" role="tablist">${tabs.map(([k,n,c])=>`<button role="tab" data-dttab="${k}" aria-selected="${DT.tab===k}">${n}${c!==''?` <span class="cnt">${c}</span>`:''}</button>`).join('')}</div>
@@ -36,6 +39,7 @@ function dtItems(o){const add=oLocked(o)?lkExtraBtn(o):`<div class="row dtaddrow
 /* 19/12 (asked): the order page is rearranged — chat and client link are two buttons (icon over its name) in a line under the client's name — the link card opens under them; a product's status sits beside its name,
    the progress is one small line, no dates, «إضافة منتج» stays a full button under the products, a product card is open; in a product: «ورقة التصنيع» as the main button with تعديل / متابعة (open count) / حذف under it, the
    four status buttons, then the steps. The line of sizes is not shown on this page (asked 19/12). */
+document.addEventListener('click',e=>{const n=e.target.closest&&e.target.closest('[data-dtrc]');if(n){DT.menu=false;DT.rc=!DT.rc;render(true)}},true);
 document.addEventListener('click',e=>{const c=e.target.closest&&e.target.closest('[data-dtcl]');if(c){DT.cl=!DT.cl;render(true);if(DT.cl&&typeof clAuto==='function')clAuto(curOrder);return}},true);
 /* departments' work steps: 13c-steps.js (isteps.sql) */
 function dtMiss(o,miss){const by={};miss.forEach(m=>{(by[m.i]=by[m.i]||[]).push(m.t)});
@@ -110,4 +114,4 @@ document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.
 /* V7 stage 4 */
 
 /* 21/12 (chosen on the models): the order's pause is a switch on its page (the status itself changes only with the product buttons) */
-window.addEventListener('click',e=>{const b=e.target.closest('[data-dtpz]');if(!b||!b.closest('#app'))return;e.preventDefault();e.stopPropagation();const o=orders.find(x=>x.id===b.dataset.dtpz);if(!o)return;setOrderStatus(o.id,o.stage==='paused'?'resume':'paused')},true);
+window.addEventListener('click',e=>{const b=e.target.closest('[data-dtpz]');if(!b||!b.closest('#app'))return;e.preventDefault();e.stopPropagation();DT.menu=false;const o=orders.find(x=>x.id===b.dataset.dtpz);if(!o)return;setOrderStatus(o.id,o.stage==='paused'?'resume':'paused')},true);

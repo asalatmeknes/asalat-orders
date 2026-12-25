@@ -1,0 +1,25 @@
+# 25/12: the order page is shorter: the pause and «وصول الإشعارات» in ⋮, «إخبار الزبون» only when there is something to do, no appointment, the home list keeps waiting questions first
+from base import *
+build(); srv = serve(); fs = FakeSupa()
+MK = open(os.path.join(os.path.dirname(__file__), 't73_small_cushions.py'), encoding='utf-8').read().split('MK = """', 1)[1].split('"""', 1)[0].replace('%%', '%')
+with sync_playwright() as p:
+    b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox']); ca, A = device(b, fs); register(A, 'المدير', '0501111111', 'secret1'); home(A)
+    ids = [E(A, MK.replace('%s', 'L', 1).replace('%s', '400,400', 1).replace('%s', 'tri', 1)) for _ in range(7)]; wait(A, "window.__ev('!Object.keys(dirty).length')", 15000)
+    O = ids[0]; app = lambda: A.inner_text('#app'); J = lambda s, t=8000: wait(A, "window.__ev(%s)" % json.dumps(s), t)
+    E(A, "(()=>{orders.forEach((o,i)=>{o.ts=Date.now()-(o.id==='%s'?9e6:i*1e3)});goOrder('%s');return 1})()" % (O, O)); A.wait_for_timeout(400)
+    ok('no pause card, no tell card, three buttons at most', A.locator('.dtpz,.ctc,.rc').count() == 0 and 'إيقاف الطلبية' not in app() and A.locator('.dtbar2 .btn').count() == 3)
+    A.click('[data-dtmenu]'); A.wait_for_timeout(200); ok('⋮: the pause; no «وصول الإشعارات» when nothing was sent', A.locator('.ddm [data-dtpz]').count() == 1 and A.locator('[data-dtrc]').count() == 0)
+    A.click('.ddm [data-dtpz]'); A.wait_for_timeout(300); (A.click('#v6dlg [data-v6ok]') if A.is_visible('#v6dlg') else None); ok('paused: a strip on the page, the menu closed', wait(A, "!!document.querySelector('.dtpzon')") and A.locator('.ddm').count() == 0 and 'موقوفة مؤقتاً' in app()); A.screenshot(path='/tmp/o1.png')
+    A.click('[data-dtmenu]'); A.wait_for_timeout(150); ok('no second pause in ⋮', A.locator('.ddm [data-dtpz]').count() == 0); A.click('[data-dtmenu]'); A.click('.dtpzon [data-dtpz]'); A.wait_for_timeout(300); (A.click('#v6dlg [data-v6ok]') if A.is_visible('#v6dlg') else None); ok('«تشغيل»: as before', wait(A, "!document.querySelector('.dtpzon')") and E(A, "orders.find(o=>o.id==='%s').stage" % O) != 'paused')
+    E(A, "(()=>{REACH=[{id:'x1',uid:'u1',n:'عمر',k:'oassign',oid:'%s',at:Date.now()-6e4}];render();return 1})()" % O); A.wait_for_timeout(200); ok('sent to a worker: not on the page', A.locator('.rc').count() == 0)
+    A.click('[data-dtmenu]'); A.wait_for_timeout(200); A.screenshot(path='/tmp/o2.png'); ok('…in ⋮ with its count', '0 من 1' in A.inner_text('[data-dtrc]')); A.click('[data-dtrc]'); A.wait_for_timeout(200); ok('…shown when asked', A.locator('.rc[open]').count() == 1 and 'عمر' in app()); A.click('[data-dtmenu]'); A.click('[data-dtrc]'); A.wait_for_timeout(200); ok('…and hidden again', A.locator('.rc').count() == 0)
+    print('— إخبار الزبون'); D = "{oid:'%s',phase:'offer',q:{v:1,st:'sent',at:Date.now(),total:1000,lines:[]}}" % O
+    E(A, "(async()=>{await AUTH.sb.rpc('admin_client_link',{p_order:'%s'});window.__d=dealOf;return 1})()" % O)
+    has = E(A, "(()=>{const o=orders.find(x=>x.id==='%s');CT=[];DEALS[o.id]=%s;return [!!ctCur(o),ctNeed(o)]})()" % (O, D)); ok('an offer not told: he has to tell him', has == [True, True], has); E(A, '(render(),1)'); A.wait_for_timeout(300); ok('…the card is on the page', A.locator('.ctc').count() == 1); A.screenshot(path='/tmp/o3.png')
+    E(A, "(()=>{CT=[{u:1,oid:'%s',n:1},{oid:'%s',k:'offer',s:'q|1',at:Date.now(),ok:Date.now()}];render();return 1})()" % (O, O)); A.wait_for_timeout(200); ok('received on his phone: nothing on the page', A.locator('.ctc').count() == 0); A.click('[data-dtcl]'); A.wait_for_timeout(500); ok('…it is with the link', A.locator('.ctc').count() == 1 and 'وصله تلقائياً' in app()); A.click('[data-dtcl]')
+    E(A, "(()=>{CT[1].ok=0;render();return 1})()"); A.wait_for_timeout(200); ok('sent but not received: the card again', A.locator('.ctc').count() == 1)
+    print('— home'); E(A, "(()=>{orders.find(o=>o.id==='%s').ts=1;HT='o';view='home';render();return 1})()" % O); A.wait_for_timeout(300); ok('an old order is not among the last five', A.locator('.ocard').count() == 5 and A.locator('.ocard[data-open="%s"]' % O).count() == 0, [E(A, 'orders.length'), A.locator('.ocard').count(), len(set(ids))])
+    E(A, "(()=>{CREQ=[{id:'q1',kind:'ask',order:'%s',status:'new',text:'؟',created:Date.now()},{id:'q2',kind:'ask',order:'%s',status:'new',text:'؟',created:Date.now()}];render();return 1})()" % (O, O)); A.wait_for_timeout(200); ok('…with a question it is the first', A.locator('.ocard').first.get_attribute('data-open') == O and '2' in A.locator('.cqc').inner_text())
+    E(A, "(()=>{const o=orders.find(x=>x.id==='%s');o.arc=Date.now();o.stage='done';render();return 1})()" % O); A.wait_for_timeout(200); ok('…archived too', A.locator('.ocard[data-open="%s"]' % O).count() == 1)
+    ok('no page errors, nothing wider than the screen', not A.errs and A.evaluate('document.documentElement.scrollWidth<=innerWidth'), A.errs[:3]); b.close()
+summary()

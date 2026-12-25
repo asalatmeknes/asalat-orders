@@ -38,7 +38,7 @@ select 'R11 anon cannot read the requests' t, (select count(*) from docs where c
 reset role;
 select 'R12 the manager is told: one notice per request, with the order and the nickname' t,
   (select count(*) from docs where col='fnotes' and data->>'k'='creq' and data->>'to'='mgr' and data->>'oid'='o1' and data->>'crid'='rq000001' and data->>'title'='أم سلطان')=1
-  and (select count(*) from docs where col='fnotes' and data->>'k'='cask')=1 ok;
+  and (select count(*) from docs where col='fnotes' and data->>'k'='cask')=0 ok;
 select 'R13 the request: numbered, the order, the files as assets, no phone' t, (select (data->>'no')::int>0 and data->>'ono'='62' and jsonb_array_length(data->'media')=2 and data->'media'->0->>'asset' like 'c/%' and data::text not like '%0522%' from docs where path='creqs/rq000001') ok;
 
 set role authenticated; select pg_temp.as_user('22222222-2222-2222-2222-222222222222');

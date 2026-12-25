@@ -19,7 +19,9 @@ const crWhy=(w,n)=>[CRW[w]||'',n||''].filter(Boolean).join(' · ');
 function crCxLine(r){if(r.status!=='no')return'';if(r.cx==='mgr')return `ألغيتَه أنت · ${r.cxWhy||''}`;if(r.cx==='fee')return `${(r.offers||[]).length>1?'أُغلق تلقائياً بعد رفض العرض الثاني':'ألغاه الزبون برفض الرسوم'}${r.why?' · '+crWhy(r.why,r.note):''}`;return''}
 /* 21/12: a request swiped away goes to «سلة المحذوفات» (deleted = time); the lists show only the others */
 const crLive=()=>CREQ.filter(r=>!r.deleted),crTrash=()=>CREQ.filter(r=>r.deleted).sort((a,b)=>b.deleted-a.deleted);
-const crNew=()=>crLive().filter(r=>r.status==='new').length;
+/* 25/12: the questions are in the order (05e2-questions.js); this list has «خدمة ما بعد البيع» only */
+const crSvc=()=>crLive().filter(r=>r.kind!=='ask');
+const crNew=()=>crSvc().filter(r=>r.status==='new').length;
 const crNo=r=>'ز-'+String(r.no||'').padStart(3,'0');
 const crOrder=r=>orders.find(o=>o.id===r.order)||null;
 const crClient=r=>{const o=crOrder(r);return dn(o?o.client:(r.oclient||{}))};
@@ -45,7 +47,7 @@ function crTellHtml(r){if(!CRTOLD.includes(r.status))return'';const o=crOrder(r)
 const crDh=v=>`${(+v).toLocaleString('en-US',{maximumFractionDigits:2})} درهم`;
 function crSort(L){return [...L].sort((a,b)=>(crOpen(b)-crOpen(a))||((a.status==='new'?0:1)-(b.status==='new'?0:1))||(b.created||0)-(a.created||0))}
 function subCreqs(){if(!DB||subCreqs.on||!window.AUTH||!AUTH.active()||!fMgr())return;subCreqs.on=1;
- try{DB.collection('creqs').onSnapshot(s=>{CREQ=s.docs.map(d=>d.data()).filter(r=>r&&r.id);store('asalat-creqs',CREQ);if(['follows','creq','home','trash'].includes(view)&&!(view==='creq'&&document.activeElement&&document.activeElement.matches('textarea,input')))render(true)},()=>{})}catch(e){}}
+ try{DB.collection('creqs').onSnapshot(s=>{CREQ=s.docs.map(d=>d.data()).filter(r=>r&&r.id);store('asalat-creqs',CREQ);if(cqIsOpen()&&!CQ.busy){const a=document.activeElement,k=a&&a.matches&&a.matches('[data-cqt]')&&a.id,p=k&&a.selectionStart;cqDraw();if(k){const f=document.getElementById(k);if(f){f.focus();try{f.setSelectionRange(p,p)}catch(e){}}}}if(['follows','creq','home','trash','order','orders','client'].includes(view)&&!(view!=='home'&&view!=='follows'&&view!=='trash'&&document.activeElement&&document.activeElement.matches('textarea,input')))render(true)},()=>{})}catch(e){}}
 if(window.AUTH&&AUTH.ready)AUTH.ready.then(()=>{let t=0;const go=()=>{if(DB&&AUTH.active()&&fMgr())subCreqs();else if(++t<120)setTimeout(go,700)};go()});
 
 /* ---------- the two tabs of «المتابعات» (manager only) ---------- */
@@ -58,12 +60,10 @@ function crCardIn(r){const k=CRK[r.kind]||CRK.repair,s=CRS[r.status]||CRS.new,t1
  ${t1?`<span class="meta">${esc(t1.length>70?t1.slice(0,70)+'…':t1)}</span>`:''}${r.status==='feeno'?`<span class="meta crwhy">رفض ${crDh(r.fee)}: ${esc(crWhy(r.why,r.note))}</span>`:crCxLine(r)?`<span class="meta crwhy">${esc(crCxLine(r))}</span>`:''}
  <span class="ftags"><span class="stc ${s[1]}">${s[0]}</span>${mi?`<span class="stc cx"><i data-lucide="image"></i>${mi}</span>`:''}${mv?`<span class="stc cx"><i data-lucide="video"></i>${mv}</span>`:''}${r.fee&&r.status!=='new'?`<span class="stc cx">${crDh(r.fee)}</span>`:''}${fu?`<span class="stc cx"><i data-lucide="list-checks"></i>${esc(fNo(fu))}</span>`:''}<span class="stc cx">${fmtDay(r.created)}</span></span>
  </div></div>`}
-function crList(){const LV=crLive(),L=crSort(LV.filter(r=>CRV.sub==='all'||(CRV.sub==='ask'?r.kind==='ask':r.kind!=='ask')));
- const nS=LV.filter(r=>r.kind!=='ask'&&r.status==='new').length,nA=LV.filter(r=>r.kind==='ask'&&r.status==='new').length;
+function crList(){const L=crSort(crSvc());
  return `<h2 style="margin-top:10px">المتابعات</h2>${crTabs()}
- <div class="filt">${[['all','الكل',nS+nA],['svc','خدمة ما بعد البيع',nS],['ask','استفسارات',nA]].map(([k,t,c])=>`<button class="pill${CRV.sub===k?' on':''}" data-crsub="${k}" aria-pressed="${CRV.sub===k}">${t}${c?` <span class="cnt">${c}</span>`:''}</button>`).join('')}</div>
- <p class="note" style="margin-top:8px">${L.length} <span>طلب</span> · <span>يرسلها الزبون من رابط متابعة طلبيته</span>${L.length?' · <span>اسحب الطلب لليسار لحذفه</span>':''}</p>
- ${L.map(crCard).join('')||`<div class="empty">${LV.length?'لا توجد نتائج.':'لم يصل أي طلب من الزبائن بعد.'}</div>`}`}
+ <p class="note" style="margin-top:8px">${L.length} <span>طلب</span> · <span>طلبات خدمة ما بعد البيع، يرسلها الزبون من صفحته</span>${L.length?' · <span>اسحب الطلب لليسار لحذفه</span>':''}</p>
+ ${L.map(crCard).join('')||'<div class="empty">لم يصل أي طلب من الزبائن بعد.</div>'}`}
 
 /* ---------- one request ---------- */
 function vCreq(){const r=CREQ.find(x=>x.id===CRV.cur);
@@ -89,7 +89,7 @@ function vCreq(){const r=CREQ.find(x=>x.id===CRV.cur);
 const crErr=e=>{const m=(e&&e.message)||'';return /bad_step/.test(m)?'تغيّرت حالة الطلب، أعد فتحه':/empty/.test(m)?'اكتب الرد أولاً':/bad_amount/.test(m)?'المبلغ غير صحيح':/forbidden/.test(m)?'لا تملك صلاحية هذا الإجراء':/bad_amount/.test(m)?'المبلغ غير صحيح':/not_found/.test(m)?'الطلب غير موجود':/deleted/.test(m)?'الطلب في سلة المحذوفات':'تعذّر الحفظ على الخادم. تحقّق من الاتصال.'};
 function crPut(d){if(!d||!d.id)return;const i=CREQ.findIndex(x=>x.id===d.id);if(i>=0)CREQ[i]=d;else CREQ.unshift(d);store('asalat-creqs',CREQ)}
 async function crRpc(fn,args){if(!navigator.onLine||!window.AUTH||!AUTH.sb)throw new Error('offline');const r=await AUTH.sb.rpc(fn,args);if(r.error)throw r.error;return r.data}
-function crGo(id){CRV.cur=id;CRV.err='';CRV.menu=false;view='creq';render()}
+function crGo(id){const q=CREQ.find(x=>x.id===id);if(q&&q.kind==='ask'&&!q.deleted&&cqGo(q))return;CRV.cur=id;CRV.err='';CRV.menu=false;view='creq';render()}
 window.addEventListener('click',async e=>{const b=e.target.closest('[data-croffer],[data-crtab],[data-crsub],[data-cropen],[data-crback],[data-crsend],[data-crdone],[data-crfollow],[data-crorder],[data-crmenu],[data-crcancel],[data-crdel]');
  if(!b||!b.closest('#app'))return;const d=b.dataset;e.stopPropagation();
  if(d.crtab){CRV.tab=d.crtab;render(true);return}

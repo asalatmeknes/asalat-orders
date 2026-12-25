@@ -119,7 +119,8 @@ begin
     'created', public.fnow(), 'updated', public.fnow(), 'rev', 1,
     'hist', jsonb_build_array(jsonb_build_object('k', 'new', 'at', public.fnow())));
   perform public.fput('creqs/' || p_id, d);
-  perform public.creq_notify(d, case when p_kind = 'ask' then 'cask' else 'creq' end);
+  -- 25/12: a question is only a mark on its order in the app; no notification for it
+  if p_kind <> 'ask' then perform public.creq_notify(d, 'creq'); end if;
   return jsonb_build_object('ok', true, 'req', public.creq_pub(d));
 end $$;
 
