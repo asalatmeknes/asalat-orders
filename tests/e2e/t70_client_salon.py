@@ -47,6 +47,7 @@ with sync_playwright() as p:
     red = C.evaluate("(()=>{const i=document.querySelector('.v3 img'),c=document.createElement('canvas');c.width=i.naturalWidth;c.height=i.naturalHeight;const g=c.getContext('2d');g.drawImage(i,0,0);const d=g.getImageData(0,0,c.width,c.height).data;let n=0;for(let k=0;k<d.length;k+=4)if(d[k]>120&&d[k+1]<60&&d[k+2]<60)n++;return n})()")
     ok('his picture is drawn with the fabric photo', red > 800, red)
     if SHOT: C.screenshot(path=f'{SHOT}/c1.png')
+    ok('25/12: «اضغط لمشاهدته 3D» on the picture, a frame only', C.evaluate("(()=>{const x=document.querySelector('.v3 span'),c=getComputedStyle(x),r=x.getBoundingClientRect(),i=document.querySelector('.v3 img').getBoundingClientRect();return x.innerText==='اضغط لمشاهدته 3D'&&c.backgroundColor==='rgb(255, 255, 255)'&&c.color===c.borderTopColor&&r.bottom<i.bottom&&r.left>i.left&&r.height<50})()")); C.locator('.v3').scroll_into_view_if_needed(); C.screenshot(path='/tmp/salon-button.png')
     C.click('.v3'); C.wait_for_timeout(900)
     ok('opens full screen, no colours button, no save, no sizes', C.locator('#s3d').count() == 1 and C.locator('[data-s3="pal"]').count() == 0 and not C.is_visible('.s3save') and not any(x.is_visible() for x in C.query_selector_all('.s3lb')) and not C.is_visible('.s3tag'))
     if SHOT: C.screenshot(path=f'{SHOT}/c2.png')
