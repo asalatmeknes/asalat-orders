@@ -31,13 +31,14 @@
 <script>(function(){var i=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1),l=document.createElement("link");l.rel="manifest";l.href=i?"ios.webmanifest":"app.webmanifest";document.head.appendChild(l);window.ASL_IOS=i;addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.ASL_BIP=e;dispatchEvent(new Event("asl-bip"))})})()</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../css/salon3d.css?v=20261225120456">
+<link rel="stylesheet" href="../css/salon3d.css?v=20261225125415">
 <!-- Asalat Orders — the client's tracking page (decision of 13/12). Public, no account: it reads ONE order
      through client_view(token) (supabase/client_link.sql). What it shows is decided in that function. -->
 <style>
 :root{color-scheme:light;--g:#0A4040;--gold:#D1AF82;--ink:#163a3a;--mut:#6b7a78;--line:#e6dfd2;--ok:#1d7a46;--okbg:#e1f1e7;--wk:#a85a0c;--wkbg:#fbecd9}
 *{box-sizing:border-box}body{margin:0;background:#F7F5F0;color:var(--ink);font-family:Tajawal,system-ui,sans-serif;font-size:16px;line-height:1.6}
 .top{background:var(--g);color:#fff;text-align:center;padding:calc(22px + env(safe-area-inset-top)) 16px 18px}.lg{display:block;height:84px;width:auto;max-width:100%;margin:0 auto 8px}
+.adl{display:block;width:100%;min-height:44px;margin:4px 0 8px;border:0;background:none;color:var(--g);font:inherit;font-size:15px;text-decoration:underline;text-underline-offset:4px}#adw{position:fixed;inset:0;z-index:30;background:#0008;display:flex;align-items:flex-end;justify-content:center}.ads{width:100%;max-width:560px;max-height:92vh;overflow:auto;background:#fff;color:var(--ink);border-radius:22px 22px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}.ads h2{margin:0 0 8px;font-size:18px}
 .soc{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 12px;margin-top:12px}.soc span{flex-basis:100%;font-size:14px}.soc a{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--gold);color:var(--gold);display:grid;place-items:center}.soc svg{width:21px;height:21px}.soc a:focus-visible{outline:3px solid #fff;outline-offset:2px}.top b{display:block;font-size:19px}.top small{color:var(--gold);font-size:14px}
 main{max-width:520px;margin:0 auto;padding:14px 14px calc(24px + env(safe-area-inset-bottom))}
 .hi{font-size:18px;font-weight:700;margin:4px 2px 12px}
@@ -262,27 +263,34 @@ input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;displa
   /* ---------- the page on his phone, and its reminders (supabase/client_push.sql) ---------- */
   const IN = { sub: null, busy: false, err: '', help: false }, ios = !!window.ASL_IOS, sa = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true, sup = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && isSecureContext;
   const LS = (k, v) => { try { if (v === undefined) return localStorage.getItem(k) || ''; localStorage.setItem(k, v); } catch (e) { return ''; } };
-  const inB = () => { let b = document.getElementById('ins'); if (!b) { b = document.createElement('div'); b.id = 'ins'; const a = document.getElementById(j.pre ? 'vis' : 'dl'); if (!a) return null; a.after(b); } return b; };
+  /* 25/12 (his choices on the model): the card right under the state; the steps in a window from below; after «لاحقاً» a small line at the end of the page */
+  const inEl = (id, put) => { let b = document.getElementById(id); if (!b) { b = document.createElement('div'); b.id = id; if (!put(b)) return null; } return b; };
+  const inB = () => inEl('ins', b => { const a = document.getElementById('stp'); if (a) a.after(b); return a; }), inF = () => inEl('insb', b => { const a = document.querySelector('.ft'); if (a) a.before(b); return a; });
+  const ADT = 'أضف طلبك إلى الشاشة الرئيسية لهاتفك', ADX = 'أيقونة على شاشتك تفتح طلبك مباشرة، ثم تصلك التذكيرات. اختياري ومجاني.', canAdd = () => !sa && (ios || !!window.ASL_BIP);
+  const adSheet = () => { let w = document.getElementById('adw'); if (!IN.help || !canAdd()) { if (w) w.remove(); return; } if (!w) { w = document.createElement('div'); w.id = 'adw'; document.body.append(w); }
+    w.innerHTML = `<div class="ads" role="dialog" aria-modal="true" aria-labelledby="adh"><h2 id="adh">${ADT}</h2>${ios ? isp('sh', 'اضغط زر المشاركة. إذا لم تجده، اضغط ⋯ أولاً') + isp('ad', 'اختر «إضافة إلى الشاشة الرئيسية»') + isp('ok', 'اضغط «إضافة»، ثم افتح الصفحة من الأيقونة الجديدة') : `<p class="dn">${ADX}</p><button type="button" class="db pr" data-in="add">إضافة الآن</button>${sup && Notification.permission !== 'denied' ? '<button type="button" class="db" data-in="on">التذكيرات فقط، بدون إضافة</button>' : ''}`}<button type="button" class="db" data-in="later">لاحقاً</button></div>`; };
   const I = { sh: '<path d="M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2"/>', ad: '<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/>', ok: '<path d="M4 13l5 5L20 6"/>' }, isp = (i, t) => `<div class="isp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[i]}</svg><span>${t}</span></div>`;
-  const inDraw = () => { const b = inB(); if (!b) return; const ph = j.deal && j.deal.phase, late = ph === 'pay' || ph === 'open' || (!j.deal && !j.pre), grp = late ? 'b' : 'a', v = j.visit;
+  const inDraw = () => { const b = inB(), f = inF(); if (!b || !f) return; f.innerHTML = ''; adSheet(); const ph = j.deal && j.deal.phase, late = ph === 'pay' || ph === 'open' || (!j.deal && !j.pre), grp = late ? 'b' : 'a', v = j.visit;
     if (pv || j.stage === 'canceled' || ph === 'closed' || (j.pre && (!v || v.st === 'x' || (v.st === 'new' && v.cf !== 'ok')))) { b.innerHTML = ''; return; }
     const er = `<p class="er" aria-live="polite">${esc(IN.err)}</p>`, on = IN.sub && sup && Notification.permission === 'granted';
-    if (on) { b.innerHTML = '<div class="inl"><span>التذكيرات مفعّلة على هذا الهاتف</span><button type="button" data-in="off">إيقاف</button></div>'; return; }
-    if (LS('asl-ins') === grp && !sa) { b.innerHTML = ''; return; }
-    if (ios && !sa) b.innerHTML = `<section class="cd"><h2>أضف صفحتك إلى هاتفك</h2><p class="dn" style="margin:0">أيقونة على شاشتك تفتح طلبك مباشرة، ثم تصلك التذكيرات. اختياري ومجاني.</p>${IN.help ? `<div style="margin-top:8px">${isp('sh', 'اضغط زر المشاركة. إذا لم تجده، اضغط ⋯ أولاً')}${isp('ad', 'اختر «إضافة إلى الشاشة الرئيسية»')}${isp('ok', 'اضغط «إضافة»، ثم افتح الصفحة من الأيقونة الجديدة')}</div>` : '<button type="button" class="db pr" data-in="help">كيف أضيفها؟</button>'}<button type="button" class="db" data-in="later">لاحقاً</button></section>`;
+    if (on) { b.innerHTML = ''; f.innerHTML = '<div class="inl"><span>التذكيرات مفعّلة على هذا الهاتف</span><button type="button" data-in="off">إيقاف</button></div>'; return; }
+    if (LS('asl-ins') === grp && !sa) { b.innerHTML = ''; if (canAdd() || (sup && Notification.permission === 'default')) f.innerHTML = `<button type="button" class="adl" data-in="again">${canAdd() ? ADT : 'تفعيل التذكيرات'}</button>`; return; }
+    if (canAdd()) b.innerHTML = `<section class="cd"><h2>${ADT}</h2><p class="dn" style="margin:0">${ADX}</p>${IN.err ? er : ''}<button type="button" class="db pr" data-in="help">كيف أضيفها؟</button><button type="button" class="db" data-in="later">لاحقاً</button></section>`;
     else if (!sup) b.innerHTML = '';
     else if (Notification.permission === 'denied') b.innerHTML = sa ? '<div class="inl"><span>التذكيرات ممنوعة. اسمح بها من إعدادات الهاتف.</span></div>' : '';
-    else b.innerHTML = `<section class="cd"><h2>تذكيرات على هاتفك</h2><p class="dn" style="margin:0">نذكّرك بالموعد، ونخبرك عندما يجهز العرض أو العقد أو طلبيتك. اختياري ومجاني.</p>${er}<button type="button" class="db pr" data-in="on"${IN.busy ? ' disabled' : ''}>${IN.busy ? 'جارٍ التفعيل…' : 'تفعيل التذكيرات'}</button>${window.ASL_BIP && !sa ? '<button type="button" class="db" data-in="add">إضافة الصفحة إلى الهاتف</button>' : ''}${sa ? '' : '<button type="button" class="db" data-in="later">لاحقاً</button>'}</section>`; };
+    else b.innerHTML = `<section class="cd"><h2>تذكيرات على هاتفك</h2><p class="dn" style="margin:0">نذكّرك بالموعد، ونخبرك عندما يجهز العرض أو العقد أو طلبيتك. اختياري ومجاني.</p>${er}<button type="button" class="db pr" data-in="on"${IN.busy ? ' disabled' : ''}>${IN.busy ? 'جارٍ التفعيل…' : 'تفعيل التذكيرات'}</button>${sa ? '' : '<button type="button" class="db" data-in="later">لاحقاً</button>'}</section>`; };
   const b64 = s => { s = String(s).replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return Uint8Array.from(atob(s), c => c.charCodeAt(0)); };
   const inSave = async s => { const k = s.toJSON(); await rpc('client_push_sub', { p_token: tk, p_endpoint: k.endpoint, p_p256dh: k.keys.p256dh, p_auth: k.keys.auth, p_ua: navigator.userAgent.slice(0, 200) }, 20000); IN.sub = s; LS('asl-on', LS('asl-on').split(',').filter(x => x && x !== tk).concat(tk).slice(-6).join(',')); };
   const inOn = async () => { const p = await Notification.requestPermission(); if (p !== 'granted') { IN.err = 'لم يُسمح بالتذكيرات.'; return; } const key = await rpc('client_push_key', { p_token: tk }, 15000); if (!key) throw new Error('key');
     const reg = await navigator.serviceWorker.ready; let s = await reg.pushManager.getSubscription(); if (s && s.options && s.options.applicationServerKey && new Uint8Array(s.options.applicationServerKey).join() !== b64(key).join()) { await s.unsubscribe(); s = null; }
     await inSave(s || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(key) })); };
+  document.addEventListener('click', e => { if (e.target.id === 'adw') { IN.help = false; adSheet(); } });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && IN.help) { IN.help = false; adSheet(); } });
   document.addEventListener('click', async e => { const b = e.target.closest('[data-in]'); if (!b || IN.busy) return; const a = b.dataset.in; IN.err = '';
-    if (a === 'later') { LS('asl-ins', (j.deal && ['pay', 'open'].includes(j.deal.phase)) || (!j.deal && !j.pre) ? 'b' : 'a'); inDraw(); return; } if (a === 'help') { IN.help = true; inDraw(); return; }
-    if (a === 'add') { const q = window.ASL_BIP; window.ASL_BIP = null; if (q) { q.prompt(); await q.userChoice.catch(() => 0); } inDraw(); return; }
+    if (a === 'later') { LS('asl-ins', (j.deal && ['pay', 'open'].includes(j.deal.phase)) || (!j.deal && !j.pre) ? 'b' : 'a'); IN.help = false; inDraw(); return; } if (a === 'again') { if (canAdd()) IN.help = true; else LS('asl-ins', ''); inDraw(); if (!canAdd()) document.getElementById('ins').scrollIntoView({ block: 'center' }); return; } if (a === 'help') { IN.help = true; inDraw(); return; }
+    if (a === 'add') { const q = window.ASL_BIP; window.ASL_BIP = null; IN.help = false; LS('asl-ins', ''); if (q) { q.prompt(); await q.userChoice.catch(() => 0); } inDraw(); return; }
     if (a === 'off') { try { await rpc('client_push_unsub', { p_token: tk, p_endpoint: IN.sub.endpoint }, 15000); LS('asl-on', LS('asl-on').split(',').filter(x => x !== tk).join(',')); IN.sub = null; LS('asl-ins', ''); } catch (x) { console.warn(x); } inDraw(); return; }
-    IN.busy = true; inDraw(); try { await inOn(); } catch (x) { console.warn(x); IN.err = 'تعذّر التفعيل الآن. حاول مرة أخرى.'; } IN.busy = false; inDraw(); });
+    IN.help = false; IN.busy = true; inDraw(); try { await inOn(); } catch (x) { console.warn(x); IN.err = 'تعذّر التفعيل الآن. حاول مرة أخرى.'; } IN.busy = false; inDraw(); });
   addEventListener('asl-bip', () => inDraw());
   if (sup && !pv) (async () => { try { await navigator.serviceWorker.register('sw.js'); navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.type === 'open') { if (e.data.url && e.data.url !== location.hash) location.hash = e.data.url; location.reload(); } });
     if (Notification.permission === 'granted' && LS('asl-on').split(',').includes(tk)) { const r = await navigator.serviceWorker.ready, s = await r.pushManager.getSubscription(); if (s) await inSave(s); else await inOn(); } } catch (e) { console.warn(e); } inDraw(); })();
@@ -418,7 +426,7 @@ input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;displa
   /* 21/12: after delivery the page shows «تم التسليم», the after-sales service and the inquiries only (no 3D salon) */
   const gs = j.stage === 'done' ? [] : (j.items || []).filter(it => it.g);
   if (gs.length) {
-    const js = document.createElement('script'); js.src = '../js/salon3d.js?v=20261225120456';
+    const js = document.createElement('script'); js.src = '../js/salon3d.js?v=20261225125415';
     js.onload = () => setTimeout(async () => { for (let n = 0; n < gs.length; n++) {
       if (SALON3D.miss && SALON3D.miss(gs[n].g)) continue;  /* 21/12: shown always, so a salon with missing measurements is left out */
       const it = gs[n], im = await SALON3D.photos(it.g, id => rpc('client_photo', { p_token: tk, p_id: id }, 20000).catch(() => null));
