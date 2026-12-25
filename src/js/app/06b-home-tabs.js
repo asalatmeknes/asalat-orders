@@ -8,11 +8,11 @@
 let HT='o';
 /* 24/12: the order he asked for: orders, follow-ups, appointments, attendance */
 const HTABS=[['o','clipboard-list','الطلبيات','طلبية جديدة'],['f','list-checks','المتابعات','إضافة متابعة'],['v','ruler','مواعيد القياس','موعد جديد'],['a','calendar-clock','الحضور','حضور أو غياب']];
-/* 26/12 (asked): the worker's home page is made like the manager's: orders, follow-ups and his own attendance; the four statistics cards are gone for him.
-   Under «الحضور» and «المتابعات» he has the + ; an order is made by the manager only, so there is no + under «الطلبيات» */
+/* 26/12 (asked): the worker's home page is made like the manager's: orders and follow-ups; the four statistics cards are gone for him. His attendance is «ساعاتي» in the bar
+   (one way in, not two). There and under «المتابعات» he has the + ; an order is made by the manager only, so there is no + under «الطلبيات» */
 const htMine=()=>{try{return !!fMe()}catch(e){return false}};
-const htTabs=()=>CANW()?HTABS:HTABS.filter(([k])=>k==='o'||k==='f'||(k==='a'&&htMine()));
-const htK=()=>htTabs().some(x=>x[0]===HT)&&(CANW()||HT!=='a')?HT:'o';
+const htTabs=()=>CANW()?HTABS:HTABS.filter(([k])=>k==='o'||k==='f');
+const htK=()=>htTabs().some(x=>x[0]===HT)?HT:'o';
 const HT_N=6,htEmpty=t=>`<div class="empty">${t}</div>`;
 const HT_BODY={
  v:()=>{const T=atToday(),L=vsMine(),now=L.filter(v=>vsWait(v)||v.d<=T).sort((a,b)=>vsWait(b)-vsWait(a)||(a.d+a.t).localeCompare(b.d+b.t)),nx=L.filter(v=>!now.includes(v));return ['المواعيد القادمة','data-view="visits"',[...now,...nx].slice(0,HT_N).map(vsRow).join('')||htEmpty('لا توجد مواعيد قادمة.')]},
@@ -35,7 +35,6 @@ function fabGoCtx(k){if(k==='v')vsNewOpen();else if(k==='a')htAttSheet();else fa
 function htBarMe(){const c=document.querySelector('#tabbar [data-view=clients],#tabbar [data-view=att]'),w=CANW()?'clients':'att';if(!c||c.dataset.view===w)return;c.dataset.view=w;c.innerHTML=w==='att'?'<i data-lucide="calendar-clock"></i>ساعاتي':'<i data-lucide="users"></i>الزبائن'}
 function htBar(){htBarMe();const b=document.querySelector('#tabbar [data-view=follows],#tabbar [data-view=stats]'),w=CANW()?'stats':'follows';if(!b)return;/* 25/12 (his order): the manager's bar is home, clients, +, statistics, more; the worker's stays home, follow-ups, +, clients, more */{const T=b.parentNode,c=T.querySelector('[data-view=clients],[data-view=att]'),f=T.querySelector('.fab'),m=CANW()?[c,b]:[b,c];if(c&&f&&f.previousElementSibling!==m[0]){T.insertBefore(m[0],f);f.after(m[1])}}if(b.dataset.view===w)return;b.dataset.view=w;b.innerHTML=w==='stats'?'<i data-lucide="chart-column"></i>الإحصائيات':'<i data-lucide="list-checks"></i>المتابعات'}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-ht],[data-htall],[data-hat],#hmain [data-atopen],#hmain [data-atdo],#hmain [data-atdep]');if(!b)return;const d=b.dataset;
- if(d.ht==='a'&&!CANW()){/* 26/12 (asked): a worker's «الحضور» opens his page «ساعاتي» itself */Object.assign(ATV,{p:'',w:'',f:null,act:null,hm:0});view='att';render();window.scrollTo(0,0);return}
  if(d.ht){HT=d.ht;render(true);return}
  if(d.hat){$('#shsheet').hidden=true;const fromHome=view==='home'||CANW();ATV.w='';atNew(d.hat,1);ATV.hm=fromHome?1:0;window.scrollTo(0,0);return}
  if(d.htall){if(d.htall==='a'){Object.assign(ATV,{p:'',tab:'a',dep:null,hm:0,w:'',f:null,act:null});view='att'}else{CRV.tab='i';view='follows'}render();window.scrollTo(0,0);return}
