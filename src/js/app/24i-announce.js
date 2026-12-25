@@ -12,7 +12,7 @@ const AN_READY=[['c','عيد مبارك سعيد','ዒድ ሙባረክ','Eid Mub
 /* what the reader sees: in his language when there is a translation, as it was written otherwise */
 const anText=(x,tr)=>{const L=langOf(prefs.lang);return (tr||{})[L]||(L==='fr'&&(tr||{}).en)||x||''};
 const anAt=t=>`<bdi>${fmtDay(t).slice(0,5)} ${new Date(t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Dubai'})}</bdi>`;
-function annBtn(){return CANW()?'<button class="ib annb" data-an="new" aria-label="إعلان للجميع"><i data-lucide="megaphone"></i></button>':''}
+function annBtn(){return CANW()?'<button class="btn annb" data-an="new"><i data-lucide="megaphone"></i>إعلان للعمال</button>':''}
 function subAnn(){if(!DB||subAnn.on||!window.AUTH||!AUTH.active())return;subAnn.on=1;
  try{if(CANW())DB.collection('ann').onSnapshot(s=>{ANN=s.docs.map(d=>d.data()).filter(x=>x&&x.id);store('asalat-ann',ANN);anList()},()=>{})}catch(e){}
  try{DB.collection('annr').onSnapshot(s=>{ANR=s.docs.map(d=>d.data()).filter(x=>x&&x.id);store('asalat-annr',ANR);if(CANW())anList();else anPop()},()=>{})}catch(e){}}

@@ -5,7 +5,7 @@ with sync_playwright() as p:
     b = launch(p); ca, A = device(b, fs); register(A, 'المدير', '0501111111', 'secret1'); home(A); E(A, MK)
     E(A, "(()=>{view='home';render();return 1})()"); A.wait_for_timeout(200)
     ok('search bar hidden on the home page', A.query_selector('.hsearch') is not None and not A.is_visible('.hsearch'))
-    ok('magnifier beside the bell, account on the other side', A.query_selector('.hside [data-hsopen]') is not None and A.query_selector('.hside .bell') is not None and A.query_selector('.hside.end [data-view=account]') is not None)
+    ok('25/12: the bell on one side, the magnifier on the other', A.query_selector('.hside.end [data-hsopen]') is not None and A.query_selector('.hside .bell') is not None and A.query_selector('.hero [data-view=account]') is None)
     h0 = A.eval_on_selector('.hero', 'e=>e.getBoundingClientRect().height')
     ok('lower green head', h0 < 90, h0)
     A.click('[data-hsopen]')
