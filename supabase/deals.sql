@@ -109,7 +109,8 @@ begin
     if sub - disc + ship + tax - fee <= 0 then raise exception 'lines'; end if;
     q := jsonb_build_object('v', coalesce((q->>'v')::int,0) + 1, 'st', case when coalesce((p->>'send')::boolean,false) then 'sent' else 'draft' end, 'lines', L, 'vat', tax > 0,
            'sub', sub, 'tax', tax, 'fee', fee, 'total', sub - disc + ship + tax - fee, 'disc', disc, 'dt', case when p->>'dt' = 'f' then 'f' else 'p' end, 'dv', dv, 'ship', ship, 'em', left(btrim(coalesce(p->>'em','')),40), 'no', left(btrim(coalesce(p->>'no','')),30), 'hi', left(btrim(coalesce(p->>'hi','')),1000), 'note', left(btrim(coalesce(p->>'note','')),1000), 'until', (p->>'until')::date::text, 'co', left(btrim(coalesce(p->>'co','')),120), 'wa', left(regexp_replace(coalesce(p->>'wa',''),'\D','','g'),15), 'ch', case when jsonb_typeof(p->'ch') = 'array' then p->'ch' else '[]'::jsonb end, 'at', public.fnow(),
-           'ms', case when jsonb_typeof(p->'ms') = 'array' and length((p->'ms')::text) < 40000 then p->'ms' else '[]'::jsonb end)
+           'ms', case when jsonb_typeof(p->'ms') = 'array' and length((p->'ms')::text) < 40000 then p->'ms' else '[]'::jsonb end,
+           'pt', case when jsonb_typeof(p->'pt') = 'object' and length((p->'pt')::text) < 1500 then p->'pt' else '{}'::jsonb end)   -- the company as it was that day, for the paper
          || case when coalesce((p->>'send')::boolean,false) then jsonb_build_object('code', public.deal_code()) else '{}'::jsonb end
          || case when tax > 0 then jsonb_build_object('trn', s->>'lTrn') else '{}'::jsonb end;
     d := (d - 'c' - 'force') || jsonb_build_object('q', q); e := jsonb_build_object('v', q->'v', 'total', q->'total', 'send', q->>'st' = 'sent');
@@ -171,7 +172,7 @@ begin
     x := p->'f'; if jsonb_typeof(x) <> 'object' or coalesce(x->>'name','') = '' or length(x::text) > 6000 then raise exception 'bad'; end if;
     d := d || jsonb_build_object('wx', coalesce(d->'wx','[]'::jsonb) || jsonb_build_array(x || jsonb_build_object('at', public.fnow(), 'by', public.my_name()))); e := jsonb_build_object('name', x->'name');
   elsif p_act = 'd3' then                         -- the 3D shown with the offer, the rest of the page still closed
-    d := case when coalesce((p->>'on')::boolean,false) then d || jsonb_build_object('d3',true) else d - 'd3' end; e := jsonb_build_object('on', coalesce((p->>'on')::boolean,false));
+    d := case when coalesce((p->>'on')::boolean,false) then d - 'd3' else d || jsonb_build_object('d3',false) end; e := jsonb_build_object('on', coalesce((p->>'on')::boolean,false));
   elsif p_act = 'lost' then                       -- no agreement, with the reason (the app archives the order)
     if coalesce(c->>'st','') in ('signed','skip') or public.deal_got(d) > 0 then raise exception 'step'; end if;
     t := left(btrim(coalesce(p->>'why','')),300); if t = '' then raise exception 'why'; end if;
@@ -216,7 +217,7 @@ begin
   if ph = 'closed' then return jsonb_build_object('phase','closed','wa',q->'wa'); end if;
   if ph = 'none' then return case when d ? 'hist' and (q->>'v')::int > 1 then jsonb_build_object('phase','wait') end; end if;   -- a new offer is being written
   if coalesce(q->>'st','') = 'draft' then return null; end if;
-  r := jsonb_build_object('phase', ph, 'today', (now() at time zone 'Asia/Dubai')::date::text, 'offer', q - 'okBy' - 'seen' - 'rcv' - 'ms' - 'doc', 'd3', coalesce((d->>'d3')::boolean,false));
+  r := jsonb_build_object('phase', ph, 'today', (now() at time zone 'Asia/Dubai')::date::text, 'offer', q - 'okBy' - 'seen' - 'rcv' - 'ms' - 'doc', 'd3', coalesce((d->>'d3')::boolean,true));   -- 26/12: the 3D is always shown with the offer, unless he turned it off
   if c is not null and c->>'st' in ('sent','signed') then
     -- the number of the identity card is never shown whole on a page that opens with a link
     r := r || jsonb_build_object('contract', (c - 'sha' - 'rcv') || jsonb_build_object('idn', case when length(c->>'idn') > 7 then left(c->>'idn',3) || '••••••' || right(c->>'idn',4) else '' end));

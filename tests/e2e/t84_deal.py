@@ -34,7 +34,7 @@ with sync_playwright() as p:
     C = cc.new_page(); C.errs = []; C.on('pageerror', lambda e: C.errs.append(str(e))); C.on('dialog', lambda d: d.accept())
     T = lambda: C.inner_text('body'); url = f'http://127.0.0.1:{PORT}/t/#{tok}'
     C.goto(url); wait(C, "!!document.querySelector('[data-dyes]')", 10000)
-    ok('the client: the offer only', '18,000' in T() and C.inner_text('.stp .cur').endswith('عرض السعر') and 'المنتجات' not in T() and 'استفسار' not in T() and 'العقد' not in C.inner_text('#dl') and 'تقريبي' in T() and 'مقدَّم من' in T()); shot(C, 'c1')
+    ok('the client: the offer only', '18,000' in T() and C.inner_text('.stp .cur').endswith('عرض السعر') and 'المنتجات' not in T() and 'استفسار' not in T() and 'العقد' not in C.inner_text('#dl') and 'تقريبي' not in T() and 'اختياراتك' not in T() and 'مقدَّم من' in T()); shot(C, 'c1')
     ok('the manager is told of the opening', wait(A, "window.__ev(\"fnotes.some(n=>n.k==='cview')\")", 10000))
     ok('«a change» opens WhatsApp', 'wa.me/971522565677' in C.get_attribute('[data-dask]', 'href')); cc.route('https://wa.me/**', lambda r: r.fulfill(body='x')); C.click('[data-dask]')
     ok('the manager is told; the offer can still be agreed', wait(A, "document.querySelector('#app').innerText.includes('يريد تعديلاً')", 10000) and C.locator('[data-dyes]').count() == 1); shot(A, 'm3')

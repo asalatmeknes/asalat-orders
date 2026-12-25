@@ -31,7 +31,7 @@ select pg_temp.bad('V10 no direct write', $$insert into docs(path,data) values('
 select pg_temp.as_user('11111111-1111-1111-1111-111111111111');
 with u as (update docs set data=data||'{"force":true}' where path='deals/o1' returning 1) select 'V11 not even the manager, directly' t, count(*)=0 ok from u;
 reset role; set role anon; select pg_temp.as_user('');
-select 'V12 first the offer only: no product, no status, no question, no contract' t, v->'deal'->>'phase'='offer' and v->'deal'->'offer'->>'total'='18000.00' and jsonb_array_length(v->'items')=0 and not (v->>'canreq')::bool and not v->'deal' ? 'contract' and v::text not like '%المجلس%' ok from pg_temp.v() v;
+select 'V12 first the offer and the 3D (26/12): no status, no question, no contract' t, v->'deal'->>'phase'='offer' and v->'deal'->'offer'->>'total'='18000.00' and jsonb_array_length(v->'items')>0 and not (v->>'canreq')::bool and not v->'deal' ? 'contract' ok from pg_temp.v() v;
 select pg_temp.bad('V13 an offer changed meanwhile is not agreed', $$select public.client_deal((select tk from k),'yes','{"v":1}')$$, 'changed');
 select pg_temp.bad('V14 a change needs a word', $$select public.client_deal((select tk from k),'no','{"v":2}')$$, 'why');
 select 'V15 he asks for a change' t, (public.client_deal((select tk from k),'no','{"v":2,"why":"بدون الطاولة"}')->>'ok')::bool ok;
@@ -68,7 +68,7 @@ with g as (delete from docs where path='orders/o1' returning 1) select 'V30e an 
 with g as (delete from docs where path='orders/o3' returning 1) select 'V30f another one: as before' t, count(*)=1 ok from g;
 reset role; set role anon; select pg_temp.as_user('');
 select pg_temp.bad('V31 not signed twice', $$select public.client_deal((select tk from k),'sign',jsonb_build_object('at',(select a from ca),'n','x','p','["10,10 20,20 30,30 40,40 50,50 60,60"]'::jsonb))$$, 'changed');
-select 'V32 still no product' t, jsonb_array_length(pg_temp.v()->'items')=0 ok;
+select 'V32 the 3D, still closed' t, jsonb_array_length(pg_temp.v()->'items')>0 and not (pg_temp.v()->>'canreq')::bool ok;
 reset role; set role authenticated; select pg_temp.as_user('11111111-1111-1111-1111-111111111111');
 select pg_temp.bad('V33 a signed contract does not change', $$select pg_temp.s('contract',pg_temp.c('7000','8000',true))$$, 'step');
 create temp table p1 as select pg_temp.s('pay',jsonb_build_object('a','4000','d',pg_temp.d(0),'how','cash')) x;

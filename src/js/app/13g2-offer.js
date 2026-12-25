@@ -45,13 +45,13 @@ const oqOld=f=>{if(f.k==='q'&&f.st==null)Object.assign(f,{st:0,op:{},er:0,hi:'',
 /* ---------- sums: the same as deal_set on the server ---------- */
 function oqCalc(L,x){const s=dlR(L.reduce((t,y)=>t+dlR((dlN(y.q)||0)*(dlN(y.p)||0)),0)),dv=dlN(x.dv)||0,d=Math.min(s,dlR(x.dt==='f'?dv:s*Math.min(100,dv)/100)),h=dlN(x.sh)||0,v=x.vat&&settings.lTrn?dlR((s-d+h)*.05):0,w=x.fee||0;return{s,d,h,em:x.em||'',v,w,t:dlR(s-d+h+v-w)}}
 const dlSum=f=>oqCalc(f.L,{...f,fee:dlFee(DLV.oid)}),oqQS=q=>({s:+q.sub,d:+q.disc||0,h:+q.ship||0,em:q.em||'',v:+q.tax||0,w:+q.fee||0,t:+q.total});
-const oqRows=S=>[...(S.d||S.h||S.v||S.w?[['المجموع',S.s]]:[]),...(S.d?[['الخصم',-S.d]]:[]),...(S.h?[['التوصيل'+(S.em?' · '+S.em:''),S.h]]:[]),...(S.v?[['الضريبة 5%',S.v]]:[]),...(S.w?[['رسوم الزيارة المدفوعة',-S.w]]:[])];
-const dlTot=S=>oqRows(S).map(([t,n])=>`<div><span>${esc(t)}</span><b>${n<0?'- ':''}${dlDh(Math.abs(n))}</b></div>`).join('')+`<div class="big"><span>الإجمالي</span><b>${dlDh(S.t)}</b></div>`;
+const oqRows=S=>[...(S.d||S.h||S.v||S.w?[['المجموع',S.s]]:[]),...(S.d?[['الخصم',-S.d]]:[]),...(S.h?[['التوصيل'+(S.em?' · '+S.em:''),S.h]]:[]),...(S.v?[['ضريبة القيمة المضافة 5%',S.v]]:[]),...(S.w?[['رسوم الزيارة المدفوعة',-S.w]]:[])];
+const dlTot=S=>oqRows(S).map(([t,n])=>`<div><span>${esc(t)}</span><b>${n<0?'\u200e-':''}${dlDh(Math.abs(n))}</b></div>`).join('')+`<div class="big"><span>الإجمالي</span><b>${dlDh(S.t)}</b></div>`;
 const oqVal=x=>dlR((dlN(x.q)||0)*(dlN(x.p)||0)),oqBad=x=>!(dlN(x.q)>0)||!(dlN(x.p)>=0);
 const oqGrp=L=>{const G=[];L.forEach((x,i)=>{const g=x.g||'';let y=G.find(z=>z.g===g);if(!y)G.push(y={g,s:'',L:[]});y.s=y.s||x.s||'';y.L.push([x,i])});return G.sort((a,b)=>!a.g-!b.g)};
 const oqQty=x=>`<bdi>${oqF(dlN(x.q))}${x.u?' '+esc(x.u):''}</bdi> × ${dlF(dlN(x.p))}`;
-/* the lines as the client reads them: each product with its pieces and its sum */
-const oqTable=L=>`<table class="oqt">${oqGrp(L).map(G=>`${G.g?`<tr class="gh"><td translate="no">${esc(G.g)}</td><td>${dlF(dlR(G.L.reduce((t,[x])=>t+oqVal(x),0)))}</td></tr>`:''}${G.L.map(([x])=>`<tr><td translate="no">${esc(x.d)}${x.n?`<small>${esc(x.n)}</small>`:''}${x.u||+dlN(x.q)!==1?`<small>${oqQty(x)}</small>`:''}</td><td>${dlF(oqVal(x))}</td></tr>`).join('')}`).join('')}</table>`;
+/* the lines as the client reads them: the table of the paper (13g5-paper.js); the name of a product only when there are several */
+const oqTable=L=>`<table class="oqt"><thead><tr><th>العمل</th><th>الكمية</th><th>سعر الوحدة</th><th>المجموع</th></tr></thead><tbody>${oqGrp(L).map(G=>`${G.g&&oqMulti(L)?`<tr class="gh"><td colspan="4" translate="no">${esc(G.g)}</td></tr>`:''}${G.L.map(([x])=>`<tr><td translate="no">${esc(x.d)}${x.n?`<small>${esc(x.n)}</small>`:''}</td><td><bdi>${oqF(dlN(x.q))}${x.u?' '+esc(x.u):''}</bdi></td><td>${dlF(dlN(x.p))}</td><td>${dlF(oqVal(x))}</td></tr>`).join('')}`).join('')}</tbody></table>`;
 
 /* ---------- the page ---------- */
 const OQ_ST=['القطع والأسعار','التفاصيل','الحفظ'];
@@ -94,7 +94,7 @@ const dlCheckQ=f=>oqCheck(f,2);
 const oqNum=x=>({d:x.d.trim(),q:dlN(x.q),p:dlN(x.p),k:x.k||'x',u:x.u||'',n:x.n||'',g:x.g||''});
 const dlQof=f=>{const S=dlSum(f);return{lines:f.L.map(oqNum),sub:S.s,disc:S.d,ship:S.h,em:f.em,tax:S.v,fee:S.w,total:S.t,until:f.until,no:f.no.trim(),hi:f.hi.trim(),note:f.note.trim(),at:Date.now()}};
 /* what deal_set receives, from the form or from an offer already saved */
-const oqPay=(f,o,send)=>({lines:f.L.map(x=>{const y=oqNum(x);return{...y,q:String(y.q),p:String(y.p)}}),vat:!!(f.vat&&settings.lTrn),until:f.until,note:f.note||'',hi:f.hi||'',no:f.no||'',em:f.em||'',ship:String(dlN(f.sh)||0),dt:f.dt==='f'?'f':'p',dv:String(dlN(f.dv)||0),co:settings.lName,wa:waNum(settings.lPhone||settings.cPhone||''),ch:chRows(o),ms:f.ms||[],send});
+const oqPay=(f,o,send)=>({lines:f.L.map(x=>{const y=oqNum(x);return{...y,q:String(y.q),p:String(y.p)}}),vat:!!(f.vat&&settings.lTrn),until:f.until,note:f.note||'',hi:f.hi||'',no:f.no||'',em:f.em||'',ship:String(dlN(f.sh)||0),dt:f.dt==='f'?'f':'p',dv:String(dlN(f.dv)||0),co:settings.lName,wa:waNum(settings.lPhone||settings.cPhone||''),ch:chRows(o),ms:f.ms||[],pt:dlParty(),send});
 const oqOf=q=>({ms:q.ms||[],L:q.lines.map(x=>({...x,q:String(x.q),p:String(x.p)})),vat:!!q.vat,until:q.until,note:q.note||'',hi:q.hi||'',no:q.no||'',em:q.em||'',sh:String(q.ship||0),dt:q.dt||'p',dv:String(q.dv||0)});
 /* the voice asks for the prices still missing, one by one */
 const oqAsk=()=>{const f=DLV.f;if(!f||f.k!=='q'||f.st)return null;const i=f.L.findIndex(oqBad);if(i<0)return null;const x=f.L[i],qn=!(dlN(x.q)>0),nm=[x.d,x.n,x.g].filter(Boolean).join('، ');

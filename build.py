@@ -32,15 +32,23 @@ def top_level(src):
         if re.match(r'(async function |function |const |let |window\.|document\.|addEventListener)', line) and cur: out.append('\n'.join(cur)); cur = []
         cur.append(line)
     return out + ['\n'.join(cur)]
-got, parts = set(), []
-for m in mods:
-    if m.endswith('26-salon3d.js'): continue
-    for c in top_level(open(m, encoding='utf-8').read()):
-        names = set(re.findall(r'^function (\w+)', c)) if c.startswith('function') else (set(re.findall(r'(?:^const |^let |,|;const )(\w+)=', c.split('\n')[0])) if c.startswith(('const ', 'let ')) else set())
-        hit = {n for n in NEED if n in names and n not in got}
-        if hit: got |= hit; parts.append(c)
-lost = [n for n in NEED if n not in got]
-if lost: sys.exit('salon3d: not found in the app modules: ' + ' '.join(lost))
+def copy_named(need, skip, what):
+    got, parts = set(), []
+    for m in mods:
+        if m.endswith(skip): continue
+        for c in top_level(open(m, encoding='utf-8').read()):
+            names = set(re.findall(r'^(?:async )?function (\w+)', c)) if c.startswith(('function', 'async function')) else (set(re.findall(r'(?:^const |^let |,|;const )(\w+)=', c.split('\n')[0])) if c.startswith(('const ', 'let ')) else set())
+            hit = {n for n in need if n in names and n not in got}
+            if hit: got |= hit; parts.append(c)
+    lost = [n for n in need if n not in got]
+    if lost: sys.exit(what + ': not found in the app modules: ' + ' '.join(lost))
+    return parts
+parts = copy_named(NEED, '26-salon3d.js', 'salon3d')
+# 26/12: the paper of the price offer for the client's «تحميل PDF»: the app's own drawing (13g5-paper.js) and PDF writer, copied the same way
+PAPER = '''PW PC PFS nf hx0 PCOLOR hx u16 PMIR pdfNew pText pRect pLine pGS b64d PFB ttfParse pfLoad AR LAMALEF isNSM jType bcls MIRR ZW tShape tVis tCache tRun tW tWrap pImg zDeflate pdfBytes XR bGap bPara bCont paginate
+ dlN dlR dlF dlD dlWords oqF oqQS oqRows oqVal oqGrp OQC oqMulti oqTb oqPaper n0'''.split()
+open(OUT + '/js/offerpdf.js', 'w', encoding='utf-8').write('/* Asalat Orders — the paper of the price offer for the client page, built ' + build + ' by build.py from src/js/app. Do not edit. */\n(()=>{\nconst prefs={lang:"ar"},pdfLang=()=>"ar",isRTL=()=>true,trText=s=>s,unitText=s=>s,esc=s=>s;\n'
+    + '\n'.join(copy_named(PAPER, '26-salon3d.js', 'offerpdf')) + '\nwindow.OFFERPDF={make:oqPaper};\n})();\n')
 v = open(SRC + '/js/app/26-salon3d.js', encoding='utf-8').read()
 v = v[v.index('/* opt (the client'):v.index('\nlet S3D=null;')]
 open(OUT + '/js/salon3d.js', 'w', encoding='utf-8').write('/* Asalat Orders — the 3D salon for the client page, built ' + build + ' by build.py from src/js/app. Do not edit. */\n(()=>{\nconst settings={},load=(k,d)=>d,store=()=>{},itemUid=()=>"",itemTitle=()=>"",askDlg=async()=>false;let S3D=null;const SV=g=>{if(!g.sv&&(g.etype||{}).sv)g.sv=g.etype.sv;return g};const s3get=async()=>"",s3put=()=>{};\n'
