@@ -109,7 +109,7 @@ begin
     if sub - disc + ship + tax - fee <= 0 then raise exception 'lines'; end if;
     q := jsonb_build_object('v', coalesce((q->>'v')::int,0) + 1, 'st', case when coalesce((p->>'send')::boolean,false) then 'sent' else 'draft' end, 'lines', L, 'vat', tax > 0,
            'sub', sub, 'tax', tax, 'fee', fee, 'total', sub - disc + ship + tax - fee, 'disc', disc, 'dt', case when p->>'dt' = 'f' then 'f' else 'p' end, 'dv', dv, 'ship', ship, 'em', left(btrim(coalesce(p->>'em','')),40), 'no', left(btrim(coalesce(p->>'no','')),30), 'hi', left(btrim(coalesce(p->>'hi','')),1000), 'note', left(btrim(coalesce(p->>'note','')),1000), 'until', (p->>'until')::date::text, 'co', left(btrim(coalesce(p->>'co','')),120), 'wa', left(regexp_replace(coalesce(p->>'wa',''),'\D','','g'),15), 'ch', case when jsonb_typeof(p->'ch') = 'array' then p->'ch' else '[]'::jsonb end, 'at', public.fnow(),
-           'ms', case when jsonb_typeof(p->'ms') = 'array' and length((p->'ms')::text) < 6000 then p->'ms' else '[]'::jsonb end)
+           'ms', case when jsonb_typeof(p->'ms') = 'array' and length((p->'ms')::text) < 40000 then p->'ms' else '[]'::jsonb end)
          || case when coalesce((p->>'send')::boolean,false) then jsonb_build_object('code', public.deal_code()) else '{}'::jsonb end
          || case when tax > 0 then jsonb_build_object('trn', s->>'lTrn') else '{}'::jsonb end;
     d := (d - 'c' - 'force') || jsonb_build_object('q', q); e := jsonb_build_object('v', q->'v', 'total', q->'total', 'send', q->>'st' = 'sent');
@@ -339,5 +339,5 @@ end $$;
 revoke all on function public.deal_ok(jsonb), public.deal_code(), public.deal_find(text), public.deal_scan(), public.deal_num(text,numeric), public.deal_got(jsonb), public.deal_phase(jsonb), public.deal_h(jsonb,jsonb), public.deal_pays(jsonb,numeric), public.deal_client(text),
   public.deal_set(text,text,jsonb,text), public.deal_prices(jsonb), public.client_deal(text,text,jsonb) from public, anon, authenticated;
 grant execute on function public.deal_set(text,text,jsonb,text), public.deal_prices(jsonb), public.deal_find(text) to authenticated;
-grant execute on function public.client_deal(text,text,jsonb) to anon, authenticated;
+grant execute on function public.client_deal(text,text,jsonb), public.deal_keep(text) to anon, authenticated;   -- deal_keep: called by the policy above
 select 'Asalat deals ready' as result;
