@@ -194,7 +194,7 @@ document.addEventListener('click',e=>{const t=e.target;
  else if(d.allorders!=null){ofilt='all';OF.grp='all';view='orders';render()}
  else if(d.resume!=null)resumeLast();
  else if(d.refresh!=null)doRefresh();
- else if(d.rec){if(d.rec==='audio')startAudio(d.tgt);else pickFile(d.rec,d.tgt)}
+ else if(d.rec){const sl=rec&&d.rec==='audio'?undefined:mslFrom(d);if(sl===null)return;if(d.rec==='audio')startAudio(d.tgt,sl);else pickFile(d.rec,d.tgt,sl)}
  else if(d.mdel){const m=allMedia(order).find(x=>x.id===d.mdel);delId=d.mdel;delKind='m';$('#dlg2t').textContent='حذف التسجيل؟';$('#dlg2m').textContent=(m&&m.kind==='audio'?'الملاحظة الصوتية':'الفيديو')+' سيُحذف نهائياً ولا يمكن استرجاعه.';$('#dlg2').hidden=false}
  else if(d.fsz){prefs.font=d.fsz;savePrefs();applyFont();render(true)}});
 function setStatus(id,st){setOrderStatus(id,st==='canceled'?'canceled':'reactivate')}

@@ -48,3 +48,8 @@
 .cfbox{margin-top:12px;padding:10px 12px;border-radius:12px;background:light-dark(#fdf3df,#3a2f16);display:grid;gap:10px}.cfbox p{margin:0;display:flex;gap:8px;align-items:flex-start;line-height:1.5}.cfbox svg{flex:none;width:20px;height:20px;margin-top:2px}.cfbox .btn{width:100%;min-height:48px;justify-content:center}
 .cfbox.ok{background:light-dark(#E1EBE8,#123130);grid-template-columns:minmax(0,1fr) auto;align-items:center}.cfun{min-height:44px;padding:0 10px;border:0;background:none;color:inherit;font:inherit;text-decoration:underline;cursor:pointer}
 .dzq{margin:0;padding:10px 12px;border-radius:10px;background:var(--bg);color:var(--ink);line-height:1.6;overflow-wrap:anywhere}
+
+/* 26/12: attachments with ready titles */
+.mslots{display:grid;gap:8px;margin-top:10px}.mslot{border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;display:grid;gap:8px}.mslot.has{border-color:var(--brand)}
+.mslot>b{display:flex;align-items:center;gap:8px;line-height:1.5}.mslot>b>span{flex:1;min-width:0}.mslot>b svg{flex:none;width:20px;height:20px}.mslot .media{margin-top:0}
+.msb{display:flex;flex-wrap:wrap;gap:8px}.msb .btn{flex:1 1 30%;min-height:44px;padding-inline:8px}

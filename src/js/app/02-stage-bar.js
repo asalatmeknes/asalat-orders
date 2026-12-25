@@ -109,7 +109,7 @@ function sReview(it){const is=vsM()?issues(it).filter(x=>/^الضلع|شكل ا�
  ${tbList(it).length?`<div class="sheet"><h3>الطاولات</h3><p class="note" style="margin:0">${esc(tbLine(it))}</p></div>`:''}${String(it.note||'').trim()?`<div class="sheet"><h3>ملاحظات</h3><p class="note" style="margin:0;white-space:pre-line" translate="no">${esc(it.note)}</p></div>`:''}
  ${(it.media||[]).length?`<span class="lbl">التسجيلات والصور</span>${mediaList(it,false)}`:''}`}
 /* 26/12 (asked): the recordings, videos, photos and the written note have a step of their own, just before the review */
-function sMedia(it){return `<h2>المرفقات والملاحظات</h2><p class="note">سجّل صوتاً أو فيديو، أو أرفق صوراً، أو اكتب ملاحظة. هذه المرحلة اختيارية.</p>${mediaBlock(edit)}
+function sMedia(it){return `<h2>المرفقات والملاحظات</h2><p class="note">أضف ما هو متوفر فقط، ثم اضغط «التالي». كل هذه المرفقات اختيارية.</p>${mediaBlock(edit)}
  <label class="lbl" for="nt">ملاحظات (لون، قماش، للورشة)</label><textarea id="nt" data-f="note" rows="3">${esc(it.note)}</textarea>`}
 /* 26/12 (asked): no «+ ستائر», «+ صالون آخر» or «حذف هذا الصالون» here: another product and the deletion are on the order's page */
 function vSalon(it){ensure(it);if(cvOn(it))return vConv(it);const skip=sskip(it);if(!(sstep>=0&&sstep<=SLAST))sstep=0;while(skip.includes(sstep)&&sstep<SLAST)sstep++;
@@ -136,7 +136,7 @@ function vCurtain(it){ensureC(it);const n=Math.min(3,+it.layers||1);
   ${ly.end==='none'?`<p class="note">يبقى القماش بطوله كما هو، بدون قص</p>`:''}${ly.end==='floor'?`<div class="unit" style="margin-top:8px"><input data-lgap="${j}" inputmode="decimal" lang="en" dir="ltr" value="${esc(ly.gap)}" aria-label="المسافة فوق الأرض"><span>cm فوق الأرض</span></div>`:ly.end==='cush'?`<p class="note">${num(it.height)?`طول هذه الطبقة: <b><bdi dir="ltr">${f1(cLayLen(it,j))} cm</bdi></b> · `:''}طول الستارة ناقص <bdi dir="ltr">${CUSH_DROP} cm</bdi></p>`:''}
   <span class="lbl">اتجاه الفتح</span>${cSplits(it)[j]==='2'?`<p class="note">من الوسط (القطعتان)</p>`:`<div class="tiles">${[['right','إلى اليمين'],['left','إلى اليسار']].map(([k,v])=>`<button class="tile" style="min-height:52px" data-ldir="${j}:${k}" aria-pressed="${ly.dir===k}">${v}</button>`).join('')}</div>`}</div>`}).join('')}`}
  <label class="lbl" for="nt">ملاحظات الستارة</label><textarea id="nt" data-f="note" rows="2">${esc(it.note)}</textarea>
- <span class="lbl">ملاحظات صوتية وفيديو لهذه الستارة</span>${mediaBlock(edit)}
+ <span class="lbl">مرفقات الستارة (اختيارية)</span>${mediaBlock(edit)}
  ${DL&&!vsOn()?`<div class="row"><button class="btn main" data-pdf="${edit}"><i data-lucide="file-down"></i>PDF لهذه الستارة</button></div>`:''}
  <div class="row"><button class="btn" data-delitem><i data-lucide="trash-2"></i>حذف</button></div>`}
 
