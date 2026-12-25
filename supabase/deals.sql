@@ -5,6 +5,7 @@
 --     q:  { v, st 'draft'|'sent'|'ok'|'no', lines:[{d,q,p,g,k,u,n}], disc, dt, dv, ship, em, no, hi, vat, trn, sub, tax, total, note, until, at, okAt, okBy 'client'|'mgr', why, seen },
 --     c:  { no, st 'draft'|'sent'|'signed'|'skip', date, name, idn, phone, email, days, storage, fine, notes, sp:{}, pays:[{a,d}], party:{}, terms:[], at,
 --           sig:{n, at, p:[...]}, sha }          the text is copied into the contract: a later change of the terms never touches it
+--     25/12: q,c: code, rcv:{at,by,how 'wa'|'hand',why,rep} the WhatsApp message received · dl:{at,code,rcv} received by the client · oq:[offers replaced] · wx:[conversations exported]
 --     rc: [ { id, a, d, how, note, at, by, x } ]  what was received (x = cancelled, kept)
 --     force  the page opened whole by hand · old:[contracts cancelled] · hist:[...] }
 -- The client's page (his secret link): the offer only → once agreed, the contract → signed, the first payment → received, everything.
@@ -31,12 +32,18 @@ begin
 end $$;
 create or replace function public.deal_got(d jsonb) returns numeric language sql immutable as $$
   select coalesce(sum((x->>'a')::numeric),0) from jsonb_array_elements(coalesce(d->'rc','[]'::jsonb)) x where not coalesce((x->>'x')::boolean,false) $$;
--- offer → contract → pay → open
+-- 25/12 (his rule): an agreement or a signature is complete only when the client's WhatsApp message has arrived: the manager presses «وصلتني» (x.rcv).
+-- Every offer and contract sent from now on carries a code (x.code), written in the message and on the paper. Without a code = from before this rule: complete.
+create or replace function public.deal_ok(x jsonb) returns boolean language sql immutable as $$
+  select x is not null and (x ? 'rcv' or not x ? 'code' or coalesce(x->>'okBy','') = 'mgr') $$;
+create or replace function public.deal_code() returns text language sql volatile set search_path = public as $$ select upper(substr(md5(gen_random_uuid()::text),1,4)) $$;
+-- offer → okwa (agreed, the message awaited) → agreed → contract → signwa (signed, the message awaited) → pay → open
 create or replace function public.deal_phase(d jsonb) returns text language sql immutable set search_path = public as $$
   select case when d ? 'lost' then 'closed' when d is null or coalesce((d->>'force')::boolean,false) then 'open'
+    when d->'c'->>'st' = 'signed' and not public.deal_ok(d->'c') then 'signwa'
     when coalesce(d->'c'->>'st','') in ('signed','skip') then case when public.deal_got(d) >= coalesce((d->'c'->'pays'->0->>'a')::numeric, 0) and public.deal_got(d) > 0 then 'open' else 'pay' end
     when d->'c'->>'st' = 'sent' then 'contract'
-    when d->'q'->>'st' = 'ok' then 'agreed'
+    when d->'q'->>'st' = 'ok' then case when public.deal_ok(d->'q') then 'agreed' else 'okwa' end
     when d->'q'->>'st' in ('sent','no') then 'offer' else 'none' end $$;
 create or replace function public.deal_h(d jsonb, e jsonb) returns jsonb language sql stable security definer set search_path = public as $$
   select d || jsonb_build_object('hist', coalesce(d->'hist','[]'::jsonb) || jsonb_build_array(e || jsonb_build_object('at', public.fnow()))) $$;
@@ -96,10 +103,14 @@ begin
       tax := round((sub-disc+ship)*0.05,2);
     end if;
     if (p->>'until')::date < td then raise exception 'dates'; end if;
+    -- 25/12: what was sent to the client is never overwritten: every replaced offer stays, with its answer
+    if coalesce(q->>'st','') in ('sent','ok','no') then d := d || jsonb_build_object('oq', coalesce(d->'oq','[]'::jsonb) || jsonb_build_array(q || jsonb_build_object('repAt', public.fnow()))); end if;
     fee := public.visit_paid(p_order);                                    -- the visit's fee, already paid, is taken off
     if sub - disc + ship + tax - fee <= 0 then raise exception 'lines'; end if;
     q := jsonb_build_object('v', coalesce((q->>'v')::int,0) + 1, 'st', case when coalesce((p->>'send')::boolean,false) then 'sent' else 'draft' end, 'lines', L, 'vat', tax > 0,
-           'sub', sub, 'tax', tax, 'fee', fee, 'total', sub - disc + ship + tax - fee, 'disc', disc, 'dt', case when p->>'dt' = 'f' then 'f' else 'p' end, 'dv', dv, 'ship', ship, 'em', left(btrim(coalesce(p->>'em','')),40), 'no', left(btrim(coalesce(p->>'no','')),30), 'hi', left(btrim(coalesce(p->>'hi','')),1000), 'note', left(btrim(coalesce(p->>'note','')),1000), 'until', (p->>'until')::date::text, 'co', left(btrim(coalesce(p->>'co','')),120), 'wa', left(regexp_replace(coalesce(p->>'wa',''),'\D','','g'),15), 'ch', case when jsonb_typeof(p->'ch') = 'array' then p->'ch' else '[]'::jsonb end, 'at', public.fnow())
+           'sub', sub, 'tax', tax, 'fee', fee, 'total', sub - disc + ship + tax - fee, 'disc', disc, 'dt', case when p->>'dt' = 'f' then 'f' else 'p' end, 'dv', dv, 'ship', ship, 'em', left(btrim(coalesce(p->>'em','')),40), 'no', left(btrim(coalesce(p->>'no','')),30), 'hi', left(btrim(coalesce(p->>'hi','')),1000), 'note', left(btrim(coalesce(p->>'note','')),1000), 'until', (p->>'until')::date::text, 'co', left(btrim(coalesce(p->>'co','')),120), 'wa', left(regexp_replace(coalesce(p->>'wa',''),'\D','','g'),15), 'ch', case when jsonb_typeof(p->'ch') = 'array' then p->'ch' else '[]'::jsonb end, 'at', public.fnow(),
+           'ms', case when jsonb_typeof(p->'ms') = 'array' and length((p->'ms')::text) < 6000 then p->'ms' else '[]'::jsonb end)
+         || case when coalesce((p->>'send')::boolean,false) then jsonb_build_object('code', public.deal_code()) else '{}'::jsonb end
          || case when tax > 0 then jsonb_build_object('trn', s->>'lTrn') else '{}'::jsonb end;
     d := (d - 'c' - 'force') || jsonb_build_object('q', q); e := jsonb_build_object('v', q->'v', 'total', q->'total', 'send', q->>'st' = 'sent');
   elsif p_act = 'agreed' then                     -- agreed on WhatsApp: the offer was sent, the client does not have to press
@@ -107,6 +118,8 @@ begin
     d := d || jsonb_build_object('q', (q - 'why') || jsonb_build_object('st','ok','okAt',public.fnow(),'okBy','mgr'));
   elsif p_act in ('contract','skip') then         -- skip = no contract, only the plan of the payments
     if coalesce(q->>'st','') <> 'ok' or coalesce(c->>'st','') in ('signed','skip') then raise exception 'step'; end if;
+    if not public.deal_ok(q) then raise exception 'ack'; end if;
+    if c->>'st' = 'sent' then d := d || jsonb_build_object('old', coalesce(d->'old','[]'::jsonb) || jsonb_build_array(c || jsonb_build_object('voidAt',public.fnow(),'voidWhy','استُبدل بنسخة معدّلة'))); end if;
     x := public.deal_pays(p->'pays', (q->>'total')::numeric);
     if p_act = 'skip' then c := jsonb_build_object('st','skip','pays',x,'at',public.fnow());
     else
@@ -117,7 +130,8 @@ begin
         'st', case when coalesce((p->>'send')::boolean,false) then 'sent' else 'draft' end, 'date', td::text, 'name', left(btrim(p->>'name'),120), 'idn', left(btrim(coalesce(p->>'idn','')),40),
         'phone', left(btrim(coalesce(p->>'phone','')),40), 'email', left(btrim(coalesce(p->>'email','')),120), 'days', (p->>'days')::int,
         'storage', public.deal_num(coalesce(nullif(p->>'storage',''),'0'), 100000), 'fine', public.deal_num(coalesce(nullif(p->>'fine',''),'0'), 100000), 'notes', left(btrim(coalesce(p->>'notes','')),2000),
-        'sp', coalesce(p->'sp','{}'::jsonb), 'pays', x, 'party', coalesce(p->'party','{}'::jsonb), 'terms', p->'terms', 'total', q->'total', 'at', public.fnow());
+        'sp', coalesce(p->'sp','{}'::jsonb), 'pays', x, 'party', coalesce(p->'party','{}'::jsonb), 'terms', p->'terms', 'total', q->'total', 'at', public.fnow())
+        || case when coalesce((p->>'send')::boolean,false) then jsonb_build_object('code', public.deal_code()) else '{}'::jsonb end;
     end if;
     d := d || jsonb_build_object('c', c); e := jsonb_build_object('no', c->'no', 'send', c->>'st' = 'sent');
   elsif p_act = 'cvoid' then                      -- a contract sent or signed is cancelled (kept), a new one can be made
@@ -127,6 +141,7 @@ begin
     d := (d - 'c' - 'force') || jsonb_build_object('old', coalesce(d->'old','[]'::jsonb) || jsonb_build_array(c || jsonb_build_object('voidAt',public.fnow(),'voidWhy',t))); e := jsonb_build_object('no', c->'no', 'why', t);
   elsif p_act = 'pay' then
     if coalesce(c->>'st','') not in ('signed','skip') then raise exception 'step'; end if;
+    if c->>'st' = 'signed' and not public.deal_ok(c) then raise exception 'ack'; end if;
     a := public.deal_num(p->>'a', 100000000); if a <= 0 or a > (q->>'total')::numeric - public.deal_got(d) then raise exception 'much'; end if;
     if (p->>'d')::date > td or coalesce(p->>'how','') not in ('cash','bank','cheque','card') then raise exception 'dates'; end if;
     x := jsonb_build_object('id','rc' || replace(gen_random_uuid()::text,'-',''), 'n', jsonb_array_length(coalesce(d->'rc','[]'::jsonb)) + 1, 'a', a, 'd', (p->>'d')::date::text, 'how', p->>'how',
@@ -136,6 +151,25 @@ begin
     t := left(btrim(coalesce(p->>'why','')),300); if t = '' then raise exception 'why'; end if;
     if not exists(select 1 from jsonb_array_elements(coalesce(d->'rc','[]'::jsonb)) r where r->>'id' = p->>'id' and not coalesce((r->>'x')::boolean,false)) then raise exception 'not_found'; end if;
     d := d || jsonb_build_object('rc', (select jsonb_agg(case when r->>'id' = p->>'id' then r || jsonb_build_object('x',true,'xwhy',t) else r end order by i) from jsonb_array_elements(d->'rc') with ordinality z(r,i))); e := jsonb_build_object('why', t);
+  elsif p_act = 'ack' then                        -- «وصلتني»: his message is there (wa); or completed by hand with the reason: signed on paper, no WhatsApp … (hand)
+    t := p->>'k'; x := case t when 'q' then q when 'c' then c when 'd' then d->'dl' end;
+    if x is null or (t = 'q' and x->>'st' <> 'ok') or (t = 'c' and x->>'st' <> 'signed') then raise exception 'step'; end if;
+    if x ? 'rcv' then return jsonb_build_object('ok', true, 'deal', d); end if;
+    if p->>'how' = 'hand' then if btrim(coalesce(p->>'why','')) = '' then raise exception 'why'; end if; elsif coalesce(p->>'how','') <> 'wa' then raise exception 'bad'; end if;
+    x := x || jsonb_build_object('rcv', jsonb_strip_nulls(jsonb_build_object('at', public.fnow(), 'by', public.my_name(), 'how', p->>'how', 'why', nullif(left(btrim(coalesce(p->>'why','')),300),''))));
+    d := d || jsonb_build_object(case t when 'd' then 'dl' else t end, x); e := jsonb_strip_nulls(jsonb_build_object('w', t, 'how', p->>'how', 'why', x->'rcv'->'why'));
+  elsif p_act = 'msg' then                        -- the manager opened WhatsApp with his answer (q, c, d) or the receipt of a payment (r)
+    t := p->>'k';
+    if t = 'r' then
+      if not exists(select 1 from jsonb_array_elements(coalesce(d->'rc','[]'::jsonb)) r where r->>'id' = p->>'id') then raise exception 'not_found'; end if;
+      d := d || jsonb_build_object('rc', (select jsonb_agg(case when r->>'id' = p->>'id' then r || jsonb_build_object('msg',public.fnow()) else r end order by i) from jsonb_array_elements(d->'rc') with ordinality z(r,i)));
+    else
+      x := case t when 'q' then q when 'c' then c when 'd' then d->'dl' end; if x is null or not x ? 'rcv' then raise exception 'step'; end if;
+      d := d || jsonb_build_object(case t when 'd' then 'dl' else t end, x || jsonb_build_object('rcv', (x->'rcv') || jsonb_build_object('rep', public.fnow())));
+    end if; e := jsonb_build_object('w', t);
+  elsif p_act = 'chat' then                       -- the WhatsApp conversation exported from his phone, kept with the file (only added)
+    x := p->'f'; if jsonb_typeof(x) <> 'object' or coalesce(x->>'name','') = '' or length(x::text) > 6000 then raise exception 'bad'; end if;
+    d := d || jsonb_build_object('wx', coalesce(d->'wx','[]'::jsonb) || jsonb_build_array(x || jsonb_build_object('at', public.fnow(), 'by', public.my_name()))); e := jsonb_build_object('name', x->'name');
   elsif p_act = 'd3' then                         -- the 3D shown with the offer, the rest of the page still closed
     d := case when coalesce((p->>'on')::boolean,false) then d || jsonb_build_object('d3',true) else d - 'd3' end; e := jsonb_build_object('on', coalesce((p->>'on')::boolean,false));
   elsif p_act = 'lost' then                       -- no agreement, with the reason (the app archives the order)
@@ -182,15 +216,16 @@ begin
   if ph = 'closed' then return jsonb_build_object('phase','closed','wa',q->'wa'); end if;
   if ph = 'none' then return case when d ? 'hist' and (q->>'v')::int > 1 then jsonb_build_object('phase','wait') end; end if;   -- a new offer is being written
   if coalesce(q->>'st','') = 'draft' then return null; end if;
-  r := jsonb_build_object('phase', ph, 'today', (now() at time zone 'Asia/Dubai')::date::text, 'offer', q - 'okBy' - 'seen', 'd3', coalesce((d->>'d3')::boolean,false));
+  r := jsonb_build_object('phase', ph, 'today', (now() at time zone 'Asia/Dubai')::date::text, 'offer', q - 'okBy' - 'seen' - 'rcv' - 'ms' - 'doc', 'd3', coalesce((d->>'d3')::boolean,false));
   if c is not null and c->>'st' in ('sent','signed') then
     -- the number of the identity card is never shown whole on a page that opens with a link
-    r := r || jsonb_build_object('contract', (c - 'sha') || jsonb_build_object('idn', case when length(c->>'idn') > 7 then left(c->>'idn',3) || '••••••' || right(c->>'idn',4) else '' end));
+    r := r || jsonb_build_object('contract', (c - 'sha' - 'rcv') || jsonb_build_object('idn', case when length(c->>'idn') > 7 then left(c->>'idn',3) || '••••••' || right(c->>'idn',4) else '' end));
   end if;
   if c is not null and c->>'st' in ('signed','skip') then
     r := r || jsonb_build_object('pays', c->'pays', 'got', public.deal_got(d), 'total', q->'total',
       'rc', (select coalesce(jsonb_agg(jsonb_build_object('n',x->'n','a',x->'a','d',x->'d','how',x->'how') order by x->>'d', (x->>'n')::int),'[]'::jsonb) from jsonb_array_elements(coalesce(d->'rc','[]'::jsonb)) x where not coalesce((x->>'x')::boolean,false)));
   end if;
+  if d ? 'dl' then r := r || jsonb_build_object('dl', jsonb_build_object('at', d->'dl'->'at', 'code', d->'dl'->'code', 'ok', public.deal_ok(d->'dl'))); end if;
   return r;
 end $$;
 
@@ -215,6 +250,14 @@ begin
     if coalesce(c->>'st','') <> 'signed' then raise exception 'changed'; end if;
     if not c ? 'doc' then d := d || jsonb_build_object('c', c || jsonb_build_object('doc', public.fnow())); perform public.fput('deals/' || oid, d); end if;
     return jsonb_build_object('ok', true, 'deal', public.deal_client(oid));
+  elsif p_act = 'qdoc' then                       -- he opened WhatsApp to send his agreement
+    if coalesce(q->>'st','') <> 'ok' then raise exception 'changed'; end if;
+    if not q ? 'doc' then d := d || jsonb_build_object('q', q || jsonb_build_object('doc', public.fnow())); perform public.fput('deals/' || oid, d); end if;
+    return jsonb_build_object('ok', true, 'deal', public.deal_client(oid));
+  elsif p_act = 'got' then                        -- delivered: he received everything, in good state
+    if coalesce(o->>'stage','') <> 'done' or q is null then raise exception 'changed'; end if;
+    if d ? 'dl' then return jsonb_build_object('ok', true, 'deal', public.deal_client(oid)); end if;
+    d := d || jsonb_build_object('dl', jsonb_build_object('at', public.fnow(), 'code', public.deal_code())); nk := 'dcgot';
   elsif p_act in ('yes','no') then
     if coalesce(q->>'st','') <> 'sent' or (p->>'v') is distinct from (q->>'v') then raise exception 'changed'; end if;    -- he answers the offer he read
     if p_act = 'yes' then
@@ -241,6 +284,17 @@ begin
   return jsonb_build_object('ok', true, 'deal', public.deal_client(oid));
 end $$;
 
+-- the link of the client's message opened by the manager: which order is it?
+create or replace function public.deal_find(p_token text) returns text language plpgsql stable security definer set search_path = public as $$
+begin if not public.is_manager() then raise exception 'forbidden'; end if; return (select order_id from public.client_links where token = p_token); end $$;
+
+-- 25/12: an order with a signed contract (or money received) is a proof: it is archived, never deleted for good — by the app or by hand
+create or replace function public.deal_keep(p_path text) returns boolean language sql stable security definer set search_path = public as $$
+  select split_part(p_path,'/',1) = 'orders' and exists(select 1 from public.docs where path = 'deals/' || split_part(p_path,'/',2)
+    and (data->'c'->>'st' in ('signed','skip') or public.deal_got(data) > 0 or jsonb_path_exists(data, '$.old[*] ? (exists(@.sig))'))) $$;
+drop policy if exists docs_deals_keep on public.docs;
+create policy docs_deals_keep on public.docs as restrictive for delete to anon, authenticated using (not public.deal_keep(path));
+
 -- once a day (09:25 in Dubai): no answer to an offer for 3 days; a payment two days before, on its day, and when it is late — each told once to the manager
 create or replace function public.deal_scan() returns int
 language plpgsql security definer set search_path = public as $$
@@ -252,6 +306,15 @@ begin
     t := coalesce(nullif(o->'client'->>'nick',''), nullif(o->'client'->>'name',''), '');
     if q->>'st' = 'sent' and td - (to_timestamp((q->>'at')::bigint/1000) at time zone 'Asia/Dubai')::date >= 3 and public.att_once('dqw|' || (d->>'id') || '|' || (q->>'v')) then
       perform public.fput('fnotes/n' || replace(gen_random_uuid()::text,'-',''), jsonb_build_object('k','dqwait','to','mgr','oid',d->>'id','ono',o->'no','title',t,'from',t,'at',public.fnow(),'deal',true)); n := n + 1;
+    end if;
+    -- 25/12: agreed or signed, and his WhatsApp message has not been confirmed since yesterday: the manager is told, and the client's phone (client_push.sql)
+    if q->>'st' = 'ok' and not public.deal_ok(q) and td > (to_timestamp((q->>'okAt')::bigint/1000) at time zone 'Asia/Dubai')::date and public.att_once('dqmsg|' || (d->>'id') || '|' || (q->>'v')) then
+      perform public.fput('fnotes/n' || replace(gen_random_uuid()::text,'-',''), jsonb_build_object('k','dqmsg','to','mgr','oid',d->>'id','ono',o->'no','title',t,'from',t,'at',public.fnow(),'deal',true)); n := n + 1;
+    end if;
+    if d->'c'->>'st' = 'signed' and not public.deal_ok(d->'c') then
+      if td > (to_timestamp((d->'c'->'sig'->>'at')::bigint/1000) at time zone 'Asia/Dubai')::date and public.att_once('dcmsg|' || (d->>'id') || '|' || (d->'c'->>'no')) then
+        perform public.fput('fnotes/n' || replace(gen_random_uuid()::text,'-',''), jsonb_build_object('k','dcmsg','to','mgr','oid',d->>'id','ono',o->'no','title',t,'from',t,'at',public.fnow(),'deal',true)); n := n + 1;
+      end if; continue;
     end if;
     if coalesce(d->'c'->>'st','') not in ('signed','skip') then continue; end if;
     g := public.deal_got(d);
@@ -273,8 +336,8 @@ do $$ begin
   end if;
 end $$;
 
-revoke all on function public.deal_scan(), public.deal_num(text,numeric), public.deal_got(jsonb), public.deal_phase(jsonb), public.deal_h(jsonb,jsonb), public.deal_pays(jsonb,numeric), public.deal_client(text),
+revoke all on function public.deal_ok(jsonb), public.deal_code(), public.deal_find(text), public.deal_scan(), public.deal_num(text,numeric), public.deal_got(jsonb), public.deal_phase(jsonb), public.deal_h(jsonb,jsonb), public.deal_pays(jsonb,numeric), public.deal_client(text),
   public.deal_set(text,text,jsonb,text), public.deal_prices(jsonb), public.client_deal(text,text,jsonb) from public, anon, authenticated;
-grant execute on function public.deal_set(text,text,jsonb,text), public.deal_prices(jsonb) to authenticated;
+grant execute on function public.deal_set(text,text,jsonb,text), public.deal_prices(jsonb), public.deal_find(text) to authenticated;
 grant execute on function public.client_deal(text,text,jsonb) to anon, authenticated;
 select 'Asalat deals ready' as result;

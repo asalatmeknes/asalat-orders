@@ -36,9 +36,9 @@ function oqAll(o){const P=oqPr().pr,L=[],seen={};(o.items||[]).filter(it=>itStag
 const oqNo=o=>{const n=String(oNo(o)||'').replace(/\D/g,'');return n?n+'-1':''};
 function dlNewQ(o){const q=(dealOf(o.id)||{}).q,now=oqAll(o),E=EMIRATES.includes((dtClient(o)||{}).emirate||o.client.emirate)?(dtClient(o)||{}).emirate||o.client.emirate:'',D=oqPr().em,key=x=>[x.g,x.k,x.n].join('|');
  /* an offer already saved keeps its figures; a measure changed since then is said beside its piece */
- const L=q?q.lines.map(x=>{const c=x.k&&x.k!=='x'&&x.g?now.find(y=>key(y)===key({g:x.g,k:x.k,n:x.n||''})):null,df=c&&c.q&&dlR(+c.q)!==dlR(+x.q);return{k:x.k||'x',d:x.d,u:x.u||'',n:x.n||'',g:x.g||'',s:c?c.s:'',m:df?'':c?c.m:'',w:df?'القياس الآن: '+oqF(c.q)+' '+c.u:'',q:String(x.q),p:String(x.p)}}):now.length?now:[];
- return{k:'q',st:0,L,op:{},er:0,vat:q?!!q.vat:!!settings.lTrn,until:q&&q.until>=atToday()?q.until:atAdd(atToday(),Math.max(1,+settings.lDays||15)),note:q?q.note||'':'',hi:q?q.hi||'':'',
-  no:q&&q.no?q.no:oqNo(o),em:q&&q.em!=null?q.em:E,sh:q&&q.em!=null?(+q.ship?String(q.ship):''):oqV(D[E]),dt:q&&q.dt||'p',dv:q&&+q.dv?String(q.dv):''}}
+ const L=q?q.lines.map(x=>{const c=x.k&&x.k!=='x'&&x.g?now.find(y=>key(y)===key({g:x.g,k:x.k,n:x.n||''})):null,ch=c&&(q.ms||[]).find(y=>key({...y,n:y.n||''})===key(c)),df=ch&&c.q&&dlR(+c.q)!==dlR(+x.q)&&dlR(+ch.q)!==dlR(+c.q);return{k:x.k||'x',d:x.d,u:x.u||'',n:x.n||'',g:x.g||'',s:c?c.s:'',m:df?'':c?c.m:'',w:df?'القياس الآن: '+oqF(c.q)+' '+c.u:'',q:String(x.q),p:String(x.p)}}):now.length?now:[];
+ return{k:'q',st:0,L,op:{},er:0,ms:q?q.ms||[]:oqMs(o),vat:q?!!q.vat:!!settings.lTrn,until:q&&q.until>=atToday()?q.until:atAdd(atToday(),Math.max(1,+settings.lDays||15)),note:q?q.note||'':'',hi:q?q.hi||'':'',
+  no:q&&q.no?(q.st==='draft'?q.no:q.no.replace(/-(\d+)$/,(m,n)=>'-'+(+n+1))):oqNo(o),em:q&&q.em!=null?q.em:E,sh:q&&q.em!=null?(+q.ship?String(q.ship):''):oqV(D[E]),dt:q&&q.dt||'p',dv:q&&+q.dv?String(q.dv):''}}
 /* a form kept on the phone since before 25/12 has only its lines */
 const oqOld=f=>{if(f.k==='q'&&f.st==null)Object.assign(f,{st:0,op:{},er:0,hi:'',no:'',em:'',sh:'',dt:'p',dv:'',L:f.L.map(x=>({k:'x',u:'',n:'',m:'',g:'',...x}))});return f};
 
@@ -94,8 +94,8 @@ const dlCheckQ=f=>oqCheck(f,2);
 const oqNum=x=>({d:x.d.trim(),q:dlN(x.q),p:dlN(x.p),k:x.k||'x',u:x.u||'',n:x.n||'',g:x.g||''});
 const dlQof=f=>{const S=dlSum(f);return{lines:f.L.map(oqNum),sub:S.s,disc:S.d,ship:S.h,em:f.em,tax:S.v,fee:S.w,total:S.t,until:f.until,no:f.no.trim(),hi:f.hi.trim(),note:f.note.trim(),at:Date.now()}};
 /* what deal_set receives, from the form or from an offer already saved */
-const oqPay=(f,o,send)=>({lines:f.L.map(x=>{const y=oqNum(x);return{...y,q:String(y.q),p:String(y.p)}}),vat:!!(f.vat&&settings.lTrn),until:f.until,note:f.note||'',hi:f.hi||'',no:f.no||'',em:f.em||'',ship:String(dlN(f.sh)||0),dt:f.dt==='f'?'f':'p',dv:String(dlN(f.dv)||0),co:settings.lName,wa:waNum(settings.lPhone||settings.cPhone||''),ch:chRows(o),send});
-const oqOf=q=>({L:q.lines.map(x=>({...x,q:String(x.q),p:String(x.p)})),vat:!!q.vat,until:q.until,note:q.note||'',hi:q.hi||'',no:q.no||'',em:q.em||'',sh:String(q.ship||0),dt:q.dt||'p',dv:String(q.dv||0)});
+const oqPay=(f,o,send)=>({lines:f.L.map(x=>{const y=oqNum(x);return{...y,q:String(y.q),p:String(y.p)}}),vat:!!(f.vat&&settings.lTrn),until:f.until,note:f.note||'',hi:f.hi||'',no:f.no||'',em:f.em||'',ship:String(dlN(f.sh)||0),dt:f.dt==='f'?'f':'p',dv:String(dlN(f.dv)||0),co:settings.lName,wa:waNum(settings.lPhone||settings.cPhone||''),ch:chRows(o),ms:f.ms||[],send});
+const oqOf=q=>({ms:q.ms||[],L:q.lines.map(x=>({...x,q:String(x.q),p:String(x.p)})),vat:!!q.vat,until:q.until,note:q.note||'',hi:q.hi||'',no:q.no||'',em:q.em||'',sh:String(q.ship||0),dt:q.dt||'p',dv:String(q.dv||0)});
 /* the voice asks for the prices still missing, one by one */
 const oqAsk=()=>{const f=DLV.f;if(!f||f.k!=='q'||f.st)return null;const i=f.L.findIndex(oqBad);if(i<0)return null;const x=f.L[i],qn=!(dlN(x.q)>0),nm=[x.d,x.n,x.g].filter(Boolean).join('، ');
  return{id:'oq'+i+(qn?'q':'p'),ask:qn?`شحال الكمية ديال ${nm}؟`:`شحال سعر ${x.u||'الوحدة'}: ${nm}؟`,put:s=>{const m=String(s).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[،٫]/g,'.').replace(/(\d)[ ,](?=\d{3})/g,'$1').match(/\d+(\.\d{1,2})?/);if(!m||qn&&!(+m[0]>0))return{error:'أحتاج رقماً'};x[qn?'q':'p']=m[0];dlKeep();render(true);return{v:m[0]}}}};

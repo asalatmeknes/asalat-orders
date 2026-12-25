@@ -89,6 +89,7 @@ begin
       if n->>'status' = 'saved' and n->>'stage' in ('work','ready','done') and n->>'stage' is distinct from o->>'stage' then perform public.client_tell(v_oid, n->>'stage', 's|' || (n->>'stage')); end if;
     elsif new.col = 'creqs' then
       if n->>'status' in ('fee','work','ans','done') and n->>'status' is distinct from o->>'status' and n->>'deleted' is null then perform public.client_tell(v_oid, case when n->>'status' = 'done' then 'rdone' else 'reply' end, 'a|' || (n->>'id') || '|' || (n->>'status')); end if;
+    elsif new.col = 'fnotes' and tg_op = 'INSERT' and n->>'k' in ('dqmsg','dcmsg') then perform public.client_tell(v_oid, 'msgwa', 'm|' || (n->>'k') || '|' || public.fnow());   -- 25/12
     elsif new.col = 'fnotes' and tg_op = 'INSERT' and n->>'k' = 'dprem' then
       select data into x from public.docs where path = 'deals/' || v_oid; x := public.deal_next(x);
       if x is not null then perform public.client_tell(v_oid, 'payrem', 'p|' || (x->>'i') || '|' || (x->>'d'), jsonb_build_object('d', x->>'d')); end if;

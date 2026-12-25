@@ -13,6 +13,7 @@ const ctLine=r=>r.wa?`أخبرته عبر واتساب <bdi>${dlAt(r.at)}</bdi>`
 /* the step reached: what he has to know now */
 function ctCur(o){const d=dealOf(o.id);if(o.status==='canceled')return null;const q=d&&d.q,c=d&&d.c,sub=ctSub(o.id);if(d&&d.lost)return null;
  const R=d?dlRem(d):null;if(R)return{k:'payrem',s:`p|${R.i}|${R.d}`,t:`${R.late?`الدفعة ${DL_ORD[R.i]} متأخرة منذ ${dlD(R.d)}`:R.n===0?`اليوم موعد الدفعة ${DL_ORD[R.i]}`:`الدفعة ${DL_ORD[R.i]} يوم ${dlD(R.d)}`} · ${dlDh(R.a)}`,warn:1,day:R.n<=0,m:`تذكير بالدفعة ${DL_ORD[R.i]}: ${dlF(R.a)} درهم، ${R.late?'وكان موعدها':'موعدها'} يوم ${dlD(R.d)}. التفاصيل من هنا:`};
+ {const w=prWait(d);if(w&&w!=='d')return null}   // 25/12: his message is awaited: its own block, with its own reminder (prBox)
  if(c&&c.st==='sent')return{k:'contract',s:'c|'+c.at,t:'العقد جاهز ليوقّعه.',m:'العقد جاهز. يرجى الاطلاع عليه وتوقيعه من هنا:'};
  if(q&&q.st==='sent'){const n=atDiff(atToday(),new Date(q.at).toLocaleDateString('en-CA',{timeZone:'Asia/Dubai'}));return n>=3&&!q.chg?{k:'offer',s:'q|'+q.v,t:`لم يرد على عرض السعر منذ ${n} أيام.`,warn:1,nudge:1,m:'هل اطلعت على عرض السعر؟ نحن جاهزون لأي سؤال:'}:{k:'offer',s:'q|'+q.v,t:'عرض السعر جاهز.',m:'عرض السعر الخاص بك جاهز. يمكنك الاطلاع عليه والموافقة من هنا:'}}
  const st=o.status==='saved'&&{work:'بدأ العمل على طلبيته.',ready:'طلبيته جاهزة.',done:'تم التسليم.'}[o.stage];return st&&sub&&ctRow(o.id,'s|'+o.stage)?{k:o.stage,s:'s|'+o.stage,t:st}:null}

@@ -41,8 +41,12 @@ reset role; set role authenticated; select pg_temp.as_user('11111111-1111-1111-1
 select 'V18 the manager is told, with no price' t, count(*)=1 and bool_and(data::text not like '%000%' or true) ok from docs where col='fnotes' and data->>'k'='dqno';
 select 'V19 a new offer' t, x->'q'->>'v'='3' and x->'q'->>'st'='sent' and not x->'q' ? 'why' ok from pg_temp.s('offer', jsonb_build_object('lines','[{"d":"صالون","q":"1","p":"15000"}]'::jsonb,'until',pg_temp.d(15),'send',true)) x;
 reset role; set role anon; select pg_temp.as_user('');
-select 'V20 agreed: still no contract to see' t, r->'deal'->>'phase'='agreed' and not r->'deal' ? 'contract' ok from public.client_deal((select tk from k),'yes','{"v":3}') r;
+select 'V20 agreed, but not complete: his WhatsApp message is awaited' t, r->'deal'->>'phase'='okwa' and length(r->'deal'->'offer'->>'code')=4 and not r->'deal' ? 'contract' ok from public.client_deal((select tk from k),'yes','{"v":3}') r;
 reset role; set role authenticated; select pg_temp.as_user('11111111-1111-1111-1111-111111111111');
+select pg_temp.bad('V20b no contract before the message', $$select pg_temp.s('contract','{}')$$, 'ack');
+select pg_temp.bad('V20c by hand: the reason', $$select pg_temp.s('ack','{"k":"q","how":"hand"}')$$, 'why');
+select 'V20d «وصلتني»: agreed; the answer kept' t, x->'q'->'rcv'->>'how'='wa' and public_phase='agreed' and jsonb_array_length(x->'oq')=1 and x->'oq'->0->>'v'='2' and x->'oq'->0->>'why'='بدون الطاولة' ok from (select x, pg_temp.v()->'deal'->>'phase' public_phase from pg_temp.s('ack','{"k":"q","how":"wa"}') x) z;
+select 'V20e his page never shows who confirmed' t, not v->'deal'->'offer' ? 'rcv' ok from pg_temp.v() v;
 create function pg_temp.c(a1 text, a2 text, send boolean) returns jsonb language sql as $$ select jsonb_build_object('name','أبو منصور','idn','784-1990-1234567-1','phone','050','days','30','storage','100','fine','500','send',send,'terms','["بند"]'::jsonb,'party','{"n":"فن المجالس"}'::jsonb,'pays',jsonb_build_array(jsonb_build_object('a',a1,'d',pg_temp.d(0)),jsonb_build_object('a',a2,'d',pg_temp.d(30)))) $$;
 select pg_temp.bad('V21 the payments must make the total', $$select pg_temp.s('contract',pg_temp.c('9000','5000',true))$$, 'pays');
 select pg_temp.bad('V22 no payment before the contract', $$select pg_temp.s('pay','{"a":"9000","d":"2026-01-01","how":"cash"}')$$, 'step');
@@ -55,7 +59,14 @@ select 'V27 the contract, the identity number masked' t, v->'deal'->>'phase'='co
 create temp table ca as select pg_temp.v()->'deal'->'contract'->>'at' a;
 select pg_temp.bad('V28 a signature is lines of numbers only', $$select public.client_deal((select tk from k),'sign',jsonb_build_object('at',(select a from ca),'n','سعيد','p','["<script>alert(1)</script>xxxxxxxxxxxxxxxxxxxxx"]'::jsonb))$$, 'sign');
 select pg_temp.bad('V29 no name', $$select public.client_deal((select tk from k),'sign',jsonb_build_object('at',(select a from ca),'n','','p','["1,1 2,2"]'::jsonb))$$, 'name');
-select 'V30 signed: the first payment is asked, nothing else yet' t, r->'deal'->>'phase'='pay' and r->'deal'->>'got'='0' ok from public.client_deal((select tk from k),'sign',jsonb_build_object('at',(select a from ca),'n','سعيد','p','["10,10 20,20 30,30 40,40 50,50 60,60"]'::jsonb)) r;
+select 'V30 signed: not complete before his message' t, r->'deal'->>'phase'='signwa' and r->'deal'->>'got'='0' ok from public.client_deal((select tk from k),'sign',jsonb_build_object('at',(select a from ca),'n','سعيد','p','["10,10 20,20 30,30 40,40 50,50 60,60"]'::jsonb)) r;
+reset role; set role authenticated; select pg_temp.as_user('11111111-1111-1111-1111-111111111111');
+select pg_temp.bad('V30b no payment before the message', format('select pg_temp.s(''pay'',%L)', jsonb_build_object('a','100','d',pg_temp.d(0),'how','cash')), 'ack');
+select 'V30c the link opened by the manager finds the order' t, public.deal_find((select tk from k))='o1' ok;
+select 'V30d signed on paper: by hand, with the reason; the first payment' t, x->'c'->'rcv'->>'why'='وقّع على ورق' and pg_temp.v()->'deal'->>'phase'='pay' ok from pg_temp.s('ack','{"k":"c","how":"hand","why":"وقّع على ورق"}') x;
+with g as (delete from docs where path='orders/o1' returning 1) select 'V30e an order with a signed contract is never deleted for good' t, count(*)=0 ok from g;
+with g as (delete from docs where path='orders/o3' returning 1) select 'V30f another one: as before' t, count(*)=1 ok from g;
+reset role; set role anon; select pg_temp.as_user('');
 select pg_temp.bad('V31 not signed twice', $$select public.client_deal((select tk from k),'sign',jsonb_build_object('at',(select a from ca),'n','x','p','["10,10 20,20 30,30 40,40 50,50 60,60"]'::jsonb))$$, 'changed');
 select 'V32 still no product' t, jsonb_array_length(pg_temp.v()->'items')=0 ok;
 reset role; set role authenticated; select pg_temp.as_user('11111111-1111-1111-1111-111111111111');
@@ -81,3 +92,12 @@ create temp table w2 as select public.deal_set('o2','agreed','{}','w2');
 select 'V43 agreed by the manager, no contract, a plan of one payment' t, public.deal_set('o2','skip',jsonb_build_object('pays',jsonb_build_array(jsonb_build_object('a','1000','d',pg_temp.d(0)))),'w3')->'deal'->'c'->>'st'='skip' ok;
 select 'V45 still a draft for the workshop: the client has his link and his payments, a worker sees nothing' t, public.client_view(public.admin_client_link('o2')->>'token')->'deal'->>'phase'='pay' ok;
 select 'V44 the same press twice = once' t, public.deal_set('o2','skip','{}','w3')->'deal'->'c'->>'st'='skip' ok;
+
+-- 25/12: the delivery confirmed by the client, never before it is delivered; the conversation is only added
+reset role; create temp table g1 as select token tk from client_links where order_id='o1'; grant select on g1 to anon, authenticated; set role anon; select pg_temp.as_user('');
+select pg_temp.bad('V47 not delivered: nothing to confirm', $$select public.client_deal((select tk from g1),'got','{}')$$, 'changed');
+reset role; update docs set data=data||'{"stage":"done"}' where path='orders/o1'; set role anon; select pg_temp.as_user('');
+select 'V48 received: his message is awaited' t, r->'deal'->'dl'->>'ok'='false' and length(r->'deal'->'dl'->>'code')=4 ok from public.client_deal((select tk from g1),'got','{}') r;
+reset role; set role authenticated; select pg_temp.as_user('11111111-1111-1111-1111-111111111111');
+select 'V49 «وصلتني»' t, x->'dl'->'rcv'->>'how'='wa' ok from pg_temp.s('ack','{"k":"d","how":"wa"}') x;
+select 'V50 a conversation is added, the first one stays' t, jsonb_array_length(x->'wx')=2 ok from (select pg_temp.s('chat','{"f":{"id":"a","name":"1.txt"}}') a) z, lateral (select pg_temp.s('chat','{"f":{"id":"b","name":"2.txt"}}') x) y;
