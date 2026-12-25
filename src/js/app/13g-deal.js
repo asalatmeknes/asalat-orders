@@ -56,6 +56,32 @@ function dlSub(o){const d=dealOf(o.id),q=d&&d.q,r=dlRem(d);if(r)return r.late?'�
 function dlBtn(o){if(!CANW()||o.status==='canceled'&&!dealOf(o.id))return'';const d=dealOf(o.id),c=d&&d.c;
  return `<button class="dlbtn" data-dlopen="${esc(o.id)}"><i data-lucide="file-text"></i><span class="grow"><b>عرض السعر والعقد</b><small>${dlSub(o)}</small></span>${d&&c&&(c.st==='signed'||c.st==='skip')?`<span class="dlq">${dlF(dlGot(d))} / ${dlF(d.q.total)}</span>`:''}<i data-lucide="chevron-left"></i></button>`}
 
+/* 25/12 (his choices on the models): the order's page shows the whole way, the same seven steps as the client's page, and under it ONE green button: what he
+   has to do now (offer → contract → first payment → approve). While the client is awaited: a sentence and a WhatsApp reminder. Once confirmed nothing is shown but a late
+   payment; the offer, the contract and the payments are in ⋮ */
+const DL_STEPS=['أخذ القياس','التصميم','عرض السعر','مؤكدة','قيد التنفيذ','جاهزة','مُسلّمة'];
+const dlK=o=>{const s=o.stage,p=dlPhase(dealOf(o.id));return o.status==='saved'&&s==='done'?7:o.status==='saved'&&s==='ready'?5:o.status==='saved'&&(s==='work'||s==='paused')?4:p==='open'?3:p?2:VISITS.some(v=>v.oid===o.id&&vsLive(v))?0:1};
+/* what comes next: {a: the button, go: the form it opens, ed: approve the order} or {w: whom we wait for, m: the reminder}; l = what is wrong */
+function dlNext(o){const d=dealOf(o.id),q=d&&d.q,c=d&&d.c,p=dlPhase(d),k=dlK(o);if(!d)return k>=4||oArc(o)?null:{a:'إعداد عرض السعر',go:'q'};
+ if(p==='none')return{a:'متابعة عرض السعر وإرساله'};
+ if(p==='offer')return q.st==='no'||q.chg?{l:'الزبون يريد تعديل العرض',a:'رؤية طلبه وتعديل العرض'}:{w:'بانتظار رد الزبون على العرض',m:'هل اطلعت على عرض السعر؟ نحن جاهزون لأي سؤال:'};
+ if(p==='agreed')return c&&c.st==='draft'?{a:'متابعة العقد وإرساله'}:{a:'تحضير العقد',go:'c'};
+ if(p==='contract')return{w:'بانتظار توقيع الزبون على العقد',m:'العقد بانتظار توقيعك. يمكنك الاطلاع عليه وتوقيعه من هنا:'};
+ if(p==='pay'){const R=dlRem(d);return{a:'تسجيل الدفعة الأولى',go:'p',...(R?{pr:1,due:!R.late,l:R.late?`الدفعة الأولى متأخرة منذ ${dlD(R.d)}`:R.n===0?'اليوم موعد الدفعة الأولى':`الدفعة الأولى يوم ${dlD(R.d)}`}:{})}}
+ const R=dlRem(d);if(R&&R.late)return{pr:1,l:`الدفعة ${DL_ORD[R.i]} متأخرة منذ ${dlD(R.d)}`,a:`تسجيل الدفعة ${DL_ORD[R.i]}`,go:'p'};
+ return p==='open'&&isDraft(o)?{a:'مراجعة الطلبية واعتمادها',ed:1}:null}
+/* the reminder: the link of his page in WhatsApp; nothing without a link or a phone («إخبار الزبون» then says what is missing) */
+function dlNudge(o,x){const L=CL[o.id];if(L===undefined){clLoad(o.id);return''}const c=dtClient(o),ph=waNum((c&&c.phone)||o.client.phone||''),t=ctCur(o);if(!L||!L.token||ph.length<8||!t)return'';const told=ctRow(o.id,t.s);
+ if(t.k==='payrem'&&ctSub(o.id))return ctNeed(o)?`<button class="btn" data-ctpush="${esc(t.s)}" data-cto="${esc(o.id)}"><i data-lucide="bell-ring"></i>تذكير</button>`:'';
+ return `<a class="btn" data-ctwa="${t.k}" data-cts="${esc(t.s)}" data-dlwa data-cto="${esc(o.id)}" target="_blank" rel="noopener" href="https://wa.me/${ph}?text=${encodeURIComponent(`السلام عليكم ${clName(o)}، ${told&&x.m?x.m:t.m}\n${clUrl(L.token)}`)}"><i data-lucide="send"></i>${told?'تذكير':'إخباره'}</a>`}
+const dlPaid=o=>{const d=dealOf(o.id),c=d&&d.c;return c&&(c.st==='signed'||c.st==='skip')?`${dlF(dlGot(d))} من ${dlF(d.q.total)}`:''};
+function dlBar(o){if(!CANW()||o.status==='canceled')return'';const d=dealOf(o.id);if(d&&d.lost)return dlBtn(o);const k=dlK(o),x=dlNext(o),nd=x&&(x.w||x.pr)?dlNudge(o,x):'',t=x&&x.w?ctCur(o):null,rw=t&&ctRow(o.id,t.s);
+ return `<section class="osg" aria-label="مراحل الطلبية"><ol class="osr">${DL_STEPS.map((n,i)=>{const m=i<k?'✓':i+1;return `<li class="${i<k?'ok':i===k?'cur':''}"${i===k?' aria-current="step"':''}>${i===2&&d?`<button data-dlopen="${esc(o.id)}" aria-label="فتح عرض السعر والعقد">${m}</button>`:`<i>${m}</i>`}${n}</li>`}).join('')}</ol>
+ ${x&&x.l?`<div class="oslate${x.due?' due':''}"><span>${x.l}</span>${x.pr?nd:''}</div>`:''}${x&&x.a?`<button class="btn main dlwide osgo" ${x.ed?`data-editorder="${esc(o.id)}"`:`data-dlopen="${esc(o.id)}"${x.go?` data-dlnext="${x.go}"`:''}`}><i data-lucide="${x.go==='p'?'circle-plus':x.ed?'clipboard-check':'file-text'}"></i>${x.a}</button>`:''}
+ ${x&&x.w?`<div class="oswait"><button data-dlopen="${esc(o.id)}"><b>${t&&t.nudge?t.t.replace(/\.$/,''):x.w}</b>${rw?`<small>${ctLine(rw)}</small>`:''}</button>${nd}</div>`:''}</section>`}
+/* the bar already tells him about the offer or the contract sent: no second card for it */
+const dlTells=o=>{const x=dlNext(o);const t=ctCur(o);return !!(x&&(x.w||x.pr&&t&&t.k==='payrem')&&CL[o.id]&&CL[o.id].token&&waNum((dtClient(o)||{}).phone||o.client.phone||'').length>7)};
+
 /* ---------- the forms ---------- */
 const dlKey=()=>'asalat-dlf-'+DLV.oid,dlKeep=()=>store(dlKey(),DLV.f),dlDrop=()=>{DLV.f=null;DLV.err='';try{localStorage.removeItem(dlKey())}catch(e){}};
 function dlNewQ(o){const q=(dealOf(o.id)||{}).q;return{k:'q',L:q?q.lines.map(x=>({d:x.d,q:String(x.q),p:String(x.p)})):o.items.filter(it=>itStage(o,it)!=='canceled').map(it=>({d:itemTitle(it)+(it.room&&!itemTitle(it).includes(it.room)?' - '+it.room:''),q:String(qtyOf(it)),p:''})).concat(o.items.length?[]:[{d:'',q:'1',p:''}]),
@@ -195,7 +221,7 @@ async function dlSave(k){const f=DLV.f,o=orders.find(x=>x.id===DLV.oid),oid=DLV.
 
 window.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-dlopen],[data-dlback],[data-dled],[data-dlcancel],[data-dladd],[data-dlrm],[data-dlgo],[data-dlpv],[data-dlpdf],[data-dlagreed],[data-dlvoid],[data-dlunpay],[data-dlforce],[data-dlskip],[data-dlhow],[data-dllink],[data-dlvat],[data-dl3],[data-dllost],[data-dlre]');
  if(!b||!b.closest('#app')||!CANW())return;const d=b.dataset;e.stopPropagation();
- if(d.dlopen){dlGo(d.dlopen);return}
+ if(d.dlopen){DT.menu=false;dlGo(d.dlopen);if(d.dlnext&&!DLV.f){const n=document.querySelector(`#app .btn[data-dled="${d.dlnext}"]`);if(n)n.click()}return}
  const o=orders.find(x=>x.id===DLV.oid),D=dealOf(DLV.oid),f=DLV.f;if(!o)return;
  if(d.dlback!=null){curOrder=DLV.oid;view='order';render();return}
  if(d.dlvat!=null){f.vat=b.checked;dlKeep();render(true);return}

@@ -38,7 +38,7 @@ with sync_playwright() as p:
     ls = W.evaluate("JSON.stringify(Object.entries(localStorage).filter(x=>x[0]!=='asalat-clients'))")   # the list of clients follows his department's permission, as before
     ok('…from its memory too', 'منصور' not in ls and '0501234567' not in ls, [k for k in W.evaluate("Object.keys(localStorage)") if 'منصور' in (W.evaluate("k=>localStorage[k]", k) or '')])
     W.click('[data-vsback]'); ok('his list is empty', 'لا توجد مواعيد' in app(W))
-    print('— the offer'); A.click('[data-vsord]'); A.click('[data-dlopen]'); A.click('[data-dled="q"]'); A.fill('[data-dll="0:p"]', '15000'); ok('the paid fee is taken off', '14,850' in A.inner_text('[data-dltot]')); A.click('[data-chauto]'); shot(A, 'v11')
+    print('— the offer'); A.click('[data-vsord]'); A.click('.osgo'); A.wait_for_timeout(500); A.fill('[data-dll="0:p"]', '15000'); ok('the paid fee is taken off', '14,850' in A.inner_text('[data-dltot]')); A.click('[data-chauto]'); shot(A, 'v11')
     for k in ('wood', 'fab'): A.click(f'[data-chs="{k}:x"]'); A.fill(f'[data-chv={k}]', 'بيج'); A.wait_for_timeout(650)
     A.click('[data-dlgo="q1"]'); dl(); ok('sent: 14,850', wait(A, "document.querySelector('#app').innerText.includes('أُرسل')", 10000) and '14,850' in app()); shot(A, 'v12')
     A.click('[data-dl3]'); ok('the 3D with the offer', wait(A, "document.querySelector('[data-dl3]').getAttribute('aria-checked')==='true'", 8000))
