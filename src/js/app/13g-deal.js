@@ -62,7 +62,7 @@ function dlBtn(o){if(!CANW()||o.status==='canceled'&&!dealOf(o.id))return'';cons
    has to do now (offer → contract → first payment → approve). While the client is awaited: a sentence and a WhatsApp reminder. Once confirmed nothing is shown but a late
    payment; the offer, the contract and the payments are in ⋮ */
 const DL_STEPS=['أخذ القياس','التصميم','عرض السعر','مؤكدة','قيد التنفيذ','جاهزة','مُسلّمة'];
-const dlK=o=>{const s=o.stage,p=dlPhase(dealOf(o.id));return o.status==='saved'&&s==='done'?7:o.status==='saved'&&s==='ready'?5:o.status==='saved'&&(s==='work'||s==='paused')?4:p==='open'?3:p?2:VISITS.some(v=>v.oid===o.id&&vsLive(v))?0:1};
+const dlK=o=>{const s=o.stage,p=dlPhase(dealOf(o.id));return o.status==='saved'&&s==='done'?7:o.status==='saved'&&s==='ready'?5:o.status==='saved'&&(s==='work'||s==='paused')?4:p==='open'||(o.status==='saved'&&o.conf&&o.conf.by!=='old')?3:p||dzOK(o)?2:VISITS.some(v=>v.oid===o.id&&vsLive(v))?0:1};
 /* what comes next: {a: the button, go: the form it opens, ed: approve the order} or {w: whom we wait for, m: the reminder}; l = what is wrong */
 function dlNext(o){const d=dealOf(o.id),q=d&&d.q,c=d&&d.c,p=dlPhase(d),k=dlK(o);if(!d)return k>=4||oArc(o)?null:{a:'إعداد عرض السعر',go:'q'};
  if(p==='none')return{a:'متابعة عرض السعر وإرساله'};
@@ -73,7 +73,7 @@ function dlNext(o){const d=dealOf(o.id),q=d&&d.q,c=d&&d.c,p=dlPhase(d),k=dlK(o);
  if(p==='pay'){const R=dlRem(d);return{a:'تسجيل الدفعة الأولى',go:'p',...(R?{pr:1,due:!R.late,l:R.late?`الدفعة الأولى متأخرة منذ ${dlD(R.d)}`:R.n===0?'اليوم موعد الدفعة الأولى':`الدفعة الأولى يوم ${dlD(R.d)}`}:{})}}
  if(prWait(d)==='d')return{ack:'d'};
  const R=dlRem(d);if(R&&R.late)return{pr:1,l:`الدفعة ${DL_ORD[R.i]} متأخرة منذ ${dlD(R.d)}`,a:`تسجيل الدفعة ${DL_ORD[R.i]}`,go:'p'};
- return p==='open'&&isDraft(o)?{a:'مراجعة الطلبية واعتمادها',ed:1}:null}
+ return p==='open'&&isDraft(o)?{a:'مراجعة الطلبية وتسجيلها',ed:1}:null}
 /* the reminder: the link of his page in WhatsApp; nothing without a link or a phone («إخبار الزبون» then says what is missing) */
 function dlNudge(o,x){const L=CL[o.id];if(L===undefined){clLoad(o.id);return''}const c=dtClient(o),ph=waNum((c&&c.phone)||o.client.phone||''),t=ctCur(o);if(!L||!L.token||ph.length<8||!t)return'';const told=ctRow(o.id,t.s);
  if(t.k==='payrem'&&ctSub(o.id))return ctNeed(o)?`<button class="btn" data-ctpush="${esc(t.s)}" data-cto="${esc(o.id)}"><i data-lucide="bell-ring"></i>تذكير</button>`:'';
@@ -81,9 +81,9 @@ function dlNudge(o,x){const L=CL[o.id];if(L===undefined){clLoad(o.id);return''}c
 const dlPaid=o=>{const d=dealOf(o.id),c=d&&d.c;return c&&(c.st==='signed'||c.st==='skip')?`${dlF(dlGot(d))} من ${dlF(d.q.total)}`:''};
 function dlBar(o){if(!CANW()||o.status==='canceled')return'';const d=dealOf(o.id);if(d&&d.lost)return dlBtn(o);const k=dlK(o),x=dlNext(o),nd=x&&(x.w||x.pr)?dlNudge(o,x):'',t=x&&x.w?ctCur(o):null,rw=t&&ctRow(o.id,t.s);
  return `<section class="osg" aria-label="مراحل الطلبية"><ol class="osr">${DL_STEPS.map((n,i)=>{const m=i<k?'✓':i+1;return `<li class="${i<k?'ok':i===k?'cur':''}"${i===k?' aria-current="step"':''}>${i===2&&d?`<button data-dlopen="${esc(o.id)}" aria-label="فتح عرض السعر والعقد">${m}</button>`:`<i>${m}</i>`}${n}</li>`}).join('')}</ol>
- ${oqWarn(o)}${x&&x.ack?prBox(o,x.ack,1):''}${d&&!(x&&x.ack)&&d.c&&d.c.rcv&&!d.c.rcv.rep&&d.c.rcv.how==='wa'?prBox(o,'c'):d&&!(x&&x.ack)&&d.q.rcv&&!d.q.rcv.rep&&d.q.rcv.how==='wa'&&!(d.c&&d.c.st!=='draft')?prBox(o,'q'):''}${prPay(o)}
+ ${dzHtml(o)}${oqWarn(o)}${x&&x.ack?prBox(o,x.ack,1):''}${d&&!(x&&x.ack)&&d.c&&d.c.rcv&&!d.c.rcv.rep&&d.c.rcv.how==='wa'?prBox(o,'c'):d&&!(x&&x.ack)&&d.q.rcv&&!d.q.rcv.rep&&d.q.rcv.how==='wa'&&!(d.c&&d.c.st!=='draft')?prBox(o,'q'):''}${prPay(o)}
  ${x&&x.l?`<div class="oslate${x.due?' due':''}"><span>${x.l}</span>${x.pr?nd:''}</div>`:''}${x&&x.a?`<button class="btn main dlwide osgo" ${x.ed?`data-editorder="${esc(o.id)}"`:`data-dlopen="${esc(o.id)}"${x.go?` data-dlnext="${x.go}"`:''}`}><i data-lucide="${x.go==='p'?'circle-plus':x.ed?'clipboard-check':'file-text'}"></i>${x.a}</button>`:''}
- ${x&&x.w?`<div class="oswait"><button data-dlopen="${esc(o.id)}"><b>${t&&t.nudge?t.t.replace(/\.$/,''):x.w}</b>${rw?`<small>${ctLine(rw)}</small>`:''}</button>${nd}</div>`:''}</section>`}
+ ${x&&x.w?`<div class="oswait"><button data-dlopen="${esc(o.id)}"><b>${t&&t.nudge?t.t.replace(/\.$/,''):x.w}</b>${rw?`<small>${ctLine(rw)}</small>`:''}</button>${nd}</div>`:''}${cfHtml(o)}</section>`}
 /* the bar already tells him about the offer or the contract sent: no second card for it */
 const dlTells=o=>{const x=dlNext(o);const t=ctCur(o);return !!(x&&(x.w||x.pr&&t&&t.k==='payrem')&&CL[o.id]&&CL[o.id].token&&waNum((dtClient(o)||{}).phone||o.client.phone||'').length>7)};
 
@@ -148,7 +148,7 @@ function vDeal(){const o=orders.find(x=>x.id===DLV.oid);if(!o||!CANW())return `$
   ${L&&L.token?`<div class="cltl"><button class="cltile" data-clcopy="${esc(o.id)}"><i data-lucide="copy"></i>نسخ</button><a class="cltile" href="${esc(clUrl(L.token))}&pv" target="_blank" rel="noopener"><i data-lucide="eye"></i>معاينة</a></div>`:L===null?`<button class="btn dlwide" data-dllink><i data-lucide="link"></i>إنشاء رابط الزبون</button>`:''}
   ${ph!=='open'?`<label class="dtpz dlforce${d.d3!==false?' on':''}"><span>إظهار الـ3D مع العرض<small>يظهر دائماً، إلا إذا أوقفته لهذا الزبون</small></span><button class="tgl" role="switch" data-dl3 aria-checked="${d.d3!==false}" aria-label="إظهار الـ3D مع العرض"></button></label>`:''}
   ${ph!=='open'||d.force?`<label class="dtpz dlforce${d.force?' on':''}"><span>فتح الصفحة كاملة الآن<small>${d.force?'مفتوحة يدوياً، دون انتظار المراحل':'تخطي المراحل الباقية لهذا الزبون'}</small></span><button class="tgl" role="switch" data-dlforce aria-checked="${!!d.force}" aria-label="فتح الصفحة كاملة الآن"></button></label>`:''}</section>`;
- const appr=ph==='open'&&isDraft(o)?`<div class="warn">الطلبية ما زالت مسودة، ولا يراها العمال. راجعها ثم اعتمدها ليبدأ العمل.<button class="btn main dlwide" data-editorder="${esc(o.id)}"><i data-lucide="clipboard-check"></i>مراجعة الطلبية واعتمادها</button></div>`:'';
+ const appr=ph==='open'&&isDraft(o)?`<div class="warn">الطلبية ما زالت مسودة، ولا يراها العمال. راجعها ثم سجّلها ليبدأ العمل.<button class="btn main dlwide" data-editorder="${esc(o.id)}"><i data-lucide="clipboard-check"></i>مراجعة الطلبية وتسجيلها</button></div>`:'';
  const dos=done||(d.old||[]).length||q.st==='ok'?`<section class="card dlc"><h3>عند النزاع</h3><button class="btn dlwide" data-dosopen="${esc(o.id)}"><i data-lucide="folder-archive"></i>ملف التوثيق</button></section>`:'';
  return head+oqWarn(o)+prPay(o)+(d.dl?`<section class="card dlc"><h3>الاستلام</h3>${prBox(o,'d',1)}</section>`:'')+ctCard(o)+appr+(!done?chCard(o):'')+(done?pc+lk+cc+qc:lk&&c&&c.st==='sent'?lk+cc+qc:cc+qc+lk)+dos}
 /* what each payment still waits for: the money received fills them in order */

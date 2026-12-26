@@ -20,7 +20,7 @@ with sync_playwright() as p:
     W.click('.atthome[data-view=visits]'); W.click('[data-vsopen]'); ok('the client, the address, the fee; no choices, no order price', 'منصور علي' in app(W) and 'الرحمانية' in app(W) and '150' in app(W) and 'اختيارات' not in app(W) and 'المدير سيتواصل' in app(W)); shot(W, 'v4')
     W.click('[data-vssend]'); ok('nothing to send yet', 'سجّل المقاسات' in app(W))
     W.click('[data-vsadd]'); ok('the app\'s own list of products, without the client step', W.locator('[data-ptile="salon"]').count() == 1 and W.locator('[data-jump]').count() == 0); W.click('[data-ptile="salon"]'); W.click('[data-next]'); W.click('[data-shape="L"]'); shot(W, 'v5')
-    ok('only the measuring steps', W.locator('.wst').count() == 3, W.locator('.wst').all_inner_texts()); W.click("[data-next]"); W.wait_for_timeout(300); W.fill('[data-wood="A"]', '400'); W.fill('[data-wood="B"]', '300'); shot(W, 'v6')
+    ok('only the measuring steps, the attachments and the review', W.locator('.wst').count() == 4, W.locator('.wst').all_inner_texts()); W.click("[data-next]"); W.wait_for_timeout(300); W.fill('[data-wood="A"]', '400'); W.fill('[data-wood="B"]', '300'); shot(W, 'v6')
     ok('kept on his phone, not in the orders', E(W, "Object.values(VSL)[0].items[0].wood.A==='400'&&!orders.some(o=>String(o.id).startsWith('v~'))&&!Object.keys(dirty).length"))
     W.click('#tabbar [data-view="home"]'); W.wait_for_timeout(200); ok('leaving in the middle: kept, the editor emptied', E(W, "!order.visit_&&Object.values(VSL)[0].items.length===1"))
     W.reload(); home(W); W.click('.atthome[data-view=visits]'); W.click('[data-vsopen]'); W.click('[data-vsit="0"]'); ok('opened again after a restart', wait(W, "!!document.querySelector('[data-next]')")); shot(W, 'v7')

@@ -48,3 +48,30 @@ set role anon;
 select 'L17 21/12: does not stop 30 days after delivery; no 3D salon after delivery' t, (public.client_view((select tk from k2))->>'ok')::boolean and public.client_view((select tk from k2))->>'stage'='done' and public.client_view((select tk from k2))::text not like '%"g"%' ok;
 reset role; set role authenticated; select pg_temp.as_user('11111111-1111-1111-1111-111111111111'); select public.admin_client_unlink('o1'); reset role;
 select 'L18 the manager stops the link' t, (select count(*) from client_links)=0 ok;
+-- 26/12: an order in the bin is not shown to the client; taken out of the bin, the same link shows it again
+set role authenticated; select pg_temp.as_user('11111111-1111-1111-1111-111111111111');
+create temp table k3 as select public.admin_client_link('o1', false)->>'token' tk; reset role; grant select on k3 to anon;
+update docs set data = data || '{"deleted":1}' where path='orders/o1'; set role anon;
+select 'L19 in the bin: gone, nothing of the order' t, public.client_view((select tk from k3))='{"ok":false,"gone":true}'::jsonb ok;
+reset role; update docs set data = data - 'deleted' where path='orders/o1'; set role anon;
+select 'L20 taken out of the bin: shown again' t, (public.client_view((select tk from k3))->>'ok')::boolean ok; reset role;
+
+-- 26/12: the client agrees to the design or asks for a change
+update docs set data = (data - 'stage' - 'deals') || '{"status":"saved","client":{"nick":"بو سعيد"},"items":[{"uid":"a","type":"salon","shape":"L","wood":{"A":"400","B":"300"},"cdes":{},"note":"سر","media":[{"id":"x"}]},{"uid":"b","type":"curtain"}]}' where path='orders/o1'; delete from docs where col='fnotes';
+create function pg_temp.dz(ok boolean, t text) returns jsonb language sql as $$ select public.client_design((select tk from k3), public.client_view((select tk from k3))->'dz'->>'v', ok, t) $$;
+set role anon;
+select 'L21 he is asked; nothing answered; not confirmed' t, j->'dz' ? 'v' and not j->'dz' ? 'st' and not j->'dz' ? 'old' and not (j->>'conf')::boolean ok from (select public.client_view((select tk from k3)) j) x;
+select 'L22 a change without words refused' t, pg_temp.err($q$select pg_temp.dz(false,'  ')$q$) ok;
+select 'L23 another design than the one shown refused' t, pg_temp.err($q$select public.client_design((select tk from k3),'zz',true,null)$q$) ok;
+select 'L24 a wrong link refused' t, pg_temp.err($q$select public.client_design('abcdefghijklm','zz',true,null)$q$) ok;
+select 'L25 a change asked' t, r->'dz'->>'st'='chg' and r->'dz'->>'t'='لون أفتح' ok from (select pg_temp.dz(false,'لون أفتح') r) x;
+reset role; select 'L26 the manager told; the design kept without notes or media' t, (select count(*) from docs where col='fnotes' and data->>'k'='dzno' and data->>'to'='mgr')=1 and data->'dz'->'g'='[{"shape":"L","wood":{"A":"400","B":"300"}}]' and jsonb_array_length(data->'dzh')=1 ok from docs where path='orders/o1';
+update docs set data = jsonb_set(data,'{items,0,color}','"بني"') where path='orders/o1'; set role anon;
+select 'L27 the design changed: asked again' t, j->'dz'->>'old'='chg' and not j->'dz' ? 'st' ok from (select public.client_view((select tk from k3)) j) x;
+select 'L28 agreed' t, r->'dz'->>'st'='ok' ok from (select pg_temp.dz(true,null) r) x;
+select 'L29 twice = once' t, r->'dz'->>'st'='ok' ok from (select pg_temp.dz(true,null) r) x;
+reset role; select 'L30 one notice of the agreement' t, count(*)=1 ok from docs where col='fnotes' and data->>'k'='dzok';
+update docs set data = data || '{"conf":{"at":1,"by":"old"}}' where path='orders/o1'; set role anon;
+select 'L31 an order from before the rule: nothing changes on his page' t, j->'dz'->>'st'='ok' and not (j->>'conf')::boolean ok from (select public.client_view((select tk from k3)) j) x;
+reset role; update docs set data = data || '{"conf":{"at":1,"by":"hand"}}' where path='orders/o1'; set role anon;
+select 'L32 confirmed: no longer asked' t, coalesce(j->'dz','null')='null' and (j->>'conf')::boolean ok from (select public.client_view((select tk from k3)) j) x; reset role;

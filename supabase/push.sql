@@ -92,6 +92,7 @@ begin
   end if;
   select data into o from public.docs where path = 'orders/' || p_order;
   if o is null then raise exception 'no_order'; end if;
+  if not public.order_open(o) then return jsonb_build_object('ok', true, 'sent', 0, 'kind', 'hidden'); end if;   -- 26/12: not confirmed yet, the workers do not see it (drafts.sql)
   k := case p_kind when 'sheet' then 'osheet' when 'rec' then 'orec' when 'edit' then 'oedit' when 'pause' then 'opause'
                    when 'resume' then 'oresume' when 'cancel' then 'ocancel' else null end;
   if k is null then raise exception 'bad_kind'; end if;

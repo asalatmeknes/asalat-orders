@@ -17,7 +17,7 @@ function applyStatus(o,to){const now=Date.now();o.dates=Object.assign({},o.dates
  else if(to==='paused'){if(stageOf(o)!=='paused')o.prevStage=stageOf(o);o.stage='paused';o.dates.paused=now}
  else{o.stage=to;if(DKEY[to])o.dates[DKEY[to]]=now;delete o.prevStage}
  o.ts=now}
-async function setOrderStatus(id,to){const o=orders.find(x=>x.id===id);if(!o)return;if(oLocked(o))return lkSay();if(isDraft(o)){toast('المسودة تصبح «في انتظار التنفيذ» عند اعتمادها');return}if(!(await canStatus()))return;
+async function setOrderStatus(id,to){const o=orders.find(x=>x.id===id);if(!o)return;if(oLocked(o))return lkSay();if(isDraft(o)){toast('سجّل المسودة أولاً لتغيير حالتها');return}if(!(await canStatus()))return;if(!(await cfFirst(o,to)))return;
  {const mf=to==='done'&&fMgr()&&fMoneyOf(o);if(mf){if(await askDlg({title:'المبلغ لم يُحصَّل بعد',msg:`لا يمكن تسليم الطلبية قبل تحصيل المبلغ أو موافقتك على التسليم دون دفع (${fNo(mf)}).`,ok:'فتح المتابعة'})){curFollow=mf.id;view='follow';render()}return}}
  const lbl=to==='reactivate'?'إعادة تفعيل الطلبية':to==='resume'?'استئناف الطلبية إلى «'+ostName(o.prevStage||'new')+'»':'«'+ostName(to)+'»';
  {const its=o.items.filter(x=>itStage(o,x)!=='canceled');const r0=its.some(x=>stBad(o,x,to));
@@ -27,7 +27,7 @@ async function setOrderStatus(id,to){const o=orders.find(x=>x.id===id);if(!o)ret
 const itManual=(o,it)=>it.stage||(o.status==='saved'?((o.stage||'new')==='paused'?(o.prevStage||'new'):(o.stage||'new')):'new');
 /* product status: the manual one, or the one the steps give when they changed after it (13c-steps.js, model ب) */
 const itStage=(o,it)=>{const m=itManual(o,it);if(o.status!=='saved'||m==='canceled'||m==='done'||o.stage==='paused'||!stFresh(o,it))return m;return stRaw(o,it)||m};
-async function setItemStatus(id,i,to){const o=orders.find(x=>x.id===id);if(!o||!o.items[i])return;if(itLocked(o,o.items[i]))return lkSay();if(!(await canStatus()))return;const it=o.items[i];
+async function setItemStatus(id,i,to){const o=orders.find(x=>x.id===id);if(!o||!o.items[i])return;if(itLocked(o,o.items[i]))return lkSay();if(!(await canStatus()))return;if(!(await cfFirst(o,to)))return;const it=o.items[i];
  {if(stBad(o,it,to)){if(!(await stCheck(o,[it],to)))return}
  else if(!(await askDlg({title:'تغيير حالة المنتج؟',msg:`${itemName(it,i)}: ${itName(itStage(o,it))} ← ${itName(to)}`,ok:to==='canceled'?'إلغاء المنتج':'تأكيد',danger:to==='canceled'?1:0})))return}
  o.items.forEach(x=>{if(!x.stage)x.stage=itStage(o,x)});it.stage=to;it.stAt=Date.now();it.dates=Object.assign({},it.dates);if(DKEY[to])it.dates[DKEY[to]]=Date.now();
@@ -40,9 +40,9 @@ function autoStage(o){const R={new:0,work:1,ready:2,done:3},v=o.items.filter(x=>
 let stMenuId=null;
 function openStMenu(id){const o=orders.find(x=>x.id===id);if(!o)return;stMenuId=id;const cur=ostOf(o);
  const opts=cur==='draft'?[]:cur==='canceled'?[['reactivate','إعادة تفعيل الطلبية']]:cur==='paused'?[['resume','استئناف ('+ostName(o.prevStage||'new')+')'],['canceled','ملغية']]:OSTS.filter(x=>x[0]!==cur);
- $('#stbox').innerHTML=`<h3 id="stt">حالة الطلبية · <span>${esc(ostName(cur))}</span></h3>${opts.map(([k,n])=>`<button class="opt" data-stto="${k}">${esc(n)}</button>`).join('')||'<p class="note" style="padding:0 16px">المسودة تُعتمد من شاشة تسجيل الطلبية.</p>'}<button class="btn cancel" data-stx>إلغاء</button>`;$('#stsheet').hidden=false}
+ $('#stbox').innerHTML=`<h3 id="stt">حالة الطلبية · <span>${esc(ostName(cur))}</span></h3>${opts.map(([k,n])=>`<button class="opt" data-stto="${k}">${esc(n)}</button>`).join('')||'<p class="note" style="padding:0 16px">سجّل المسودة أولاً لتغيير حالتها</p>'}<button class="btn cancel" data-stx>إلغاء</button>`;$('#stsheet').hidden=false}
 /* 21/12 (asked): only shows the status, it is not a button (the status is changed from the order's ⋮ menu) */
-const stChip=o=>{const k=ostOf(o);return `<span class="stc st-${k}"><span>${esc(ostName(k))}</span></span>`};
+const stChip=o=>{const k=ostOf(o);if(k==='new'&&CANW()&&cfNeed(o))return '<span class="stc st-nc"><span>غير مؤكدة</span></span>';return `<span class="stc st-${k}"><span>${esc(ostName(k))}</span></span>`};
 /* orders page: search + status + period + product type, newest edit first (OR01–OR07) */
 let OF={grp:'all',q:'',per:'all',from:'',to:'',type:'all',menu:null};
 const TYPES=[['all','كل المنتجات'],['salon','صالونات'],['curtain','ستائر'],['tbig','طاولات كبيرة'],['tsmall','طاولات صغيرة'],['box','بوكسات زاوية'],['arm','مساند خشبية'],['other','منتجات أخرى']];

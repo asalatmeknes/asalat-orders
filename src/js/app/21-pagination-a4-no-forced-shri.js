@@ -80,7 +80,7 @@ async function openSheet0(o,only){
  SH={o,only,aud:'all'};pvOpen({title:shTitle(o),send:{oid:o.id,only}});
  try{const r=await makeSheet(o,only,'all');pvSet(r.bytes,r.filename,shFileName(r.filename,0))}
  catch(e){pvClose();toast(e&&e.code==='empty'?'أدخل المقاسات أولاً':'تعذّر إنشاء الورقة، حاول مرة أخرى');console.error(e)}finally{SH=null}}
-async function pvSendWorkers(){const s=PV&&PV.send,o=s&&orders.find(x=>x.id===s.oid);if(!o)return;
+async function pvSendWorkers(){const s=PV&&PV.send,o=s&&orders.find(x=>x.id===s.oid);if(!o)return;if(cfNeed(o)){toast('أكّد الطلبية أولاً: العمال لا يرونها بعد');return}
  const auds=[['all','جميع الأقسام'],...staff.depts.filter(d=>d.name).map(d=>['d:'+d.id,d.name]),...staff.workers.filter(w=>w.name).map(w=>['w:'+w.id,w.name+(w.dept?' · '+audName('d:'+w.dept):'')])];
  const ok=await askDlg({title:'إرسال الورقة للعمال',msg:'يصل إشعار للعمال المختارين، وتظهر لهم الطلبية وورقة قسمهم.',html:`<select id="pvaud" style="margin-top:10px">${auds.map(([v,t])=>`<option value="${esc(v)}">${esc(t)}</option>`).join('')}</select>`,ok:'إرسال'});
  if(!ok)return;const aud=($('#pvaud')||{}).value||'all';ntOrder('sheet',o.id,[aud],s.only!=null&&o.items[s.only]?[itemUid(o.items[s.only])]:[]);toast('أُرسلت إلى: '+audName(aud))}

@@ -43,6 +43,8 @@ dqwait:['ደንበኛው ለዋጋው መልስ አልሰጠም', 'الكليا�
 dprem:['ደንበኛውን ስለ ክፍያው አስታውስ', 'فكّر الكليان فالدفعة', 'فكّر الزبون بالدفعة', 'Remind the client of a payment', 'Rappeler un paiement au client'],
 dpday:['ዛሬ የክፍያ ቀን ነው', 'اليوم موعد الدفعة', 'النهارده معاد دفعة', 'A payment is due today', 'Un paiement est dû aujourd’hui'],
 dplate:['የዘገየ ክፍያ', 'دفعة تعطلات', 'دفعة اتأخرت', 'A payment is late', 'Un paiement est en retard'],
+dzok:['ደንበኛው በንድፉ ተስማምቷል። የዋጋ ማቅረቢያ ያዘጋጁ', 'الكليان وافق على التصميم. وجّد عرض الثمن', 'الزبون وافق على التصميم. جهز عرض السعر', 'The client approved the design. Prepare the price offer', 'Le client a approuvé le design. Préparez le devis'],
+dzno:['ደንበኛው የንድፍ ለውጥ ይፈልጋል', 'الكليان بغا يبدل فالتصميم', 'الزبون عايز تعديل في التصميم', 'The client asks for a design change', 'Le client demande une modification du design'],
 dqyes:['ደንበኛው በዋጋው ተስማምቷል', 'الكليان وافق على عرض الثمن', 'الزبون وافق على عرض السعر', 'The client accepted the price offer', 'Le client a accepté le devis'],
 dqno:['ደንበኛው በዋጋው ላይ ለውጥ ይፈልጋል', 'الكليان بغا تعديل فعرض الثمن', 'الزبون عايز تعديل في عرض السعر', 'The client wants a change to the offer', 'Le client demande une modification du devis'],
 dqmsg:['የስምምነት መልእክቱ መድረሱ አልተረጋገጠም', 'ما أكدتيش وصول رسالة الموافقة', 'لسه ما أكدتش وصول رسالة الموافقة', 'The agreement message is not confirmed yet', 'Message d’accord pas encore confirmé'],

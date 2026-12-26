@@ -91,7 +91,7 @@ with sync_playwright() as p:
     ok('wiping asks again', 'ولا يمكن استرجاعه' in A.inner_text('#v6dlg')); A.click('#v6dlg [data-v6ok]')
     ok('explicit wipe clears the workers\' steps', WT(f"!fq.length&&(r=>!r.d1&&!r.d2)({REC})"))
     print('— order status follows its products')
-    o2 = E(A, """(()=>{const a=newSalon();a.shape='I';a.wood.A='300';ensure(a);const c=JSON.parse(JSON.stringify(a));c.uid='u2';const o={...blank(),client:{nick:'س',name:'',phone:'0500000000',emirate:'دبي'},items:[a,c],no:9,noFinal:true,status:'saved',stage:'new'};orders.push(o);dirty[o.id]=1;return o.id})()""")
+    o2 = E(A, """(()=>{const a=newSalon();a.shape='I';a.wood.A='300';ensure(a);const c=JSON.parse(JSON.stringify(a));c.uid='u2';const o={...blank(),client:{nick:'س',name:'',phone:'0500000000',emirate:'دبي'},items:[a,c],no:9,noFinal:true,conf:{at:1,by:'hand'},status:'saved',stage:'new'};orders.push(o);dirty[o.id]=1;return o.id})()""")
     def st(i, to):
         E(A, f"(()=>{{setItemStatus('{o2}',{i},'{to}');return 1}})()"); A.wait_for_timeout(200); A.click('#v6dlg [data-stch=only]' if A.query_selector('#v6dlg [data-stch=only]') else '#v6dlg [data-v6ok]'); A.wait_for_timeout(300)
         return E(A, f"stageOf(orders.find(o=>o.id==='{o2}'))")

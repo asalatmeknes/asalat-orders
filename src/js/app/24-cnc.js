@@ -25,8 +25,11 @@ async function cncFRename(path,name){name=String(name||'').replace(/\//g,' ').tr
  try{const L=cncAll().map(mv),J=CNC.filter(j=>cncIn(j,path));await cncFSave([...L,path]);if(cncJ(CNX.path)===path||cncJ(CNX.path).startsWith(path+'/'))CNX.path=cncP(mv(cncJ(CNX.path)));for(const j of J)await cncPut(Object.assign({},j,{cat:mv(cncJ(cncP(j.cat))),upd:Date.now()}));await cncFSave(L);return true}catch(e){toast('تعذّرت إعادة التسمية، تحقق من الاتصال');return false}}
 async function cncFDel(path){if(cncCount(path)){toast('المجلد فيه ملفات. انقلها أو احذفها أولاً');return}if(!(await askDlg({title:'حذف المجلد',msg:`سيُحذف المجلد «${cncShow(path)}»${cncKids(path).length?' وما بداخله من مجلدات فارغة':''}.`,ok:'حذف',danger:true})))return;
  try{await cncFSave(cncAll().filter(x=>x!==path&&!x.startsWith(path+'/')));CNX.path=cncP(path).slice(0,-1);render();toast('تم حذف المجلد')}catch(e){toast('تعذّر الحذف، تحقق من الاتصال')}}
+/* 26/12 (asked): the CNC files are for the carpentry only (the department whose name says so, as for the sheets): not shown to the other workers */
+function cncDep(w){try{return tplGuess(dName(((staff.workers||[]).find(x=>x.id===w)||{}).dept)||'')==='carp'}catch(e){return false}}
+function cncSee(){return CANW()||cncDep(fMe())}
 const cncMine=j=>{const me=fMe();return !!me&&(j.to||[]).includes(me)};
-function cncUnseen(){try{return CANW()?0:CNC.filter(j=>cncMine(j)&&(j.sent||0)>(CNSEEN[j.id]||0)).length}catch(e){return 0}}
+function cncUnseen(){try{return CANW()||!cncSee()?0:CNC.filter(j=>cncMine(j)&&(j.sent||0)>(CNSEEN[j.id]||0)).length}catch(e){return 0}}
 function subCnc(){if(!DB||subCnc.on||!window.AUTH||!AUTH.active())return;subCnc.on=1;
  try{DB.collection('cnc').onSnapshot(s=>{const A=s.docs.map(d=>d.data()).filter(x=>x&&x.id);CNF=A.find(x=>x.id==='_folders')||null;store('asalat-cnc-f',CNF);CNC=A.filter(x=>x.id[0]!=='_').sort((a,b)=>(b.ts||0)-(a.ts||0));store('asalat-cnc',CNC);if((view==='cnc'&&!CNX.edit)||view==='order'||view==='more')render(true)},()=>{})}catch(e){}}
 if(window.AUTH&&AUTH.ready)AUTH.ready.then(()=>{const go=()=>{if(DB&&AUTH.active())subCnc();else setTimeout(go,700)};go()});
@@ -96,7 +99,7 @@ function cncAct(id,share){const j=CNC.find(x=>x.id===id);if(!j||!(j.files||[]).l
 function cncSendSheet(id){const j=CNC.find(x=>x.id===id);if(!j)return;const S=CNX.send=CNX.send&&CNX.send.id===id?CNX.send:{id,to:new Set(j.to||[]),oids:new Set(j.oids||[])};
  const os=orders.filter(o=>o.status==='saved'&&(S.oids.has(o.id)||stageOf(o)!=='done')).slice(0,40);
  cncSheet(`<h3 id="shtt">إرسال «${esc(j.name)}»</h3><div class="shb"><p class="note">العامل المختار يجد الملف أعلى صفحة «ملفات CNC» عنده.</p>
- ${(staff.workers||[]).map(w=>`<label class="cncck"><input type="checkbox" data-cncw="${esc(w.id)}" ${S.to.has(w.id)?'checked':''}><span>${esc(w.name)}${dName(w.dept)?` · <small>${esc(dName(w.dept))}</small>`:''}</span></label>`).join('')||'<p class="note">لا يوجد عمال بعد.</p>'}
+ ${(staff.workers||[]).filter(w=>cncDep(w.id)).map(w=>`<label class="cncck"><input type="checkbox" data-cncw="${esc(w.id)}" ${S.to.has(w.id)?'checked':''}><span>${esc(w.name)}${dName(w.dept)?` · <small>${esc(dName(w.dept))}</small>`:''}</span></label>`).join('')||'<p class="note">لا يوجد عمال في قسم النجارة.</p>'}
  <h4 class="cnch">ربط بطلبية</h4><p class="note">يظهر الملف أسفل صفحة الطلبية لكل من يفتحها.</p>
  ${os.map(o=>`<label class="cncck"><input type="checkbox" data-cnco="${o.id}" ${S.oids.has(o.id)?'checked':''}><span>${esc((o.no?o.no+' · ':'')+dn(o.client))}</span></label>`).join('')||'<p class="note">لا توجد طلبيات جارية.</p>'}
  <h4 class="cnch">خارج التطبيق</h4><p class="note">يُرسل الملف ومعه المعلومات والملاحظة (واتساب أو غيره). النص يُنسخ أيضاً لتلصقه إن لم يظهر مع الملف.</p><button class="btn" data-cncwa="${j.id}" style="width:100%"><i data-lucide="share-2"></i>مشاركة الملف مع المعلومات</button></div>
@@ -110,7 +113,7 @@ async function cncSendOk(){const S=CNX.send,j=S&&CNC.find(x=>x.id===S.id);if(!j)
 function cncMini(j,oid){const M=CANW(),nf=(j.files||[]).length,meta=cncKV(j).map(x=>x[1]).join(' · ');
  return `<div class="cncrow cncmini" data-cncid="${j.id}">${M?`<button class="cncdots" data-cncmenu="${j.id}" aria-haspopup="menu" aria-expanded="false" aria-label="خيارات «${esc(j.name)}»"><i data-lucide="more-vertical"></i></button><div class="cncmenu" role="menu" hidden><button role="menuitem" data-cncdl="${j.id}" ${nf?'':'disabled'}><i data-lucide="download"></i>تحميل</button><button role="menuitem" class="dang" data-cncunl="${j.id}" data-oid="${oid}"><i data-lucide="unlink"></i>إلغاء الربط بهذه الطلبية</button></div>`:''}<div class="cnctop">${j.pv?`<img class="cncpv" src="${esc(j.pv)}" alt="">`:`<span class="cncpv"><i data-lucide="file-cog"></i></span>`}<div class="grow"><b>${esc(j.name)}</b>${meta?`<small>${esc(meta)}</small>`:''}${j.note?`<small class="cncnote">${esc(j.note)}</small>`:''}</div></div>
  ${M?'':`<div class="cncacts"><button class="btn main" data-cncdl="${j.id}" ${nf?'':'disabled'}><i data-lucide="download"></i>تحميل</button></div>`}</div>`}
-function cncOrderHtml(oid){let L=[],M=false;try{L=CNC.filter(j=>(j.oids||[]).includes(oid));M=CANW()&&CNC.length>0}catch(e){}if(!L.length&&!M)return'';
+function cncOrderHtml(oid){let L=[],M=false;if(!cncSee())return'';try{L=CNC.filter(j=>(j.oids||[]).includes(oid));M=CANW()&&CNC.length>0}catch(e){}if(!L.length&&!M)return'';
  /* 19/12: folded on the order page; opens on a tap (stays open while one is on this order) */
  return `<details class="cncord cncfoldo" data-cncordf ${CNX.ordOpen===oid?'open':''}><summary><i data-lucide="file-cog"></i><b>ملفات CNC لهذه الطلبية</b><em>${L.length}</em><i data-lucide="chevron-down"></i></summary>${M?`<div class="cncordhd"><button class="btn" data-cnclink="${oid}"><i data-lucide="plus"></i>ربط ملف</button></div>`:''}${L.map(j=>cncMini(j,oid)).join('')||'<p class="note">لا ملفات مربوطة بهذه الطلبية.</p>'}</details>`}
 function cncLinkSheet(oid){const K=CNX.link=CNX.link&&CNX.link.oid===oid?CNX.link:{oid,set:new Set(CNC.filter(j=>(j.oids||[]).includes(oid)).map(j=>j.id))};

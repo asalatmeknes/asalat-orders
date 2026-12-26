@@ -2,7 +2,7 @@
 /* decision of 08/12: wood, corner sizes, arms, foam and tables are separate stages */
 /* 26/12: the colour of the wood moved to the last stage «الخشب والأقمشة» (10), before the review; the foam, the designs and the tables are 7, 8, 9 */
 /* 16/12: «تصاميم المخدات» is its own stage after the foam and cushions (9); the tables and the review move to 10 and 11 */
-const SST=['الشكل','النوع','الظهر','الزوايا','قياس الجدار','مقاسات الزوايا','المساند','الإسفنج والمخدات','تصاميم المخدات','الطاولات','الخشب والأقمشة','المراجعة'],SLAST=11,SSTAB={4:'wood',5:'corners',6:'arms',7:'mat'};
+const SST=['الشكل','النوع','الظهر','الزوايا','قياس الجدار','مقاسات الزوايا','المساند','الإسفنج والمخدات','تصاميم المخدات','الطاولات','الخشب والأقمشة','المرفقات والملاحظات','المراجعة'],SLAST=12,SSTAB={4:'wood',5:'corners',6:'arms',7:'mat'};
 let selE='';
 const ARMSH={straight:'مستقيم',slant:'مائل',curve:'مقوّس',steps:'مدرّج'};
 function sskip(it){const k=vsM()?[2,3,5,6,7,8,9,10]:[];if(it.shape!=='O'&&it.shape!=='P')k.push(1);if(it.shape==='P'||!(cornersOf(it)||[]).length)k.push(3,5);if(!SHAPES[it.shape]||!cdList(it,calc(it)).length)k.push(8);if(sW(it))k.push(7,8,9);if(sF(it))k.push(2,6,9);return k}
@@ -107,13 +107,14 @@ function sReview(it){const is=vsM()?issues(it).filter(x=>/^الضلع|شكل ا�
  ${vsM()?'':sheetHTML(it)}
  ${sF(it)&&!vsOn()&&sidesOf(it).some(k=>num(it.wood[k]))?'<button class="btn cvgo" data-cvgo><i data-lucide="sofa"></i>تحويل إلى صالون كامل</button>':''}
  ${DL&&!vsOn()?`<div class="row"><button class="btn main" data-pdf="${edit}"><i data-lucide="file-down"></i>PDF لهذا الصالون</button></div>`:''}
- ${tbList(it).length?`<div class="sheet"><h3>الطاولات</h3><p class="note" style="margin:0">${esc(tbLine(it))}</p></div>`:''}
- <label class="lbl" for="nt">ملاحظات (لون، قماش، للورشة)</label><textarea id="nt" data-f="note" rows="2">${esc(it.note)}</textarea>
- <span class="lbl">ملاحظات صوتية وفيديو لهذا الصالون</span>${mediaBlock(edit)}
- <span class="lbl">إضافة منتج آخر لنفس الزبون</span><div class="tiles"><button class="tile" style="min-height:96px" data-add="curtain">${ICON.curtain}+ ستائر</button><button class="tile" style="min-height:96px" data-add="salon">${ICON.salon}+ صالون آخر</button></div>
- <div class="row"><button class="btn" data-delitem><i data-lucide="trash-2"></i>حذف هذا الصالون</button></div>`}
+ ${tbList(it).length?`<div class="sheet"><h3>الطاولات</h3><p class="note" style="margin:0">${esc(tbLine(it))}</p></div>`:''}${String(it.note||'').trim()?`<div class="sheet"><h3>ملاحظات</h3><p class="note" style="margin:0;white-space:pre-line" translate="no">${esc(it.note)}</p></div>`:''}
+ ${(it.media||[]).length?`<span class="lbl">التسجيلات والصور</span>${mediaList(it,false)}`:''}`}
+/* 26/12 (asked): the recordings, videos, photos and the written note have a step of their own, just before the review */
+function sMedia(it){return `<h2>المرفقات والملاحظات</h2><p class="note">أضف ما هو متوفر فقط، ثم اضغط «التالي». كل هذه المرفقات اختيارية.</p>${mediaBlock(edit)}
+ <label class="lbl" for="nt">ملاحظات (لون، قماش، للورشة)</label><textarea id="nt" data-f="note" rows="3">${esc(it.note)}</textarea>`}
+/* 26/12 (asked): no «+ ستائر», «+ صالون آخر» or «حذف هذا الصالون» here: another product and the deletion are on the order's page */
 function vSalon(it){ensure(it);if(cvOn(it))return vConv(it);const skip=sskip(it);if(!(sstep>=0&&sstep<=SLAST))sstep=0;while(skip.includes(sstep)&&sstep<SLAST)sstep++;
- return stageBar(sstL(it),sstep,skip,sstep===SLAST?'حفظ الصالون':'التالي',!!it.shape)+[sShape,it=>it.shape==='P'?sPType(it):sGType(it),sBack,sCorners,sDims,sDims,sDims,sDims,sCush,sTables,sFinal,sReview][sstep](it)}
+ return stageBar(sstL(it),sstep,skip,sstep===SLAST?'حفظ الصالون':'التالي',!!it.shape)+[sShape,it=>it.shape==='P'?sPType(it):sGType(it),sBack,sCorners,sDims,sDims,sDims,sDims,sCush,sTables,sFinal,sMedia,sReview][sstep](it)}
 function vCurtain(it){ensureC(it);const n=Math.min(3,+it.layers||1);
  return stageBar(['الستارة'],0,[],'حفظ والعودة',true)+`<h2>ستارة</h2>
  <div class="plan" style="height:260px;background:var(--soft)"><div id="cprev" style="position:absolute;inset:0;display:grid;place-items:center">${curtainSVG(it,360,260).replace('<svg ','<svg style="width:100%;height:100%" ')}</div></div>
@@ -136,7 +137,7 @@ function vCurtain(it){ensureC(it);const n=Math.min(3,+it.layers||1);
   ${ly.end==='none'?`<p class="note">يبقى القماش بطوله كما هو، بدون قص</p>`:''}${ly.end==='floor'?`<div class="unit" style="margin-top:8px"><input data-lgap="${j}" inputmode="decimal" lang="en" dir="ltr" value="${esc(ly.gap)}" aria-label="المسافة فوق الأرض"><span>cm فوق الأرض</span></div>`:ly.end==='cush'?`<p class="note">${num(it.height)?`طول هذه الطبقة: <b><bdi dir="ltr">${f1(cLayLen(it,j))} cm</bdi></b> · `:''}طول الستارة ناقص <bdi dir="ltr">${CUSH_DROP} cm</bdi></p>`:''}
   <span class="lbl">اتجاه الفتح</span>${cSplits(it)[j]==='2'?`<p class="note">من الوسط (القطعتان)</p>`:`<div class="tiles">${[['right','إلى اليمين'],['left','إلى اليسار']].map(([k,v])=>`<button class="tile" style="min-height:52px" data-ldir="${j}:${k}" aria-pressed="${ly.dir===k}">${v}</button>`).join('')}</div>`}</div>`}).join('')}`}
  <label class="lbl" for="nt">ملاحظات الستارة</label><textarea id="nt" data-f="note" rows="2">${esc(it.note)}</textarea>
- <span class="lbl">ملاحظات صوتية وفيديو لهذه الستارة</span>${mediaBlock(edit)}
+ <span class="lbl">مرفقات الستارة (اختيارية)</span>${mediaBlock(edit)}
  ${DL&&!vsOn()?`<div class="row"><button class="btn main" data-pdf="${edit}"><i data-lucide="file-down"></i>PDF لهذه الستارة</button></div>`:''}
  <div class="row"><button class="btn" data-delitem><i data-lucide="trash-2"></i>حذف</button></div>`}
 

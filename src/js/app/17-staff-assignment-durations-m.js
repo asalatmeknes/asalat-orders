@@ -4,20 +4,15 @@ function subStaff(){if(!DB||subStaff.on)return;subStaff.on=1;try{DB.doc('meta/st
 async function saveStaff(){if(!CANW()){toast('ليست لديك صلاحية لهذا الإجراء');return}store('asalat-staff',staff);if(!DB){toast('غير متصل بقاعدة البيانات');return}try{await DB.doc('meta/staff').set(JSON.parse(JSON.stringify(staff)));toast('تم الحفظ')}catch(e){toast('تعذّر الحفظ الآن، حاول لاحقاً')}}
 const rid=(n,a='abcdefghijkmnpqrstuvwxyz23456789')=>{const r=crypto.getRandomValues(new Uint8Array(n));return[...r].map(x=>a[x%a.length]).join('')};
 const audName=a=>a==='all'?'جميع الأقسام':a.startsWith('d:')?(staff.depts.find(d=>'d:'+d.id===a)||{name:'قسم محذوف'}).name:a.startsWith('w:')?(staff.workers.find(w=>'w:'+w.id===a)||{name:'عامل محذوف'}).name:a;
-const mTo=m=>(m.to&&m.to.length)?m.to:['all'];
-const toLabel=m=>mTo(m).map(audName).join('، ');
+/* 26/12: attachments go with the order, for every worker: a choice made before («لمن») no longer hides one */
+const mTo=()=>['all'];
 function recFor(m,aud){const to=mTo(m);if(!aud||aud==='all')return true;if(to.includes('all')||to.includes(aud))return true;if(aud.startsWith('w:')){const w=staff.workers.find(x=>'w:'+x.id===aud);if(w&&w.dept&&to.includes('d:'+w.dept))return true}return false}
 const fmtDur=s=>{s=Math.round(s||0);return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`};
 function probeDur(blob,kind){return new Promise(res=>{let done=false,u='';const fin=v=>{if(done)return;done=true;try{URL.revokeObjectURL(u)}catch(e){}res(isFinite(v)&&v>0?Math.round(v*10)/10:0)};
  try{const el=document.createElement(kind==='audio'?'audio':'video');el.preload='metadata';el.muted=true;u=URL.createObjectURL(blob);el.onloadedmetadata=()=>{if(el.duration===Infinity){el.currentTime=1e7;el.ontimeupdate=()=>{el.ontimeupdate=null;fin(el.duration)}}else fin(el.duration)};el.onerror=()=>fin(0);setTimeout(()=>fin(0),8000);el.src=u}catch(e){fin(0)}})}
 const itemName=(it,i)=>`${i+1}. ${itemTitle(it)}`;
 const itemUid=it=>it.uid||(it.uid='i'+rid(10));
-/* assignment sheet */
 let asgId=null;
-function openAssign(id){const m=allMedia(mHost(id)).find(x=>x.id===id);if(!m)return;asgId=id;const to=mTo(m);
- const opt=(v,t,sub)=>`<label class="aopt"><input type="checkbox" value="${esc(v)}" ${to.includes(v)?'checked':''}><span><b>${esc(t)}</b>${sub?`<small>${esc(sub)}</small>`:''}</span></label>`;
- $('#asbody').innerHTML=opt('all','جميع الأقسام','يظهر في كل أوراق التصنيع')+(staff.depts.length?`<div class="agrp">الأقسام</div>${staff.depts.map(d=>opt('d:'+d.id,d.name)).join('')}`:'')+(staff.workers.length?`<div class="agrp">العمال</div>${staff.workers.map(w=>opt('w:'+w.id,w.name,w.dept?audName('d:'+w.dept):'')).join('')}`:'')+(!staff.depts.length&&!staff.workers.length?'<p class="note">أضف الأقسام والعمال من صفحة «الحساب».</p>':'');
- $('#asheet').hidden=false;icons()}
 document.addEventListener('change',e=>{const c=e.target;
  if(c.matches&&c.matches('[data-shaud]')&&SH){SH.aud=c.value;SH.pick={};drawSheet();return}
  if(c.name==='shmode'&&SH){SH.mode=c.value;drawSheet();return}

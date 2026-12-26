@@ -73,9 +73,11 @@ reset role; set role authenticated; select pg_temp.as_user('11111111-1111-1111-1
 select pg_temp.bad('V33 a signed contract does not change', $$select pg_temp.s('contract',pg_temp.c('7000','8000',true))$$, 'step');
 create temp table p1 as select pg_temp.s('pay',jsonb_build_object('a','4000','d',pg_temp.d(0),'how','cash')) x;
 select 'V34 a part of the first payment: not opened yet' t, pg_temp.v()->'deal'->>'phase'='pay' and pg_temp.v()->'deal'->>'got'='4000' ok;
+select 'V34a not confirmed for the workers yet' t, not data ? 'conf' ok from docs where path='orders/o1';
 select pg_temp.bad('V35 not more than what is left', $$select pg_temp.s('pay',jsonb_build_object('a','11001','d',pg_temp.d(0),'how','cash'))$$, 'much');
 create temp table p2 as select pg_temp.s('pay',jsonb_build_object('a','5000','d',pg_temp.d(0),'how','bank')) x;
 select 'V36 the first payment complete: everything opens' t, v->'deal'->>'phase'='open' and jsonb_array_length(v->'items')=1 and (v->>'canreq')::bool and v->'deal'->>'got'='9000' and jsonb_array_length(v->'deal'->'rc')=2 ok from pg_temp.v() v;
+select 'V36a the first payment confirms the order for the workers' t, data->'conf'->>'by'='pay' and (data->>'rev')::int>=1 ok from docs where path='orders/o1';
 select 'V37 a receipt cancelled is kept, not counted' t, jsonb_array_length(x->'rc')=2 ok from pg_temp.s('unpay',jsonb_build_object('id',(select x->'rc'->1->>'id' from p2),'why','شيك راجع')) x;
 select 'V38 …and the page closes again' t, pg_temp.v()->'deal'->>'phase'='pay' ok;
 select pg_temp.bad('V39 a contract with a payment is not cancelled', $$select pg_temp.s('cvoid','{"why":"x"}')$$, 'paid');
