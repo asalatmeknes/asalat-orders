@@ -3,6 +3,7 @@
    A text the dictionaries already have is kept. */
 const NTR={
 ann:['ከሥራ አስኪያጁ የተላከ ማስታወቂያ', 'إعلان من المدير', 'إعلان من المدير', 'Announcement from the manager', 'Annonce du gérant'],
+wx:['የአየር ሁኔታ ማስጠንቀቂያ', 'تنبيه ديال الطقس', 'تنبيه طقس', 'Weather warning', 'Alerte météo'],
   chat:['','','','New message in order chat','Nouveau message sur la commande'],
 oassign:['አዲስ ትዕዛዝ ተሰጥቶሃል', 'عندك طلبية جديدة', 'طلبية جديدة ليك', 'New order assigned to you', 'Nouvelle commande pour vous'],
 osheet:['የምርት ወረቀት ታድሷል', 'تبدلات ورقة التصنيع', 'ورقة التصنيع اتحدثت', 'Production sheet updated', 'Fiche de fabrication mise à jour'],

@@ -9,6 +9,7 @@ with sync_playwright() as p:
     set_ = lambda act, js: E(A, "(async()=>{DLV.oid='%s';const d=await dlSet('%s',%s);return d?1:DLV.err})()" % (oid, act, js)); nowa = lambda: E(A, "(()=>{document.addEventListener('click',e=>{const a=e.target.closest('a[target=_blank]');if(a){window.__wa=a.href;e.preventDefault()}});return 1})()")
     E(A, "(async()=>{const r=await crRpc('deal_prices',{p:{pr:{seat:'1200',back:'200',arm:'450',box:'600',tri:'750',sq:'900',tb:'1950',ts:'950',f1:'80',sew:'25',rail:'30',tie:'75',inst:'60'},em:{'دبي':'500'}}});dlPut(r.prices);return 1})()"); nowa()
     oid = E(A, MK); wait(A, "window.__ev('!Object.keys(dirty).length')", 10000); W = lambda js: E(A, "(()=>{const o=orders.find(x=>x.id==='%s');%s;return 1})()" % (oid, js))
+    wait(A, "window.__ev('!!oNo(orders.find(x=>x.id===\"%s\"))')" % oid, 9000)
     send = "(()=>{const o=orders.find(x=>x.id===DLV.oid);return oqPay(dlNewQ(o),o,true)})()"
     print('— a measure changed after the offer'); ok('the offer is sent', set_('offer', send) == 1); E(A, "dlLink('%s').then(()=>1)" % oid); W("goOrder(o.id)"); A.wait_for_timeout(300); ok('nothing changed: nothing said', A.locator('.prw.bad').count() == 0)
     W("o.items[0].wood.A='500';saveOrderObj(o);render()"); A.wait_for_timeout(300); t = app(); ok('the order page says it', 'القياس تغيّر بعد عرض السعر' in t and 'في العرض 7' in t.replace('\u2068', '') and '8 متر' in t, t[:400]); shot('1')

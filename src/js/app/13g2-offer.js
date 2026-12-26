@@ -12,10 +12,13 @@
    of everything. The server receives an amount (dt f) each time; «p» (a percentage of the pieces) lives only in the offers made before. A price or a delivery changed
    after the agreement asks: keep the price or keep the discount (fb, fd = the total before the discount and the discount, the day it was agreed).
    ===================================================================== */
-const OQ_P={seat:['الجلسة','متر'],back:['الظهر','متر'],arm:['مسند','قطعة'],box:['بوكس مسند','قطعة'],tri:['بوكس مثلث','قطعة'],sq:['بوكس مربع','قطعة'],mid:['بوكس وسط','قطعة'],tb:['طاولة كبيرة','قطعة'],ts:['طاولة صغيرة','قطعة'],
+const OQ_P={seat:['الجلسة','متر'],back:['الظهر','متر'],arm:['مسند','قطعة'],box:['بوكس مسند','قطعة'],tri:['بوكس مثلث','قطعة'],sq:['بوكس مربع','قطعة'],mid:['بوكس وسط','قطعة'],tb:['طاولة كبيرة','قطعة'],gb:['زجاج الطاولة الكبيرة','قطعة'],ts:['طاولة صغيرة','قطعة'],gs:['زجاج الطاولة الصغيرة','قطعة'],
  f1:['قماش الستارة','متر'],sew:['التفصيل والخياطة','متر'],rail:['الحديد','متر'],tie:['المرابط','قطعة'],inst:['التركيب','ستارة']};
-const OQ_G=[['الصالون',['seat','back','arm','box','tri','sq','mid','tb','ts']],['الستائر',['f1','sew','rail','tie','inst']]],OQ_FAB=2;
-const oqPr=()=>{const d=DEALS._prices||{};return{pr:d.pr||{},em:d.em||{}}},oqV=v=>v==null||v===''?'':String(v);
+const OQ_G=[['الصالون',['seat','back','arm','box','tri','sq','mid','tb','gb','ts','gs']],['الستائر',['f1','sew','rail','tie','inst']]],OQ_FAB=2;
+/* 26/12 (asked): the glass of each table is a line of its own, 180 for a big one and 60 for a small one until he writes another price */
+const OQ_GL={gb:180,gs:60};
+const oqGl=L=>{let b=0,s=0;L.forEach(t=>{const q=+t.qty||1;if(t.type==='tbig'){b+=q;s+=q*(tbN(t)-1)}else s+=q*tbN(t)});return[b,s]};/* a set of nested tables: a glass for each, one big and the others small */
+const oqPr=()=>{const d=DEALS._prices||{};return{pr:{...OQ_GL,...(d.pr||{})},em:d.em||{}}},oqV=v=>v==null||v===''?'':String(v);
 const oqM=cm=>dlR(cm/100),oqF=n=>String(dlR(+n||0)),oqL=t=>'\u2066'+t+'\u2069';
 /* the seat: [metres, how it was counted] */
 function oqSeat(it){const w=sidesOf(it).map(k=>num((it.wood||{})[k])).filter(x=>x>0),d=num(it.depth)||75;if(!w.length)return[0,''];
@@ -28,14 +31,14 @@ function oqPcs(it){const L=[],add=(k,q,n,m)=>{if(q>0||k==='seat'||k==='f1')L.pus
   const cs=cornersOf(it)||[],ct=t=>cs.filter((_,i)=>((it.corners||[])[i]||{}).type===t).length;if(!sF(it)){add('tri',ct('tri'))}add('sq',ct('table'));
   const E=sF(it)?[]:(endsOf(it)||[]).map(([a,b])=>a+b),en=k=>E.filter(e=>eKind(it,e)===k).length;add('arm',en('arm'));add('box',en('box'));
   if(!sF(it))add('mid',sidesOf(it).reduce((t,k)=>t+((it.mids||{})[k]||[]).length,0));
-  if(!it.sv)[['tb','tbig'],['ts','tsmall']].forEach(([k,ty])=>add(k,tbList(it).filter(t=>t.type===ty).reduce((s,t)=>s+(+t.qty||1),0)));return L}
+  if(!it.sv){const T=tbList(it),n=ty=>T.filter(t=>t.type===ty).reduce((s,t)=>s+(+t.qty||1),0),[gb,gs]=oqGl(T);add('tb',n('tbig'));add('gb',gb);add('ts',n('tsmall'));add('gs',gs)}return L}
  if(it.type==='curtain'){const w=oqM(cTotal(it)),n=Math.min(3,+it.layers||1),how=`العرض ${oqF(w)}${n>1?' × '+(n===2?'طبقتان':n+' طبقات'):''}`;
   for(let i=0;i<n;i++)add('f1',dlR(w*OQ_FAB),[n>1?'الطبقة '+(i+1):'',String((it.fabrics||[])[i]||'').trim()].filter(Boolean).join(': '));add('sew',dlR(w*n),'',how);add('rail',dlR(w*n),'',how);add('tie',2,'','2 لكل ستارة');add('inst',1);return L}
  return null}
 const oqSub=it=>it.type==='salon'?[...sidesOf(it).filter(k=>num((it.wood||{})[k])).map(k=>oqL(k+' '+oqF(oqM(num(it.wood[k]))))+' م'),'عرض الجلسة '+f1(num(it.depth)||75)+' سم'].join(' · '):it.type==='curtain'?`العرض ${oqF(oqM(cTotal(it)))} م · ${['','طبقة واحدة','طبقتان','3 طبقات'][Math.min(3,+it.layers||1)]}`:'';
 function oqAll(o){const P=oqPr().pr,L=[],seen={};(o.items||[]).filter(it=>itStage(o,it)!=='canceled').forEach(it=>{const n=qtyOf(it);let t=itemTitle(it)+(it.room&&!itemTitle(it).includes(it.room)?' - '+it.room:'')+(n>1?' × '+n:'');seen[t]=(seen[t]||0)+1;if(seen[t]>1)t+=' ('+seen[t]+')';
   const pc=oqPcs(it),sk={tbig:'tb',tsmall:'ts',arm:'arm'}[it.type];
-  if(!pc)L.push({k:sk||'x',d:t,q:String(n),p:sk?oqV(P[sk]):'',u:sk?'قطعة':'',n:'',m:'',g:''});
+  if(!pc)L.push({k:sk||'x',d:t,q:String(n),p:sk?oqV(P[sk]):'',u:sk?'قطعة':'',n:'',m:'',g:''}),{tb:['gb'],ts:['gs']}[sk]?.forEach(k=>L.push({k,d:OQ_P[k][0],q:String(n),p:oqV(P[k]),u:'قطعة',n:'',m:'',g:''}));
   else pc.forEach(x=>L.push({k:x.k,d:OQ_P[x.k][0],u:OQ_P[x.k][1],q:x.q>0?String(dlR(x.q*n)):'',p:oqV(P[x.k]),n:x.n,m:x.m+(n>1?(x.m?' · ':'')+n+' قطع من المنتج':''),g:t,s:oqSub(it)}))});return L}
 const oqNo=o=>{const n=String(oNo(o)||'').replace(/\D/g,'');return n?n+'-1':''};
 const oqUntil=()=>atAdd(atToday(),Math.max(1,+settings.lDays||15)),oqHi=()=>String(settings.lHi||'').trim();

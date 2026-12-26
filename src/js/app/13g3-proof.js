@@ -34,7 +34,7 @@ function prPay(o){const d=dealOf(o.id),L=((d||{}).rc||[]).filter(x=>!x.x),x=L[L.
 const oqMs=o=>oqAll(o).filter(x=>x.g&&x.k!=='x').map((x,i,A)=>({g:x.g,k:x.k,n:x.n,q:x.q,...(i&&A[i-1].g===x.g?{}:{s:x.s})}));
 const oqKey=x=>[x.g||'',x.k,x.n||''].join('|');
 function oqDiff(o,q){q=q||(dealOf(o.id)||{}).q;if(!q||!(q.ms||[]).length)return[];const M=new Map(q.ms.map(x=>[oqKey(x),x])),now=oqAll(o).filter(x=>x.g&&x.k!=='x'),N=new Map(now.map(x=>[oqKey(x),x])),L=new Map((q.lines||q.L||[]).map(x=>[oqKey(x),x])),out=[];
- now.forEach(x=>{const m=M.get(oqKey(x)),l=L.get(oqKey(x));if(!m)out.push({t:'add',x});else if(dlR(+m.q)!==dlR(+x.q)&&l&&dlR(+l.q)!==dlR(+x.q))out.push({t:'q',x,was:l.q})});
+ now.forEach(x=>{const m=M.get(oqKey(x)),l=L.get(oqKey(x));if(!m){/* 26/12: an offer made before the glass had its own line stays as it is */if(!(OQ_GL[x.k]&&['tb','ts'].some(k=>M.has(oqKey({...x,k})))&&!['gb','gs'].some(k=>M.has(oqKey({...x,k})))))out.push({t:'add',x})}else if(dlR(+m.q)!==dlR(+x.q)&&l&&dlR(+l.q)!==dlR(+x.q))out.push({t:'q',x,was:l.q})});
  q.ms.forEach(m=>{if(!N.has(oqKey(m))&&L.has(oqKey(m)))out.push({t:'rm',x:{...m,d:(OQ_P[m.k]||[m.k])[0],u:(OQ_P[m.k]||[])[1]||''}})});return out}
 const oqDifT=c=>c.t==='q'?`<span>${esc(c.x.d)}${c.x.n?` · ${esc(c.x.n)}`:''}: في العرض <bdi>${oqF(c.was)}</bdi>، والآن <b><bdi>${oqF(c.x.q)}</bdi> ${esc(c.x.u)}</b></span>`:`<span>${esc(c.x.d)}${c.x.n?` · ${esc(c.x.n)}`:''}: <b>${c.t==='add'?'جديد، وليس في العرض':'لم يعد في الطلبية'}</b></span>`;
 const oqOpen=d=>!!(d&&d.q&&!d.lost&&!(d.c&&['sent','signed','skip'].includes(d.c.st)));
