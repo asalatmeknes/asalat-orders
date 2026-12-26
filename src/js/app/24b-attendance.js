@@ -273,7 +273,7 @@ async function atExport(k){const R=atRows(),nm=`الحضور ${ATV.w?safeName(wN
 /* 27/12 (asked): «المزيد ← أوقات العمل» of a worker: the same hours, to read only; the current and the coming temporary schedules first */
 function vWtm(){const T=atToday(),k0=String(atDow(T)),P=((ATC||{}).periods||[]).filter(p=>p.to>=T).sort((a,b)=>a.from<b.from?-1:1),on=P.some(p=>p.from<=T),U=(ATC||{}).days;
  const box=(D,now)=>`<div class="xl">${AT_ORD.map(i=>{const L=(D&&Array.isArray(D[i])&&D[i])||(U&&Array.isArray(U[i])&&U[i])||AT_D[i]||AT_STD,t=now&&String(i)===k0;return `<div class="ats"><div class="atsh wtm${t?' now':''}"><b>${AT_WD[i]}</b><span>${L.length?`<bdi dir="ltr">${L.map(([a,b])=>atT(a)+' – '+atT(b)).join(' · ')}</bdi>`:'يوم راحة'}</span></div></div>`}).join('')}</div>`;
- return `${back('more','المزيد')}<h2 style="margin-top:10px">أوقات العمل</h2>${P.map(p=>`<h3 class="stg-h"><span>دوام مؤقت</span> <bdi dir="ltr">${atDM(p.from)} – ${atDM(p.to)}</bdi></h3>${box(p.days,p.from<=T)}`).join('')}${P.length?'<h3 class="stg-h">الدوام العادي</h3>':''}${box(U,!on)}<p class="note">ما تعمله خارج هذه الأوقات يُحتسب ساعات إضافية.</p>`}
+ return `${back('more','المزيد')}<h2 style="margin:10px 0 14px">أوقات العمل</h2>${P.map(p=>`<h3 class="stg-h"><span>دوام مؤقت</span> <bdi dir="ltr">${atDM(p.from)} – ${atDM(p.to)}</bdi></h3>${box(p.days,p.from<=T)}`).join('')}${P.length?'<h3 class="stg-h">الدوام العادي</h3>':''}${box(U,!on)}<p class="note">ما تعمله خارج هذه الأوقات يُحتسب ساعات إضافية.</p>`}
 
 /* ---------- «الإعدادات ← أوقات العمل»: the hours of each day, the rest days, and a temporary schedule with dates (Ramadan) ---------- */
 let ATS=null;const AT_ORD=[6,0,1,2,3,4,5];
