@@ -1,7 +1,7 @@
 /* =====================================================================
    23/12 (asked) — the price offer, the contract and the payments of an order, sent to the client's own page.
    The client's page: the offer only → agreed, the contract → signed, the first payment → received, everything.
-   Agreed on WhatsApp: the offer is still sent through the app, then «اتفقنا عبر واتساب»; the contract can be left out.
+   27/12 (asked): every agreement passes through his page: no «اتفقنا عبر واتساب», no order without a contract, no page opened by hand (older deals made that way are still read).
    Data: deals/<order id>, read by the manager only, changed only by deal_set / client_deal (supabase/deals.sql).
    The contract is the manager's own text, word for word; what is sent is kept as it was sent. No warranty document (his decision).
    ===================================================================== */
@@ -62,14 +62,15 @@ function dlBtn(o){if(!CANW()||o.status==='canceled'&&!dealOf(o.id))return'';cons
    has to do now (offer → contract → first payment → approve). While the client is awaited: a sentence and a WhatsApp reminder. Once confirmed nothing is shown but a late
    payment; the offer, the contract and the payments are in ⋮ */
 const DL_STEPS=['أخذ القياس','التصميم','عرض السعر','مؤكدة','قيد التنفيذ','جاهزة','مُسلّمة'];
-const dlK=o=>{const s=o.stage,p=dlPhase(dealOf(o.id));return o.status==='saved'&&s==='done'?7:o.status==='saved'&&s==='ready'?5:o.status==='saved'&&(s==='work'||s==='paused')?4:p==='open'||(o.status==='saved'&&o.conf&&o.conf.by!=='old')?3:p||dzOK(o)?2:VISITS.some(v=>v.oid===o.id&&vsLive(v))?0:1};
+const dlK=o=>{const s=o.stage,p=dlPhase(dealOf(o.id));return o.status==='saved'&&s==='done'?7:o.status==='saved'&&s==='ready'?5:o.status==='saved'&&(s==='work'||s==='paused')?4:p==='open'||(o.status==='saved'&&o.conf&&o.conf.by!=='old'&&!p)?3:dzHold(o)==='design'?1:p||dzOK(o)?2:VISITS.some(v=>v.oid===o.id&&vsLive(v))?0:1};
 /* what comes next: {a: the button, go: the form it opens, ed: approve the order} or {w: whom we wait for, m: the reminder}; l = what is wrong */
-function dlNext(o){const d=dealOf(o.id),q=d&&d.q,c=d&&d.c,p=dlPhase(d),k=dlK(o);if(!d)return k>=4||oArc(o)?null:{a:'إعداد عرض السعر',go:'q'};
- if(p==='none')return{a:'متابعة عرض السعر وإرساله'};
- if(p==='offer')return q.st==='no'||q.chg?{l:'الزبون يريد تعديل العرض',a:'رؤية طلبه وتعديل العرض'}:{w:'بانتظار رد الزبون على العرض',m:'هل اطلعت على عرض السعر؟ نحن جاهزون لأي سؤال:'};
+function dlNext(o){const d=dealOf(o.id),q=d&&d.q,c=d&&d.c,p=dlPhase(d),k=dlK(o),hd=dzHold(o);if(hd==='design')return{dz:1};if(hd==='price')return p==='none'?{a:'متابعة عرض السعر وإرساله',s:'عرض السعر'}:{l:'تغيّر التصميم. أرسل السعر للزبون من جديد',a:'عرض السعر من جديد',s:'عرض السعر',go:'q'};if(!d)return k>=4||oArc(o)?null:{a:'إعداد عرض السعر',s:'عرض السعر',go:'q'};
+ if(p==='none')return{a:'متابعة عرض السعر وإرساله',s:'عرض السعر'};
+ if(p==='offer')return q.st==='no'||q.chg?{l:'الزبون يريد تعديل العرض',a:'رؤية طلبه وتعديل العرض',s:'عرض السعر'}:{w:'بانتظار رد الزبون على العرض',m:'هل اطلعت على عرض السعر؟ نحن جاهزون لأي سؤال:'};
  if(p==='okwa'||p==='signwa')return{ack:p==='okwa'?'q':'c'};
- if(p==='agreed')return c&&c.st==='draft'?{a:'متابعة العقد وإرساله'}:{a:'تحضير العقد',go:'c'};
+ if(p==='agreed')return c&&c.st==='draft'?{a:'متابعة العقد وإرساله',s:'العقد'}:{a:'تحضير العقد',s:'العقد',go:'c'};
  if(p==='contract')return{w:'بانتظار توقيع الزبون على العقد',m:'العقد بانتظار توقيعك. يمكنك الاطلاع عليه وتوقيعه من هنا:'};
+ if((p==='pay'||p==='open')&&cfNeed(o)&&!oArc(o))return{cf:1};   /* 27/12: signed: he is asked to confirm; the first payment comes after */
  if(p==='pay'){const R=dlRem(d);return{a:'تسجيل الدفعة الأولى',go:'p',...(R?{pr:1,due:!R.late,l:R.late?`الدفعة الأولى متأخرة منذ ${dlD(R.d)}`:R.n===0?'اليوم موعد الدفعة الأولى':`الدفعة الأولى يوم ${dlD(R.d)}`}:{})}}
  if(prWait(d)==='d')return{ack:'d'};
  const R=dlRem(d);if(R&&R.late)return{pr:1,l:`الدفعة ${DL_ORD[R.i]} متأخرة منذ ${dlD(R.d)}`,a:`تسجيل الدفعة ${DL_ORD[R.i]}`,go:'p'};
@@ -82,19 +83,20 @@ const dlPaid=o=>{const d=dealOf(o.id),c=d&&d.c;return c&&(c.st==='signed'||c.st=
 /* 26/12 (his choice on the model): before the order is confirmed, one line of three equal buttons under the name: the offer (what comes next), the questions, the confirmation; the client's link has its card under them */
 const cfTop=o=>CANW()&&cfNeed(o)&&!oArc(o);
 const dlGoBtn=(o,x,c)=>`<button class="btn ${c} osgo" ${x.ed?`data-editorder="${esc(o.id)}"`:`data-dlopen="${esc(o.id)}"${x.go?` data-dlnext="${x.go}"`:''}`}><i data-lucide="${x.go==='p'?'circle-plus':x.ed?'clipboard-check':'file-text'}"></i><span>${x.a}</span></button>`;
-const dlTop=o=>{const d=dealOf(o.id),x=d&&d.lost?null:dlNext(o);return x&&x.a?dlGoBtn(o,x,''):`<button class="btn" data-dlopen="${esc(o.id)}"><i data-lucide="file-text"></i><span>عرض السعر</span></button>`};
+/* 27/12 (his model «الزر الأخضر حسب المرحلة»): one green button, the step it is now: the offer once he agreed to the design, the contract once he agreed to the price, the confirmation once he signed. Before the design is agreed the offer is there in white (prepared, not sent); while we wait for him: no button, the reminder is in the bar */
+const dlTop=o=>{const d=dealOf(o.id),x=d&&d.lost?null:dlNext(o);return !x?'':x.cf?cfBtn(o):x.a?dlGoBtn(o,x.s?{...x,a:x.s}:x,'main'):x.dz?`<button class="btn" data-dlopen="${esc(o.id)}"${d?'':' data-dlnext="q"'}><i data-lucide="file-text"></i><span>عرض السعر</span></button>`:''};
 function dlBar(o){if(!CANW()||o.status==='canceled')return'';const d=dealOf(o.id);if(d&&d.lost)return dlBtn(o);const k=dlK(o),x=dlNext(o),nd=x&&(x.w||x.pr)?dlNudge(o,x):'',t=x&&x.w?ctCur(o):null,rw=t&&ctRow(o.id,t.s);
  return `<section class="osg" aria-label="مراحل الطلبية"><ol class="osr">${DL_STEPS.map((n,i)=>{const m=i<k?'✓':i+1;return `<li class="${i<k?'ok':i===k?'cur':''}"${i===k?' aria-current="step"':''}>${i===2&&d?`<button data-dlopen="${esc(o.id)}" aria-label="فتح عرض السعر والعقد">${m}</button>`:`<i>${m}</i>`}${n}</li>`}).join('')}</ol>
  ${dzHtml(o)}${oqWarn(o)}${x&&x.ack?prBox(o,x.ack,1):''}${d&&!(x&&x.ack)&&d.c&&d.c.rcv&&!d.c.rcv.rep&&d.c.rcv.how==='wa'?prBox(o,'c'):d&&!(x&&x.ack)&&d.q.rcv&&!d.q.rcv.rep&&d.q.rcv.how==='wa'&&!(d.c&&d.c.st!=='draft')?prBox(o,'q'):''}${prPay(o)}
  ${x&&x.l?`<div class="oslate${x.due?' due':''}"><span>${x.l}</span>${x.pr?nd:''}</div>`:''}${x&&x.a&&!cfTop(o)?dlGoBtn(o,x,'main dlwide'):''}
- ${x&&x.w?`<div class="oswait"><button data-dlopen="${esc(o.id)}"><b>${t&&t.nudge?t.t.replace(/\.$/,''):x.w}</b>${rw?`<small>${ctLine(rw)}</small>`:''}</button>${nd}</div>`:''}${cfHtml(o)}</section>`}
+ ${x&&x.w?`<div class="oswait"><button data-dlopen="${esc(o.id)}"><b>${t&&t.nudge?t.t.replace(/\.$/,''):x.w}</b>${rw?`<small>${ctLine(rw)}</small>`:''}</button>${nd}</div>`:''}${cfHtml(o)}</section>${x&&x.cf?cfPop(o):''}`}
 /* the bar already tells him about the offer or the contract sent: no second card for it */
 const dlTells=o=>{const x=dlNext(o);const t=ctCur(o);return !!(x&&(x.w||x.pr&&t&&t.k==='payrem')&&CL[o.id]&&CL[o.id].token&&waNum((dtClient(o)||{}).phone||o.client.phone||'').length>7)};
 
 /* ---------- the forms ---------- */
 const dlKey=()=>'asalat-dlf-'+DLV.oid,dlKeep=()=>store(dlKey(),DLV.f),dlDrop=()=>{DLV.f=null;DLV.err='';try{localStorage.removeItem(dlKey())}catch(e){}};
 function dlNewC(o){const d=dealOf(o.id),c=d.c||{},cl=dtClient(o)||{},s=o.items.find(it=>it.type==='salon')||{},sp=c.sp||{},pays=c.pays||[];
- return{k:'c',skip:false,name:c.name||String(cl.name||o.client.name||'').trim(),idn:c.idn!=null?c.idn:String((typeof cidOf==='function'&&o.clientId?cidOf(o.clientId).num:'')||''),phone:c.phone!=null?c.phone:cl.phone||o.client.phone||'',email:c.email!=null?c.email:cl.email||'',
+ return{k:'c',name:c.name||String(cl.name||o.client.name||'').trim(),idn:c.idn!=null?c.idn:String((typeof cidOf==='function'&&o.clientId?cidOf(o.clientId).num:'')||''),phone:c.phone!=null?c.phone:cl.phone||o.client.phone||'',email:c.email!=null?c.email:cl.email||'',
   days:c.days?String(c.days):'',n:pays.length||4,first:pays.length?String(pays[0].a):'',D:pays.map(x=>x.d),sptype:sp.sptype||'',dens:sp.dens||'',w:sp.w||String(s.depth||''),h:sp.h||String(s.height||''),fabric:sp.fabric||['fab','cur'].map(k=>chNeed(o).some(x=>x[0]===k)&&choOf(o,k).s!=='n'?choOf(o,k).v:'').filter(Boolean).join('، '),notes:c.notes||['wood','corn','arm'].filter(k=>chNeed(o).some(x=>x[0]===k)&&choOf(o,k).s).map(k=>CHK.find(x=>x[0]===k)[1]+': '+(choOf(o,k).s==='n'?'بدون':choOf(o,k).v)).join('. '),storage:String(c.storage!=null?c.storage:settings.lStorage),fine:String(c.fine!=null?c.fine:settings.lFine)}}
 /* first amount + equal rest, one month apart (the manager's own way); the last one takes the remainder */
 function dlPlan(f,total){const n=+f.n,a=n>1?dlN(f.first):total,rest=dlR(total-a),e=n>1?Math.floor(rest*100/(n-1))/100:0;
@@ -107,7 +109,6 @@ const dlIn=(k,l,v,o={})=>`<label class="lbl" for="dl_${k}">${l}</label>${o.area?
 const DL_NUM='inputmode="decimal" dir="ltr" autocomplete="off"';
 function dlPaysHtml(f,total){const P=dlPlan(f,total),bad=!(P[0].a>0)||P.some(x=>!(x.a>0));return `${bad?'<p class="note">اكتب مبلغ الدفعة الأولى، ويُقسَّم الباقي بالتساوي.</p>':''}${P.map((x,i)=>`<div class="dlp"><span>الدفعة ${DL_ORD[i]}</span><b>${x.a>0?dlF(x.a):'—'}</b><input type="date" data-dld="${i}" value="${x.d}" aria-label="تاريخ الدفعة ${DL_ORD[i]}"></div>`).join('')}`}
 function dlFormC(o){const f=DLV.f,T=+dealOf(o.id).q.total;return `<section class="card dlc"><h3>العقد</h3>
- <div class="segc" role="group"><button data-dlskip="0" aria-pressed="${!f.skip}">عقد يوقّعه الزبون</button><button data-dlskip="1" aria-pressed="${f.skip}">بدون عقد</button></div>
  ${f.skip?'<p class="note">يرى الزبون الدفعات مباشرة، دون عقد ولا توقيع.</p>':`<h4>الزبون</h4>${dlIn('name','الاسم الكامل',f.name)}${dlIn('idn','رقم الهوية (اختياري)',f.idn,{a:'dir="ltr" autocomplete="off"'})}<div class="grid2"><div>${dlIn('phone','الهاتف',f.phone,{a:'dir="ltr" inputmode="tel" autocomplete="off"'})}</div><div>${dlIn('email','الإيميل (اختياري)',f.email,{a:'dir="ltr" inputmode="email" autocomplete="off"'})}</div></div>
  ${dlIn('days','مدة الإنجاز (أيام عمل)',f.days,{a:DL_NUM})}`}
  <h4>الدفعات · <span>${dlDh(T)}</span></h4><div class="grid2"><div><label class="lbl" for="dl_n">عدد الدفعات</label><select id="dl_n" data-dlf="n">${DL_ORD.map((_,i)=>`<option${+f.n===i+1?' selected':''}>${i+1}</option>`).join('')}</select></div>${+f.n>1?`<div>${dlIn('first','الدفعة الأولى (درهم)',f.first,{a:DL_NUM})}</div>`:''}</div>
@@ -122,7 +123,7 @@ function dlFormP(o){const f=DLV.f,d=dealOf(o.id),left=dlR(d.q.total-dlGot(d));re
 
 /* ---------- the page ---------- */
 function dlGo(oid){DLV.oid=oid;DLV.err='';DLV.busy=false;DLV.f=null;OQS=null;const s=load(dlKey(),null),d=dealOf(oid),q=d&&d.q,c=d&&d.c;
- if(s&&s.k==='q'&&!(c&&['sent','signed','skip'].includes(c.st)))DLV.f=oqOld(s);else if(s&&s.k==='c'&&q&&q.st==='ok'&&!(c&&['signed','skip'].includes(c.st)))DLV.f=s;
+ if(s&&s.k==='q'&&!(c&&['sent','signed','skip'].includes(c.st)))DLV.f=oqOld(s);else if(s&&s.k==='c'&&!s.skip&&q&&q.st==='ok'&&!(c&&['signed','skip'].includes(c.st)))DLV.f=s;
  view='deal';render();window.scrollTo(0,0)}
 function vDeal(){const o=orders.find(x=>x.id===DLV.oid);if(!o||!CANW())return `${back('orders','الطلبيات')}<div class="empty">الطلبية غير موجودة.</div>`;
  const d=dealOf(o.id),q=d&&d.q,c=d&&d.c,ph=dlPhase(d),f=DLV.f,cx=o.status==='canceled',i=ph==='open'?3:ph==='pay'?2:ph==='contract'||ph==='agreed'||ph==='signwa'?1:0,L=CL[o.id];if(q&&q.st!=='draft'&&L===undefined)clLoad(o.id);
@@ -135,8 +136,8 @@ function vDeal(){const o=orders.find(x=>x.id===DLV.oid);if(!o||!CANW())return `$
  const qc=`<section class="card dlc"><div class="dlhd"><h3>عرض السعر</h3>${q.st==='draft'?chip('لم يُرسل','cx'):q.st==='sent'?late?chip('انتهت صلاحيته','late'):chip(q.chg?'يريد تعديلاً':'أُرسل','hot'):q.st==='ok'?dlOK(q)?chip('موافق عليه','ok'):chip('بانتظار الرسالة','hot'):chip('يريد تعديلاً','late')}</div>
   ${q.lines.length>6?`<details class="oqd"><summary>القطع والأسعار (${q.lines.length})</summary>${oqTable(q.lines)}</details>`:oqTable(q.lines)}<div class="dltot">${dlTot(oqQS(q))}</div>
   ${q.st==='no'?`<p class="atwhy"><span>طلب الزبون: </span><b translate="no">${esc(q.why)}</b></p>`:''}${q.st==='ok'?`<p class="note">${q.okBy==='mgr'?'سجّلتَ الاتفاق عبر واتساب':'وافق الزبون من صفحته'} · ${dtDay(q.okAt)}</p>`:q.st==='sent'?`<p class="note">صالح حتى ${dlD(q.until)}</p>`:''}
-  ${prBox(o,'q',1)}${q.st==='sent'||q.st==='no'?`<button class="btn main dlwide" data-dlagreed><i data-lucide="check"></i>اتفقنا عبر واتساب</button>`:''}
-  <div class="grid2"><button class="btn" data-dlpdf="q"><i data-lucide="file-text"></i>PDF</button>${!c||c.st==='draft'?`<button class="btn${q.st==='no'||!sent?' main':''}" data-dled="q"><i data-lucide="pencil"></i>${sent?'تعديل':'متابعة'}</button>`:''}</div>${sent&&(!c||c.st!=='signed'&&c.st!=='skip')&&!cx?'<button class="btn dlwide vsx" data-dllost><i data-lucide="archive"></i>لم يتم الاتفاق</button>':''}</section>`;
+  ${prBox(o,'q',1)}
+  <div class="grid2"><button class="btn" data-dlpdf="q"><i data-lucide="file-text"></i>PDF</button>${!c||c.st==='draft'||dzHold(o)==='price'?`<button class="btn${q.st==='no'||!sent||dzHold(o)==='price'?' main':''}" data-dled="q"><i data-lucide="pencil"></i>${sent?'تعديل':'متابعة'}</button>`:''}</div>${sent&&(!c||c.st!=='signed'&&c.st!=='skip')&&!cx?'<button class="btn dlwide vsx" data-dllost><i data-lucide="archive"></i>لم يتم الاتفاق</button>':''}</section>`;
  const done=c&&(c.st==='signed'||c.st==='skip');
  const cc=q.st!=='ok'||(!c&&!dlOK(q))?'':!c?`<section class="card dlc"><h3>العقد</h3><p class="note">بعد الاتفاق، راجع بيانات العقد ثم أرسله ليوقّعه الزبون.</p><button class="btn main dlwide" data-dled="c"><i data-lucide="file-text"></i>تحضير العقد</button></section>`
   :`<section class="card dlc"><div class="dlhd"><h3>${c.st==='skip'?'بدون عقد':`العقد <bdi>${esc(c.no)}</bdi>`}</h3>${c.st==='draft'?chip('لم يُرسل','cx'):c.st==='sent'?chip('بانتظار التوقيع','hot'):c.st==='signed'?dlOK(c)?chip('موقّع','ok'):chip('بانتظار الرسالة','hot'):''}</div>
@@ -151,7 +152,7 @@ function vDeal(){const o=orders.find(x=>x.id===DLV.oid);if(!o||!CANW())return `$
  const lk=!sent||cx?'':`<section class="card dlc"><h3>صفحة الزبون</h3><p class="note">${ph==='open'?'يرى كل شيء: حالة الطلبية والدفعات والعقد والعرض.':ph==='pay'?'يرى العقد والدفعة الأولى المطلوبة.':ph==='contract'?'يرى العقد ليوقّعه، والعرض.':ph==='none'?'يرى أنك تحضّر له عرضاً جديداً.':'يرى عرض السعر فقط.'}${L&&L.opens?` فتحها ${L.opens} ${L.opens>2&&L.opens<11?'مرات':'مرة'}، آخرها ${dlAt(L.last_open)}.`:''}</p>
   ${L&&L.token?`<div class="cltl"><button class="cltile" data-clcopy="${esc(o.id)}"><i data-lucide="copy"></i>نسخ</button><a class="cltile" href="${esc(clUrl(L.token))}&pv" target="_blank" rel="noopener"><i data-lucide="eye"></i>معاينة</a></div>`:L===null?`<button class="btn dlwide" data-dllink><i data-lucide="link"></i>إنشاء رابط الزبون</button>`:''}
   ${ph!=='open'?`<label class="dtpz dlforce${d.d3!==false?' on':''}"><span>إظهار الـ3D مع العرض<small>يظهر دائماً، إلا إذا أوقفته لهذا الزبون</small></span><button class="tgl" role="switch" data-dl3 aria-checked="${d.d3!==false}" aria-label="إظهار الـ3D مع العرض"></button></label>`:''}
-  ${ph!=='open'||d.force?`<label class="dtpz dlforce${d.force?' on':''}"><span>فتح الصفحة كاملة الآن<small>${d.force?'مفتوحة يدوياً، دون انتظار المراحل':'تخطي المراحل الباقية لهذا الزبون'}</small></span><button class="tgl" role="switch" data-dlforce aria-checked="${!!d.force}" aria-label="فتح الصفحة كاملة الآن"></button></label>`:''}</section>`;
+</section>`;
  const appr=ph==='open'&&isDraft(o)?`<div class="warn">الطلبية ما زالت مسودة، ولا يراها العمال. راجعها ثم سجّلها ليبدأ العمل.<button class="btn main dlwide" data-editorder="${esc(o.id)}"><i data-lucide="clipboard-check"></i>مراجعة الطلبية وتسجيلها</button></div>`:'';
  const dos=done||(d.old||[]).length||q.st==='ok'?`<section class="card dlc"><h3>عند النزاع</h3><button class="btn dlwide" data-dosopen="${esc(o.id)}"><i data-lucide="folder-archive"></i>ملف التوثيق</button></section>`:'';
  return head+oqWarn(o)+prPay(o)+(d.dl?`<section class="card dlc"><h3>الاستلام</h3>${prBox(o,'d',1)}</section>`:'')+ctCard(o)+appr+(!done?chCard(o):'')+(done?pc+lk+cc+qc:lk&&c&&c.st==='sent'?lk+cc+qc:cc+qc+lk)+dos}
@@ -206,14 +207,14 @@ async function dlSet(act,p){if(DLV.busy)return null;DLV.busy=true;DLV.err='';ren
 /* the link is made with the first offer sent */
 async function dlLink(oid){if(CL[oid]&&CL[oid].token)return;try{const r=await crRpc('admin_client_link',{p_order:oid});CL[oid]={token:r.token,opens:r.opens||0,last_open:r.last_open||null}}catch(e){console.warn(e)}}
 async function dlSave(k){const f=DLV.f,o=orders.find(x=>x.id===DLV.oid),oid=DLV.oid;if(!f||!o)return;let e,d;
- if(k[0]==='q'){oqOld(f);e=dlCheckQ(f);if(!e){if(k==='q1'&&!(await askDlg({title:'إرسال العرض للزبون؟',msg:`الإجمالي ${dlF(dlSum(f).t)} درهم. يظهر العرض في صفحته، ثم ترسل له الرابط بواتساب.`,ok:'إرسال'})))return;d=await dlSet('offer',oqPay(f,o,k==='q1'))}}
+ if(k[0]==='q'){oqOld(f);e=dlCheckQ(f)||(k==='q1'&&dzHold(o)==='design'?'يُرسل السعر بعد موافقة الزبون على التصميم. احفظه الآن دون إرسال':'');if(!e){if(k==='q1'&&!(await askDlg({title:'إرسال العرض للزبون؟',msg:`الإجمالي ${dlF(dlSum(f).t)} درهم. يظهر العرض في صفحته، ثم ترسل له الرابط بواتساب.`,ok:'إرسال'})))return;d=await dlSet('offer',oqPay(f,o,k==='q1'))}}
  else if(k==='p'){const a=dlN(f.a);e=!(a>0)?'اكتب المبلغ المستلم':a>dlR(dealOf(oid).q.total-dlGot(dealOf(oid)))?'المبلغ أكبر من الباقي على الزبون':!f.d||f.d>atToday()?'التاريخ غير صحيح':!f.how?'اختر طريقة الدفع':'';if(!e){const was=dlPhase(dealOf(oid));d=await dlSet('pay',{a:String(a),d:f.d,how:f.how,note:f.note});if(d)toast(was==='pay'&&dlPhase(d)==='open'?'سُجّلت الدفعة. صفحة الزبون مفتوحة كاملة':'سُجّلت الدفعة')}}
- else{const T=+dealOf(oid).q.total;e=dlCheckC(f,T)||(k==='c1'&&(choMiss(o).length||chApx(o).length)?'حدّد نهائياً قبل العقد: '+[...choMiss(o),...chApx(o)].map(x=>x[1]).join('، '):'');if(!e){const C=dlCof(f,T),P=C.pays.map(x=>({a:String(x.a),d:x.d}));
+ else{const T=+dealOf(oid).q.total;e=dlCheckC(f,T)||(k==='c1'&&dzHold(o)?'تغيّر التصميم. يوافق عليه الزبون، ثم على السعر، ثم العقد':'')||(k==='c1'&&(choMiss(o).length||chApx(o).length)?'حدّد نهائياً قبل العقد: '+[...choMiss(o),...chApx(o)].map(x=>x[1]).join('، '):'');if(!e){const C=dlCof(f,T),P=C.pays.map(x=>({a:String(x.a),d:x.d}));
   if(k==='skip')d=await dlSet('skip',{pays:P});else{if(k==='c1'&&!(await askDlg({title:'إرسال العقد للتوقيع؟',msg:'راجعه في «معاينة» أولاً. بعد توقيع الزبون لا يتغير العقد.',ok:'إرسال'})))return;d=await dlSet('contract',{...C,pays:P,send:k==='c1'})}}}
  if(e){DLV.err=e;render(true);toast(e);return}if(!d){render(true);return}
  dlDrop();if(k==='q1'||k==='c1'||k==='skip')await dlLink(oid);if(view==='deal'){render(true);window.scrollTo(0,0)}if(k!=='p')toast(k==='q1'?'العرض في صفحة الزبون. أرسل له الرابط بواتساب':k==='c1'?'العقد في صفحة الزبون. أخبره بواتساب':'تم الحفظ')}
 
-window.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-dlopen],[data-dlback],[data-dled],[data-dlcancel],[data-dladd],[data-dlgo],[data-dlpv],[data-dlpdf],[data-dlagreed],[data-dlvoid],[data-dlunpay],[data-dlforce],[data-dlskip],[data-dlhow],[data-dllink],[data-dlvat],[data-dl3],[data-dllost],[data-dlre]');
+window.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-dlopen],[data-dlback],[data-dled],[data-dlcancel],[data-dladd],[data-dlgo],[data-dlpv],[data-dlpdf],[data-dlvoid],[data-dlunpay],[data-dlhow],[data-dllink],[data-dlvat],[data-dl3],[data-dllost],[data-dlre]');
  if(!b||!b.closest('#app')||!CANW())return;const d=b.dataset;e.stopPropagation();
  if(d.dlopen){DT.menu=false;dlGo(d.dlopen);if(d.dlnext&&!DLV.f){const n=document.querySelector(`#app .btn[data-dled="${d.dlnext}"]`);if(n)n.click()}return}
  const o=orders.find(x=>x.id===DLV.oid),D=dealOf(DLV.oid),f=DLV.f;if(!o)return;
@@ -221,22 +222,21 @@ window.addEventListener('click',async e=>{const b=e.target.closest&&e.target.clo
  if(d.dlvat!=null){f.vat=b.checked;dlKeep();render(true);return}
  e.preventDefault();
  if(d.dled){if(d.dled==='c'&&D.c&&D.c.st==='sent'&&!(await askDlg({title:'تعديل العقد المرسل؟',msg:'يبقى العقد الحالي في صفحة الزبون إلى أن ترسل المعدّل.',ok:'تعديل'})))return;
+  if(d.dled==='q'&&D&&D.c&&['sent','signed','skip'].includes(D.c.st)){if(!(await askDlg({title:'إرسال السعر من جديد؟',msg:'تغيّر التصميم بعد العقد. يُلغى العقد الحالي ويبقى محفوظاً، ثم يوافق الزبون على السعر ويوقّع عقداً جديداً.',ok:'متابعة'})))return;if(!(await dlSet('cvoid',{why:'تغيّر التصميم'}))){render(true);return}}
   if(d.dled==='q')await vsClaim(o);const nx=D&&D.c&&D.c.pays?dlDue(D).find(x=>x.left>0):null;DLV.err='';DLV.f=d.dled==='q'?dlNewQ(o):d.dled==='c'?dlNewC(o):{k:'p',a:nx?String(nx.left):'',d:atToday(),how:'',note:''};render(true);window.scrollTo(0,0);return}
  if(d.dlcancel!=null){dlDrop();render(true);window.scrollTo(0,0);return}
  if(d.dladd!=null){oqSheet(null);return}
- if(d.dlskip!=null){f.skip=d.dlskip==='1';DLV.err='';dlKeep();render(true);return}
  if(d.dlhow){f.how=d.dlhow;render(true);return}
  if(d.dlgo){dlSave(d.dlgo);return}
  if(d.dlpv){const T=d.dlpv==='c'?+D.q.total:0,er=d.dlpv==='q'?dlCheckQ(f):dlCheckC(f,T);if(er){DLV.err=er;render(true);toast(er);return}dlShow(d.dlpv,d.dlpv==='q'?dlQof(f):D.q,d.dlpv==='c'?{...dlCof(f,T),no:D.c&&D.c.no}:null,o);return}
  if(d.dlpdf){dlShow(d.dlpdf,D.q,d.dlpdf==='c'?D.c:null,o);return}
  if(d.dllink!=null){await dlLink(DLV.oid);render(true);return}
- if(d.dlagreed!=null){if(!(await askDlg({title:'اتفقت مع الزبون عبر واتساب؟',msg:`تُسجَّل موافقته على العرض: ${dlF(D.q.total)} درهم، وتنتقل إلى العقد.`,ok:'نعم، اتفقنا'})))return;if(await dlSet('agreed',{}))toast('سُجّل الاتفاق');render(true);return}
  if(d.dlvoid!=null){const w=await askDlg({title:D.c.st==='skip'?'إلغاء خطة الدفعات؟':'إلغاء العقد؟',msg:'يبقى محفوظاً في السجل، ويمكنك تعديل العرض أو تحضير عقد جديد. اكتب السبب:',input:'text',ok:'إلغاء العقد',cancel:'رجوع',danger:true});if(w==null)return;if(!w.trim()){toast('اكتب السبب');return}await dlSet('cvoid',{why:w});render(true);return}
  if(d.dlunpay){const w=await askDlg({title:'إلغاء هذه الدفعة؟',msg:'تبقى ظاهرة عندك كملغاة، ولا تُحسب. اكتب السبب:',input:'text',ok:'إلغاء الدفعة',cancel:'رجوع',danger:true});if(w==null)return;if(!w.trim()){toast('اكتب السبب');return}await dlSet('unpay',{id:d.dlunpay,why:w});render(true);return}
  if(d.dl3!=null){await dlSet('d3',{on:D.d3===false});render(true);return}
  if(d.dllost!=null){const y=await dlWhy();if(!y)return;if(await dlSet('lost',{why:y})){dlDrop();arcSet(DLV.oid,true);toast('أُرشفت الطلبية')}render(true);return}
  if(d.dlre!=null){if(await dlSet('back',{})){arcSet(DLV.oid,false);toast('أُعيد فتح الطلبية')}render(true);return}
- if(d.dlforce!=null){const on=!D.force;if(on&&!(await askDlg({title:'فتح الصفحة كاملة؟',msg:'يرى الزبون حالة الطلبية ومنتجاتها الآن، دون انتظار العقد أو الدفعة الأولى.',ok:'فتح الصفحة'})))return;await dlSet('open',{on});render(true)}},true);
+},true);
 document.addEventListener('input',e=>{const t=e.target,d=t.dataset||{},f=DLV.f;if(view!=='deal'||!f)return;if(DLV.err){DLV.err='';const x=document.querySelector('.dlc .crerr');if(x)x.textContent=''}
  if(d.dlf){f[d.dlf]=t.value;if(d.dlf==='em')f.sh=oqV(oqPr().em[t.value]);dlKeep();if(f.k==='q'){if(d.dlf==='dv')oqAgr(f);dlKeep();if(d.dlf==='em'){render(true);return}oqLive(f);return}if(d.dlf==='n'){render(true);return}if(d.dlf==='first'){const x=document.querySelector('[data-dlpays]');if(x)x.innerHTML=dlPaysHtml(f,+dealOf(DLV.oid).q.total)}return}
  if(d.dld!=null&&t.value){f.D=dlPlan(f,1).map(x=>x.d);f.D[+d.dld]=t.value;dlKeep()}});

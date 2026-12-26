@@ -77,7 +77,7 @@ select 'V34a not confirmed for the workers yet' t, not data ? 'conf' ok from doc
 select pg_temp.bad('V35 not more than what is left', $$select pg_temp.s('pay',jsonb_build_object('a','11001','d',pg_temp.d(0),'how','cash'))$$, 'much');
 create temp table p2 as select pg_temp.s('pay',jsonb_build_object('a','5000','d',pg_temp.d(0),'how','bank')) x;
 select 'V36 the first payment complete: everything opens' t, v->'deal'->>'phase'='open' and jsonb_array_length(v->'items')=1 and (v->>'canreq')::bool and v->'deal'->>'got'='9000' and jsonb_array_length(v->'deal'->'rc')=2 ok from pg_temp.v() v;
-select 'V36a the first payment confirms the order for the workers' t, data->'conf'->>'by'='pay' and (data->>'rev')::int>=1 ok from docs where path='orders/o1';
+select 'V36a 27/12: the first payment does not confirm the order by itself' t, not data ? 'conf' ok from docs where path='orders/o1';
 select 'V37 a receipt cancelled is kept, not counted' t, jsonb_array_length(x->'rc')=2 ok from pg_temp.s('unpay',jsonb_build_object('id',(select x->'rc'->1->>'id' from p2),'why','شيك راجع')) x;
 select 'V38 …and the page closes again' t, pg_temp.v()->'deal'->>'phase'='pay' ok;
 select pg_temp.bad('V39 a contract with a payment is not cancelled', $$select pg_temp.s('cvoid','{"why":"x"}')$$, 'paid');
@@ -103,3 +103,28 @@ select 'V48 received: his message is awaited' t, r->'deal'->'dl'->>'ok'='false' 
 reset role; set role authenticated; select pg_temp.as_user('11111111-1111-1111-1111-111111111111');
 select 'V49 «وصلتني»' t, x->'dl'->'rcv'->>'how'='wa' ok from pg_temp.s('ack','{"k":"d","how":"wa"}') x;
 select 'V50 a conversation is added, the first one stays' t, jsonb_array_length(x->'wx')=2 ok from (select pg_temp.s('chat','{"f":{"id":"a","name":"1.txt"}}') a) z, lateral (select pg_temp.s('chat','{"f":{"id":"b","name":"2.txt"}}') x) y;
+
+-- 27/12: no price and no contract on a design he has not agreed to
+reset role; insert into docs(path,data) values('orders/o7','{"id":"o7","no":7,"status":"saved","stage":"new","client":{"nick":"راشد"},"items":[{"uid":"a","type":"salon","shape":"L","wood":{"A":"400","B":"300"}}]}');
+set role authenticated; select pg_temp.as_user('11111111-1111-1111-1111-111111111111');
+create temp table k7 as select public.admin_client_link('o7')->>'token' tk; grant select on k7 to anon;
+create function pg_temp.v7() returns jsonb language sql volatile as $$ select public.client_view(tk) from k7 $$;
+create function pg_temp.dz7() returns jsonb language sql volatile as $$ select public.client_design(tk, public.client_view(tk)->'dz'->>'v', true, null) from k7 $$;
+create function pg_temp.of7(n int, snd boolean) returns jsonb language sql volatile as $$ select public.deal_set('o7','offer',jsonb_build_object('lines',jsonb_build_array(jsonb_build_object('d','صالون','q','1','p',n::text)),'until',pg_temp.d(15),'send',snd),gen_random_uuid()::text)->'deal' $$;
+create temp table h as select pg_temp.of7(900,false) a; insert into h select pg_temp.of7(1000,false);
+select 'H01 prepared twice, not sent: he is still asked about the design' t, v->'dz' ? 'v' and v->>'deal' is null ok from pg_temp.v7() v;
+insert into h select pg_temp.dz7(); select pg_sleep(.01); insert into h select pg_temp.of7(1000,true);
+select 'H02 the offer after the design' t, v->'deal'->>'phase'='offer' ok from pg_temp.v7() v;
+insert into h select public.client_deal(tk,'yes',jsonb_build_object('v',(public.client_view(tk)->'deal'->'offer'->>'v')::int)) from k7;
+insert into h select public.deal_set('o7','ack','{"k":"q","how":"wa"}',gen_random_uuid()::text);
+insert into h select public.deal_set('o7','contract',jsonb_build_object('name','راشد','days','20','terms','["أ"]'::jsonb,'pays',jsonb_build_array(jsonb_build_object('a','1000','d',pg_temp.d(0))),'send',true),gen_random_uuid()::text);
+select 'H03 the contract' t, v->'deal'->>'phase'='contract' ok from pg_temp.v7() v;
+reset role; update docs set data = jsonb_set(data,'{items,0,wood,A}','"420"') where path='orders/o7'; set role authenticated;
+select 'H04 the design changed: his page is at the design again, no price, no contract' t, v->>'deal' is null and v->'dz'->>'old'='ok' ok from pg_temp.v7() v;
+select pg_temp.bad('H05 no signature on the old one', $$select public.client_deal(tk,'sign','{"n":"x"}') from k7$$, 'changed');
+select pg_sleep(.01); insert into h select pg_temp.dz7();
+select 'H06 agreed: the price is awaited, the old one is hidden' t, v->'deal'='{"phase":"wait"}' ok from pg_temp.v7() v;
+select pg_temp.bad('H07 …and cannot be answered', $$select public.client_deal(tk,'yes','{"v":3}') from k7$$, 'changed');
+insert into h select public.deal_set('o7','cvoid','{"why":"تغيّر التصميم"}',gen_random_uuid()::text); select pg_sleep(.01); insert into h select pg_temp.of7(1100,true);
+select 'H08 the new price' t, v->'deal'->>'phase'='offer' and v->'deal'->'offer'->>'total'='1100.00' ok from pg_temp.v7() v;
+reset role;

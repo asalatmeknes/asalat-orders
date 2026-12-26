@@ -184,10 +184,7 @@ begin
   else raise exception 'bad'; end if;
   d := public.deal_h(d, jsonb_build_object('k', p_act, 'by', public.my_name()) || e);
   perform public.fput('deals/' || p_order, d);
-  -- 26/12: the first payment confirms the order: the workers see it from now on, or as soon as it is recorded when it is still a draft (order_open, drafts.sql)
-  if p_act = 'pay' and not o ? 'deleted' and jsonb_typeof(o->'conf') is distinct from 'object' and not coalesce((d->>'force')::boolean,false) and public.deal_phase(d) = 'open' then
-    update public.docs set data = data || jsonb_build_object('conf', jsonb_build_object('at', public.fnow(), 'by', 'pay'), 'ts', public.fnow(), 'rev', coalesce((data->>'rev')::int,0) + 1) where path = 'orders/' || p_order;
-  end if;
+  -- 27/12: the first payment no longer confirms the order: the manager confirms it himself, once the contract is signed
   return jsonb_build_object('ok', true, 'deal', d);
 end $$;
 
@@ -213,13 +210,16 @@ end $$;
 -- what the client may see of it (null: nothing was sent, the page stays as it is today)
 create or replace function public.deal_client(p_order text) returns jsonb
 language plpgsql stable security definer set search_path = public as $$
-declare d jsonb; q jsonb; c jsonb; ph text; r jsonb;
+declare d jsonb; q jsonb; c jsonb; ph text; r jsonb; h text;
 begin
   select data into d from public.docs where path = 'deals/' || p_order;
   if d is null then return null; end if;
+  h := public.deal_hold((select data from public.docs where path = 'orders/' || p_order), d);
+  if h = 'design' then return null; end if;                        -- 27/12: his page is at the design again
+  if h = 'price' then return jsonb_build_object('phase','wait'); end if;
   q := d->'q'; c := d->'c'; ph := public.deal_phase(d);
   if ph = 'closed' then return jsonb_build_object('phase','closed','wa',q->'wa'); end if;
-  if ph = 'none' then return case when d ? 'hist' and (q->>'v')::int > 1 then jsonb_build_object('phase','wait') end; end if;   -- a new offer is being written
+  if ph = 'none' then return case when jsonb_array_length(coalesce(d->'oq','[]'::jsonb)) > 0 then jsonb_build_object('phase','wait') end; end if;   -- a new offer is being written
   if coalesce(q->>'st','') = 'draft' then return null; end if;
   r := jsonb_build_object('phase', ph, 'today', (now() at time zone 'Asia/Dubai')::date::text, 'offer', q - 'okBy' - 'seen' - 'rcv' - 'ms' - 'doc', 'd3', coalesce((d->>'d3')::boolean,true));   -- 26/12: the 3D is always shown with the offer, unless he turned it off
   if c is not null and c->>'st' in ('sent','signed') then
@@ -234,6 +234,16 @@ begin
   return r;
 end $$;
 
+-- 27/12: while the order is not confirmed and nothing is paid: 'design' = the design is not (or no longer) the one he agreed to; 'price' = he agreed to a changed
+-- design after the offer was sent, so the price is sent again. The same rule as dzHold in the app. An order he was never asked about (no dz) goes on as before.
+create or replace function public.deal_hold(o jsonb, d jsonb) returns text language plpgsql stable set search_path = public as $$
+begin
+  if d is null or d ? 'lost' or o->>'status' is distinct from 'saved' or coalesce(o->>'stage','new') not in ('','new') or jsonb_typeof(o->'conf') = 'object'
+    or jsonb_typeof(o->'dz') is distinct from 'object' or public.deal_got(d) > 0 or public.order_design(o) = '[]'::jsonb then return null; end if;
+  if o->'dz'->>'st' = 'chg' or o->'dz'->'g' is distinct from public.order_design(o) then return 'design'; end if;
+  if coalesce(d->'q'->>'st','') in ('sent','ok','no') and (o->'dz'->>'at')::bigint > (d->'q'->>'at')::bigint then return 'price'; end if;
+  return null;
+end $$;
 -- the client answers: he agrees with the offer, asks for a change, signs the contract
 create or replace function public.client_deal(p_token text, p_act text, p jsonb) returns jsonb
 language plpgsql security definer set search_path = public as $$
@@ -247,6 +257,7 @@ begin
   if o is null or coalesce(o->>'status','') not in ('saved','draft') then raise exception 'bad_link'; end if;
   select data into d from public.docs where path = 'deals/' || oid; q := d->'q'; c := d->'c';
   if d ? 'lost' then raise exception 'changed'; end if;
+  if p_act in ('ask','yes','no','sign') and public.deal_hold(o, d) is not null then raise exception 'changed'; end if;   -- 27/12
   if p_act = 'ask' then                           -- he wants a change: it is talked over on WhatsApp, the offer stays as it is
     if coalesce(q->>'st','') <> 'sent' then raise exception 'changed'; end if;
     if q ? 'chg' then return jsonb_build_object('ok', true, 'deal', public.deal_client(oid)); end if;
@@ -341,7 +352,7 @@ do $$ begin
   end if;
 end $$;
 
-revoke all on function public.deal_ok(jsonb), public.deal_code(), public.deal_find(text), public.deal_scan(), public.deal_num(text,numeric), public.deal_got(jsonb), public.deal_phase(jsonb), public.deal_h(jsonb,jsonb), public.deal_pays(jsonb,numeric), public.deal_client(text),
+revoke all on function public.deal_hold(jsonb,jsonb), public.deal_ok(jsonb), public.deal_code(), public.deal_find(text), public.deal_scan(), public.deal_num(text,numeric), public.deal_got(jsonb), public.deal_phase(jsonb), public.deal_h(jsonb,jsonb), public.deal_pays(jsonb,numeric), public.deal_client(text),
   public.deal_set(text,text,jsonb,text), public.deal_prices(jsonb), public.client_deal(text,text,jsonb) from public, anon, authenticated;
 grant execute on function public.deal_set(text,text,jsonb,text), public.deal_prices(jsonb), public.deal_find(text) to authenticated;
 grant execute on function public.client_deal(text,text,jsonb), public.deal_keep(text) to anon, authenticated;   -- deal_keep: called by the policy above

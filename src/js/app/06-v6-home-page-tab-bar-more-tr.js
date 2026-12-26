@@ -20,6 +20,8 @@ function homeCard(o){const fresh=lastEdit.id===o.id&&Date.now()-lastEdit.t<90000
    clearing the search); the keyboard does not come up by itself. The green head is lower (medium). */
 let HSO=false;
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-hsopen]');if(!b)return;HSO=!HSO;const l=document.querySelector('.hsearch'),i=document.querySelector('[data-hsearch]');b.setAttribute('aria-expanded',HSO?'true':'false');if(l)l.hidden=!HSO;if(!HSO&&i){i.value='';homeSearch('')}});
+/* 27/12 (asked): a worker's «الحساب» stays at the top of his account page, golden while it is open; a second tap leaves the page */
+const acHead=()=>CANW()?'':`<div class="hero hmid"><div class="top"><div class="hside">${bellBtn()}</div><div class="logo"><img src="${logoHero()}" alt="${esc(settings.company||'أصالة مكناس')}"></div><div class="hside end"><button class="ib acon" data-view="home" aria-label="الخروج من الحساب" aria-pressed="true"><i data-lucide="user-round"></i></button></div></div></div>`;
 function vHome(){
  /* 25/12 (his choices on the model): the manager's head has the bell on one side and the search on the other; his account is in «المزيد», the announcement on the alerts page. A worker's «المزيد» has no account line, so his head stays */
  const sb=`<button class="ib" data-hsopen aria-label="بحث" aria-expanded="${HSO?'true':'false'}"><i data-lucide="search"></i></button>`;

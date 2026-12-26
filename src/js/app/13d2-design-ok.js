@@ -9,8 +9,15 @@ const dzVoid=v=>v==null||v===''||(typeof v==='object'&&!Object.keys(v).length);
 const dzPick=o=>(o.items||[]).filter(it=>it.type==='salon'&&it.stage!=='canceled').map(it=>Object.fromEntries(DZ_F.filter(k=>!dzVoid(it[k])).map(k=>[k,it[k]])));
 const dzSame=o=>!!(o&&o.dz)&&JSON.stringify(dzSort(o.dz.g||[]))===JSON.stringify(dzSort(dzPick(o)));
 const dzOK=o=>dzSame(o)&&o.dz.st!=='chg';
-function dzHtml(o){if(!CANW()||o.status!=='saved'||(o.stage||'new')!=='new'||dealOf(o.id)||!dzPick(o).length)return'';const L=CL[o.id];if(L===undefined)clLoad(o.id);
+/* 27/12 (asked): nobody passes a step without the client. While the order is not confirmed: 'design' = we wait for his agreement to the design (also when it changed after he had
+   agreed); 'price' = he agreed to a changed design, so the price is sent to him again, then a new contract. The same rule on the server (deal_hold). An offer sent before this
+   rule, to a client who was never asked about the design, goes on as it was. */
+function dzHold(o){if(!o||o.status!=='saved'||oConf(o)||(o.conf&&o.conf.by)||oArc(o)||!dzPick(o).length)return'';const d=dealOf(o.id),q=d&&d.q,was=!!d&&((q&&q.st!=='draft')||(d.oq||[]).length>0);
+ if(d&&(d.lost||dlGot(d)>0))return'';if(!o.dz)return was?'':'design';if(!dzOK(o))return'design';return q&&q.st!=='draft'&&o.dz.at>q.at?'price':''}
+/* the reminder in WhatsApp, with the link of his page */
+function dzNudge(o){const L=CL[o.id],c=dtClient(o),ph=waNum((c&&c.phone)||o.client.phone||'');return !L||!L.token||ph.length<8?'':`<a class="btn" target="_blank" rel="noopener" href="https://wa.me/${ph}?text=${encodeURIComponent(`السلام عليكم ${clName(o)}، تصميم صالونكم جاهز. نرجو الاطلاع عليه والموافقة من صفحتكم:\n${clUrl(L.token)}`)}"><i data-lucide="send"></i>تذكير</a>`}
+function dzHtml(o){if(!CANW()||o.status!=='saved'||(o.stage||'new')!=='new'||!dzPick(o).length)return'';const hd=dzHold(o);if(hd!=='design'&&(dealOf(o.id)||!dzOK(o)))return'';const L=CL[o.id];if(L===undefined)clLoad(o.id);
  if(o.dz&&o.dz.st==='chg'&&dzSame(o))return `<div class="cfbox dzb"><p><i data-lucide="pencil"></i><span><b>الزبون يطلب تعديل التصميم</b> · <bdi>${dtDay(o.dz.at)}</bdi></span></p><blockquote class="dzq" translate="no">${esc(o.dz.t||'').replace(/\n/g,'<br>')}</blockquote><button class="btn" data-editorder="${esc(o.id)}"><i data-lucide="pencil"></i>تعديل الطلبية</button></div>`;
  if(dzOK(o))return `<div class="cfbox ok dzb"><p><i data-lucide="circle-check"></i><span>وافق الزبون على التصميم${dzLk(o)} · <bdi>${dtDay(o.dz.at)}</bdi>. يمكنك إعداد عرض السعر.</span></p></div>`;
  if(!L||!L.token)return'';
- return `<div class="cfbox dzb"><p><i data-lucide="${o.dz?'refresh-cw':'hourglass'}"></i><span>${o.dz?(o.dz.st==='chg'?'عُدّل التصميم بعد طلب الزبون. ننتظر موافقته.':'تغيّر التصميم بعد موافقة الزبون. ننتظر موافقته من جديد.'):'بانتظار موافقة الزبون على التصميم.'}</span></p></div>`}
+ return `<div class="cfbox dzb fmbox"><p><i data-lucide="${o.dz?'refresh-cw':'hourglass'}"></i><span>${o.dz?(o.dz.st==='chg'?'عُدّل التصميم بعد طلب الزبون. ننتظر موافقته.':'تغيّر التصميم بعد موافقة الزبون. ننتظر موافقته من جديد'+((dealOf(o.id)||{}).c&&dealOf(o.id).c.st!=='draft'?'، ثم السعر، ثم عقد جديد.':'.')):'بانتظار موافقة الزبون على التصميم.'}</span></p>${dzNudge(o)}</div>`}
