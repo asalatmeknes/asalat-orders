@@ -27,7 +27,7 @@ function vHome(){
  <label class="hsearch" ${HSO?'':'hidden'}><span class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">بحث سريع</span><i data-lucide="search"></i><input data-hsearch type="search" placeholder="اسم، هاتف، رقم طلبية" aria-label="بحث بالاسم أو الهاتف أو رقم الطلبية" autocomplete="off" enterkeyhint="search"><button class="hclear" data-hclear aria-label="مسح البحث" hidden><i data-lucide="x"></i></button></label></div>
  <div id="ualert">${unsyncAlert()}</div><div id="hres"></div>
  <div id="hmain">
- ${window.WX_READY?wxHome():''}${CANW()?'':vsHome()}${hTabs()}</div>`}
+ ${CANW()?'':vsHome()}${hTabs()}</div>`}
 /* search: instant, one mixed list (no grouping by type), clients without orders included */
 function homeSearch(q){const box=$('#hres'),main=$('#hmain'),cl=document.querySelector('[data-hclear]');if(cl)cl.hidden=!q;if(!box)return;if(!q.trim()){box.innerHTML='';main.hidden=false;return}main.hidden=true;
  const r=[...orders.filter(o=>hMatch(o,q)).map(o=>({t:o.ts||0,h:homeCard(o)})),...clients.filter(c=>cMatch(c,q)).map(c=>({t:c.ts||0,h:`<button class="item rclient" data-cprof="${c.id}" style="width:100%;text-align:start;cursor:pointer"><span class="ic"><i data-lucide="user-round"></i></span><span class="grow"><b>${esc(dn(c))}</b><small>${c.phone?`<span dir="ltr">${esc(c.phone)}</span>`:'بدون هاتف'}${c.emirate?' · '+esc(c.emirate):''} · ${ordersOf(c.id).length} طلبية</small></span><span class="tag">زبون</span></button>`}))].sort((a,b)=>b.t-a.t);
