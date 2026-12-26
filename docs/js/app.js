@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261226141031 from src/js/app (78 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261226144027 from src/js/app (78 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -2932,8 +2932,9 @@ async function cfUndo(id){const o=orders.find(x=>x.id===id);if(!o||!cfCan(o))ret
  if(!(await askDlg({title:'التراجع عن التأكيد؟',msg:'تختفي الطلبية من عند العمال حتى تؤكدها من جديد.',ok:'تراجع عن التأكيد',danger:1})))return;cfPut(o,null);render(true);toast('الطلبية غير مؤكدة، ولا يراها العمال')}
 /* taken back only while nothing is done yet, and not when a payment confirmed it */
 const cfCan=o=>CANW()&&!!o.conf&&o.conf.by!=='pay'&&o.status==='saved'&&(o.stage||'new')==='new'&&!(o.items||[]).some(it=>itStage(o,it)!=='new'&&itStage(o,it)!=='canceled');
+const cfBtn=o=>`<button class="btn main" data-cfok="${esc(o.id)}"><i data-lucide="circle-check"></i><span>تأكيد الطلبية</span></button>`;
 function cfHtml(o){if(!CANW()||o.status!=='saved'||oArc(o))return'';
- if(cfNeed(o))return `<div class="cfbox"><p><i data-lucide="eye-off"></i><span>العمال لا يرون هذه الطلبية. تظهر لهم عند تسجيل الدفعة الأولى، أو بهذا الزر.</span></p><button class="btn" data-cfok="${esc(o.id)}"><i data-lucide="circle-check"></i>تأكيد الطلبية</button></div>`;
+ if(cfNeed(o))return'';/* the button is in the line under the name (dlTop) */
  return o.conf&&(o.stage||'new')==='new'?`<div class="cfbox ok"><p><i data-lucide="eye"></i><span>${o.conf.by==='pay'?'تأكدت بالدفعة الأولى. يراها العمال.':o.conf.by==='old'?'يراها العمال.':'مؤكدة. يراها العمال.'}</span></p>${cfCan(o)?`<button class="cfun" data-cfun="${esc(o.id)}">تراجع</button>`:''}</div>`:''}
 window.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-cfok],[data-cfun]');if(!b||!b.closest('#app'))return;e.stopPropagation();if(b.dataset.cfok)cfAsk(b.dataset.cfok);else cfUndo(b.dataset.cfun)});
 /* ======================================================================
@@ -3007,7 +3008,7 @@ async function approveOrder(){if(approving)return;if(!order.items.length){toast(
 /* the order is recorded (the workers do not see it before it is confirmed), then the home page */
 function recordOrder(miss){const was=order.status==='saved';
   linkClient();order.status='saved';if(!order.stage)order.stage='new';order.missing=miss;order.dates=Object.assign({},order.dates,{approved:order.dates&&order.dates.approved||Date.now()});save();persist(order,true);if(was)ntEdited(order);
-  order=blank();step=0;edit=null;store('asalat-draft',order);toast(was?'حُفظ التعديل':'سُجّلت الطلبية');/* 26/12 (asked): back to the home page, on the orders, the new one first */HT='o';view='home';render();window.scrollTo(0,0)}
+  clEnsure(order.id);order=blank();step=0;edit=null;store('asalat-draft',order);toast(was?'حُفظ التعديل':'سُجّلت الطلبية');/* 26/12 (asked): back to the home page, on the orders, the new one first */HT='o';view='home';render();window.scrollTo(0,0)}
 /* 26/12 (asked): «حفظ الصالون» finishes: the order is recorded with what is missing and he is back on the home page. Not in a measuring visit; a draft already
    confirmed by a payment would reach the workers at once, so it is asked first */
 function salonSaved(){/* every product since 26/12 */if(vsOn())return false;if(isDraft(order)&&oConf(order)){step=2;render();approveOrder();return true}recordOrder(orderMissing(order));return true}
@@ -3041,8 +3042,8 @@ function dtContacts(o){const c=dtClient(o),ph=(c&&c.phone)||o.client.phone,map=c
  return b.length?`<div class="row dtcon">${b.join('')}</div>`:''}
 function dtSync(o){const p=dirty[keyOf('orders',o.id)]||allMedia(o).some(m=>!mDone(m)&&m.fail!=='big');if(!p)return'';return `<span class="dtsync ${p?'wait':'ok'}"><i data-lucide="${p?'cloud-upload':'cloud-check'}"></i>${p?'بانتظار المزامنة':'متزامنة'}</span>`}
 function vOrderView(){const o=orders.find(x=>x.id===curOrder);if(!o)return `<div class="empty">الطلبية غير موجودة.</div><div class="row"><button class="btn" data-view="orders">رجوع</button></div>`;
- if(DT.id!==o.id){DT={id:o.id,tab:'items',menu:false,sig:''}}DT.sig=dtSig(o);
- const miss=orderMissing(o),act=o.items.filter(it=>itStage(o,it)!=='canceled'),done=act.filter(it=>['ready','done'].includes(itStage(o,it))).length,saved=o.status==='saved',nc=cfNeed(o);
+ if(DT.id!==o.id){DT={id:o.id,tab:'items',menu:false,sig:''}}DT.sig=dtSig(o);if(clCan(o)){if(CL[o.id]===undefined)clLoad(o.id);else if(CL[o.id]===null)setTimeout(clEnsure,0,o.id)}
+ const miss=orderMissing(o),act=o.items.filter(it=>itStage(o,it)!=='canceled'),done=act.filter(it=>['ready','done'].includes(itStage(o,it))).length,saved=o.status==='saved',nc=cfNeed(o),top=saved&&cfTop(o);
   /* 26/12 (asked): before the order is confirmed there is no work yet: no chat with the workers, no status, no steps, no follow-ups (one that already exists stays reachable); the client's link and his questions stay */
   const noF=(nc||o.status==='draft')&&!follows.some(f=>f.order===o.id);if(noF&&DT.tab==='miss')DT.tab='items';
   /* 25/12 (his choices on the models): the products come sooner — the appointment is in «مواعيد القياس» only; the pause and «وصول الإشعارات» are in ⋮ (a paused order says so on its page);
@@ -3053,10 +3054,10 @@ function vOrderView(){const o=orders.find(x=>x.id===curOrder);if(!o)return `<div
  <span class="dd"><button class="kebab" data-dtmenu aria-haspopup="true" aria-expanded="${DT.menu}" aria-label="خيارات الطلبية"><i data-lucide="more-vertical"></i></button>${DT.menu?`<div class="ddm">${CANW()&&(dealOf(o.id)||o.status!=='canceled')?`<button data-dlopen="${o.id}"><i data-lucide="file-text"></i>العرض والعقد والدفعات${dlPaid(o)?` <small>${dlPaid(o)}</small>`:''}</button>`:''}${CANW()&&dealOf(o.id)?`<button data-dosopen="${o.id}"><i data-lucide="folder-archive"></i>ملف التوثيق</button>`:''}${pzOk&&o.stage!=='paused'?`<button data-dtpz="${o.id}"><i data-lucide="pause"></i>إيقاف الطلبية مؤقتاً</button>`:''}${rcN?`<button data-dtrc aria-expanded="${!!DT.rc}"><i data-lucide="bell-ring"></i>وصول الإشعارات <small>${rcN}</small></button>`:''}${oLocked(o)?`<button data-lkopen="${o.id}"><i data-lucide="lock-open"></i>فتح للتعديل</button>`:`<button data-editorder="${o.id}"><i data-lucide="pencil"></i>تعديل</button><button data-dtdel="${o.id}"><i data-lucide="trash-2"></i>حذف</button>`}</div>`:''}</span></div>
  <div class="dthead"><h2>${oNo(o)?`<span class="dtno">${oNo(o)}</span> `:''}${dtClient(o)&&cCan('file')?`<button class="dtcli" data-oclient="${o.id}">${esc(dn(o.client))}<i data-lucide="contact-round"></i></button>`:esc(dn(o.client))}</h2>${o.client.phone?`<small><bdi dir="ltr">${esc(o.client.phone)}</bdi></small>`:''}
  <div class="dtst">${o.status==='canceled'?stChip(o):saved?'':`<span class="stc dr">مسودة</span>`}${dtSync(o)}</div>
- ${saved||o.status==='canceled'?`<div class="dtbar2">${nc&&!chUnread(o.id)?'':`<button class="btn chatb" data-chat="${o.id}"><i data-lucide="${CANW()?'users-round':'message-circle'}"></i><span>${CANW()?'محادثة العمال':'المحادثة'}</span>${chUnread(o.id)?`<span class="ccnt">${chUnread(o.id)}</span>`:''}</button>`}${cqBtn(o)}${typeof clCard==='function'&&CANW()&&saved?`<button class="btn" data-dtcl aria-expanded="${!!DT.cl}"><i data-lucide="link"></i><span>${CL[o.id]&&CL[o.id].token?'رابط الزبون':'إنشاء رابط الزبون'}</span></button>`:''}</div>`:''}
+ ${saved||o.status==='canceled'?`<div class="dtbar2${top?' nc':''}">${top?dlTop(o):''}${nc&&!chUnread(o.id)?'':`<button class="btn chatb" data-chat="${o.id}"><i data-lucide="${CANW()?'users-round':'message-circle'}"></i><span>${CANW()?'محادثة العمال':'المحادثة'}</span>${chUnread(o.id)?`<span class="ccnt">${chUnread(o.id)}</span>`:''}</button>`}${cqBtn(o)}${top?cfBtn(o):typeof clCard==='function'&&CANW()&&saved?`<button class="btn" data-dtcl aria-expanded="${!!DT.cl}"><i data-lucide="link"></i><span>${o.clx&&!CL[o.id]?'إنشاء رابط الزبون':'رابط الزبون'}</span></button>`:''}</div>`:''}
  ${pzOk&&o.stage==='paused'?`<div class="dtpzon"><span><b>الطلبية موقوفة مؤقتاً</b><small>عند التشغيل ترجع إلى «${esc(ostName(o.prevStage||'new'))}»</small></span><button class="btn" data-dtpz="${o.id}"><i data-lucide="play"></i>تشغيل</button></div>`:''}
- ${DT.rc?rc.replace('<details class="rc">','<details class="rc" open>'):''}${dlBar(o)}${ctNeed(o)&&!dlTells(o)?ctCard(o):''}
- ${DT.cl&&typeof clCard==='function'?clCard(o)+(ctNeed(o)?'':ctCard(o)):''}
+ ${DT.rc?rc.replace('<details class="rc">','<details class="rc" open>'):''}${top?clCard(o):''}${dlBar(o)}${ctNeed(o)&&!dlTells(o)?ctCard(o):''}
+ ${DT.cl&&!top&&typeof clCard==='function'?clCard(o)+(ctNeed(o)?'':ctCard(o)):''}
  ${typeof arcBar==='function'?arcBar(o):''}${lkBar(o)}${lkLinks(o)}
  ${saved&&!nc&&act.length?`<small class="dtprog" role="progressbar" aria-valuemin="0" aria-valuemax="${act.length}" aria-valuenow="${done}"><b>${done}</b> <span>من</span> <b>${act.length}</b> <span>منتجات تم تنفيذها أو تسليمها</span></small>`:''}
 </div>
@@ -3316,8 +3317,15 @@ document.addEventListener('input',e=>{const t=e.target;if(!t.dataset||t.dataset.
 const CL={};   /* order id → {token, opens, last} | null (no link) ; undefined = not loaded yet */
 const clUrl=t=>ASALAT_CFG.shortUrl?ASALAT_CFG.shortUrl+t:(ASALAT_CFG.appUrl||location.href.replace(/[#?].*$/,'').replace(/[^/]*$/,'')).replace(/\/?$/,'/')+'t/#'+t;
 function clLoad(oid){if(CL[oid]!==undefined||clLoad.busy[oid]||!(window.AUTH&&AUTH.sb)||!navigator.onLine)return;clLoad.busy[oid]=1;
- AUTH.sb.rpc('admin_client_link_info',{p_order:oid}).then(r=>{delete clLoad.busy[oid];if(r.error)return;CL[oid]=r.data&&r.data.token?r.data:null;if((view==='order'&&curOrder===oid)||['creq','deal','visit'].includes(view))render(true);if(clAuto.want[oid]&&DT.cl&&curOrder===oid)clAuto(oid)},()=>{delete clLoad.busy[oid]})}
+ AUTH.sb.rpc('admin_client_link_info',{p_order:oid}).then(r=>{delete clLoad.busy[oid];if(r.error)return;CL[oid]=r.data&&r.data.token?r.data:null;if((view==='order'&&curOrder===oid)||['creq','deal','visit'].includes(view))render(true);if(CL[oid]===null&&view==='order'&&curOrder===oid)clEnsure(oid);if(clAuto.want[oid]&&DT.cl&&curOrder===oid)clAuto(oid)},()=>{delete clLoad.busy[oid]})}
 clLoad.busy={};
+/* 26/12 (asked): the link always exists: made in the background as soon as an order is recorded, or when an order without one is opened. Nothing is sent and
+   nothing is shown. Not for a link he stopped himself (o.clx): that one waits for his «إنشاء رابط الزبون». A new order may still be on its way to the server: a few tries */
+const clCan=o=>!!o&&CANW()&&o.status==='saved'&&!o.deleted&&!o.clx&&!oArc(o)&&!!(window.AUTH&&AUTH.sb)&&navigator.onLine;
+async function clEnsure(oid){if(clEnsure.busy[oid]||CL[oid])return;clEnsure.busy[oid]=1;try{for(let i=0;i<8;i++){if(!clCan(orders.find(x=>x.id===oid))||CL[oid])return;const r=await AUTH.sb.rpc('admin_client_link',{p_order:oid});
+  if(!r.error&&r.data&&r.data.token){CL[oid]={token:r.data.token,opens:r.data.opens||0,last_open:r.data.last_open||null};if(view==='order'&&curOrder===oid)render(true);return}
+  if(!/not_found|not_approved/.test(String((r.error||{}).message||'')))return;await new Promise(z=>setTimeout(z,1500))}}catch(e){}finally{delete clEnsure.busy[oid]}}
+clEnsure.busy={};
 /* 19/12: the client is addressed by the full name entered, never the nickname; none → «زبوننا العزيز» (same in client_link.sql) */
 function clName(o){const c=dtClient(o);return String((c&&c.name)||(o.client&&o.client.name)||'').trim()||'زبوننا العزيز'}
 function clCard(o){if(!CANW()||o.status!=='saved')return'';const L=CL[o.id];if(L===undefined)clLoad(o.id);
@@ -3325,8 +3333,8 @@ function clCard(o){if(!CANW()||o.status!=='saved')return'';const L=CL[o.id];if(L
  const info=L===undefined?'…':!L?'لم يُرسل بعد':L.opens?`فتحه الزبون ${L.opens} ${L.opens===1?'مرة':L.opens<11?'مرات':'مرة'}، آخرها ${dtDay(L.last_open)} ${new Date(L.last_open).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}`:'لم يفتحه الزبون بعد';
  const txt=L&&L.token?`السلام عليكم ${nm}، يمكنك متابعة طلبيتك من هنا:\n${clUrl(L.token)}`:'';
  /* 21/12 (model هـ): the numbers, then square buttons: واتساب · نسخ · معاينة · إيقاف. The 3D is always shown to the client (no switch). */
- return `<div class="clk"><span class="clic"><i data-lucide="link"></i></span><span class="grow"><b>رابط المتابعة للزبون</b><small data-clinfo>${esc(L&&L.opens?'الرابط يعمل · '+L.opens+' '+(L.opens===1?'مرة':L.opens<11?'مرات':'مرة'):info)}</small></span>
- ${L&&L.token?`${L.opens?`<div class="clst"><div><b>${L.opens}</b><small>${L.opens===1?'مرة':L.opens<11?'مرات':'مرة'} فتحه</small></div><div><b>${new Date(L.last_open).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}</b><small>آخر فتح · ${dtDay(L.last_open)}</small></div></div>`:''}
+ return `<div class="clk${cfTop(o)?' slim':''}"><span class="clic"><i data-lucide="link"></i></span><span class="grow"><b>رابط المتابعة للزبون</b><small data-clinfo>${esc(L&&L.opens&&!cfTop(o)?'الرابط يعمل · '+L.opens+' '+(L.opens===1?'مرة':L.opens<11?'مرات':'مرة'):info)}</small></span>
+ ${L&&L.token?`${L.opens&&!cfTop(o)?`<div class="clst"><div><b>${L.opens}</b><small>${L.opens===1?'مرة':L.opens<11?'مرات':'مرة'} فتحه</small></div><div><b>${new Date(L.last_open).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}</b><small>آخر فتح · ${dtDay(L.last_open)}</small></div></div>`:''}
  <div class="cltl">${ctHas(o)?'':`<a class="cltile wa" href="https://wa.me/${esc(ph)}?text=${encodeURIComponent(txt)}" target="_blank" rel="noopener"><i data-lucide="send"></i>واتساب</a>`}<button class="cltile" data-clcopy="${esc(o.id)}"><i data-lucide="copy"></i>نسخ</button><a class="cltile" data-clpv href="${esc(clUrl(L.token))}&pv" target="_blank" rel="noopener"><i data-lucide="eye"></i>معاينة</a><button class="cltile red" data-clstop="${esc(o.id)}" aria-label="إيقاف الرابط"><i data-lucide="circle-x"></i>إيقاف</button></div>`
   :L===null?`<button class="btn" data-clmake="${esc(o.id)}"><i data-lucide="link"></i>إنشاء رابط جديد</button>`:''}</div>`}
 /* 21/12: «إنشاء رابط الزبون» (the button at the top) makes the link straight away when there is none */
@@ -3337,9 +3345,9 @@ window.addEventListener('click',e=>{const b=e.target.closest('[data-clcopy]');if
 window.addEventListener('click',async e=>{const b=e.target.closest('[data-clmake],[data-clstop]');if(!b||!b.closest('#app'))return;e.stopPropagation();const d=b.dataset;
  if(!navigator.onLine){toast('يحتاج اتصالاً بالإنترنت');return}
  if(d.clmake){b.disabled=true;const r=await AUTH.sb.rpc('admin_client_link',{p_order:d.clmake});if(r.error){b.disabled=false;toast(String(r.error.message||'').includes('not_approved')?'سجّل الطلبية أولاً':'تعذّر إنشاء الرابط الآن');return}
-  CL[d.clmake]={token:r.data.token,opens:r.data.opens||0,last_open:r.data.last_open||null};render(true);toast('الرابط جاهز. اضغط «واتساب»');return}
+  CL[d.clmake]={token:r.data.token,opens:r.data.opens||0,last_open:r.data.last_open||null};{const o=orders.find(x=>x.id===d.clmake);if(o&&o.clx){delete o.clx;saveOrderObj(o)}}render(true);toast('الرابط جاهز. اضغط «واتساب»');return}
  if(d.clstop){const y=await askDlg({title:'إيقاف رابط المتابعة؟',msg:'لن يفتح الرابط الذي أرسلته للزبون بعد الآن. يمكنك إنشاء رابط جديد لاحقاً.',ok:'إيقاف الرابط',danger:true});if(!y)return;
-  const r=await AUTH.sb.rpc('admin_client_unlink',{p_order:d.clstop});if(r.error){toast('تعذّر الإيقاف الآن');return}CL[d.clstop]=null;render(true);toast('أُوقف الرابط')}});
+  const r=await AUTH.sb.rpc('admin_client_unlink',{p_order:d.clstop});if(r.error){toast('تعذّر الإيقاف الآن');return}CL[d.clstop]=null;{const o=orders.find(x=>x.id===d.clstop);if(o){o.clx=1;saveOrderObj(o)}}render(true);toast('أُوقف الرابط')}});
 
 /* 24/12: the preview of the client's page opens inside the app, in the viewer of the sheets, with a back button (from the
    appointments, the order and the offer): opened as a page of its own, an installed app has no way back from it */
@@ -3535,10 +3543,14 @@ function dlNudge(o,x){const L=CL[o.id];if(L===undefined){clLoad(o.id);return''}c
  if(t.k==='payrem'&&ctSub(o.id))return ctNeed(o)?`<button class="btn" data-ctpush="${esc(t.s)}" data-cto="${esc(o.id)}"><i data-lucide="bell-ring"></i>تذكير</button>`:'';
  return `<a class="btn" data-ctwa="${t.k}" data-cts="${esc(t.s)}" data-dlwa data-cto="${esc(o.id)}" target="_blank" rel="noopener" href="https://wa.me/${ph}?text=${encodeURIComponent(`السلام عليكم ${clName(o)}، ${told&&x.m?x.m:t.m}\n${clUrl(L.token)}`)}"><i data-lucide="send"></i>${told?'تذكير':'إخباره'}</a>`}
 const dlPaid=o=>{const d=dealOf(o.id),c=d&&d.c;return c&&(c.st==='signed'||c.st==='skip')?`${dlF(dlGot(d))} من ${dlF(d.q.total)}`:''};
+/* 26/12 (his choice on the model): before the order is confirmed, one line of three equal buttons under the name: the offer (what comes next), the questions, the confirmation; the client's link has its card under them */
+const cfTop=o=>CANW()&&cfNeed(o)&&!oArc(o);
+const dlGoBtn=(o,x,c)=>`<button class="btn ${c} osgo" ${x.ed?`data-editorder="${esc(o.id)}"`:`data-dlopen="${esc(o.id)}"${x.go?` data-dlnext="${x.go}"`:''}`}><i data-lucide="${x.go==='p'?'circle-plus':x.ed?'clipboard-check':'file-text'}"></i><span>${x.a}</span></button>`;
+const dlTop=o=>{const d=dealOf(o.id),x=d&&d.lost?null:dlNext(o);return x&&x.a?dlGoBtn(o,x,''):`<button class="btn" data-dlopen="${esc(o.id)}"><i data-lucide="file-text"></i><span>عرض السعر</span></button>`};
 function dlBar(o){if(!CANW()||o.status==='canceled')return'';const d=dealOf(o.id);if(d&&d.lost)return dlBtn(o);const k=dlK(o),x=dlNext(o),nd=x&&(x.w||x.pr)?dlNudge(o,x):'',t=x&&x.w?ctCur(o):null,rw=t&&ctRow(o.id,t.s);
  return `<section class="osg" aria-label="مراحل الطلبية"><ol class="osr">${DL_STEPS.map((n,i)=>{const m=i<k?'✓':i+1;return `<li class="${i<k?'ok':i===k?'cur':''}"${i===k?' aria-current="step"':''}>${i===2&&d?`<button data-dlopen="${esc(o.id)}" aria-label="فتح عرض السعر والعقد">${m}</button>`:`<i>${m}</i>`}${n}</li>`}).join('')}</ol>
  ${dzHtml(o)}${oqWarn(o)}${x&&x.ack?prBox(o,x.ack,1):''}${d&&!(x&&x.ack)&&d.c&&d.c.rcv&&!d.c.rcv.rep&&d.c.rcv.how==='wa'?prBox(o,'c'):d&&!(x&&x.ack)&&d.q.rcv&&!d.q.rcv.rep&&d.q.rcv.how==='wa'&&!(d.c&&d.c.st!=='draft')?prBox(o,'q'):''}${prPay(o)}
- ${x&&x.l?`<div class="oslate${x.due?' due':''}"><span>${x.l}</span>${x.pr?nd:''}</div>`:''}${x&&x.a?`<button class="btn main dlwide osgo" ${x.ed?`data-editorder="${esc(o.id)}"`:`data-dlopen="${esc(o.id)}"${x.go?` data-dlnext="${x.go}"`:''}`}><i data-lucide="${x.go==='p'?'circle-plus':x.ed?'clipboard-check':'file-text'}"></i>${x.a}</button>`:''}
+ ${x&&x.l?`<div class="oslate${x.due?' due':''}"><span>${x.l}</span>${x.pr?nd:''}</div>`:''}${x&&x.a&&!cfTop(o)?dlGoBtn(o,x,'main dlwide'):''}
  ${x&&x.w?`<div class="oswait"><button data-dlopen="${esc(o.id)}"><b>${t&&t.nudge?t.t.replace(/\.$/,''):x.w}</b>${rw?`<small>${ctLine(rw)}</small>`:''}</button>${nd}</div>`:''}${cfHtml(o)}</section>`}
 /* the bar already tells him about the offer or the contract sent: no second card for it */
 const dlTells=o=>{const x=dlNext(o);const t=ctCur(o);return !!(x&&(x.w||x.pr&&t&&t.k==='payrem')&&CL[o.id]&&CL[o.id].token&&waNum((dtClient(o)||{}).phone||o.client.phone||'').length>7)};
