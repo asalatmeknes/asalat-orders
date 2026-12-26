@@ -33,7 +33,7 @@ const svIco=v=>`<svg viewBox="0 0 84 62" aria-hidden="true">${v!=='foam'?'<path 
 /* ---------- from foam to the whole salon ---------- */
 let CONV=null;const cvOn=it=>!!CONV&&CONV.uid===itemUid(it);
 function cvStart(it){if(!sF(it))return;if(!sidesOf(it).some(k=>num(it.wood[k]))){toast('أدخل قياس الإسفنج أولاً');return}
- CONV={uid:itemUid(it),snap:JSON.stringify(it),net:svNets(it)};it.fx={};sidesOf(it).forEach(k=>{it.fx[k]=num(it.shape==='R'?it.ra:it.wood[k])});delete it.sv;
+ CONV={uid:itemUid(it),snap:JSON.stringify(it),net:svNets(it)};it.fx={};sidesOf(it).forEach(k=>{it.fx[k]=num(it.shape==='R'?it.ra:it.wood[k])});delete it.sv;if(!String(it.color||'').trim())Object.assign(it,{...wdDef(),s3c:{...wdDef().s3c,...(it.s3c||{})}});
  Object.assign(it,{etype:{},ends:{},eshape:{},bstyle:{},dlen:{},dafter:{},mids:{},back:{}});ensure(it);save();render();window.scrollTo(0,0)}
 function vConv(it){const o=calc(it),B=CONV.net,cs=cornersOf(it)||[],ch=(a,b)=>Math.abs(a-b)>.05?' chg':'';
  const T=[['arm','مسند'],['box','بوكس'],['none','بدون'],['decor','قطعة ديكور']];
