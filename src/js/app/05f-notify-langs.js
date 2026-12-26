@@ -54,6 +54,7 @@ dqmsg:['የስምምነት መልእክቱ መድረሱ አልተረጋገጠም
 dcmsg:['የተፈረመው ውል መድረሱ አልተረጋገጠም', 'ما أكدتيش وصول العقد الموقّع', 'لسه ما أكدتش وصول العقد الموقّع', 'The signed contract message is not confirmed yet', 'Contrat signé : message pas encore confirmé'],
 dl3:['ለማድረስ 3 ቀን ቀርቷል', 'باقي 3 أيام على نهار التوصيل', 'باقي 3 أيام على ميعاد التوصيل', '3 days left before the delivery', 'Livraison dans 3 jours'],
 dl2:['ለማድረስ 2 ቀን ቀርቷል', 'باقي يومين على نهار التوصيل', 'باقي يومين على ميعاد التوصيل', '2 days left before the delivery', 'Livraison dans 2 jours'],
+hol:['የበዓሉን ቀን አረጋግጥ', 'تأكد من تاريخ العطلة قبل ما توصل', 'اتأكد من تاريخ الإجازة قبل ما تيجي', 'Check the date of the holiday', 'Vérifiez la date du jour férié'],
 foam:['ለዚህ ትዕዛዝ ስፖንጁ ገና አልታዘዘም', 'مازال ما طلبتي السفنج ديال هاد الطلبية', 'لسه ما طلبتش الإسفنج للطلبية دي', 'The foam for this order has not been ordered yet', 'La mousse de cette commande n’est pas encore commandée'],
 dinf:['ደንበኛው ለውሉ የሚያስፈልገውን መረጃ ልኳል', 'الكليان صيفط المعلومات ديال العقد', 'الزبون بعت بيانات العقد', 'The client sent the details for the contract', 'Le client a envoyé ses informations pour le contrat'],
 dcgot:['ደንበኛው ትዕዛዙን መቀበሉን አረጋግጧል', 'الكليان أكد استلام الطلبية', 'الزبون أكد استلام الطلبية', 'The client confirmed the delivery', 'Le client a confirmé la réception'],
