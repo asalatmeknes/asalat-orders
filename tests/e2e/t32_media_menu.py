@@ -19,7 +19,7 @@ with sync_playwright() as p:
     A.click('.mzoom [data-mzx]'); A.wait_for_timeout(100)
     ok('closed', A.locator('.mzoom').count() == 0)
     A.click('[data-mmenu=mA]'); A.wait_for_timeout(200)
-    ok('the menu: تغيير العنوان · لمن · حذف', all(x in A.inner_text('#mmbox') for x in ['تغيير العنوان', 'لمن', 'حذف']))
+    ok('26/12 the menu: تغيير العنوان · حذف, no «لمن»', all(x in A.inner_text('#mmbox') for x in ['تغيير العنوان', 'حذف']) and 'لمن' not in A.inner_text('#mmbox'))
     A.screenshot(path='/tmp/mm_menu.png')
     A.click('[data-mmt=mA]'); A.fill('#mmin', 'شكل الطرف'); A.click('[data-mmsave=mA]'); A.wait_for_timeout(300)
     ok('title saved on the saved order', E(A, f"orders.find(o=>o.id==='{oid}').media[0].title") == 'شكل الطرف')

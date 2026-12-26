@@ -15,7 +15,7 @@ with sync_playwright() as p:
     E(A, "(()=>{editOrder(curOrder);edit=0;render();return 1})()"); A.wait_for_timeout(400)
     ok('the form has no opening width field', A.locator('#cro').count() == 0 and A.locator('#csA').count() == 1)
     A.fill('#csA', ''); A.wait_for_timeout(200)
-    A.click('[data-next]'); A.wait_for_timeout(400)
+    A.click('[data-next]'); A.wait_for_timeout(400); ok('26/12: what is missing is said', A.is_visible('#v6dlg')); A.click('#v6dlg button:not([data-v6ok])'); A.wait_for_timeout(500)
     ok('saving with the arc length missing is allowed (kept as missing)', E(A, "edit") is None)
     ok('the top view says «طول القوس», no «الفتحة»', E(A, "(()=>{const it=newCurtain();it.cshape='R';it.cs={A:'500'};const s=cPlanSVG(it,600,300);return s.includes('طول القوس 500')&&!s.includes('الفتحة')})()"))
     ok('no page errors', not A.errs, A.errs)

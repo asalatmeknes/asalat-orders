@@ -22,7 +22,7 @@ with sync_playwright() as p:
         if S[-1] == 'المساند': [A.locator('[data-eshape^="%s:"]' % e).first.click() for e in ('Cs', 'Be')]
         if S[-1] == 'شكل الخشب ولونه': E(A, "(order.items[0].color='جوزي',render(true),1)")
         nxt(A)
-    ok('its stages', S == ['شكل الجلسة', 'الظهر', 'نوع كل زاوية', 'قياس الجدار', 'مقاسات الزوايا', 'المساند', 'شكل الخشب ولونه', 'مراجعة الصالون'], S)
+    ok('its stages', S == ['شكل الجلسة', 'الظهر', 'نوع كل زاوية', 'قياس الجدار', 'مقاسات الزوايا', 'المساند', 'شكل الخشب ولونه', 'المرفقات والملاحظات', 'مراجعة الصالون'], S)
     ok('nothing missing', E(A, 'issues(order.items[0])') == [], E(A, 'issues(order.items[0])')); t = A.inner_text('#app'); ok('the review: wood pieces, no cushions', 'قطع الخشب' in t and 'الإسفنج والمخدات' not in t, t); A.screenshot(path='/tmp/v2.png', full_page=True)
     ok('its name', E(A, 'itemTitle(order.items[0])') == 'صالون شكل U · خشب فقط'); t, cv = sheet(A, 'sw'); ok('the sheet: wood, no foam nor cushions', 'مقاسات تفصيل الخشب' in t and 'قياسات الإسفنج' not in t and 'تفصيل المخدات' not in t, t[:600]); ok('the cover', 'لون الخشب' in cv and 'الديزاين' not in cv and 'طاولات' not in cv)
     r = E(A, "[lblPieces(order.items[0]).map(x=>x.g),delivRows(order.items[0]).map(x=>x.kind)]"); ok('labels and delivery', set(r[0]) == {'w', 'c', 'e'} and 'الإسفنج' not in r[1] and 'الخشب' in r[1], [set(r[0]), set(r[1])])
@@ -36,7 +36,7 @@ with sync_playwright() as p:
             for k in 'CAB': A.locator('[data-opt^="%s:"]' % k).first.click(); A.wait_for_timeout(100)
         if S[-1] == 'تصاميم المخدات': E(A, "(()=>{const it=order.items[0],m=cdAll()[0].id;cdState(it).all=m;cdKeep(it,m);render(true);return 1})()"); A.wait_for_timeout(100)
         nxt(A)
-    ok('its stages', S == ['شكل الجلسة', 'نوع كل زاوية', 'قياس الإسفنج', 'مقاسات الزوايا', 'المخدات', 'تصاميم المخدات', 'الأقمشة', 'مراجعة الصالون'], S)
+    ok('its stages', S == ['شكل الجلسة', 'نوع كل زاوية', 'قياس الإسفنج', 'مقاسات الزوايا', 'المخدات', 'تصاميم المخدات', 'الأقمشة', 'المرفقات والملاحظات', 'مراجعة الصالون'], S)
     ok('the foam is what was typed, less the corners', W(A) == [['C', 300, 300, 200], ['A', 440, 440, 260], ['B', 300, 300, 220]], W(A)); ok('nothing missing', E(A, 'issues(order.items[0])') == [], E(A, 'issues(order.items[0])')); A.screenshot(path='/tmp/v4.png', full_page=True)
     t, cv = sheet(A, 'sf'); ok('the sheet: foam and cushions, no wood', 'قياسات الإسفنج' in t and 'تفصيل الخشب' not in t and 'قياسات الصالة' not in t and 'لون الخشب' not in t, t[:600]); ok('the cover', 'لون الخشب' not in cv and 'الديزاين' in cv)
     r = E(A, "[lblPieces(order.items[0]).map(x=>x.g),delivRows(order.items[0]).map(x=>x.kind)]"); ok('labels and delivery', not set(r[0]) & {'w', 'e', 'b'} and 'الخشب' not in r[1] and 'الإسفنج' in r[1], [set(r[0]), set(r[1])])

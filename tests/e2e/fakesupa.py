@@ -16,8 +16,8 @@ def lit(v):
     return "'" + str(v).replace("'", "''") + "'"
 IDENT_OK = set('abcdefghijklmnopqrstuvwxyz_0123456789,* ')
 class FakeSupa:
-    def __init__(s, reset=True):
-        s.files = {}; s.log = []; s.lock = threading.Lock(); s.calls = 0
+    def __init__(s, reset=True, confirm=False):   # 26/12: confirm=True keeps the real rule (an order reaches the workers once confirmed); by default the orders of the tests are confirmed as they are saved
+        s.confirm = confirm; s.files = {}; s.log = []; s.lock = threading.Lock(); s.calls = 0
         if reset: s.reset()
     def reset(s):
         root = os.path.abspath(HERE + '/../..')
@@ -25,6 +25,9 @@ class FakeSupa:
         for f in [root + '/tests/sql/mock_supabase.sql', root + '/supabase/schema.sql', root + '/supabase/followups.sql', root + '/supabase/push.sql', root + '/supabase/push_lang.sql', root + '/supabase/ireports.sql', root + '/supabase/chat.sql', root + '/supabase/pushgate.sql', root + '/supabase/isteps.sql', root + '/supabase/steps_order.sql', root + '/supabase/drafts.sql', root + '/supabase/purge.sql', root + '/supabase/accounts.sql', root + '/supabase/approve_notify.sql', root + '/supabase/cids.sql', root + '/supabase/attendance.sql', root + '/supabase/reach.sql', root + '/supabase/visits.sql', root + '/supabase/deals.sql', root + '/supabase/client_link.sql', root + '/supabase/client_visit.sql', root + '/supabase/client_requests.sql', root + '/supabase/client_push.sql', root + '/supabase/voice.sql', root + '/supabase/announce.sql']:
             r = subprocess.run(PSQL + ['-f', f], capture_output=True, text=True)
             if r.returncode: raise RuntimeError(r.stderr)
+        if not s.confirm: subprocess.run(PSQL + ['-c', """create function public.test_conf() returns trigger language plpgsql as $$ begin
+          if new.path like 'orders/%' and new.data->>'status' in ('saved','canceled') and not new.data ? 'conf' then new.data := new.data || jsonb_build_object('conf', jsonb_build_object('at', coalesce((new.data->'dates'->>'approved')::bigint, 1), 'by', 'old')); end if; return new; end $$;
+          create trigger a_test_conf before insert or update on public.docs for each row execute function public.test_conf()"""], capture_output=True)
         subprocess.run(PSQL + ['-c', "update public.push_cfg set vapid_public='BEl62iUYgUivxIkv69yViEuiBIa', vapid_private='test' where id=1"], capture_output=True)   # keys as on the live server (t14 makes its own)
     def sql(s, q, uid=None, role=None):
         pre = ''

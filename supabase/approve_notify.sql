@@ -20,7 +20,7 @@ begin
   end if;
   if coalesce(new.data->>'status','') <> 'saved' or not public.order_open(new.data) then return new; end if;
   if tg_op = 'UPDATE' and coalesce(old.data->>'status','') = 'saved' and public.order_open(old.data) then return new; end if;
-  if coalesce((new.data->'conf'->>'at')::bigint, (new.data->'dates'->>'approved')::bigint, 0) < public.fnow() - 86400000 then return new; end if;
+  if greatest((new.data->'conf'->>'at')::bigint, (new.data->'dates'->>'approved')::bigint, 0) < public.fnow() - 86400000 then return new; end if;
   for d in select * from jsonb_array_elements(coalesce((select data->'depts' from public.docs where path = 'meta/staff'), '[]'::jsonb)) loop
     if coalesce(d->>'name','') like '%مساعد%' then continue; end if;
     if exists(select 1 from jsonb_array_elements(coalesce(new.data->'items','[]'::jsonb)) it

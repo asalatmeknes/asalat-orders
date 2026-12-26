@@ -13,7 +13,7 @@ with sync_playwright() as p:
     cw, W = device(b, fs); login(W, '0502222222', 'temp123'); home(W); wait(W, f"window.__ev('orders.some(o=>o.id===\"{oid}\")')", 10000)
     E(W, f"(()=>{{goOrder('{oid}');return 1}})()"); W.wait_for_timeout(400); t = W.inner_text('#app')
     ok('sewing worker: no name, phone or emirate', 'منصور' not in t and '0522565633' not in t and 'عجمان' not in t, t[:300])
-    ok('sewing worker: no clients tab', W.evaluate("getComputedStyle(document.querySelector('.tabbar [data-view=clients]')).display") == 'none')
+    ok('sewing worker: no clients tab', W.locator('.tabbar [data-view=clients]').count() == 0)
     ok('…and not in his phone copy', 'منصور' not in E(W, "JSON.stringify(orders)+JSON.stringify(clients)"))
     cd, D = device(b, fs); login(D, '0503333333', 'temp123'); home(D); wait(D, f"window.__ev('orders.some(o=>o.id===\"{oid}\")')", 10000)
     E(D, f"(()=>{{goOrder('{oid}');return 1}})()"); D.wait_for_timeout(400); t = D.inner_text('#app')

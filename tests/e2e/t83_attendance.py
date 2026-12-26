@@ -1,7 +1,9 @@
 """23/12: «الحضور» — overtime, leaves, absences: worker and manager on two phones, the real SQL behind."""
 from base import *
 build(); srv = serve(); fs = FakeSupa(); D = '/tmp/att/'
-T = lambda P, s: P.click(s)
+def T(P, s):
+    if s.startswith('[data-atnew') and not P.locator(s).count(): P.click('#tabbar .fab'); P.wait_for_timeout(300); s = s.replace('data-atnew', 'data-hat')   # 26/12: a worker's three actions are in the + only
+    P.click(s)
 def txt(P): return P.inner_text('#app')
 def day(n): return fs.j(f"select ((now() at time zone 'Asia/Dubai')::date - {n})::text d")[0][0]['d']
 def row(w='true'): r, _ = fs.j(f"select data from docs where col='att' and {w} order by (data->>'at')::bigint desc limit 1"); return r[0]['data'] if r else {}
@@ -24,8 +26,8 @@ with sync_playwright() as p:
     std = '[[480,780],[840,1080]]'; fs.sql("insert into docs(path,data) values('meta/att','{\"days\":{" + ','.join(f'\"{i}\":{std}' for i in range(7)) + "},\"periods\":[]}') on conflict(path) do update set data=excluded.data"); fs.note('meta/att')
     cw, W = device(b, fs); login(W, '0502222222', 'temp123'); home(W); wait(W, "window.__ev('!!subAtt.on&&!!ATC')", 10000)
     c2, X = device(b, fs); login(X, '0503333333', 'temp123'); home(X)
-    print('— worker records'); ok('button «ساعاتي» on his first page', 'ساعاتي' in W.inner_text('.atthome')); W.screenshot(path=D + '01-worker-home.png')
-    T(W, '.atthome'); W.wait_for_timeout(300); ok('his page opens', 'طلب إجازة' in txt(W)); T(W, '[data-atnew=ot]'); W.wait_for_timeout(200)
+    print('— worker records'); ok('26/12: button «ساعاتي» in his bar', 'ساعاتي' in W.inner_text('#tabbar [data-view=att]')); W.screenshot(path=D + '01-worker-home.png')
+    T(W, '#tabbar [data-view=att]'); W.wait_for_timeout(300); ok('his page opens, the three actions in + only (26/12)', 'ساعاتي' in txt(W) and W.locator('#app [data-atnew]').count() == 0); T(W, '[data-atnew=ot]'); W.wait_for_timeout(200)
     T(W, f'[data-atd="{day(1)}"]'); sel(W, 'f', 1080); sel(W, 't', 1260); ok('18:00 to 21:00 = 3 hours', '3 ساعات' in W.inner_text('#atres'), W.inner_text('#atres'))
     T(W, '[data-atsave]'); W.wait_for_timeout(200); ok('the order must be chosen (or «عمل عام»)', W.query_selector('#atres') is not None)
     sel(W, 'oid', 'o1'); W.fill('#atfy', 'تسليم مستعجل'); W.screenshot(path=D + '02-worker-form.png', full_page=True); T(W, '[data-atsave]')
@@ -33,7 +35,7 @@ with sync_playwright() as p:
     print('— duplicates'); go(W); T(W, '[data-atnew=ot]'); T(W, f'[data-atd="{day(1)}"]'); sel(W, 'f', 1080); sel(W, 't', 1260); ok('the same hours: the earlier record is shown', 'هذا مسجل من قبل' in txt(W) and not W.query_selector('[data-atpart]'))
     sel(W, 'f', 1200); sel(W, 't', 1320); ok('a part: only the new part is proposed', '21:00 – 22:00' in W.inner_text('#atres'), W.inner_text('#atres')); W.screenshot(path=D + '03-worker-duplicate.png', full_page=True)
     T(W, '[data-atpart]'); W.wait_for_timeout(200); sel(W, 'oid', ''); T(W, '[data-atsave]'); ok('the new part is recorded', until(lambda: row().get('f') == 1260)); a2 = row()['id']
-    T(W, '[data-atnew=ot]') if W.query_selector('[data-atnew=ot]') else None; W.wait_for_timeout(200); T(W, f'[data-atd="{day(1)}"]'); sel(W, 'f', 600); sel(W, 't', 660); ok('inside the working hours: not counted', 'داخل الدوام' in W.inner_text('#atres'))
+    T(W, '[data-atnew=ot]') if E(W, 'view') == 'att' and not W.query_selector('#atres') else None; W.wait_for_timeout(200); T(W, f'[data-atd="{day(1)}"]'); sel(W, 'f', 600); sel(W, 't', 660); ok('inside the working hours: not counted', 'داخل الدوام' in W.inner_text('#atres'))
     sel(W, 'f', 1380); sel(W, 't', 60); ok('past midnight', 'اليوم التالي' in txt(W) and '2 ساعة' in W.inner_text('#atres'), W.inner_text('#atres'))
     print('— weak network'); go(W); T(W, '[data-atnew=ot]'); T(W, f'[data-atd="{day(2)}"]'); sel(W, 'f', 1080); sel(W, 't', 1140); sel(W, 'oid', ''); cw.set_offline(True); W.evaluate("window.dispatchEvent(new Event('offline'))"); T(W, '[data-atsave]'); W.wait_for_timeout(300)
     ok('without internet: kept, marked «لم تُرسل بعد»', 'لم تُرسل بعد' in txt(W)); cw.set_offline(False); W.evaluate("window.dispatchEvent(new Event('online'))"); ok('sent when the connection is back', until(lambda: row().get('f') == 1080 and row().get('t') == 1140)); a3 = row()['id']; W.wait_for_timeout(500)
@@ -44,7 +46,7 @@ with sync_playwright() as p:
     T(A, f'[data-atdo="y:{a3}"]'); ok('approved with one tap', until(lambda: row(f"path='att/{a3}'")['status'] == 'y'))
     T(A, f'.attd [data-atopen="{a2}"]'); A.wait_for_timeout(200); T(A, f'[data-atact="n:{a2}"]'); A.wait_for_timeout(200); T(A, '[data-atsend]'); A.wait_for_timeout(200); ok('a refusal needs a reason', row(f"path='att/{a2}'")['status'] == 'w'); T(A, '[data-atno="1"]'); A.screenshot(path=D + '05-manager-refuse.png', full_page=True); T(A, '[data-atsend]'); ok('refused', until(lambda: row(f"path='att/{a2}'")['status'] == 'n'))
     go(A); T(A, f'.attd [data-atopen="{a1}"]'); A.wait_for_timeout(200); T(A, f'[data-atact="e:{a1}"]'); A.wait_for_timeout(150); [T(A, '[data-ath="-15"]') for _ in range(4)]; A.fill('#atwhy', 'انتهى العمل 20:00'); A.screenshot(path=D + '06-manager-correct.png', full_page=True); T(A, '[data-atsend]'); ok('corrected: 3 h to 2 h', until(lambda: row(f"path='att/{a1}'")['h'] == 120))
-    print('— the answer'); wait(W, "window.__ev('attWait()===2')"); go(W, 'home'); ok('«2 ينتظر ردك» on his first page', '2' in W.inner_text('.atthome') and 'ينتظر ردك' in W.inner_text('.atthome')); go(W); ok('both buttons, with the reason', 'موافق' in txt(W) and 'اعتراض' in txt(W) and 'انتهى العمل 20:00' in txt(W)); W.screenshot(path=D + '07-worker-answer.png', full_page=True)
+    print('— the answer'); wait(W, "window.__ev('attWait()===2')"); go(W, 'home'); ok('26/12: 2 awaiting his answer, counted on «ساعاتي» in the bar', W.inner_text('#tabbar [data-view=att] em') == '2'); go(W); ok('both buttons, with the reason', 'موافق' in txt(W) and 'اعتراض' in txt(W) and 'انتهى العمل 20:00' in txt(W)); W.screenshot(path=D + '07-worker-answer.png', full_page=True)
     T(W, f'[data-atdo="agree:{a2}"]'); ok('he agrees', until(lambda: row(f"path='att/{a2}'")['ack'] == 'ok'))
     T(W, f'[data-atact="obj:{a1}"]'); W.wait_for_timeout(200); T(W, '[data-atsend]'); W.wait_for_timeout(200); ok('an objection needs a reason', row(f"path='att/{a1}'")['ack'] == 'ask')
     W.fill('#atwhy', 'بقيت حتى 21:00'); png = '/tmp/att/p.png'; W.screenshot(path=png)
@@ -86,7 +88,7 @@ with sync_playwright() as p:
     print('— closed and opened again')
     for P, n in ((W, 'worker'), (A, 'manager')):
         P.reload(); ok('opens again: ' + n, home(P) and wait(P, "window.__ev('ATT.length>0&&!!subAtt.on')", 10000)); go(P); ok('the section too: ' + n, ('ساعاتي' if P is W else 'الحضور') in txt(P))
-    ok('his button is there again', E(W, "(()=>{view='home';render();return !!document.querySelector('.atthome')})()"))
+    ok('his button is there again', E(W, "(()=>{view='home';render();return !!document.querySelector('#tabbar [data-view=att]')})()"))
     print('— language'); E(X, "(()=>{view='account';render();return 1})()"); X.wait_for_timeout(300); X.click('[data-lgedit]'); X.wait_for_timeout(200); X.click('[data-pref="lang:am"]'); X.wait_for_timeout(700)
     AR = "[...document.querySelectorAll('#app *')].flatMap(e=>[...e.childNodes]).filter(n=>n.nodeType===3&&/[\\u0621-\\u064a]/.test(n.nodeValue)&&!n.parentNode.closest('[translate=no]')).map(n=>n.nodeValue.trim())"
     left = set()
