@@ -9,7 +9,12 @@ const TPLN={all:'الورقة الكاملة',carp:'النجارة',sew:'الخ�
 const tplGuess=name=>/نجار/.test(name)?'carp':/خياط/.test(name)?'sew':/صبغ|صباغ|دهان|طلاء/.test(name)?'paint':/جود|معاين|مراقب/.test(name)?'qc':/توصيل|تركيب/.test(name)?'deliv':'all';
 function deptOf(aud){if(!aud||aud==='all')return null;if(aud.startsWith('d:'))return staff.depts.find(d=>'d:'+d.id===aud)||null;const w=staff.workers.find(x=>'w:'+x.id===aud);return w&&w.dept?staff.depts.find(d=>d.id===w.dept)||null:null}
 /* decision of 10/12: one general sheet for every department (no contact data, no QC box) */
-function secsFor(aud){return TPLS.all}
+/* 26/12 (asked, instead of the one general sheet of 10/12): each worker gets the sheet of his own department, with its finishing page last; the manager has the complete one and
+   can open any of the three. OVS says which parts the drawing leaves out; it is set for one sheet at a time (makeSheet) */
+const OVS={},DP_S={carp:['wplan','iplan','arms','corners','back','tables','notes','recs'],sew:['mplan','corners','back','ccut','cfront','cplan','cdims','cfab','notes','recs'],paint:['wplan','arms','tables','notes','recs']},DP_N={carp:'النجارة',sew:'الخياطة',paint:'الصباغة'};
+const audDp=aud=>{const a=String(aud||'');if(DP_S[a.slice(3)]&&a.startsWith('dp:'))return a.slice(3);const w=a.startsWith('w:')&&(staff.workers||[]).find(x=>x.id===a.slice(2)),d=a.startsWith('d:')?a.slice(2):w?w.dept:'',g=d?tplGuess(dName(d)||''):'';return DP_S[g]?g:''};
+const ovsSet=dp=>{for(const k in OVS)delete OVS[k];if(!dp)return;OVS.dept=dp;if(dp!=='carp')OVS.nofront=1;if(dp==='sew')OVS.nocolor=1};
+function secsFor(aud){const g=audDp(aud);return g?DP_S[g]:TPLS.all}
 /* ---- sheet content per product (same data & calculations as the on-screen review) ---- */
 function prodBlocks(o,i,aud,sh,secs){const it=o.items[i];/* 24/12: wood only / foam only */if(sW(it))secs=secs.filter(k=>!['mplan','mtbl','ccut','tables'].includes(k));if(sF(it))secs=secs.filter(k=>!['wplan','iplan','wtbl','arms','back','tables'].includes(k));const on=k=>secs.includes(k),qc=on('qc'),B=[],cm=v=>f1(v)+'‎ cm';
  const T=(title,cols,head,rows)=>{if(!rows.length)return;if(qc){const k=.12,sc=(1-k);cols=[...cols.map(c=>c*sc),k];head=head?[...head,'مطابق']:null;rows=rows.map(r=>[...r,{box:true}])}const bl=tblBlocks(title,cols,head,rows);B.push(rows.length<=5?{group:true,float:true,items:bl}:bl,bGap(10));if(Array.isArray(B[B.length-2]))B.splice(B.length-2,1,...B[B.length-2])};
@@ -34,14 +39,18 @@ function prodBlocks(o,i,aud,sh,secs){const it=o.items[i];/* 24/12: wood only / f
   if(on('wplan')||on('iplan')){const L=on('wplan')?[]:[['عرض الخشب:',cm(num(it.depth)||75)]];if(isLF(it))L.push(['الفتحة بين الجهتين:',num(it.wood.gap)?cm(num(it.wood.gap)):'ناقص']);if(it.shape==='R')L.push(['المدخل · القطر:',cm(rGeo(it).c)+' · '+cm(rGeo(it).D)]);if(it.shape==='P')L.push(['القطع المائل:',f1(180/pN(it))+'° · '+cm((num(it.depth)||75)*Math.tan(Math.PI/pN(it)))]);if(L.length)B.push(Object.assign(bWoodBox(L),{float:true}),bGap(8))}
   /* 19/12 (asked): the wooden front for the carpenter — its height and its distance from the floor; only what is written in the order
      (an order from before has neither until it is edited, so no number is printed that nobody entered) */
-  if((it.front!=null||it.fgap!=null)&&['wplan','iplan','wtbl'].some(on))B.push(Object.assign(bWoodBox([['ارتفاع واجهة الخشب:',cm(num(it.front??FRONT_H))],['ارتفاع الواجهة عن الأرض:',cm(num(it.fgap??FRONT_GAP))]]),{float:true}),bGap(8));
+  if(!OVS.nofront&&(it.front!=null||it.fgap!=null)&&['wplan','iplan','wtbl'].some(on))B.push(Object.assign(bWoodBox([['ارتفاع واجهة الخشب:',cm(num(it.front??FRONT_H))],['ارتفاع الواجهة عن الأرض:',cm(num(it.fgap??FRONT_GAP))]]),{float:true}),bGap(8));
   /* decision of 10/12: no colour legend */
   /* decision of 08/12: one wood colour for every wooden piece */
   /* decision of 10/12: the wood colour as a clear item — label and colour side by side in a tinted row, colour in large type */
-  if(it.color&&['wplan','wtbl','corners','arms','tables'].some(on)){const col=String(it.color),h=44;B.push({group:true,float:true,items:[bHead('لون الخشب'),{h,draw:(P,pg,y)=>{pRect(pg,PMG,y-h+2,PCW,h-6,{fill:'#F6F1E7',stroke:'#E9E0CF',lw:.6,r:7});
+  if(it.color&&!OVS.nocolor&&(OVS.color||['wplan','wtbl','corners','arms','tables'].some(on))){const col=String(it.color),h=44;B.push({group:true,float:true,items:[bHead('لون الخشب'),{h,draw:(P,pg,y)=>{pRect(pg,PMG,y-h+2,PCW,h-6,{fill:'#F6F1E7',stroke:'#E9E0CF',lw:.6,r:7});
    const r=pText(P,pg,'لون كل القطع الخشبية',XR-12,y-27,{size:PFS.body,color:PC.t,align:'r'});pText(P,pg,col,XR-12-r.w-20,y-29,{size:21,bold:true,color:PC.t,align:'r'})}}]},bGap(10))}
   if(on('wtbl')&&!on('wplan')){const rows=sidesOf(it).map(k=>[k,num(it.wood[k])?cm(woodEff(it,k)):'ناقص']);rows.push(['عرض الخشب',cm(num(it.depth))]);if(isLF(it))rows.push(['الفتحة بين الجهتين',num(it.wood.gap)?cm(num(it.wood.gap)):'ناقص']);if(it.shape==='R')rows.push(['عرض المدخل · القطر',cm(rGeo(it).c)+' · '+cm(rGeo(it).D)]);if(it.shape==='P')rows.push(['القطع المائل في الأطراف المتصلة',f1(180/pN(it))+'° · ينقص من الأمام '+cm((num(it.depth)||75)*Math.tan(Math.PI/pN(it)))]);T('الخشب',[.5,.5],['الضلع','الطول'],rows)}
-  /* page 1: the wood plan and the wood colour; the full-page diagrams follow */
+  if(OVS.front)B.push(Object.assign(bWoodBox([['ارتفاع واجهة الخشب:',cm(num(it.front??FRONT_H))],['ارتفاع الواجهة عن الأرض:',cm(num(it.fgap??FRONT_GAP))]]),{float:true}));
+  if(OVS.pieces){const R=[],m=new Map();const IW=innerWood(it);sidesOf(it).forEach(k=>(IW[k]||[]).forEach(g=>m.set(g.len,(m.get(g.len)||0)+1)));[...m].sort((a,b)=>b[0]-a[0]).forEach(([l,n])=>R.push(['خشب الجلسة',cm(l),String(n),{box:true}]));
+   const tri=(cornersOf(it)||[]).map((_,j)=>it.corners[j]).filter(q=>q.type==='tri').length;if(tri)R.push(['بوكس مثلث','—',String(tri),{box:true}]);const ar=(endsOf(it)||[]).filter(([k,p])=>eKind(it,k+p)==='arm'),bx=(endsOf(it)||[]).filter(([k,p])=>eKind(it,k+p)==='box');if(ar.length)R.push(['مسند','—',String(ar.length),{box:true}]);if(bx.length)R.push(['بوكس','—',String(bx.length),{box:true}]);
+   tbList(it).forEach(t=>R.push([TBT[t.type]||'طاولة',tbDimsPdf(t)||'—',String(t.qty||1),{box:true}]));T('القطع المطلوب صباغتها',[.38,.34,.14,.14],['القطعة','القياس','العدد','تم'],R)}
+  /* page 1 */
   B.push(...PLP);
   /* decision of 10/12: the back plan and its pieces come before the corners and the arms */
   /* decision of 10/12: the back, for carpentry and sewing (departments set up earlier get it with their inner-wood or foam plan) */
@@ -75,7 +84,7 @@ function prodBlocks(o,i,aud,sh,secs){const it=o.items[i];/* 24/12: wood only / f
     if(t==='none')return;const w=num(it.ends[e])||num(settings[t==='box'?'box':'arm'])||10,pp=dc?(p==='s'?(dc+w)/2:L-(dc+w)/2):(p==='s'?w/2:L-w/2),ws=dc?f1(dc)+' + '+cm(w):cm(w),pre=dc?'قطعة ديكور + ':'';
     /* decision of 10/12: a decoration piece with an armrest/box is one card with one combined icon (one circle on the plan) */
     /* decision of 17/12: «68 + 8» confused the workers — the card gives each piece its own coloured row: ديكور (teal) and مسند/بوكس (amber) */
-    if(t==='arm'){const shp=(it.eshape||{})[e];I.push({k,p:pp,ph:(dc&&decPh(shp))||armPh(shp)||tbPh(abModel(shp)),name:pre+'مسند',w:ws,dc:dc?cm(dc):0,aw:cm(w),an:'مسند',span:dc?dc+w:0,warn:'لم يتم اختيار شكل المسند'});return}
+    if(t==='arm'){const shp=(it.eshape||{})[e];I.push({k,p:pp,ph:(dc&&decPh(shp))||armPh(shp)||tbPh(abModel(shp)),name:pre+'مسند',w:ws,dc:dc?cm(dc):0,aw:cm(w),an:'مسند'+(num((it.mh||{})[shp])?' · العلو '+f1(num(it.mh[shp])):''),span:dc?dc+w:0,warn:'لم يتم اختيار شكل المسند'});return}
     const bs=(it.bstyle||{})[e];I.push({k,p:pp,ph:(dc&&decPh(bs))||boxPh(bs)||tbPh(abModel(bs)),name:pre+'بوكس'+abDr(bs),w:ws,dc:dc?cm(dc):0,aw:cm(w),an:'بوكس'+abDr(bs),span:dc?dc+w:0,warn:'لم يتم اختيار نوع البوكس'})});
    sidesOf(it).forEach(k=>(c[k].boxes||[]).forEach(([x,y],j)=>{const bs=(((it.mids||{})[k]||[])[j]||{}).style;I.push({k,p:(x+y)/2,ph:boxPh(bs)||tbPh(abModel(bs)),name:'بوكس'+abDr(bs),w:cm(y-x),warn:'لم يتم اختيار نوع البوكس'})}));
    if(I.length&&!FR.F[sidesOf(it)[0]].arc){B.push(BRK,bArmsPage(CRN?'المساند والبوكس والزوايا':'المساند والبوكس',()=>planSvgEl(it,'armsmap',I),I,CRN&&CRN.foot()));CRN=null}}
@@ -117,7 +126,7 @@ function prodBlocks(o,i,aud,sh,secs){const it=o.items[i];/* 24/12: wood only / f
  else return null;
  if(on('contact')){const c=o.client||{},full=clients.find(x=>x.id===o.clientId)||{},ph=[c.phone||full.phone,full.phone2].filter(Boolean),map=/^https:\/\//.test(full.map||'')?full.map:'';
   const rows=[['الزبون',dn(c)],['الهاتف',{t:ph.join(' · ')||'—'}],['الإمارة',c.emirate||full.emirate||'—']];if(map)rows.push(['الموقع',{t:'فتح الموقع على الخريطة',link:map,c:PC.g,b:true}]);T('بيانات التوصيل',[.36,.64],null,rows)}
- if(!B.length)return null;
+ if(OVS.force)B.push(bGap(2));if(!B.length)return null;
  if(on('notes')&&it.note){const ns=[bHead('ملاحظات'),...bPara(it.note)];if(ns.reduce((t,x)=>t+x.h,0)<260)B.push({group:true,float:true,items:ns},bGap(10));else B.push(...ns,bGap(10))}
  if(on('recs')){const g=recBlocks(o,i,aud,sh);if(g)B.push(g)}
  if(qc)B.push(bGap(14),{h:40,draw:(P,pg,y)=>{pText(P,pg,'تمت المراجعة بواسطة: ....................................',XR,y-16,{size:PFS.body,align:'r'});pText(P,pg,'التاريخ: ....................',PMG+150,y-16,{size:PFS.body,align:'r'})}});

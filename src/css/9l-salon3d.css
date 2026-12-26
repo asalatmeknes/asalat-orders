@@ -4,7 +4,7 @@ body.s3open{overflow:hidden}
 #s3d{position:fixed;inset:0;z-index:28;display:flex;flex-direction:column;background:#fff;color:#12302f;color-scheme:light;overscroll-behavior:contain}
 #s3d [hidden]{display:none!important}#s3d button{font:inherit;color:inherit;cursor:pointer;min-height:44px}
 .s3top{display:flex;align-items:center;gap:8px;padding:8px 12px;padding-top:calc(8px + env(safe-area-inset-top));border-bottom:1px solid #e3dfd4}.s3top b{flex:1;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.s3sp{width:64px}.s3top button{border:1px solid #e3dfd4;border-radius:14px;background:#fff;padding:0 14px}
-.s3stage{position:relative;flex:1;min-height:200px;background:#dbd4c7;overflow:hidden}.s3stage canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+.s3stage{position:relative;flex:1;min-height:200px;background:#fff;overflow:hidden}.s3stage canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
 .s3lb{position:absolute;left:0;top:0;direction:ltr;background:#fff;border-radius:8px;padding:2px 8px;font-size:14px;font-weight:700;pointer-events:none;white-space:nowrap}
 .s3tag{position:absolute;inset-inline:10px;top:10px;margin:auto;width:fit-content;max-width:calc(100% - 20px);background:#0A4040;color:#fff;border-radius:18px;padding:6px 14px;font-size:15px;text-align:center;pointer-events:none}
 /* 21/12 (chosen on the models): round glass buttons; the views on the right (cubes, the face the camera looks at in grey), the tools on the left */

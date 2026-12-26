@@ -41,8 +41,8 @@ function coverSVG(D){const W=700,ink='#111111',mut='#444444',e=s=>esc(String(s))
   const hat=(X0,Y0,S,f)=>{let o=`<rect x="${X0}" y="${Y0}" width="${S}" height="${S}" fill="${f==='C'?'#E4E4E4':'#FFFFFF'}"/>`;if(f==='D')for(let c=3;c<S;c+=4)o+=`<line x1="${X0}" y1="${Y0+c}" x2="${X0+S}" y2="${Y0+c}" stroke="#111111" stroke-width="1"/>`;else if(f!=='C')for(let c=-S+4;c<S;c+=f==='B'?6:5){const a=Math.max(0,c),b=Math.min(S,c+S);if(f==='B')o+=`<line x1="${X0+a}" y1="${Y0+a-c}" x2="${X0+b}" y2="${Y0+b-c}" stroke="#111111" stroke-width="1"/>`;if(f==='B'||f==='A')o+=`<line x1="${X0+S-a}" y1="${Y0+a-c}" x2="${X0+S-b}" y2="${Y0+b-c}" stroke="#111111" stroke-width="1"/>`}return o+`<rect x="${X0}" y="${Y0}" width="${S}" height="${S}" fill="none" stroke="#111111" stroke-width="1.5"/>`};
   ROW.forEach((R,r)=>{const tot=R.reduce((a,s)=>a+s.w,0)+(R.length-1)*14,yy=y+(two_?46+r*30:64);let x=DX+170+tot/2;R.forEach(s=>{g+=hat(x-20,yy,20,s.f)+T(x-26,yy+17,cdFN(s.f,two),18,'#111111','start');x-=s.w+14})})}
  else g+=T(DX+170,y+86,'—',30);
- y+=126;
+ y+=D.noF&&D.noW?0:126;
  /* the delivery place, at the foot of the page */
  const lv=D.loc.join(' · ')||'—';/* 18/12: the delivery card grey, not black */g+=box(0,y,W,84,'#DCDCDC',ink,2.5)+T(350,y+30,'موقع التوصيل',17,mut)+T(350,y+68,lv,fit(lv,W,28),'#111111');y+=84;
  return{svg:`<svg viewBox="0 0 ${W} ${y+4}" width="${W}" height="${y+4}">${g}</svg>`,h:y+4}}
-function coverBlocks(o,idxs){const D=coverData(o,idxs),{svg,h}=coverSVG(D);return[bDiag([{w:700,h,mk:()=>{const m=strSvgEl(svg);m.sv.dataset.halo='#111111';return m}}],1)]}
+function coverBlocks(o,idxs){const D=coverData(o,idxs);const dp=OVS.dept;if(dp==='carp'){D.noF=true;D.noW=true}if(dp==='sew'){D.noW=true;D.noT=true}if(dp==='paint')D.noF=true;const {svg,h}=coverSVG(D);return[bDiag([{w:700,h,mk:()=>{const m=strSvgEl(svg);m.sv.dataset.halo='#111111';return m}}],1)]}

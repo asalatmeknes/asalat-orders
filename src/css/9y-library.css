@@ -1,0 +1,5 @@
+/* «الثوب والخشب» (26/12) */
+.lbc{flex:none;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:1.5px;width:46px;height:46px;border-radius:50%;overflow:hidden;border:1px solid #0003;background:#fff}.lbc i{display:block}
+.lbd{display:flex;gap:4px}.lbd i{width:18px;height:18px;border-radius:50%;border:1px solid #0003}
+.lbf{flex:none;display:block;width:92px;height:38px;border-radius:8px;border:1px solid #0003;background-size:auto 100%;background-position:center;background-blend-mode:multiply}.side>.lbf{width:100%;height:90px}
+.lbg{display:grid;grid-template-columns:1fr 1fr;gap:9px}.lbs{position:relative;display:flex;align-items:end;justify-content:center;height:112px;border:1.5px dashed var(--line);border-radius:14px;overflow:hidden;cursor:pointer}.lbs.on{border-style:solid}.lbs.wide{height:130px}.lbs span{background:var(--bg);color:var(--ink);border-radius:10px;padding:3px 12px;margin:8px;font-weight:700}.lbs:not(.on){align-items:center}.lbs input{position:absolute;inset:0;opacity:0;cursor:pointer}.lbs:focus-within{outline:3px solid var(--gold)}

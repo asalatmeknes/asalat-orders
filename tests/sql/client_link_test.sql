@@ -75,3 +75,18 @@ update docs set data = data || '{"conf":{"at":1,"by":"old"}}' where path='orders
 select 'L31 an order from before the rule: nothing changes on his page' t, j->'dz'->>'st'='ok' and not (j->>'conf')::boolean ok from (select public.client_view((select tk from k3)) j) x;
 reset role; update docs set data = data || '{"conf":{"at":1,"by":"hand"}}' where path='orders/o1'; set role anon;
 select 'L32 confirmed: no longer asked' t, coalesce(j->'dz','null')='null' and (j->>'conf')::boolean ok from (select public.client_view((select tk from k3)) j) x; reset role;
+
+-- 27/12: up to three looks: he sees them, chooses one, and the order takes it
+reset role; delete from docs where col='fnotes'; insert into docs(path,data) values('s3ph/pA','{"id":"pA","u":"data:image/jpeg;base64,AA"}'),('s3ph/pB','{"id":"pB","u":"data:image/jpeg;base64,BB"}'),('s3ph/pC','{"id":"pC","u":"data:image/jpeg;base64,CC"}');
+update docs set data = data || '{"tmodels":[{"id":"m1","type":"arm","h":"60"}]}' where path='meta/settings';
+update docs set data = (data - 'conf' - 'dz' - 'dzh') || '{"items":[{"uid":"b","type":"curtain"},{"uid":"a","type":"salon","shape":"L","wood":{"A":"400","B":"300"},"color":"بني","scu":{},"mh":{"m2":"70"},"s3f":{"A":{"id":"pA"}},"fsel":{"n":"281","ok":1},"looks":[{"id":"l1","u":"data:image/jpeg;base64,x","t":"سر","d":{"color":"بني","s3f":{"A":{"id":"pA"}},"fsel":{"n":"281"},"price":9}},{"id":"l2","u":"javascript:1","d":{"color":"أبيض","s3f":{"A":{"id":"pB"}},"fsel":{"n":"340"},"wood":{"A":"1"},"scu":{"hide":1}}}],"lookId":"l1"}]}' where path='orders/o1';
+set role anon;
+create temp table lv as select public.client_view((select tk from k3)) j;
+select 'L33 the looks, his salon place, the one shown' t, j->'items'->1->>'i'='1' and (j->'items'->1->>'li')::int=0 and jsonb_array_length(j->'items'->1->'lk')=2 and j->'items'->1->'lk'->1->'g'->>'color'='أبيض' and j->'items'->1->'lk'->1->'g'->'s3f'->'A'->>'id'='pB' and j->'items'->1->'lk'->1->'g'->'wood'->>'A'='400' ok from lv;
+select 'L34 heights: the settings and this salon''s own; small cushions kept' t, j->'items'->1->'g'->'mh'='{"m1":"60","m2":"70"}' and j->'items'->1->'g' ? 'scu' ok from lv;
+select 'L35 nothing private in the looks' t, j::text not like '%سر%' and j::text not like '%javascript%' and j::text not like '%fsel%' and j::text not like '%price%' ok from lv;
+select 'L36 the photo of a look, not another one' t, public.client_photo((select tk from k3),'pB')->>'u' like '%BB' and public.client_photo((select tk from k3),'pC') is null ok;
+select 'L37 he agrees to the second look' t, public.client_design((select tk from k3), j->'dz'->>'v', true, null, '{"1":1,"0":1,"9":0,"x":2}')->'dz'->>'st'='ok' ok from lv;
+reset role; select 'L38 the order takes it, nothing else' t, i->>'color'='أبيض' and i->'s3f'->'A'->>'id'='pB' and i->'fsel'->>'n'='340' and (i->'fsel'->>'ok')::bigint>1 and not i ? 'price' and i->'wood'->>'A'='400' and i->>'look'='1' and i->>'lookId'='l2' and not i ? 'mh' and data->'items'->0='{"uid":"b","type":"curtain"}' and data->'dz'->'g'=public.order_design(data) ok from (select data, data->'items'->1 i from docs where path='orders/o1') x;
+update docs set data = jsonb_set(data,'{items,1,looks,0,id}','"l9"') where path='orders/o1'; set role anon;
+select 'L39 another set of looks = another version; the old page (4 arguments) still answered' t, public.client_view((select tk from k3))->'dz'->>'v' <> j->'dz'->>'v' and public.client_design(p_token=>(select tk from k3), p_v=>public.client_view((select tk from k3))->'dz'->>'v', p_ok=>false, p_t=>'x')->'dz'->>'st'='chg' ok from lv; reset role;

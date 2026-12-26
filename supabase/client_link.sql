@@ -64,19 +64,28 @@ end $$;
 -- 26/12: the design he agrees to: these fields of each salon (the same list as DZ_F in the app, 13d2-design-ok.js), empty ones left out
 create or replace function public.order_design(o jsonb) returns jsonb language sql immutable set search_path = public as $$
   select coalesce(jsonb_agg((select coalesce(jsonb_object_agg(e.key, e.value), '{}'::jsonb) from jsonb_each(it) e
-    where e.key = any(array['shape','pn','cjoin','bstyle','depth','height','front','fgap','wood','corners','ends','etype','eshape','dafter','dlen','mids','cush','color','wcol','s3c','s3f','cdes','back','tables'])
+    where e.key = any(array['shape','pn','cjoin','bstyle','depth','height','front','fgap','wood','corners','ends','etype','eshape','dafter','dlen','mids','cush','color','wcol','s3c','s3f','cdes','back','tables','scu','sew','s3acc','mh'])
       and e.value not in ('null'::jsonb, '""'::jsonb, '{}'::jsonb, '[]'::jsonb)) order by i), '[]'::jsonb)
   from jsonb_array_elements(coalesce(o->'items','[]'::jsonb)) with ordinality z(it,i) where it->>'type' = 'salon' and coalesce(it->>'stage','') <> 'canceled' $$;
 -- what his page asks: v = the design shown; st = his answer to this very design; old = his answer to an earlier one. Null: nothing to ask
 create or replace function public.design_client(o jsonb) returns jsonb language sql immutable set search_path = public as $$
   select case when g = '[]'::jsonb or o->>'status' is distinct from 'saved' or o ? 'deleted' or coalesce(o->>'stage','new') not in ('','new') or coalesce(o->'conf'->>'by','old') <> 'old' then null
-    else jsonb_build_object('v', md5(g::text)) || case when jsonb_typeof(o->'dz') is distinct from 'object' then '{}'::jsonb
+    else jsonb_build_object('v', md5(g::text || coalesce((select string_agg(l->>'id', ',' order by i, k) from jsonb_array_elements(coalesce(o->'items','[]'::jsonb)) with ordinality a(it,i), jsonb_array_elements(case when jsonb_typeof(it->'looks') = 'array' then it->'looks' else '[]'::jsonb end) with ordinality b(l,k)), '')))   -- 27/12: the looks kept for him are part of what he is shown
+      || case when jsonb_typeof(o->'dz') is distinct from 'object' then '{}'::jsonb
       when o->'dz'->'g' = g then jsonb_build_object('st', o->'dz'->'st', 'at', o->'dz'->'at', 't', coalesce(o->'dz'->>'t','')) else jsonb_build_object('old', o->'dz'->'st') end end
   from (select public.order_design(o) g) x $$;
 -- «موافق على التصميم», or «طلب تعديل» with a message. Only for the design he was shown (p_v), before any offer
-create or replace function public.client_design(p_token text, p_v text, p_ok boolean, p_t text) returns jsonb
+-- 27/12: p_lk = the look he chose of each salon ({"<place of the salon in the order>": <number of the look, from 0>}): its fields are copied into the salon
+create or replace function public.salon_look(it jsonb, n int) returns jsonb language sql immutable set search_path = public as $$
+  select case when l is null or jsonb_typeof(l->'d') is distinct from 'object' then it else
+    (select coalesce(jsonb_object_agg(e.key, e.value), '{}'::jsonb) from jsonb_each(it) e where e.key <> all(f) or (e.key in ('ends','cush') and not (l->'d') ? e.key))
+    || (select coalesce(jsonb_object_agg(e.key, e.value), '{}'::jsonb) from jsonb_each(l->'d') e where e.key = any(f)) end
+  from (select case when jsonb_typeof(it->'looks') = 'array' and n >= 0 then it->'looks'->n end l,
+    array['color','wcol','cdes','s3c','s3f','fsel','cfab','cfws','scu','sew','s3acc','eshape','front','fgap','ends','dlen','cush','mh'] f) x $$;
+drop function if exists public.client_design(text, text, boolean, text);
+create or replace function public.client_design(p_token text, p_v text, p_ok boolean, p_t text, p_lk jsonb default null) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare oid text; o jsonb; z jsonb; t text := left(btrim(coalesce(p_t,'')),1000); r jsonb; nm text;
+declare oid text; o jsonb; z jsonb; t text := left(btrim(coalesce(p_t,'')),1000); r jsonb; nm text; it jsonb; ix int; lx int; q record;
 begin
   if p_token is null or length(p_token) < 10 or p_ok is null then raise exception 'bad_link'; end if;
   select order_id into oid from public.client_links where token = p_token;
@@ -87,6 +96,16 @@ begin
   if not p_ok and t = '' then raise exception 'why'; end if;
   if (p_ok and z->>'st' = 'ok') or (not p_ok and z->>'st' = 'chg' and z->>'t' = t) then return jsonb_build_object('ok', true, 'dz', z); end if;
   if (select count(*) from jsonb_array_elements(coalesce(o->'dzh','[]'::jsonb)) h where (h->>'at')::bigint > public.fnow() - 3600000) >= 20 then raise exception 'many'; end if;
+  if p_ok and jsonb_typeof(p_lk) = 'object' then
+    for q in select key, value from jsonb_each_text(p_lk) loop
+      if q.key !~ '^\d{1,3}$' or q.value !~ '^\d$' then continue; end if;
+      ix := q.key::int; lx := q.value::int; it := o->'items'->ix;
+      if it->>'type' is distinct from 'salon' or jsonb_typeof(it->'looks') is distinct from 'array' or it->'looks'->lx is null then continue; end if;
+      it := public.salon_look(it, lx) || jsonb_build_object('look', lx, 'lookId', it->'looks'->lx->'id');
+      if jsonb_typeof(it->'fsel') = 'object' then it := jsonb_set(it, '{fsel,ok}', to_jsonb(public.fnow())); end if;
+      o := jsonb_set(o, array['items', ix::text], it);
+    end loop;
+  end if;
   r := jsonb_build_object('st', case when p_ok then 'ok' else 'chg' end, 'at', public.fnow(), 't', case when p_ok then '' else t end);
   o := o || jsonb_build_object('dz', r || jsonb_build_object('g', public.order_design(o)), 'ts', public.fnow(), 'rev', coalesce((o->>'rev')::int,0) + 1,
     'dzh', (select jsonb_agg(h order by i) from (select h, i from jsonb_array_elements(coalesce(o->'dzh','[]'::jsonb) || jsonb_build_array(r)) with ordinality y(h,i) order by i desc limit 30) k));
@@ -95,8 +114,29 @@ begin
   perform public.fput('fnotes/n' || replace(gen_random_uuid()::text,'-',''), jsonb_build_object('k', case when p_ok then 'dzok' else 'dzno' end, 'to', 'mgr', 'oid', oid, 'ono', o->'no', 'title', nm, 'from', nm, 'at', public.fnow()));
   return jsonb_build_object('ok', true, 'dz', public.design_client(o));
 end $$;
-revoke all on function public.client_design(text, text, boolean, text) from public;
-grant execute on function public.client_design(text, text, boolean, text) to anon, authenticated;
+revoke all on function public.client_design(text, text, boolean, text, jsonb) from public;
+grant execute on function public.client_design(text, text, boolean, text, jsonb) to anon, authenticated;
+revoke all on function public.salon_look(jsonb, int) from public, anon, authenticated;
+
+-- 27/12: one salon as its 3D view needs it (taken out of client_view: also used for each look)
+create or replace function public.salon_3d(it jsonb) returns jsonb language sql stable security definer set search_path = public as $$
+  select jsonb_strip_nulls(jsonb_build_object('type', 'salon', 'shape', it->'shape', 'pn', it->'pn', 'cjoin', it->'cjoin', 'bstyle', it->'bstyle', 'depth', it->'depth', 'height', it->'height', 'front', it->'front', 'fgap', it->'fgap',
+        'wood', it->'wood', 'corners', it->'corners', 'ends', it->'ends', 'etype', it->'etype', 'eshape', it->'eshape', 'dafter', it->'dafter', 'dlen', it->'dlen',
+        'mids', it->'mids', 'cush', it->'cush', 'color', it->'color', 'wcol', it->'wcol', 's3c', it->'s3c', 'scu', it->'scu', 'sew', it->'sew', 's3acc', it->'s3acc',
+        -- 19/12: the photos of the fabrics (A, B, C; 20/12: D, the second accessory) and of the wooden front (W) and the rug (R), from s3ph/<id>
+        -- 21/12: without the photos themselves (they made the page about 1 MB): the page asks for each one with client_photo once it is shown
+        's3f', (select jsonb_object_agg(f.key, jsonb_build_object('id', f.value->'id', 'c', f.value->'c', 'w', f.value->'w', 'mode', f.value->'mode', 'rot', f.value->'rot', 'cen', f.value->'cen', 'p', f.value->'p'))
+                from jsonb_each(case when jsonb_typeof(it->'s3f') = 'object' then it->'s3f' else '{}'::jsonb end) f
+                join public.docs p on p.path = 's3ph/' || (f.value->>'id')
+                where f.key in ('A','B','C','D','W','R') and (p.data->>'u') like 'data:image/jpeg;base64,%'),
+        -- the heights of the armrest and box models, as written in the settings
+        'mh', nullif(coalesce((select jsonb_object_agg(m->>'id', m->'h') from public.docs d, jsonb_array_elements(case when jsonb_typeof(d.data->'tmodels') = 'array' then d.data->'tmodels' else '[]'::jsonb end) m
+               where d.path = 'meta/settings' and m->>'type' in ('arm','box') and coalesce(m->>'id','') <> '' and coalesce(m->>'h','') <> ''), '{}'::jsonb) || case when jsonb_typeof(it->'mh') = 'object' then it->'mh' else '{}'::jsonb end, '{}'::jsonb),   -- 27/12: this salon's own heights first
+        'cdes', case when jsonb_typeof(it->'cdes') = 'object' then (it->'cdes') end,
+        'back', case when jsonb_typeof(it->'back') = 'object' then (it->'back') - 'extra' end,
+        'tables', (select jsonb_agg(jsonb_build_object('type', 'tbig', 'shape', t->'shape', 'rd', t->'rd', 'dims', t->'dims'))
+                   from jsonb_array_elements(case when jsonb_typeof(it->'tables') = 'array' then it->'tables' else '[]'::jsonb end) t where t->>'type' = 'tbig'))) $$;
+revoke all on function public.salon_3d(jsonb) from public, anon, authenticated;
 
 -- the client's page: only what the client may see
 -- 21/12: p_pv = the manager's «معاينة» (not counted, no notice)
@@ -104,7 +144,7 @@ drop function if exists public.client_view(text);
 drop function if exists public.client_view(text, boolean);
 create or replace function public.client_view(p_token text, p_pv boolean default false) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare l public.client_links; o jsonb; s jsonb; it jsonb; g jsonb; items jsonb := '[]'::jsonb; st text; ost text; del bigint; nm text; dl jsonb; vs jsonb;
+declare l public.client_links; o jsonb; s jsonb; it jsonb; g jsonb; items jsonb := '[]'::jsonb; st text; ost text; del bigint; nm text; dl jsonb; vs jsonb; lk jsonb; ix bigint;
 begin
   if p_token is null or length(p_token) < 10 then return jsonb_build_object('ok', false); end if;
   select * into l from public.client_links where token = p_token;
@@ -117,7 +157,7 @@ begin
   ost := case when o->>'status' = 'canceled' then 'canceled' when o->>'stage' = 'paused' then 'paused'
               when o->>'stage' in ('work','ready','done') then o->>'stage' else 'new' end;
   dl := public.deal_client(l.order_id);   -- 23/12: the offer, the contract, the payments (deals.sql); before the first payment nothing else is shown
-  for it in select * from jsonb_array_elements(case when dl is null and o->>'status' = 'draft' then '[]'::jsonb when dl is not null and dl->>'phase' <> 'open' and not coalesce((dl->>'d3')::boolean,false) then '[]'::jsonb else coalesce(o->'items','[]'::jsonb) end) loop
+  for it, ix in select z.v, z.n - 1 from jsonb_array_elements(case when dl is null and o->>'status' = 'draft' then '[]'::jsonb when dl is not null and dl->>'phase' <> 'open' and not coalesce((dl->>'d3')::boolean,false) then '[]'::jsonb else coalesce(o->'items','[]'::jsonb) end) with ordinality z(v,n) loop
     st := coalesce(nullif(it->>'stage',''), ost);
     if st = 'canceled' then continue; end if;
     if dl is not null and dl->>'phase' <> 'open' and it->>'type' is distinct from 'salon' then continue; end if;   -- 23/12: the 3D alone, with the offer
@@ -127,24 +167,16 @@ begin
     -- 21/12: always shown (the switch is gone)
     -- 21/12: not after delivery (the page then shows «تم التسليم» and the after-sales service only)
     if ost not in ('canceled','done') and it->>'type' = 'salon' and it->>'shape' in ('I','L','U','O','P') then
-      g := jsonb_strip_nulls(jsonb_build_object('type', 'salon', 'shape', it->'shape', 'pn', it->'pn', 'cjoin', it->'cjoin', 'bstyle', it->'bstyle', 'depth', it->'depth', 'height', it->'height', 'front', it->'front', 'fgap', it->'fgap',
-        'wood', it->'wood', 'corners', it->'corners', 'ends', it->'ends', 'etype', it->'etype', 'eshape', it->'eshape', 'dafter', it->'dafter', 'dlen', it->'dlen',
-        'mids', it->'mids', 'cush', it->'cush', 'color', it->'color', 'wcol', it->'wcol', 's3c', it->'s3c',
-        -- 19/12: the photos of the fabrics (A, B, C; 20/12: D, the second accessory) and of the wooden front (W) and the rug (R), from s3ph/<id>
-        -- 21/12: without the photos themselves (they made the page about 1 MB): the page asks for each one with client_photo once it is shown
-        's3f', (select jsonb_object_agg(f.key, jsonb_build_object('id', f.value->'id', 'c', f.value->'c', 'w', f.value->'w', 'mode', f.value->'mode', 'rot', f.value->'rot', 'cen', f.value->'cen', 'p', f.value->'p'))
-                from jsonb_each(case when jsonb_typeof(it->'s3f') = 'object' then it->'s3f' else '{}'::jsonb end) f
-                join public.docs p on p.path = 's3ph/' || (f.value->>'id')
-                where f.key in ('A','B','C','D','W','R') and (p.data->>'u') like 'data:image/jpeg;base64,%'),
-        -- the heights of the armrest and box models, as written in the settings
-        'mh', (select jsonb_object_agg(m->>'id', m->'h') from public.docs d, jsonb_array_elements(case when jsonb_typeof(d.data->'tmodels') = 'array' then d.data->'tmodels' else '[]'::jsonb end) m
-               where d.path = 'meta/settings' and m->>'type' in ('arm','box') and coalesce(m->>'id','') <> '' and coalesce(m->>'h','') <> ''),
-        'cdes', case when jsonb_typeof(it->'cdes') = 'object' then (it->'cdes') end,
-        'back', case when jsonb_typeof(it->'back') = 'object' then (it->'back') - 'extra' end,
-        'tables', (select jsonb_agg(jsonb_build_object('type', 'tbig', 'shape', t->'shape', 'rd', t->'rd', 'dims', t->'dims'))
-                   from jsonb_array_elements(case when jsonb_typeof(it->'tables') = 'array' then it->'tables' else '[]'::jsonb end) t where t->>'type' = 'tbig')));
+      g := public.salon_3d(it);
+      -- 27/12: up to three looks kept for him: each one drawn from the same salon, with its small picture; only while he is still to answer
+      lk := null;
+      if dl is null and coalesce(o->'conf'->>'by','') = '' and jsonb_typeof(it->'looks') = 'array' and jsonb_array_length(it->'looks') between 2 and 3 then
+        select jsonb_build_object('lk', jsonb_agg(jsonb_build_object('u', case when lo->>'u' like 'data:image/%' then lo->'u' end, 'g', public.salon_3d(public.salon_look(it, (k-1)::int))) order by k),
+          'li', coalesce(min(k-1) filter (where lo->>'id' = it->>'lookId'), 0)) into lk from jsonb_array_elements(it->'looks') with ordinality b(lo,k);
+      end if;
+      g := jsonb_build_object('g', g, 'i', ix) || coalesce(lk, '{}'::jsonb);
     end if;
-    items := items || jsonb_build_array(jsonb_strip_nulls(jsonb_build_object('g', g)) || jsonb_build_object(
+    items := items || jsonb_build_array(coalesce(g, '{}'::jsonb) || jsonb_build_object(
       'type', coalesce(it->>'type',''), 'name', coalesce(it->>'name',''), 'room', coalesce(it->>'room',''),
       'stage', case when st in ('work','ready','done','paused') then st else 'new' end));
   end loop;
@@ -185,7 +217,8 @@ begin
   select data into o from public.docs where path = 'orders/' || l.order_id;
   if o is null or o ? 'deleted' or coalesce(o->>'status','') not in ('saved','draft') or (o->>'status' = 'draft' and public.deal_client(l.order_id) is null) then return null; end if;
   if coalesce(public.deal_client(l.order_id)->>'phase','open') <> 'open' and not coalesce((public.deal_client(l.order_id)->>'d3')::boolean,false) then return null; end if;   -- 23/12
-  if not exists (select 1 from jsonb_array_elements(coalesce(o->'items','[]'::jsonb)) it, jsonb_each(case when jsonb_typeof(it->'s3f') = 'object' then it->'s3f' else '{}'::jsonb end) f
+  if not exists (select 1 from jsonb_array_elements(coalesce(o->'items','[]'::jsonb)) it, lateral (select it->'s3f' x union all select lo->'d'->'s3f' from jsonb_array_elements(case when jsonb_typeof(it->'looks') = 'array' then it->'looks' else '[]'::jsonb end) lo) z,
+                 jsonb_each(case when jsonb_typeof(z.x) = 'object' then z.x else '{}'::jsonb end) f
                  where it->>'type' = 'salon' and f.key in ('A','B','C','D','W','R') and f.value->>'id' = p_id) then return null; end if;
   select data into d from public.docs where path = 's3ph/' || p_id || '.s';
   if d is not null and (d->>'u') like 'data:image/jpeg;base64,%' then return jsonb_build_object('u', d->'u', 'w', d->'w', 'h', d->'h'); end if;
