@@ -184,8 +184,8 @@ function arcCached(){if(ARC_OK||!window.asalatArc||!window.AUTH||!AUTH.active())
  if(['orders','clients','stats'].includes(view)&&!document.querySelector('#v6dlg:not([hidden])'))render(true)}).catch(()=>{})}
 if(window.AUTH&&AUTH.ready)AUTH.ready.then(()=>{arcCached();AUTH.onChange(w=>{if(w==='signin')arcCached()})});
 function mergeCol(col,remote,partial){const k=col==='orders'?'o':'c',local=[...(k==='o'?orders:clients),...trash[k]],lm=new Map(local.map(x=>[x.id,x])),ids=new Set(),out=[],push=[];
- remote.forEach(r=>{if(GONE.has(r.id))return;ids.add(r.id);const l=lm.get(r.id);out.push(l&&isDirty(col,r.id)?l:JSON.parse(JSON.stringify(r)))});
- local.forEach(l=>{if(ids.has(l.id))return;if(isDirty(col,l.id)||!l.rev){out.push(l);push.push(l)}else if(partial&&l.arc)out.push(l)});
+ remote.forEach(r=>{if(GONE.has(r.id))return;ids.add(r.id);const l=lm.get(r.id);out.push(l&&CANW()&&isDirty(col,r.id)?l:JSON.parse(JSON.stringify(r)))});
+ local.forEach(l=>{if(ids.has(l.id))return;if(CANW()&&(isDirty(col,l.id)||!l.rev)){/* 27/12: only the manager writes: a worker keeps nothing that the server no longer gives him */out.push(l);push.push(l)}else if(partial&&l.arc)out.push(l)});
  const live=out.filter(x=>!x.deleted),del=out.filter(x=>x.deleted).sort((a,b)=>b.deleted-a.deleted);trash[k]=del;
  if(k==='o'){orders=live.sort((a,b)=>(b.ts||0)-(a.ts||0));store('asalat-orders',orders)}else{clients=live;store('asalat-clients',clients)}store('asalat-trash',trash);try{purge()}catch(e){}return push}
 function resolveConflict(key,choice){const cf=conflicts[key];if(!cf)return;delete conflicts[key];store('asalat-conflicts',conflicts);
