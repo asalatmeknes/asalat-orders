@@ -35,12 +35,15 @@ function vWx(){const c=wxCfg(),D=wxDays();
  <p class="note wxs"><span>المصدر:</span> <a href="https://api.met.no/" target="_blank" rel="noopener" translate="no">MET Norway</a> <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener" translate="no">CC BY 4.0</a></p>`}
 
 /* ---------- the manager's settings ---------- */
+/* the exact place: «25.1234, 55.1234», or a Google Maps link that has the numbers in it */
+const wxLL=s=>{const m=String(s||'').match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/)||String(s||'').replace(/%2C/gi,',').match(/(-?\d{1,2}\.\d+)\s*,\s*\+?(-?\d{1,3}\.\d+)/);if(!m)return null;const a=[+m[1],+m[2]];return a[0]>=22&&a[0]<=27&&a[1]>=51&&a[1]<=57?a.map(x=>Math.round(x*1e4)/1e4):null};
 const wxEd=()=>{if(!WXF){const c=wxCfg();WXF=JSON.parse(JSON.stringify(c?{...WX_DEF,...c}:WX_DEF))}return WXF};
 function wxSetHtml(){const f=wxEd(),B=(a,v,l,on)=>`<button data-wx="${a}:${v}" aria-pressed="${!!on}">${l}</button>`,seg=(t,h)=>`<span class="lbl">${t}</span><div class="segc wxseg">${h}</div>`,
  R=(k,t,u,a,b)=>`<div class="oqr"><label for="wx_${k}">${t}</label><input id="wx_${k}" data-wxl="${k}" value="${esc(f.L[k])}" inputmode="decimal" dir="ltr" autocomplete="off"><span>${u}</span></div>`;
  return `<p class="note">كل ليلة يُفحص طقس الغد في مكان المصنع، وفي كل إمارة فيها توصيل أو موعد قياس غداً.</p>
  ${seg('التنبيهات',B('on',1,'مفعّلة',f.on)+B('on',0,'متوقفة',!f.on))}
  <label class="lbl" for="wx_fc">مكان المصنع</label><select id="wx_fc" data-wxf="fc">${EMIRATES.map(e=>`<option${e===f.fc?' selected':''}>${e}</option>`).join('')}</select>
+ <label class="lbl" for="wx_ll">الموقع بالضبط (اختياري)</label><input id="wx_ll" data-wxf="lt" dir="ltr" autocomplete="off" placeholder="24.4539, 54.3773" value="${esc(f.lt!=null?f.lt:(f.ll||[]).join(', '))}">
  ${seg('تنبيه الإمارة الأخرى يصل إلى',B('to','all','الجميع',f.to==='all')+B('to','out','من سيخرج فقط',f.to==='out'))}
  ${seg('وقت الفحص',[18,20,21,22].map(h=>B('hh',h,`<bdi>${wxH(h)}</bdi>`,f.hh===h)).join(''))}
  ${seg('تذكير في الصباح إذا بقي التحذير',B('am',1,'نعم',f.am)+B('am',0,'لا',!f.am))}
@@ -51,6 +54,7 @@ function wxSetHtml(){const f=wxEd(),B=(a,v,l,on)=>`<button data-wx="${a}:${v}" a
  <button class="btn main dlwide" data-wx="save"${wxSetHtml.busy?' disabled':''}><i data-lucide="save"></i>حفظ</button>`}
 document.addEventListener('input',e=>{const d=(e.target&&e.target.dataset)||{};if(d.wxl)wxEd().L[d.wxl]=e.target.value;else if(d.wxt)wxEd().T[d.wxt]={ar:e.target.value};else if(d.wxf)wxEd()[d.wxf]=e.target.value});
 async function wxSave(){const f=wxEd(),L={};for(const[k,a,b]of[['wind',15,100],['rain',.1,50],['heat',30,55]]){const v=dlN(f.L[k]);if(!(v>=a&&v<=b)){toast(`${WXK[k][0]}: من ${a} إلى ${b}`);const x=document.querySelector(`[data-wxl="${k}"]`);if(x)x.focus();return}L[k]=v}
+ if(f.lt!=null){const t=f.lt.trim(),g=t?wxLL(t):null;if(t&&!g){toast('الموقع غير واضح. اكتب الرقمين كما في خرائط Google');const x=$('#wx_ll');if(x)x.focus();return}if(g)f.ll=g;else delete f.ll}
  if(!navigator.onLine){toast('يحتاج اتصالاً بالإنترنت');return}wxSetHtml.busy=1;render(true);
  try{const T={},old=(wxCfg()||WX_DEF).T||{};let no=0;for(const k of Object.keys(WXK)){const ar=String((f.T[k]||{}).ar||'').trim()||WX_DEF.T[k].ar,had=[f.T[k],old[k],WX_DEF.T[k]].find(t=>t&&t.ar===ar&&t.en);let t=had;if(!t){const r=await anTr(ar);if(!r)no=1;t={...(r||{}),ar}}T[k]=t}
   const r=await crRpc('wx_save',{p:{...f,L,T}});WX=[...WX.filter(x=>x.id!=='cfg'),r.cfg];store('asalat-wx',WX);WXF=null;toast('تم الحفظ'+(no?'. تعذّرت الترجمة، فيصل كما كتبته':''))}

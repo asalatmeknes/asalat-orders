@@ -47,6 +47,11 @@ select pg_temp.ans('2027-01-07','{}',500); select public.wx_scan('2027-01-06 21:
 select 'X18 three times, then the manager is told; never «normal»', count(*)=1 and bool_and(data->>'to'='mgr' and data->>'title' like 'تعذّر%') from public.docs where col='fnotes';
 select 'X19 heat and fog', public.wx_read(pg_temp.fc('2027-01-08','{"heat":46,"fog":1}')::jsonb,'2027-01-08','{"wind":40,"rain":1,"heat":43}')->'al'='[{"a":5,"b":9,"k":"fog"},{"a":11,"b":16,"k":"heat"}]';
 select 'X20 an answer without the day is an error', public.wx_read(pg_temp.fc('2027-01-08','{}')::jsonb,'2027-01-20','{"wind":40,"rain":1,"heat":43}')='{"err": true}';
+select pg_temp.bad('X25 a place outside the country', $q$select public.wx_save('{"fc":"دبي","ll":[33.9,-5.5],"to":"all","hh":21,"L":{"wind":40,"rain":1,"heat":43}}')$q$);
+select public.wx_save((:cfg)::jsonb||'{"ll":[25.123456,55.234567]}') as x \gset
+select public.wx_get('2027-01-09','n','دبي') as x \gset
+select public.wx_get('2027-01-09','n','عجمان') as x \gset
+select 'X26 the exact place of the workshop, 4 decimals; the others as before', (select string_agg(body->>'lat',',' order by id) from (select * from net.calls order by id desc limit 2) z)='25.1235,25.4052';
 select pg_temp.as_user('22222222-2222-2222-2222-222222222222'); set role authenticated;
 select 'X21 a worker reads the weather', count(*)>0 from public.docs where col='wx';
 select pg_temp.bad('X22 …does not change it', $q$select public.wx_save('{"fc":"دبي","to":"all","hh":21,"L":{"wind":40,"rain":1,"heat":43}}')$q$);

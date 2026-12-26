@@ -1,7 +1,7 @@
 -- =====================================================================
 -- Asalat Orders — «تنبيهات الطقس»: tomorrow's weather, every evening (asked 26/12, chosen on the model)
 -- Run AFTER push.sql, attendance.sql, visits.sql and followups.sql (re-runnable; changes no existing data).
---   wx/cfg      { id, on, fc the emirate of the workshop, to 'all'|'out' who is told about another emirate, L {wind km/h, rain mm, heat °C}, hh the hour, am again in the morning,
+--   wx/cfg      { id, on, fc the emirate of the workshop, ll its exact place [lat, lon] when he gave it, to 'all'|'out' who is told about another emirate, L {wind km/h, rain mm, heat °C}, hh the hour, am again in the morning,
 --                 ok say it when the weather is normal, T {rain|wind|fog|heat: {ar, am, en}} what the workers have to do }
 --   wx/<day>    { id, d, at, to, m (checked again in the morning), p: [ { e, fc, u [the workers who go there, '*' = not known], wind, rain, heat, fog, al: [{k, a, b}], err } ] }
 -- The workshop is looked at every evening; another emirate only when a delivery (orders.dlv.d), a measuring appointment or a follow-up to deliver is planned there the next day.
@@ -47,8 +47,10 @@ language sql stable security definer set search_path = public as $$
 
 create or replace function public.wx_get(p_d date, p_k text, p_e text) returns void
 language plpgsql security definer set search_path = public as $$
-declare g numeric[] := public.wx_place(p_e); i bigint;
+declare g numeric[] := public.wx_place(p_e); i bigint; c jsonb;
 begin
+  select data into c from public.docs where path = 'wx/cfg';
+  if c->>'fc' = p_e and jsonb_typeof(c->'ll') = 'array' then g := array[(c->'ll'->>0)::numeric, (c->'ll'->>1)::numeric]; end if;
   select net.http_get(url := 'https://api.met.no/weatherapi/locationforecast/2.0/complete', params := jsonb_build_object('lat', g[1]::text, 'lon', g[2]::text),
     headers := '{"User-Agent":"AsalatMeknesOrders/1.0 https://asalatmeknes.github.io/asalat-orders/","Accept":"application/json"}'::jsonb, timeout_milliseconds := 20000) into i;
   insert into public.wx_run(d,k,e,req,tries,at) values (p_d,p_k,p_e,i,1,clock_timestamp())
@@ -164,6 +166,10 @@ begin
   end loop;
   d := jsonb_build_object('id','cfg','on',coalesce((p->>'on')::boolean,false),'fc',p->>'fc','to',p->>'to','hh',(p->>'hh')::int,'am',coalesce((p->>'am')::boolean,false),'ok',coalesce((p->>'ok')::boolean,false),
     'L',jsonb_build_object('wind',(p->'L'->>'wind')::numeric,'rain',(p->'L'->>'rain')::numeric,'heat',(p->'L'->>'heat')::numeric),'T',T,'at',public.fnow());
+  if jsonb_typeof(p->'ll') = 'array' then
+    if (p->'ll'->>0)::numeric not between 22 and 27 or (p->'ll'->>1)::numeric not between 51 and 57 then raise exception 'bad'; end if;
+    d := d || jsonb_build_object('ll', jsonb_build_array(round((p->'ll'->>0)::numeric,4), round((p->'ll'->>1)::numeric,4)));
+  end if;
   perform public.fput('wx/cfg', d);
   return jsonb_build_object('ok', true, 'cfg', d);
 end $$;
