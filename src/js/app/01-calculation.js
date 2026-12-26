@@ -93,7 +93,7 @@ function issues(it){if(isSimple(it))return issuesSimple(it);const out=[];
  if(backOK(it)&&it.back&&(it.back.sides||[]).some(k=>sidesOf(it).includes(k))){if(!num(it.back.t))out.push('الظهر: السمك ناقص.');else if(it.back.diff)(it.back.sides||[]).filter(k=>sidesOf(it).includes(k)).forEach(k=>{const v=(it.back.ts||{})[k];if(v!=null&&v!==''&&!num(v))out.push(`الظهر: سمك الجهة ${k} غير صحيح.`)});if(!num(it.back.h))out.push('الظهر: الارتفاع ناقص.')}
  if(it.type!=='salon'){ensureC(it);if(!cTotal(it)||!num(it.height))out.push(cshape(it)==='R'?'أدخل طول القوس والارتفاع.':'أدخل العرض والارتفاع.');for(let i=0;i<Math.min(3,+it.layers||1);i++)if(!it.fabrics[i])out.push(`قماش ${layerName(i)} غير محدد.`);return out}
  const sh=SHAPES[it.shape];if(!sh)return['اختر شكل الجلسة.'];const c=calc(it);
- if(!sF(it)&&!String(it.color||'').trim())out.push('لون الخشب غير محدد.');
+ if(!sF(it)&&!s3dOk(it)&&!String(it.color||'').trim())out.push('لون الخشب غير محدد.');
  (endsOf(it)||[]).forEach(([k,p])=>{const t=eKind(it,k+p);if((it.etype||{})[k+p]==='decor'&&!eDecor(it,k+p))out.push(`طول قطعة الديكور (${p==='s'?'بداية':'نهاية'} ${k}) غير محدد.`);if(t==='arm'&&!(it.eshape||{})[k+p])out.push(`شكل المسند (${p==='s'?'بداية':'نهاية'} ${k}) غير محدد.`);if(t==='box'&&!(it.bstyle||{})[k+p])out.push(`نوع البوكس (${p==='s'?'بداية':'نهاية'} ${k}) غير محدد.`)});
  sidesOf(it).forEach(k=>((it.mids||{})[k]||[]).forEach(m=>{if(!m.style)out.push(`نوع البوكس (وسط ${k}) غير محدد.`)}));
  sidesOf(it).forEach(k=>{const w=num(it.wood[k]);if(!w){out.push(sF(it)?`الضلع ${k}: قياس الإسفنج ناقص.`:`الضلع ${k}: قياس الجدار ناقص.`);return}
