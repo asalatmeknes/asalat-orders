@@ -19,7 +19,10 @@ with sync_playwright() as p:
     O = E(A, "(orders.find(o=>o.client.nick==='بو سعيد')||{}).id"); ok('recorded, back on the home page', E(A, 'view') == 'home' and bool(O) and E(A, "orders.find(o=>o.id==='%s').status" % O) == 'saved'); synced(); W.wait_for_timeout(2500)
     seen = "window.__ev('orders.some(o=>o.id===\"%s\")')" % O; nots = lambda: fs.j("select data->>'k' k from docs where col='fnotes' and data->>'to' <> 'mgr'")[0]
     ok('the worker has neither the order nor a notice', not W.evaluate(seen) and nots() == [])
-    ok('26/12: no window after recording, no link made by itself', not A.is_visible('#v6dlg') and fs.j('select 1 from client_links')[0] == [])
+    ok('26/12: no window after recording; the link is already made', wait(A, "window.__ev('!!CL[\"%s\"]')" % O, 15000) and not A.is_visible('#v6dlg') and len(fs.j('select 1 from client_links')[0]) == 1)
+    E(A, "(()=>{goOrder('%s');return 1})()" % O); A.wait_for_timeout(400); ok('…«رابط الزبون» on the order, ready to send', 'إنشاء' not in A.inner_text('.dtbar2')); A.click('[data-dtcl]'); A.wait_for_timeout(300); ok('…with واتساب at once', A.locator('.clk a.wa').count() == 1)
+    A.click('[data-clstop]'); yes(); A.wait_for_timeout(900); synced(); E(A, "(()=>{view='home';render();delete CL['%s'];goOrder('%s');return 1})()" % (O, O)); A.wait_for_timeout(2500); ok('stopped by him: not made again by itself', fs.j('select 1 from client_links')[0] == [] and 'إنشاء رابط الزبون' in A.inner_text('.dtbar2'))
+    A.click('[data-dtcl]'); ok('…only when he asks', wait(A, "!!document.querySelector('.clk a.wa')", 9000)); synced(); A.click('[data-dtcl]'); E(A, "(()=>{view='home';render();return 1})()")
     print('— the client'); tok = E(A, "(async()=>(await AUTH.sb.rpc('admin_client_link',{p_order:'%s'})).data.token)()" % O)
     def client():
         cc = b.new_context(viewport={'width': 390, 'height': 844}); block_cdn(cc); cc.expose_binding('__sb', lambda s, r: fs.handle(s, r)); cc.add_init_script(SUPA_JS); C = cc.new_page(); C.errs = []; C.on('pageerror', lambda e: C.errs.append(str(e))); C.on('dialog', lambda d: d.accept()); C.goto(f'http://127.0.0.1:{PORT}/t/#{tok}'); return C
