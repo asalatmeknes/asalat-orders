@@ -43,7 +43,7 @@ with sync_playwright() as p:
     r = say_('التالي'); ok('then the size of the corner', 'مقاس الزاوية 100' in r['ask'], r); say_('نعم'); r = say_('التالي'); ok('then the ends', 'بداية A' in r['ask'], r)
     r = say_('مسند'); ok('shape of the armrest', 'مقوّس' in r['choices'], r); r = say_('مائل'); ok('its width', 'عرض المسند' in r['ask'], r); say_('نعم'); r = say_('بوكس'); ok('kind of the box', len(r['choices']) == 2 and 'نهاية B' in r['ask'], r); r = say_('بدون درج'); say_('نعم'); r = say_('لا'); r = say_('التالي')
     ok('then the cushions', 'شحال من مخدة في A' in r['ask'], r); ok('a wrong count is refused', 'غير مناسب' in say_('1')['error'])
-    k = r['choices'][0].split(' ')[0]; r = say_(k); ok('then B', ' B' in r['ask'], r); r = say_(r['choices'][0].split(' ')[0]); r = say_('التالي'); ok('each cushion', 'المخدة 1 في A' in r['ask'], r); A.wait_for_timeout(200); A.screenshot(path='/tmp/v9.png')
+    k = r['choices'][0].split(' ')[0]; r = say_(k); ok('then B', ' B' in r['ask'], r); r = say_(r['choices'][0].split(' ')[0]); E(A, '(S3_SH.length=0,delete VD.items[0].cdes,1)'); r = say_('التالي'); ok('each cushion', 'المخدة 1 في A' in r['ask'], r); A.wait_for_timeout(200); A.screenshot(path='/tmp/v9.png')
     r = say_(r['choices'][0]); ok('the second one', 'المخدة 2 في A' in r['ask'] and 'نفس السابقة' in r['choices'], r); r = say_('نفس السابقة'); r = say_('نفسها للباقي كامل'); ok('the same for the rest', 'ندوزو' in r['ask'] and E(A, "(()=>{const i=VD.items[0];return cdMissing(i).length})()") == 0, r)
     r = say_('التالي')
     while 'طاولة' in r['ask']: r = say_('بدون')

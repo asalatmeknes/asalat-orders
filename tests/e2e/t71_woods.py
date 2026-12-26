@@ -6,7 +6,7 @@ with sync_playwright() as p:
     shot = lambda n: SHOT and (A.wait_for_timeout(300), A.screenshot(path=f'{SHOT}/{n}.png'))
     print('— the stage of the order')
     E(A, "(()=>{order=blank();const it=newSalon();it.shape='I';ensure(it);it.wood.A='400';order.items=[it];view='new';edit=0;sstep=10;render();return 1})()"); A.wait_for_timeout(300)
-    ok('eight colours with their samples', A.locator('[data-wd]').count() == 8 and 'الخشب والأقمشة' in A.inner_text('#app h2')); shot('wds')
+    ok('eight colours with their samples', A.locator('[data-wd]').count() == 8 and 'شكل الخشب ولونه' in A.inner_text('#app h2')); shot('wds')
     A.click('[data-wd="w2"]'); A.wait_for_timeout(200); ok('chosen: the name and its colour are in the order', E(A, "JSON.stringify([order.items[0].color,order.items[0].wcol])") == '["بني فاتح",{"n":"بني فاتح","h":"#a9744a"}]' and A.get_attribute('[data-wd="w2"]', 'aria-pressed') == 'true' and A.input_value('#wclr') == 'بني فاتح')
     A.fill('#wclr', 'أسود مطفي'); A.wait_for_timeout(200); ok('another colour can still be written; its sample follows the words', E(A, "order.items[0].color+woodHex(order.items[0])") == 'أسود مطفي#2b2523')
     print('— the library in Settings')

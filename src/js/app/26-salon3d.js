@@ -520,7 +520,7 @@ async function s3lite(){if(s3lite.on||!DB||!navigator.onLine||!CANW()||s3q.lengt
  orders.forEach(o=>(o.items||[]).forEach(it=>Object.values((it&&it.s3f)||{}).forEach(f=>{if(f&&f.id&&!done.includes(f.id))ids.add(f.id)})));
  for(const id of ids){const s=await DB.doc('s3ph/'+id+'.s').get();if(!s.exists){const u=await s3get(id);const m=u&&await s3small(u);if(!m)continue;await DB.doc('s3ph/'+id+'.s').set({id:id+'.s',oid:'',...m,at:Date.now()})}done.push(id);store('asalat-s3lite',done)}}catch(e){}finally{s3lite.on=0}}
 setTimeout(()=>{try{s3lite()}catch(e){}},8000);setInterval(()=>{try{s3lite()}catch(e){}},120000);
-const s3dOk=it=>it.type==='salon'&&['I','L','U','O','P'].includes(it.shape);
+const S3_SH=['I','L','U','O','P'],s3dOk=it=>it.type==='salon'&&S3_SH.includes(it.shape);
 /* what is missing to draw it: the walls without a size, or no foam left */
 function s3dMiss(it){const m=sidesOf(it).filter(k=>!(num((it.wood||{})[k])>60));if(m.length)return(sF(it)?'أكمل قياس الإسفنج ':'أكمل قياس الجدار ')+m.join(' و')+' أولاً';const c=calc(it);return sidesOf(it).some(k=>c[k].mat<=0)?'راجع قياسات الصالون: لا يبقى طول للإسفنج':''}
 function s3dOpen(id,i){const o=orders.find(x=>x.id===id),it=o&&o.items[i];if(!it||S3D)return;const ms=s3dMiss(it);if(ms){toast(ms);return}

@@ -255,7 +255,8 @@ const toast=m=>{if(SAVEMSG.test(m)&&Date.now()-lastBtnT<4000){const b=likeBtn(la
  const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2200)};
 /* 19/12: height = the foam (it was called «ارتفاع القاعدة»); front = the wooden front, fgap = its distance from the floor (older orders: 17 and 3) */
 const FRONT_H=17,FRONT_GAP=3;
-const newSalon=()=>({type:'salon',...(settings.salonV==='wood'?{sv:'w'}:settings.salonV==='foam'?{sv:'f'}:{}),shape:'',depth:settings.depth,height:settings.height,front:settings.frontH||'17',fgap:settings.frontGap??'3',wood:{A:'',B:'',C:'',D:''},corners:[],ends:{},cush:{},cdreq:1,note:'',uid:'i'+rid(10),...(typeof swDef==='function'&&swDef().k!=='n'?{sew:swCopy(swDef())}:{})});
+/* 26/12 (asked): a new salon starts all plain (سامبل, model م3): its cushions, its corners and the small cushions, until a design is chosen in 3D. cdes.u = started plain (it travels with the designs, to the client's page too) */
+const newSalon=()=>({type:'salon',...(settings.salonV==='wood'?{sv:'w'}:settings.salonV==='foam'?{sv:'f'}:{}),shape:'',depth:settings.depth,height:settings.height,front:settings.frontH||'17',fgap:settings.frontGap??'3',wood:{A:'',B:'',C:'',D:''},corners:[],ends:{},cush:{},cdes:{all:'m3',u:1},cdreq:1,note:'',uid:'i'+rid(10),...(typeof swDef==='function'&&swDef().k!=='n'?{sew:swCopy(swDef())}:{})});
 function ensure(it){const cs=cornersOf(it)||[];if(it.shape==='P'){while(it.corners.length<cs.length)it.corners.push({type:'poly',a:settings.corner,b:settings.corner});it.corners.forEach(c=>{c.type='poly';c.b=c.a})}
  while(it.corners.length<cs.length)it.corners.push({type:'cushion',a:settings.corner,b:settings.corner});it.corners.length=cs.length;
  cs.forEach(([p,n],i)=>{const c=it.corners[i];if(c.over!==p&&c.over!==n)c.over=n==='A'?n:p});
