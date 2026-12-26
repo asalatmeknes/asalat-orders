@@ -1,10 +1,11 @@
 -- =====================================================================
 -- Asalat Orders — «تنبيهات الطقس»: tomorrow's weather, every evening (asked 26/12, chosen on the model)
 -- Run AFTER push.sql, attendance.sql, visits.sql and followups.sql (re-runnable; changes no existing data).
---   wx/cfg      { id, on, fc the emirate of the workshop, ll its exact place [lat, lon] when he gave it, to 'all'|'out' who is told about another emirate, L {wind km/h, rain mm, heat °C}, hh the hour, am again in the morning,
---                 ok say it when the weather is normal, T {rain|wind|fog|heat: {ar, am, en}} what the workers have to do }
---   wx/<day>    { id, d, at, to, m (checked again in the morning), p: [ { e, fc, u [the workers who go there, '*' = not known], wind, rain, heat, fog, al: [{k, a, b}], err } ] }
+--   wx/cfg      { id, on, fc the emirate of the workshop, ll its exact place [lat, lon] and nm its name when he gave them, rt {emirate: [the emirates crossed on the way there]}, to 'all'|'out' who is told about another emirate, L {wind km/h, rain mm, heat °C}, hh the hour, am again in the morning,
+--                 ok say it when the weather is normal, T {rain|wind|fog|heat|road: {ar, am, en}} what the workers have to do (road: those who drive through) }
+--   wx/<day>    { id, d, at, to, m (checked again in the morning), p: [ { e, fc, u [the workers who go there, '*' = not known], rd [only crossed: the emirates they drive to], wind, rain, heat, fog, al: [{k, a, b}], err } ] }
 -- The workshop is looked at every evening; another emirate only when a delivery (orders.dlv.d), a measuring appointment or a follow-up to deliver is planned there the next day.
+-- 26/12: the road too: a delivery in Abu Dhabi crosses Sharjah and Dubai. The workshop has its own place ('@' in wx_run), apart from the city of its emirate.
 -- The forecast: MET Norway, Locationforecast (CC BY 4.0, also for companies). Its rules: a User-Agent that says who we are, 4 decimals at most, not on the hour, never asked again
 -- before it expires. Here: once in the evening for each place, and once in the morning for a place that had a warning; again only when the service did not answer (3 times at most).
 -- =====================================================================
@@ -45,12 +46,22 @@ language sql stable security definer set search_path = public as $$
         and (coalesce((f.data->>'deliverNeed')::boolean,false) or coalesce(f.data->>'deliver','') <> ''))
   select x.e, jsonb_agg(distinct x.w) from x where public.wx_place(x.e) is not null group by x.e $$;
 
+-- every place to look at that day: the workshop, where they go, and what they cross
+create or replace function public.wx_places(p_d date, c jsonb) returns table(k text, e text, fc boolean, u jsonb, rd jsonb)
+language sql stable security definer set search_path = public as $$
+  with o as (select * from public.wx_out(p_d)),
+    r as (select v.v e, jsonb_agg(distinct o.e) rd, jsonb_agg(distinct w.w) u from o cross join lateral jsonb_array_elements_text(case when jsonb_typeof(c->'rt'->o.e) = 'array' then c->'rt'->o.e else '[]'::jsonb end) v(v)
+      cross join lateral jsonb_array_elements_text(o.u) w(w) where public.wx_place(v.v) is not null and v.v not in (select o2.e from o o2) group by v.v)
+  select '@', coalesce(nullif(c->>'nm',''), c->>'fc'), true, '[]'::jsonb, null::jsonb
+  union all select o.e, o.e, false, o.u, null from o where c ? 'll' or o.e <> c->>'fc'
+  union all select r.e, r.e, false, r.u, r.rd from r where c ? 'll' or r.e <> c->>'fc' $$;
+
 create or replace function public.wx_get(p_d date, p_k text, p_e text) returns void
 language plpgsql security definer set search_path = public as $$
-declare g numeric[] := public.wx_place(p_e); i bigint; c jsonb;
+declare g numeric[]; i bigint; c jsonb;
 begin
   select data into c from public.docs where path = 'wx/cfg';
-  if c->>'fc' = p_e and jsonb_typeof(c->'ll') = 'array' then g := array[(c->'ll'->>0)::numeric, (c->'ll'->>1)::numeric]; end if;
+  if p_e = '@' and jsonb_typeof(c->'ll') = 'array' then g := array[(c->'ll'->>0)::numeric, (c->'ll'->>1)::numeric]; else g := public.wx_place(case when p_e = '@' then c->>'fc' else p_e end); end if;
   select net.http_get(url := 'https://api.met.no/weatherapi/locationforecast/2.0/complete', params := jsonb_build_object('lat', g[1]::text, 'lon', g[2]::text),
     headers := '{"User-Agent":"AsalatMeknesOrders/1.0 https://asalatmeknes.github.io/asalat-orders/","Accept":"application/json"}'::jsonb, timeout_milliseconds := 20000) into i;
   insert into public.wx_run(d,k,e,req,tries,at) values (p_d,p_k,p_e,i,1,clock_timestamp())
@@ -78,20 +89,30 @@ begin
 exception when others then return jsonb_build_object('err', true);
 end $$;
 
--- one warning in the three languages written here (the others read the Arabic or the English)
-create or replace function public.wx_say(a jsonb, e text, T jsonb, m boolean, lg text) returns text language sql immutable as $$
+-- the names of the places
+create or replace function public.wx_nm(e text, lg text) returns text language sql immutable as $$
+  select coalesce((array[am, en])[array_position(array['am','en'], lg)], e) from (select
+    case e when 'أبوظبي' then 'አቡ ዳቢ' when 'دبي' then 'ዱባይ' when 'الشارقة' then 'ሻርጃ' when 'عجمان' then 'አጅማን' when 'أم القيوين' then 'ኡም አል ቁዋይን' when 'رأس الخيمة' then 'ራስ አል ኸይማ' when 'الفجيرة' then 'ፉጃይራ' when 'الذيد' then 'አል ዳይድ' end am,
+    case e when 'أبوظبي' then 'Abu Dhabi' when 'دبي' then 'Dubai' when 'الشارقة' then 'Sharjah' when 'عجمان' then 'Ajman' when 'أم القيوين' then 'Umm Al Quwain' when 'رأس الخيمة' then 'Ras Al Khaimah' when 'الفجيرة' then 'Fujairah' when 'الذيد' then 'Al Dhaid' end en) z $$;
+
+-- one warning in the three languages written here (the others read the Arabic or the English); rd = on the way to these places
+drop function if exists public.wx_say(jsonb,text,jsonb,boolean,text);
+create or replace function public.wx_say(a jsonb, e text, T jsonb, m boolean, lg text, rd jsonb) returns text language sql immutable as $$
   select case lg
-    when 'am' then format('%s %s፦ %s፣ ከ%s እስከ %s ሰዓት (24 ሰዓት አቆጣጠር)። %s', case when m then 'ዛሬ' else 'ነገ' end, w.am, (array['ዝናብ','ኃይለኛ ነፋስ','ጭጋግ','ከፍተኛ ሙቀት'])[i.n], h.a, h.b, x.t)
-    when 'en' then format('%s %s in %s, %s to %s. %s', (array['Rain','Strong wind','Fog','Extreme heat'])[i.n], case when m then 'today' else 'tomorrow' end, w.en, h.a, h.b, x.t)
-    else format('%s %s في %s من %s إلى %s. %s', (array['مطر','ريح قوية','ضباب','حر شديد'])[i.n], case when m then 'اليوم' else 'غداً' end, e, h.a, h.b, x.t) end
+    when 'am' then format('%s %s፦ %s፣ ከ%s እስከ %s ሰዓት (24 ሰዓት አቆጣጠር)። %s', case when m then 'ዛሬ' else 'ነገ' end, case when w.t is null then w.n else format('ወደ %s በሚወስደው መንገድ (%s)', w.t, w.n) end, (array['ዝናብ','ኃይለኛ ነፋስ','ጭጋግ','ከፍተኛ ሙቀት'])[i.n], h.a, h.b, x.t)
+    when 'en' then format('%s %s %s, %s to %s. %s', (array['Rain','Strong wind','Fog','Extreme heat'])[i.n], case when m then 'today' else 'tomorrow' end, case when w.t is null then 'in ' || w.n else format('on the road to %s (%s)', w.t, w.n) end, h.a, h.b, x.t)
+    else format('%s %s %s من %s إلى %s. %s', (array['مطر','ريح قوية','ضباب','حر شديد'])[i.n], case when m then 'اليوم' else 'غداً' end, case when w.t is null then 'في ' || w.n else format('في الطريق إلى %s (%s)', w.t, w.n) end, h.a, h.b, x.t) end
   from (select array_position(array['rain','wind','fog','heat'], a->>'k') n) i, (select lpad(a->>'a',2,'0') || ':00' a, lpad(a->>'b',2,'0') || ':00' b) h,
-    (select coalesce(nullif(T->(a->>'k')->>lg,''), T->(a->>'k')->>'ar', '') t) x,
-    (select case e when 'أبوظبي' then 'አቡ ዳቢ' when 'دبي' then 'ዱባይ' when 'الشارقة' then 'ሻርጃ' when 'عجمان' then 'አጅማን' when 'أم القيوين' then 'ኡም አል ቁዋይን' when 'رأس الخيمة' then 'ራስ አል ኸይማ' else 'ፉጃይራ' end am,
-            case e when 'أبوظبي' then 'Abu Dhabi' when 'دبي' then 'Dubai' when 'الشارقة' then 'Sharjah' when 'عجمان' then 'Ajman' when 'أم القيوين' then 'Umm Al Quwain' when 'رأس الخيمة' then 'Ras Al Khaimah' else 'Fujairah' end en) w $$;
+    (select case when rd is not null and T ? 'road' then 'road' else a->>'k' end k) g, lateral (select coalesce(nullif(T->g.k->>lg,''), T->g.k->>'ar', '') t) x,
+    (select public.wx_nm(e, lg) n, (select string_agg(public.wx_nm(v, lg), case lg when 'ar' then ' و' else ', ' end) from jsonb_array_elements_text(rd) v) t) w $$;
 
 create or replace function public.wx_note(p_to text, p_ar text, p_am text, p_en text, p_key text, p_t bigint) returns void
 language plpgsql security definer set search_path = public as $$
 begin perform public.fput('fnotes/n' || md5('wx' || p_key || p_to), jsonb_strip_nulls(jsonb_build_object('k','wx','to',p_to,'title',p_ar,'tr',case when p_en is not null then jsonb_build_object('am',p_am,'en',p_en) end,'from','','at',p_t))); end $$;
+
+-- on the road the heat is no warning
+create or replace function public.wx_road(res jsonb, x jsonb) returns jsonb language sql immutable as $$
+  select case when x ? 'rd' and res ? 'al' then res || jsonb_build_object('al', (select coalesce(jsonb_agg(a),'[]'::jsonb) from jsonb_array_elements(res->'al') a where a->>'k' <> 'heat')) else res end $$;
 
 -- every place has answered (or never will): the day's page, and each warning to those it concerns
 create or replace function public.wx_done(p_d date, p_k text, c jsonb) returns void
@@ -100,21 +121,22 @@ declare o jsonb; ps jsonb := '[]'; r record; a jsonb; q jsonb; m boolean := p_k 
 begin
   select data into o from public.docs where path = 'wx/' || p_d;
   if m and o is not null then     -- the morning: the places looked at again take the place of the evening's
-    select coalesce(jsonb_agg(coalesce((select jsonb_build_object('e', x->'e', 'fc', x->'fc', 'u', x->'u') || w.res from public.wx_run w where w.d = p_d and w.k = 'm' and w.e = x->>'e' and not w.res ? 'err'), x)),'[]') into ps from jsonb_array_elements(o->'p') x;
+    select coalesce(jsonb_agg(coalesce((select (x - array['wind','rain','heat','fog','al','err']) || public.wx_road(w.res, x) from public.wx_run w where w.d = p_d and w.k = 'm' and w.e = case when (x->>'fc')::boolean then '@' else x->>'e' end and not w.res ? 'err'), x)),'[]') into ps from jsonb_array_elements(o->'p') x;
   else
-    select coalesce(jsonb_agg(jsonb_build_object('e', w.e, 'fc', w.e = c->>'fc', 'u', coalesce(u.u,'[]'::jsonb)) || w.res order by (w.e = c->>'fc') desc, w.e),'[]') into ps
-      from public.wx_run w left join public.wx_out(p_d) u on u.e = w.e where w.d = p_d and w.k = p_k;
+    select coalesce(jsonb_agg(b.b || public.wx_road(w.res, b.b) order by (w.e = '@') desc, (b.b ? 'rd'), w.e),'[]') into ps
+      from public.wx_run w left join public.wx_places(p_d, c) u on u.k = w.e
+      cross join lateral (select jsonb_strip_nulls(jsonb_build_object('e', coalesce(u.e, nullif(w.e,'@'), c->>'fc'), 'fc', w.e = '@', 'u', coalesce(u.u,'[]'::jsonb), 'rd', u.rd)) b) b where w.d = p_d and w.k = p_k;
   end if;
   perform public.fput('wx/' || p_d, jsonb_build_object('id', p_d::text, 'd', p_d::text, 'at', t, 'to', c->>'to', 'p', ps) || case when m then '{"m":true}'::jsonb else '{}'::jsonb end);
   for q in select * from jsonb_array_elements(ps) loop
-    if m and not exists(select 1 from public.wx_run w where w.d = p_d and w.k = 'm' and w.e = q->>'e' and not w.res ? 'err') then continue; end if;
+    if m and not exists(select 1 from public.wx_run w where w.d = p_d and w.k = 'm' and w.e = case when (q->>'fc')::boolean then '@' else q->>'e' end and not w.res ? 'err') then continue; end if;
     if q ? 'err' then bad := bad + 1; continue; end if;
     for a in select * from jsonb_array_elements(q->'al') loop
       n := n + 1; ky := p_d || p_k || (q->>'e') || (a->>'k');
-      perform public.wx_note('mgr', public.wx_say(a, q->>'e', c->'T', m, 'ar'), public.wx_say(a, q->>'e', c->'T', m, 'am'), public.wx_say(a, q->>'e', c->'T', m, 'en'), ky, t);
+      perform public.wx_note('mgr', public.wx_say(a, q->>'e', c->'T', m, 'ar', q->'rd'), public.wx_say(a, q->>'e', c->'T', m, 'am', q->'rd'), public.wx_say(a, q->>'e', c->'T', m, 'en', q->'rd'), ky, t);
       for r in select uid, worker_id from public.profiles where role = 'worker' and status = 'active' loop
         if (q->>'fc')::boolean or c->>'to' = 'all' or q->'u' ? '*' or q->'u' ? coalesce(r.worker_id,'-') then
-          perform public.wx_note(r.uid::text, public.wx_say(a, q->>'e', c->'T', m, 'ar'), public.wx_say(a, q->>'e', c->'T', m, 'am'), public.wx_say(a, q->>'e', c->'T', m, 'en'), ky, t); end if;
+          perform public.wx_note(r.uid::text, public.wx_say(a, q->>'e', c->'T', m, 'ar', q->'rd'), public.wx_say(a, q->>'e', c->'T', m, 'am', q->'rd'), public.wx_say(a, q->>'e', c->'T', m, 'en', q->'rd'), ky, t); end if;
       end loop;
     end loop;
   end loop;
@@ -132,10 +154,10 @@ begin
   select data into c from public.docs where path = 'wx/cfg';
   if c is null or not coalesce((c->>'on')::boolean,false) then return 0; end if;
   if h >= (c->>'hh')::int and not exists(select 1 from public.wx_run where d = w::date + 1 and k = 'n') then
-    for r in select c->>'fc' e union select o.e from public.wx_out(w::date + 1) o loop perform public.wx_get(w::date + 1, 'n', r.e); n := n + 1; end loop;
+    for r in select x.k from public.wx_places(w::date + 1, c) x loop perform public.wx_get(w::date + 1, 'n', r.k); n := n + 1; end loop;
   end if;
   if coalesce((c->>'am')::boolean,false) and h between 6 and 8 and not exists(select 1 from public.wx_run where d = w::date and k = 'm') then
-    for r in select x->>'e' e from public.docs, jsonb_array_elements(data->'p') x where path = 'wx/' || w::date and jsonb_array_length(coalesce(x->'al','[]'::jsonb)) > 0 loop perform public.wx_get(w::date, 'm', r.e); n := n + 1; end loop;
+    for r in select case when (x->>'fc')::boolean then '@' else x->>'e' end e from public.docs, jsonb_array_elements(data->'p') x where path = 'wx/' || w::date and jsonb_array_length(coalesce(x->'al','[]'::jsonb)) > 0 loop perform public.wx_get(w::date, 'm', r.e); n := n + 1; end loop;
   end if;
   for r in select * from public.wx_run where res is null loop
     s := null; b := null; select status_code, content into s, b from net._http_response where id = r.req;
@@ -160,7 +182,7 @@ begin
   if not public.is_manager() then raise exception 'forbidden'; end if;
   if public.wx_place(p->>'fc') is null or coalesce(p->>'to','') not in ('all','out') or coalesce((p->>'hh')::int,0) not between 17 and 22
     or coalesce((p->'L'->>'wind')::numeric,0) not between 15 and 100 or coalesce((p->'L'->>'rain')::numeric,0) not between .1 and 50 or coalesce((p->'L'->>'heat')::numeric,0) not between 30 and 55 then raise exception 'bad'; end if;
-  foreach k in array array['rain','wind','fog','heat'] loop x := '{}';
+  foreach k in array array['rain','wind','fog','heat','road'] loop x := '{}';
     foreach g in array array['ar','am','en'] loop if btrim(coalesce(p->'T'->k->>g,'')) <> '' then x := x || jsonb_build_object(g, left(btrim(p->'T'->k->>g),200)); end if; end loop;
     T := T || jsonb_build_object(k, x);
   end loop;
@@ -170,11 +192,17 @@ begin
     if (p->'ll'->>0)::numeric not between 22 and 27 or (p->'ll'->>1)::numeric not between 51 and 57 then raise exception 'bad'; end if;
     d := d || jsonb_build_object('ll', jsonb_build_array(round((p->'ll'->>0)::numeric,4), round((p->'ll'->>1)::numeric,4)));
   end if;
+  if btrim(coalesce(p->>'nm','')) <> '' then d := d || jsonb_build_object('nm', left(btrim(p->>'nm'),40)); end if;
+  if jsonb_typeof(p->'rt') = 'object' then
+    x := '{}'; for k in select jsonb_object_keys(p->'rt') loop if public.wx_place(k) is not null and jsonb_typeof(p->'rt'->k) = 'array' then
+      x := x || jsonb_build_object(k, (select coalesce(jsonb_agg(distinct v),'[]'::jsonb) from jsonb_array_elements_text(p->'rt'->k) v where public.wx_place(v) is not null and v <> k)); end if; end loop;
+    d := d || jsonb_build_object('rt', x);
+  end if;
   perform public.fput('wx/cfg', d);
   return jsonb_build_object('ok', true, 'cfg', d);
 end $$;
 
-revoke all on function public.wx_place(text), public.wx_oe(jsonb), public.wx_out(date), public.wx_get(date,text,text), public.wx_read(jsonb,date,jsonb), public.wx_say(jsonb,text,jsonb,boolean,text),
+revoke all on function public.wx_place(text), public.wx_oe(jsonb), public.wx_out(date), public.wx_places(date,jsonb), public.wx_road(jsonb,jsonb), public.wx_nm(text,text), public.wx_get(date,text,text), public.wx_read(jsonb,date,jsonb), public.wx_say(jsonb,text,jsonb,boolean,text,jsonb),
   public.wx_note(text,text,text,text,text,bigint), public.wx_done(date,text,jsonb), public.wx_scan(timestamptz), public.wx_save(jsonb) from public, anon, authenticated;
 grant execute on function public.wx_save(jsonb) to authenticated;
 do $$ begin

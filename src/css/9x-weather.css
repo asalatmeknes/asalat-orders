@@ -8,3 +8,4 @@
 .wxseg{flex-wrap:wrap}
 .dld{display:flex;align-items:center;gap:12px;width:100%;margin-top:12px;padding:10px 14px;min-height:56px;border:1.5px solid var(--line);border-radius:14px;background:var(--bg);color:inherit;font:inherit;text-align:start}button.dld{cursor:pointer}.dld svg{width:22px;height:22px;flex:none;color:var(--pri)}.dld small{display:block;color:var(--mut)}
 #shbox .anc .btn[aria-pressed=true]{background:var(--pri);color:var(--onpri);border-color:var(--pri)}
+.wxrt{padding:10px 0;border-top:1.5px solid var(--line)}.wxrt b{display:block;margin-bottom:6px}.wxrt .anc{display:flex;flex-wrap:wrap;gap:6px}.wxrt .btn{min-height:44px;padding:0 12px;font-size:calc(15px*var(--fs,1));margin:0}.wxrt .btn[aria-pressed=true]{background:var(--pri);color:var(--onpri);border-color:var(--pri)}
