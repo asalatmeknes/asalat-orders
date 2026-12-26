@@ -216,3 +216,6 @@ body.s3open{overflow:hidden}
 :where(#s3d) .pbot{gap:3px!important}
 }
 #pdfv .pvdp{margin:8px 12px 0;flex:none}
+
+#s3d .voff>.pc{opacity:.3!important;filter:grayscale(1)}#s3d .voff>em{opacity:.5}#s3d .pvar span{position:relative}#s3d .vok{position:absolute;inset-inline-end:-4px;top:-4px;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#0A4040;color:#fff;font-size:12px;pointer-events:none}
+#s3d:has(.pvar:not([hidden])) .s3tag{margin-inline:auto 80px;max-width:calc(100% - 175px);inset-inline:0 0;font-size:14px}
