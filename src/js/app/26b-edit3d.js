@@ -123,7 +123,7 @@ el.addEventListener('click',async e=>{const b=e.target.closest('[data-pt]');if(!
  else if(c==='save'){sel=P.last=null;rep=false;{const k=VR.find(v=>v.id===it.lookId),g=vSig();if(k&&!VR.some(v=>canon(v.d)===g)){k.d=vGrab();k.u=vPic()}}if(P.sec==='fab'&&P.edit){P.edit=0;P.nw=null}it.s3c=cols();vSync();
   /* the look on the screen is one of the kept ones; with one design only, its fabrics are final */
   if(it.fsel){if(VR.length<2&&fsNeed(it).every(k=>((it.fsel||{}).f||{})[k]))it.fsel.ok=it.fsel.ok||Date.now();else delete it.fsel.ok}
-  /* the small cushions he sees belong to the order from now on: an empty it.scu means «as usual» */if(!oW&&!src.scu)base7='';dirtyO=isDirty();if((dirtyO||((orders.find(q=>q.id===oid)||{items:[]}).items.find(q=>itemUid(q)===uid)||{}).d3w)&&!save3())return;P.ed=P.edit=0;P.sec='';SMH=0;pMsg(VR.length>1?`حُفظت. يرى الزبون ${VR.length===2?'التشكيلتين':'التشكيلات الثلاث'}`:'حُفظت. يرى الزبون هذا التصميم')}
+  /* the small cushions he sees belong to the order from now on: an empty it.scu means «as usual» */if(!oW&&!src.scu)base7='';dirtyO=isDirty();const rq=s3dOpen.rq&&dirtyO&&orders.find(q=>q.id===oid);if((dirtyO||((orders.find(q=>q.id===oid)||{items:[]}).items.find(q=>itemUid(q)===uid)||{}).d3w)&&!save3())return;if(rq){const o=orders.find(q=>q.id===oid);if(o&&o.dz&&!dzSame(o)){close();toast('حُفظ التعديل');setTimeout(()=>{render(true);toast(ctRow(oid,dzS(o))?'حُفظ التعديل، وأُرسل تنبيه إلى الزبون':'حُفظ التعديل. اضغط «إخباره» ليعرف الزبون')},1500);return}}P.ed=P.edit=0;P.sec='';SMH=0;pMsg(VR.length>1?`حُفظت. يرى الزبون ${VR.length===2?'التشكيلتين':'التشكيلات الثلاث'}`:'حُفظت. يرى الزبون هذا التصميم')}
  else if(c==='keep'){const m=vKeep();if(rep)P.msg=m;else pMsg(m,1800)}else if(c==='v'&&!rep&&VR[+v]&&vOff(VR[+v])){pMsg('لم يخترها الزبون. اضغط عليها مطولاً لإعادتها، أو × لحذفها',3200)}else if(c==='v'){if(rep){rep=false;sel=null;build();VR[+v]=vMake();vSync();pMsg('بُدّلت التشكيلة '+(+v+1),1800)}else vShow(+v)}else if(c==='vx'){VR.splice(+v,1);vSync()}
  else if(c==='scb'){const D=scBack(),X=P.sec==='cu'&&!P.one?D:D.slice(-1);X.forEach(k=>delete it.scu.off[k]);if(!Object.keys(it.scu.off).length)delete it.scu.off;SMH=0;dirtyO=isDirty()}
  else if(c==='tour'){if(TR){tourStop();go('f')}else{b.setAttribute('aria-pressed','true');tourGo()}return}
@@ -228,8 +228,9 @@ setTimeout(()=>{try{s3lite()}catch(e){}},8000);setInterval(()=>{try{s3lite()}cat
 const S3_SH=['I','L','U','O','P'],s3dOk=it=>it.type==='salon'&&S3_SH.includes(it.shape);
 /* what is missing to draw it: the walls without a size, or no foam left */
 function s3dMiss(it){const m=sidesOf(it).filter(k=>!(num((it.wood||{})[k])>60));if(m.length)return(sF(it)?'أكمل قياس الإسفنج ':'أكمل قياس الجدار ')+m.join(' و')+' أولاً';const c=calc(it);return sidesOf(it).some(k=>c[k].mat<=0)?'راجع قياسات الصالون: لا يبقى طول للإسفنج':''}
-function s3dOpen(id,i){const o=orders.find(x=>x.id===id),it=o&&o.items[i];if(!it||S3D)return;const ms=s3dMiss(it);if(ms){toast(ms);return}
- S3D=s3dRun(o,i,!CANW()||itLocked(o,it))}
+function s3dOpen(id,i,rq){s3dOpen.rq=0;const o=orders.find(x=>x.id===id),it=o&&o.items[i];if(!it||S3D)return;const ms=s3dMiss(it);if(ms){toast(ms);return}
+ S3D=s3dRun(o,i,!CANW()||itLocked(o,it));/* 27/12 (asked): what the client asked for is changed here, straight away in «تعديل» */if(rq&&S3D){const b=document.querySelector('#s3d [data-pt="ed"]');if(b){s3dOpen.rq=1;b.click()}}}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-s3e]');if(!b)return;e.preventDefault();const[id,i]=b.dataset.s3e.split(':');s3dOpen(id,+i,1)});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-s3d]');if(!b)return;e.preventDefault();const[id,i]=b.dataset.s3d.split(':');s3dOpen(id,+i)});
 
 

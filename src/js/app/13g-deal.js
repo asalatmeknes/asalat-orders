@@ -65,7 +65,7 @@ const DL_STEPS=['أخذ القياس','التصميم','عرض السعر','مؤ
 const dlK=o=>{const s=o.stage,p=dlPhase(dealOf(o.id));return o.status==='saved'&&s==='done'?7:o.status==='saved'&&s==='ready'?5:o.status==='saved'&&(s==='work'||s==='paused')?4:p==='open'||(o.status==='saved'&&o.conf&&!['old','sign'].includes(o.conf.by))?3:p||dzOK(o)?2:VISITS.some(v=>v.oid===o.id&&vsLive(v))?0:1};
 /* what comes next: {a: the button, go: the form it opens, ed: approve the order} or {w: whom we wait for, m: the reminder}; l = what is wrong */
 function dlNext(o){const d=dealOf(o.id),q=d&&d.q,c=d&&d.c,p=dlPhase(d),k=dlK(o);
- if(dzPend(o))return o.dz&&o.dz.st==='chg'&&dzSame(o)?{dz:2}:{dz:1,w:o.dz&&o.dz.st!=='chg'?'تغيّر التصميم. في انتظار موافقة الزبون عليه من جديد':'في انتظار موافقة الزبون على التصميم',m:o.dz?'عدّلنا تصميم صالونكم. نرجو الاطلاع عليه والموافقة من هنا:':'تصميم صالونكم جاهز. نرجو الاطلاع عليه والموافقة من هنا:'};
+ if(dzPend(o))return o.dz&&o.dz.st==='chg'&&dzSame(o)?{dz:2}:{dz:1,w:o.dz&&o.dz.st==='chg'?'عُدّل التصميم. في انتظار موافقة الزبون عليه':o.dz?'تغيّر التصميم. في انتظار موافقة الزبون عليه من جديد':'في انتظار موافقة الزبون على التصميم',m:o.dz?'عدّلنا تصميم صالونكم. نرجو الاطلاع عليه والموافقة من هنا:':'تصميم صالونكم جاهز. نرجو الاطلاع عليه والموافقة من هنا:'};
  if(dzNew(o))return{re:1,a:'عرض السعر'};
  if(!d)return k>=4||oArc(o)?null:{a:'إعداد عرض السعر',go:'q'};
  if(p==='none')return{a:'متابعة عرض السعر وإرساله'};
@@ -82,7 +82,7 @@ function dlNext(o){const d=dealOf(o.id),q=d&&d.q,c=d&&d.c,p=dlPhase(d),k=dlK(o);
 /* the reminder: the link of his page in WhatsApp; nothing without a link */
 function dlNudge(o,x){const L=CL[o.id];if(L===undefined){clLoad(o.id);return''}const c=dtClient(o),ph=waNum((c&&c.phone)||o.client.phone||''),t=ctCur(o);
  const to=ph.length>7?ph:'';/* no number yet: WhatsApp asks whom to send it to */
- if(x.dz)return L&&L.token?`<a class="btn" data-dlwa target="_blank" rel="noopener" href="https://wa.me/${to}?text=${encodeURIComponent(`السلام عليكم ${clName(o)}، ${x.m}\n${clUrl(L.token)}`)}"><i data-lucide="send"></i>تذكير</a>`:'';
+ if(x.dz)return L&&L.token?`<a class="btn"${o.dz?` data-ctwa="design" data-cts="${esc(dzS(o))}" data-cto="${esc(o.id)}"`:''} data-dlwa target="_blank" rel="noopener" href="https://wa.me/${to}?text=${encodeURIComponent(`السلام عليكم ${clName(o)}، ${x.m}\n${clUrl(L.token)}`)}"><i data-lucide="send"></i>${o.dz&&!ctRow(o.id,dzS(o))?'إخباره':'تذكير'}</a>`:'';
  if(!L||!L.token||!t)return'';const told=ctRow(o.id,t.s);
  if(t.k==='payrem'&&ctSub(o.id))return ctNeed(o)?`<button class="btn" data-ctpush="${esc(t.s)}" data-cto="${esc(o.id)}"><i data-lucide="bell-ring"></i>تذكير</button>`:'';
  return `<a class="btn" data-ctwa="${t.k}" data-cts="${esc(t.s)}" data-dlwa data-cto="${esc(o.id)}" target="_blank" rel="noopener" href="https://wa.me/${to}?text=${encodeURIComponent(`السلام عليكم ${clName(o)}، ${told&&x.m?x.m:t.m}\n${clUrl(L.token)}`)}"><i data-lucide="send"></i>${told?'تذكير':'إخباره'}</a>`}
@@ -100,7 +100,7 @@ function dlBar(o){if(!CANW()||o.status==='canceled')return'';const d=dealOf(o.id
  return `<section class="osg" aria-label="مراحل الطلبية"><ol class="osr">${DL_STEPS.map((n,i)=>{const m=i<k?'✓':i+1;return `<li class="${i<k?'ok':i===k?'cur':''}"${i===k?' aria-current="step"':''}>${i===2&&d?`<button data-dlopen="${esc(o.id)}" aria-label="فتح عرض السعر والعقد">${m}</button>`:`<i>${m}</i>`}${n}</li>`}).join('')}</ol>
  ${wdHtml(o)}${dzHtml(o)}${dzPend(o)||dzNew(o)?'':oqWarn(o)}${x&&x.ack?prBox(o,x.ack,1):''}${d&&!(x&&x.ack)&&d.c&&d.c.rcv&&!d.c.rcv.rep&&d.c.rcv.how==='wa'?prBox(o,'c'):d&&!(x&&x.ack)&&d.q.rcv&&!d.q.rcv.rep&&d.q.rcv.how==='wa'&&!(d.c&&d.c.st!=='draft')?prBox(o,'q'):''}${prPay(o)}
  ${x&&x.l?`<div class="oslate${x.due?' due':''}"><span>${x.l}</span>${x.pr?nd:''}</div>`:''}${x&&x.a&&!cfTop(o)?dlGoBtn(o,x,'main dlwide'):''}
- ${x&&x.dz===1&&d3Wait(o).length?'':x&&x.dz===1?`<div class="oswait"><span class="osw">${x.w}</span>${nd}</div>`:x&&x.w?`<div class="oswait"><button data-dlopen="${esc(o.id)}"><b>${t&&t.nudge?t.t.replace(/\.$/,''):x.w}</b>${rw?`<small>${ctLine(rw)}</small>`:''}</button>${nd}</div>`:''}${cfHtml(o)}</section>`}
+ ${x&&x.dz===1&&d3Wait(o).length?'':x&&x.dz===1?`<div class="oswait"><span class="osw">${x.w}${(r=>r?`<small>${ctLine(r)}</small>`:'')(o.dz&&ctRow(o.id,dzS(o)))}</span>${nd}</div>`:x&&x.w?`<div class="oswait"><button data-dlopen="${esc(o.id)}"><b>${t&&t.nudge?t.t.replace(/\.$/,''):x.w}</b>${rw?`<small>${ctLine(rw)}</small>`:''}</button>${nd}</div>`:''}${cfHtml(o)}</section>`}
 /* the bar already tells him about the offer or the contract sent: no second card for it */
 const dlTells=o=>{const x=dlNext(o);const t=ctCur(o);return !!(x&&(x.w||x.pr&&t&&t.k==='payrem')&&CL[o.id]&&CL[o.id].token)};
 

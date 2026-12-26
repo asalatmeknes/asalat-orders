@@ -4,7 +4,7 @@
    (a correction and a refusal need a reason), and records absences and lateness (the worker can also record his own absence: the manager approves it, or makes it «بدون عذر»). After a decision that differs from what the worker
    wrote he has two buttons, «موافق» and «اعتراض» (one objection, within 3 days; no answer = «لم يرد», never «وافق»).
    Data: att/<id> (each worker reads his own rows only), changed only by the functions of supabase/attendance.sql through the
-   offline queue of the follow-ups; the working hours: meta/att («الإعدادات ← الدوام»). No wages here: hours and days only.
+   offline queue of the follow-ups; the working hours: meta/att («الإعدادات ← أوقات العمل»). No wages here: hours and days only.
    ====================================================================== */
 let ATT=load('asalat-att',[]),ATC=load('asalat-att-cfg',null);
 const ATV={p:'',tab:'w',dep:null,hm:0,m:'',w:'',cur:'',f:null,act:null,back:''};
@@ -270,7 +270,12 @@ async function atExport(k){const R=atRows(),nm=`الحضور ${ATV.w?safeName(wN
   try{P.img=await pImg(logoDoc())}catch(e){}paginate(P,[{hd:{title:'الحضور'+(ATV.w?' · '+wName(ATV.w):''),l2:'شهر: '+atMName(R.m),l3:'ساعات وأيام فقط'},blocks}]);pHeaderFooter(P);pvOpen({title:'الحضور '+atMName(R.m),bytes:await pdfBytes(P,{title:'الحضور'}),filename:nm+'.pdf',share:'Asalat-attendance-'+R.m+(ATV.w?'-'+latin(wName(ATV.w)):'')+'.pdf'})}
  catch(e){console.warn(e);toast(e&&e.code==='declined'?'تم الإلغاء':'تعذّر إنشاء الملف')}}
 
-/* ---------- «الإعدادات ← الدوام»: the hours of each day, the rest days, and a temporary schedule with dates (Ramadan) ---------- */
+/* 27/12 (asked): «المزيد ← أوقات العمل» of a worker: the same hours, to read only; the current and the coming temporary schedules first */
+function vWtm(){const T=atToday(),k0=String(atDow(T)),P=((ATC||{}).periods||[]).filter(p=>p.to>=T).sort((a,b)=>a.from<b.from?-1:1),on=P.some(p=>p.from<=T),U=(ATC||{}).days;
+ const box=(D,now)=>`<div class="xl">${AT_ORD.map(i=>{const L=(D&&Array.isArray(D[i])&&D[i])||(U&&Array.isArray(U[i])&&U[i])||AT_D[i]||AT_STD,t=now&&String(i)===k0;return `<div class="ats"><div class="atsh wtm${t?' now':''}"><b>${AT_WD[i]}</b><span>${L.length?`<bdi dir="ltr">${L.map(([a,b])=>atT(a)+' – '+atT(b)).join(' · ')}</bdi>`:'يوم راحة'}</span></div></div>`}).join('')}</div>`;
+ return `${back('more','المزيد')}<h2 style="margin-top:10px">أوقات العمل</h2>${P.map(p=>`<h3 class="stg-h"><span>دوام مؤقت</span> <bdi dir="ltr">${atDM(p.from)} – ${atDM(p.to)}</bdi></h3>${box(p.days,p.from<=T)}`).join('')}${P.length?'<h3 class="stg-h">الدوام العادي</h3>':''}${box(U,!on)}<p class="note">ما تعمله خارج هذه الأوقات يُحتسب ساعات إضافية.</p>`}
+
+/* ---------- «الإعدادات ← أوقات العمل»: the hours of each day, the rest days, and a temporary schedule with dates (Ramadan) ---------- */
 let ATS=null;const AT_ORD=[6,0,1,2,3,4,5];
 const atCfgDays=(days,base)=>Object.fromEntries(AT_WD.map((_,i)=>[i,JSON.parse(JSON.stringify((days&&days[i])||(base&&base[i])||AT_D[i]||AT_STD))]));
 function atsLoad(){const c=ATC||{};const days=atCfgDays(c.days);return{days,periods:(c.periods||[]).map(p=>({from:p.from,to:p.to,days:atCfgDays(p.days,days)})),pen:{...atPen()},open:null,dirty:false}}

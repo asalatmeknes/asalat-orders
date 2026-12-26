@@ -89,7 +89,7 @@ function setSecs(A){const dis=A?'':'disabled',n=settings.notif||{},adm=v=>v?'ا�
  `},
  defaults:{t:'المقاسات والقيم الافتراضية',ic:'ruler',c:2,sum:`<bdi dir="ltr">${{cm:'cm',m:'m',in:'in'}[settings.unit||'cm']}</bdi>`,admin:1,html:()=>dfHtml(dis)},
  steps:{t:'مراحل العمل',ic:'list-checks',c:3,admin:1,sum:(()=>{const D=(staff.depts||[]).filter(d=>d.name);let n=0;D.forEach(d=>SKINDS.forEach(([k])=>deptSteps(d.id,k).forEach(g=>n+=g.length)));return D.length+' أقسام · '+n+' مرحلة'})(),html:()=>''},
- att:{t:'الدوام',ic:'calendar-clock',c:2,admin:1,sum:'ساعات العمل وأيام الراحة',html:()=>attSetHtml()},
+ att:{t:'أوقات العمل',ic:'calendar-clock',c:2,admin:1,sum:'ساعات العمل وأيام الراحة',html:()=>attSetHtml()},
  wx:{t:'تنبيهات الطقس',ic:'cloud-sun',c:2,admin:1,sum:window.WX_READY&&(wxCfg()||{}).on?'مفعّلة':'متوقفة',html:()=>wxSetHtml()},
  deal:{t:'العقود والدفعات',ic:'file-text',c:1,admin:1,sum:esc(settings.lName||''),html:()=>dlSetHtml(dis)},
  prices:{t:'أسعار العرض الافتراضية',ic:'tags',c:1,admin:1,sum:'القطع والستائر والتوصيل',html:()=>oqSetHtml()},
