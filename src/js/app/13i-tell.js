@@ -11,7 +11,7 @@ const ctSub=oid=>((CT.find(x=>x.u&&x.oid===oid)||{}).n||0)>0;
 const ctRow=(oid,s)=>CT.filter(x=>!x.u&&x.oid===oid&&String(x.s||'').startsWith(s)).sort((a,b)=>b.at-a.at)[0]||null;
 const ctLine=r=>r.wa?`أخبرته عبر واتساب <bdi>${dlAt(r.at)}</bdi>`:r.ok?`وصله تلقائياً <bdi>${dlAt(r.ok)}</bdi>`:`أُرسل له تلقائياً <bdi>${dlAt(r.at)}</bdi>، ولم يؤكد هاتفه وصوله بعد`;
 /* the step reached: what he has to know now */
-function ctCur(o){const d=dealOf(o.id);if(o.status==='canceled')return null;const q=d&&d.q,c=d&&d.c,sub=ctSub(o.id);if(d&&d.lost)return null;
+function ctCur(o){const d=dealOf(o.id);if(o.status==='canceled')return null;const q=d&&d.q,c=d&&d.c,sub=ctSub(o.id);if(d&&d.lost||dzPend(o)||dzNew(o))return null;
  const R=d?dlRem(d):null;if(R)return{k:'payrem',s:`p|${R.i}|${R.d}`,t:`${R.late?`الدفعة ${DL_ORD[R.i]} متأخرة منذ ${dlD(R.d)}`:R.n===0?`اليوم موعد الدفعة ${DL_ORD[R.i]}`:`الدفعة ${DL_ORD[R.i]} يوم ${dlD(R.d)}`} · ${dlDh(R.a)}`,warn:1,day:R.n<=0,m:`تذكير بالدفعة ${DL_ORD[R.i]}: ${dlF(R.a)} درهم، ${R.late?'وكان موعدها':'موعدها'} يوم ${dlD(R.d)}. التفاصيل من هنا:`};
  {const w=prWait(d);if(w&&w!=='d')return null}   // 25/12: his message is awaited: its own block, with its own reminder (prBox)
  if(c&&c.st==='sent')return{k:'contract',s:'c|'+c.at,t:'العقد جاهز ليوقّعه.',m:'العقد جاهز. يرجى الاطلاع عليه وتوقيعه من هنا:'};

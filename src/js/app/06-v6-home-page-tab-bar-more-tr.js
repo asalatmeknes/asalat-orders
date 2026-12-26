@@ -20,10 +20,13 @@ function homeCard(o){const fresh=lastEdit.id===o.id&&Date.now()-lastEdit.t<90000
    clearing the search); the keyboard does not come up by itself. The green head is lower (medium). */
 let HSO=false;
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-hsopen]');if(!b)return;HSO=!HSO;const l=document.querySelector('.hsearch'),i=document.querySelector('[data-hsearch]');b.setAttribute('aria-expanded',HSO?'true':'false');if(l)l.hidden=!HSO;if(!HSO&&i){i.value='';homeSearch('')}});
+/* 27/12 (his choice): a worker's account button stays in its place on the account page, golden; pressed again it goes back */
+const acIb=on=>`<button class="ib" data-view="${on?'home':'account'}" aria-label="الحساب" aria-pressed="${!!on}"><i data-lucide="user-round"></i></button>`;
+const acHead=()=>`<div class="hero hmid"><div class="top"><div class="hside">${bellBtn()}</div><div class="logo"><img src="${logoHero()}" alt="${esc(settings.company||'أصالة مكناس')}"></div><div class="hside end">${acIb(1)}</div></div></div>`;
 function vHome(){
  /* 25/12 (his choices on the model): the manager's head has the bell on one side and the search on the other; his account is in «المزيد», the announcement on the alerts page. A worker's «المزيد» has no account line, so his head stays */
  const sb=`<button class="ib" data-hsopen aria-label="بحث" aria-expanded="${HSO?'true':'false'}"><i data-lucide="search"></i></button>`;
- return `<div class="hero hmid"><div class="top"><div class="hside">${bellBtn()}${CANW()?'':sb}</div><div class="logo"><img src="${logoHero()}" alt="${esc(settings.company||'أصالة مكناس')}"></div><div class="hside end">${CANW()?sb:'<button class="ib" data-view="account" aria-label="الحساب"><i data-lucide="user-round"></i></button>'}</div></div>
+ return `<div class="hero hmid"><div class="top"><div class="hside">${bellBtn()}${CANW()?'':sb}</div><div class="logo"><img src="${logoHero()}" alt="${esc(settings.company||'أصالة مكناس')}"></div><div class="hside end">${CANW()?sb:acIb(0)}</div></div>
  <label class="hsearch" ${HSO?'':'hidden'}><span class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">بحث سريع</span><i data-lucide="search"></i><input data-hsearch type="search" placeholder="اسم، هاتف، رقم طلبية" aria-label="بحث بالاسم أو الهاتف أو رقم الطلبية" autocomplete="off" enterkeyhint="search"><button class="hclear" data-hclear aria-label="مسح البحث" hidden><i data-lucide="x"></i></button></label></div>
  <div id="ualert">${unsyncAlert()}</div><div id="hres"></div>
  <div id="hmain">

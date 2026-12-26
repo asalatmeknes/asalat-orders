@@ -56,9 +56,11 @@ function vRegister(){return `<div class="login"><h2>إنشاء حساب</h2><p c
  <label class="lbl" for="rw">كلمة المرور (6 أحرف على الأقل)</label><input id="rw" type="password" dir="ltr" autocomplete="new-password">
  <div class="row"><button class="btn main" data-acregok>إنشاء الحساب</button><button class="btn" data-acregx>إلغاء</button></div></div>`}
 /* account page: profile, preferences, security, devices, accounts (manager), work settings (manager) */
-function vAccount(){const u=me();if(!u)return '<h2>الحساب</h2>';
+let AC_BACK='more';
+window.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-view="account"]'))AC_BACK='more'},true);
+function vAccount(){const u=me(),top=CANW()?(AC_BACK==='settings'?back('settings','الإعدادات'):back('more','المزيد')):acHead();if(!u)return top+'<h2>الحساب</h2>';
  const mgr=ROLE()==='manager',devs=Object.entries(u.devices||{}).filter(([,d])=>!d.removed);
- return `<h2>الحساب</h2><div class="item acard" style="position:relative"><span class="ic acph">${u.photo?`<img src="${u.photo}" alt="">`:'<i data-lucide="user-round"></i>'}</span><div class="grow"><h3 style="margin:0">${esc(u.name||'—')}</h3><small>${mgr?'مدير':'عامل · قراءة فقط'}</small></div>
+ return `${top}<h2>الحساب</h2><div class="item acard" style="position:relative"><span class="ic acph">${u.photo?`<img src="${u.photo}" alt="">`:'<i data-lucide="user-round"></i>'}</span><div class="grow"><h3 style="margin:0">${esc(u.name||'—')}</h3><small>${mgr?'مدير':'عامل · قراءة فقط'}</small></div>
  <div class="dd"><button class="kebab" data-acmenu aria-label="خيارات الحساب" aria-haspopup="true" aria-expanded="${!!acUI.menu}"><i data-lucide="ellipsis-vertical"></i></button>${acUI.menu?`<div class="ddm" style="inset-inline-start:auto;inset-inline-end:0"><button data-acedit><i data-lucide="pencil"></i> تعديل البيانات الشخصية</button><button data-acphoto><i data-lucide="camera"></i> الصورة الشخصية</button></div>`:''}</div></div>
  ${acUI.edit?`<div class="side"><h3>البيانات الشخصية</h3><label class="lbl" for="acn">الاسم</label><input id="acn" data-acf="name" value="${esc(u.name)}"><label class="lbl" for="acp">رقم الهاتف (للدخول)</label><input id="acp" data-acf="phone" value="${esc(u.phone)}" inputmode="tel" dir="ltr" lang="en"><label class="lbl" for="ace">البريد الإلكتروني</label><input id="ace" data-acf="email" value="${esc(u.email)}" type="email" dir="ltr" lang="en">
  <div class="row"><button class="btn main" data-acsave><i data-lucide="save"></i>حفظ</button><button class="btn" data-aceditx>إلغاء</button></div><p class="note">بعد تغيير الهاتف يكون الدخول بالرقم الجديد.</p></div>`:''}
