@@ -22,6 +22,7 @@
     const b = e.target.closest && e.target.closest('button,[data-view],[data-csel],label');
     if (!b) return;
     const d = b.dataset || {};
+    if (b.classList.contains('fab') && document.body.classList.contains('wfab')) return;   // 26/12: his own + (attendance, follow-ups), 06b-home-tabs.js
     if ((d.view && VIEWS.has(d.view)) || BLOCK.some(k => d[k] != null)) { e.preventDefault(); e.stopImmediatePropagation(); say(); }
   }
   window.addEventListener('click', guard, true);
