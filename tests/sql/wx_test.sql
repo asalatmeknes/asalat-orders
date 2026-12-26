@@ -68,13 +68,24 @@ select 'X32 in the morning the road again', public.wx_scan('2027-01-11 06:04+04'
 insert into net._http_response(id,status_code,content) select req,200,pg_temp.fc('2027-01-11','{"rain":3}'::jsonb) from public.wx_run where k='m';
 select public.wx_scan('2027-01-11 06:09+04') as x \gset
 select 'X33 …still on the way', count(*)=2 from public.docs where col='fnotes' and data->>'title' like 'مطر اليوم في الطريق إلى أبوظبي (دبي)%';
+-- the bell: gone when the hours of the warning are over, not before
+select public.wx_scan('2027-01-11 09:59+04') as x \gset
+select 'X43 still there during the warning', count(*)=2 from public.docs where col='fnotes' and data->>'title' like 'مطر اليوم%';
+select public.wx_scan('2027-01-11 10:04+04') as x \gset
+select 'X44 gone after it, read or not', count(*)=0 from public.docs where col='fnotes' and data->>'k'='wx';
+insert into public.docs(path,data) values ('fnotes/zz','{"k":"late","to":"mgr","at":1}');
+update public.docs set data=data||'{"on":false}' where path='wx/cfg';
+select public.wx_note('mgr','x','x','x','off',1,1,public.wx_end('2027-01-11',12)) as x \gset
+select public.wx_scan('2027-01-11 12:04+04') as x \gset
+select 'X45 also with the warnings off; the other notifications stay', count(*)=1 and bool_and(data->>'k'='late') from public.docs where col='fnotes';
+update public.docs set data=data||'{"on":true}' where path='wx/cfg'; delete from public.docs where path='fnotes/zz';
 -- yellow and red
 \set lm '''{"wind":[20,40],"rain":[1,10],"heat":[40,47],"fog":2}'''
 select 'X34 yellow or red', (select string_agg(x->>'k'||(x->>'l'),',' order by x->>'k') from jsonb_array_elements(public.wx_read(pg_temp.fc('2027-01-08','{"heat":46,"fog":1,"wind":15,"rain":6}')::jsonb,'2027-01-08',:lm)->'al') x)='fog2,heat1,rain2,wind2';
 select 'X35 the two limits are kept', public.wx_save((:cfg)::jsonb||jsonb_build_object('L',(:lm)::jsonb))->'cfg'->'L'=(:lm)::jsonb;
 select pg_temp.bad('X36 red under yellow', $q$select public.wx_save('{"fc":"دبي","to":"all","hh":21,"L":{"wind":[40,20],"rain":[1,10],"heat":[40,47]}}')$q$);
 select 'X37 a red warning says so', public.wx_say('{"k":"rain","a":8,"b":10,"l":2}','دبي','{}',false,'ar',null)='مطر غزير غداً في دبي من 08:00 إلى 10:00. ';
-select public.wx_note('mgr','x','x','x','kk',1,2) as x \gset
+select public.wx_note('mgr','x','x','x','kk',1,2,null) as x \gset
 select 'X38 the notification has its level', data->>'lv'='2' from public.docs where path='fnotes/n'||md5('wxkkmgr');
 select pg_temp.as_user('22222222-2222-2222-2222-222222222222');
 select public.wx_seen('2027-01-11','["الذيد|rain|1|n"]') as x \gset

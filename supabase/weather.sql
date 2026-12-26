@@ -123,9 +123,13 @@ create or replace function public.wx_say(a jsonb, e text, T jsonb, m boolean, lg
     (select public.wx_nm(e, lg) n, (select string_agg(public.wx_nm(v, lg), case lg when 'ar' then ' و' else ', ' end) from jsonb_array_elements_text(rd) v) t) w $$;
 
 drop function if exists public.wx_note(text,text,text,text,text,bigint);
-create or replace function public.wx_note(p_to text, p_ar text, p_am text, p_en text, p_key text, p_t bigint, p_l int) returns void
+drop function if exists public.wx_note(text,text,text,text,text,bigint,int);
+-- 26/12: the notification has its end (ex): it leaves the bell by itself when the hours of the warning are over
+create or replace function public.wx_end(p_d date, p_h int) returns bigint language sql immutable as $$
+  select (extract(epoch from (p_d + make_interval(hours => p_h)) at time zone 'Asia/Dubai') * 1000)::bigint $$;
+create or replace function public.wx_note(p_to text, p_ar text, p_am text, p_en text, p_key text, p_t bigint, p_l int, p_x bigint) returns void
 language plpgsql security definer set search_path = public as $$
-begin perform public.fput('fnotes/n' || md5('wx' || p_key || p_to), jsonb_strip_nulls(jsonb_build_object('k','wx','to',p_to,'title',p_ar,'tr',case when p_en is not null then jsonb_build_object('am',p_am,'en',p_en) end,'from','','at',p_t,'lv',p_l))); end $$;
+begin perform public.fput('fnotes/n' || md5('wx' || p_key || p_to), jsonb_strip_nulls(jsonb_build_object('k','wx','to',p_to,'title',p_ar,'tr',case when p_en is not null then jsonb_build_object('am',p_am,'en',p_en) end,'from','','at',p_t,'lv',p_l,'ex',p_x))); end $$;
 
 -- on the road the heat is no warning
 create or replace function public.wx_road(res jsonb, x jsonb) returns jsonb language sql immutable as $$
@@ -150,17 +154,17 @@ begin
     if q ? 'err' then bad := bad + 1; continue; end if;
     for a in select * from jsonb_array_elements(q->'al') loop
       n := n + 1; ky := p_d || p_k || (q->>'e') || (a->>'k');
-      perform public.wx_note('mgr', public.wx_say(a, q->>'e', c->'T', m, 'ar', q->'rd'), public.wx_say(a, q->>'e', c->'T', m, 'am', q->'rd'), public.wx_say(a, q->>'e', c->'T', m, 'en', q->'rd'), ky, t, coalesce((a->>'l')::int,1));
+      perform public.wx_note('mgr', public.wx_say(a, q->>'e', c->'T', m, 'ar', q->'rd'), public.wx_say(a, q->>'e', c->'T', m, 'am', q->'rd'), public.wx_say(a, q->>'e', c->'T', m, 'en', q->'rd'), ky, t, coalesce((a->>'l')::int,1), public.wx_end(p_d, (a->>'b')::int));
       for r in select uid, worker_id from public.profiles where role = 'worker' and status = 'active' loop
         if (q->>'fc')::boolean or c->>'to' = 'all' or q->'u' ? '*' or q->'u' ? coalesce(r.worker_id,'-') then
-          perform public.wx_note(r.uid::text, public.wx_say(a, q->>'e', c->'T', m, 'ar', q->'rd'), public.wx_say(a, q->>'e', c->'T', m, 'am', q->'rd'), public.wx_say(a, q->>'e', c->'T', m, 'en', q->'rd'), ky, t, coalesce((a->>'l')::int,1)); end if;
+          perform public.wx_note(r.uid::text, public.wx_say(a, q->>'e', c->'T', m, 'ar', q->'rd'), public.wx_say(a, q->>'e', c->'T', m, 'am', q->'rd'), public.wx_say(a, q->>'e', c->'T', m, 'en', q->'rd'), ky, t, coalesce((a->>'l')::int,1), public.wx_end(p_d, (a->>'b')::int)); end if;
       end loop;
     end loop;
   end loop;
   -- no answer is never «normal weather»: the manager is told
-  if bad > 0 then perform public.wx_note('mgr', 'تعذّر جلب طقس الغد. تحقق منه بنفسك هذه الليلة.', 'የነገን የአየር ሁኔታ ማግኘት አልተቻለም።', 'Tomorrow''s weather could not be fetched. Please check it yourself tonight.', p_d || p_k || 'err', t, null);
+  if bad > 0 then perform public.wx_note('mgr', 'تعذّر جلب طقس الغد. تحقق منه بنفسك هذه الليلة.', 'የነገን የአየር ሁኔታ ማግኘት አልተቻለም።', 'Tomorrow''s weather could not be fetched. Please check it yourself tonight.', p_d || p_k || 'err', t, null, public.wx_end(p_d, coalesce((c->>'hh')::int,21)));
   elsif n = 0 and not m and coalesce((c->>'ok')::boolean,false) then
-    for r in select 'mgr' x union all select uid::text from public.profiles where role = 'worker' and status = 'active' loop perform public.wx_note(r.x, 'طقس الغد عادي.', 'የነገ የአየር ሁኔታ መደበኛ ነው።', 'Normal weather tomorrow.', p_d || 'ok', t, null); end loop;
+    for r in select 'mgr' x union all select uid::text from public.profiles where role = 'worker' and status = 'active' loop perform public.wx_note(r.x, 'طقس الغد عادي.', 'የነገ የአየር ሁኔታ መደበኛ ነው።', 'Normal weather tomorrow.', p_d || 'ok', t, null, public.wx_end(p_d, coalesce((c->>'hh')::int,21))); end loop;
   end if;
 end $$;
 
@@ -168,6 +172,7 @@ create or replace function public.wx_scan(p_now timestamptz default now()) retur
 language plpgsql security definer set search_path = public as $$
 declare c jsonb; w timestamp := p_now at time zone 'Asia/Dubai'; h int := extract(hour from w); r record; s int; b text; n int := 0;
 begin
+  delete from public.docs where col = 'fnotes' and data->>'k' = 'wx' and (data->>'ex')::bigint <= extract(epoch from p_now) * 1000;
   select data into c from public.docs where path = 'wx/cfg';
   if c is null or not coalesce((c->>'on')::boolean,false) then return 0; end if;
   if h >= (c->>'hh')::int and not exists(select 1 from public.wx_run where d = w::date + 1 and k = 'n') then
@@ -235,7 +240,7 @@ begin
 end $$;
 
 revoke all on function public.wx_lim(jsonb,text,int), public.wx_seen(text,jsonb), public.wx_place(text), public.wx_oe(jsonb), public.wx_out(date), public.wx_places(date,jsonb), public.wx_road(jsonb,jsonb), public.wx_nm(text,text), public.wx_get(date,text,text), public.wx_read(jsonb,date,jsonb), public.wx_say(jsonb,text,jsonb,boolean,text,jsonb),
-  public.wx_note(text,text,text,text,text,bigint,int), public.wx_done(date,text,jsonb), public.wx_scan(timestamptz), public.wx_save(jsonb) from public, anon, authenticated;
+  public.wx_note(text,text,text,text,text,bigint,int,bigint), public.wx_end(date,int), public.wx_done(date,text,jsonb), public.wx_scan(timestamptz), public.wx_save(jsonb) from public, anon, authenticated;
 grant execute on function public.wx_save(jsonb), public.wx_seen(text,jsonb) to authenticated;
 do $$ begin
   if exists(select 1 from pg_extension where extname = 'pg_cron') then
