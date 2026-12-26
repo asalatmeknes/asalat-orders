@@ -88,3 +88,5 @@
 .arcbar{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#f3efe6;border:1px solid #e2d8c3;border-radius:14px;padding:8px 12px;margin-top:10px}
 .arcbar span{display:flex;align-items:center;gap:6px;font-size:14px}.arcbar svg{width:18px;height:18px}.arcbar .btn{flex:none;min-height:40px}
 .arcundo{background:none;border:0;color:#9fe0bf;font:inherit;font-weight:700;margin-inline-start:8px;pointer-events:auto}
+
+.cltl.off{opacity:.42;filter:grayscale(1);pointer-events:none}.clno{flex:1 0 100%;display:grid;gap:8px;border-radius:12px;padding:10px 12px;background:light-dark(#fdf3df,#3a2f16)}.clno p{margin:0;display:flex;gap:8px;line-height:1.45}.clno svg{flex:none;width:20px;height:20px;margin-top:2px}.clno .btn{width:100%;min-height:48px;margin:0;justify-content:center}
