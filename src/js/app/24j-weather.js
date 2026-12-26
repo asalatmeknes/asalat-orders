@@ -88,22 +88,26 @@ async function wxSave(){const f=wxEd(),L={fog:f.L.fog===2?2:1};for(const[k,a,b]o
 /* ---------- the day of the delivery, on the order's page ---------- */
 const WXW=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'],wxDate=d=>`<span>${WXW[new Date(d+'T12:00:00').getDay()]}</span> <bdi>${atDM(d)}</bdi>`;
 let DLD=null;
-function dldRow(o){if(o.status!=='saved'||cfNeed(o)||o.stage==='done'||oArc(o))return'';const d=(o.dlv||{}).d;if(!CANW()&&!d)return'';
- const h=`<i data-lucide="truck"></i><span class="grow"><b>موعد التوصيل</b><small>${d?wxDate(d):'لم يُحدد بعد'}</small></span>`;return CANW()?`<button class="dld" data-wx="dl:${esc(o.id)}">${h}<i data-lucide="${d?'pencil':'calendar-plus'}"></i></button>`:`<div class="dld">${h}</div>`}
+function dldRow(o){if(o.status!=='saved'||cfNeed(o)||o.stage==='done'||oArc(o))return'';const D=o.dlv||{},d=D.d;if(!CANW()&&!d)return'';
+ const h=`<i data-lucide="truck"></i><span class="grow"><b>موعد التوصيل</b><small>${d?wxDate(d)+(CANW()?D.auto?' · <span>محسوب من العقد</span>':D.calc&&D.calc!==d?' · <span>غيّرته بيدك</span>':'':''):'لم يُحدد بعد'}</small></span>`;return CANW()?`<button class="dld" data-wx="dl:${esc(o.id)}">${h}<i data-lucide="${d?'pencil':'calendar-plus'}"></i></button>`:`<div class="dld">${h}</div>`}
+/* 27/12 (asked): counted by the server from the contract: its working days from the first payment, without the weekly rest and the holidays (o.dlv.auto; calc = the counted day). The manager may change it */
+const dlvChip=o=>!CANW()&&(o.dlv||{}).d&&o.status==='saved'&&!cfNeed(o)&&!['done','canceled'].includes(ostOf(o))?`<span class="stc dlvc2"><i data-lucide="truck"></i><span>التوصيل</span> <bdi>${atDM(o.dlv.d)}</bdi></span>`:'';
 function dldForm(){const f=DLD,W=(staff.workers||[]).filter(w=>w.name&&(AUTH.profiles||[]).some(p=>p.worker_id===w.id&&p.status==='active'));
  cncSheet(`<h3 id="shtt">موعد التوصيل</h3><div class="shb"><label class="lbl" for="dld_d">اليوم</label><input type="date" id="dld_d" min="${atToday()}" value="${f.d}">
+ ${f.calc?`<p class="note">المحسوب من العقد: <b>${wxDate(f.calc)}</b>، بعد أول دفعة، دون أيام الراحة والعطل.</p>${f.d!==f.calc?'<button class="btn" style="width:100%" data-wx="da"><i data-lucide="rotate-ccw"></i>الرجوع للموعد المحسوب</button>':''}`:''}
  ${W.length?`<span class="lbl">من يخرج للتوصيل؟ (اختياري)</span><div class="anc">${W.map(w=>`<button class="btn" data-wx="dw:${esc(w.id)}" aria-pressed="${f.w.includes(w.id)}" translate="no">${esc(w.name)}</button>`).join('')}</div>`:''}
- <p class="note">يُستعمل اليوم لفحص طقس إمارة الزبون في الليلة التي قبله.</p><button class="btn main big" style="width:100%" data-wx="dok"><i data-lucide="check"></i>حفظ</button>${f.had?'<button class="btn" style="width:100%;margin-top:8px" data-wx="dx"><i data-lucide="calendar-x"></i>إزالة الموعد</button>':''}</div><button class="btn cancel" data-wx="dc">إغلاق</button>`)}
+ <p class="note">يراه الزبون والعمال، ويصل العمال تذكير قبله بثلاثة أيام وبيومين. ويُستعمل لفحص الطقس في الليلة التي قبله.</p><button class="btn main big" style="width:100%" data-wx="dok"><i data-lucide="check"></i>حفظ</button>${f.had&&!f.calc?'<button class="btn" style="width:100%;margin-top:8px" data-wx="dx"><i data-lucide="calendar-x"></i>إزالة الموعد</button>':''}</div><button class="btn cancel" data-wx="dc">إغلاق</button>`)}
 window.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-wx]');if(!b||!b.closest('#app,#shsheet'))return;e.stopPropagation();const s=b.dataset.wx,i=s.indexOf(':'),a=i<0?s:s.slice(0,i),v=i<0?'':s.slice(i+1);if(!CANW())return;
  if(a==='set'){WXF=null;SET_HOLD=null;SET_SEC='wx';view='settings';render();scrollTo(0,0);return}
  if(a==='save'){if(!wxSetHtml.busy)wxSave();return}
  if(['on','am','ok'].includes(a)){wxEd()[a]=v==='1';render(true);return}if(a==='to'){wxEd().to=v;render(true);return}if(a==='hh'){wxEd().hh=+v;render(true);return}if(a==='fg'){wxEd().L.fog=+v;render(true);return}
- if(a==='dl'){const o=orders.find(x=>x.id===v);if(!o)return;const d=o.dlv||{};DLD={id:v,d:d.d||'',w:[...(d.w||[])],had:!!d.d};dldForm();return}
+ if(a==='dl'){const o=orders.find(x=>x.id===v);if(!o)return;const d=o.dlv||{};DLD={id:v,d:d.d||'',w:[...(d.w||[])],had:!!d.d,calc:d.calc||''};dldForm();return}
  if(a==='rt'){const[e,x]=v.split('|'),R=wxEd().rt=wxEd().rt||{},L=R[e]||[];R[e]=L.includes(x)?L.filter(y=>y!==x):[...L,x];render(true);return}
  const x=$('#dld_d');if(DLD&&x)DLD.d=x.value;
  if(a==='dw'&&DLD){DLD.w=DLD.w.includes(v)?DLD.w.filter(w=>w!==v):[...DLD.w,v];dldForm();return}
- if((a==='dok'||a==='dx')&&DLD){const o=orders.find(x=>x.id===DLD.id);if(!o)return;if(a==='dok'&&!(DLD.d>=atToday())){toast('اختر يوماً لم يمضِ بعد');return}
-  if(a==='dx')delete o.dlv;else{o.dlv={d:DLD.d,w:DLD.w};if(!((dtClient(o)||{}).emirate||o.client.emirate))setTimeout(()=>toast('إمارة الزبون غير مسجلة، فلن يُفحص طقسها'),50)}o.ts=Date.now();saveOrderObj(o)}
+ if(a==='da'&&DLD){DLD.d=DLD.calc;dldForm();return}
+ if((a==='dok'||a==='dx')&&DLD){const o=orders.find(x=>x.id===DLD.id);if(!o)return;if(a==='dok'&&!(DLD.d>=atToday())&&DLD.d!==DLD.calc){toast('اختر يوماً لم يمضِ بعد');return}
+  if(a==='dx')delete o.dlv;else{o.dlv={d:DLD.d,w:DLD.w,...(DLD.calc?{calc:DLD.calc,...(DLD.d===DLD.calc?{auto:1}:{})}:{})};if(!((dtClient(o)||{}).emirate||o.client.emirate))setTimeout(()=>toast('إمارة الزبون غير مسجلة، فلن يُفحص طقسها'),50)}o.ts=Date.now();saveOrderObj(o)}
  if(['dok','dx','dc'].includes(a)){DLD=null;$('#shsheet').hidden=true;render(true)}},true);
 
 /* [Arabic, Amharic, English, Moroccan Darija, Egyptian] */
