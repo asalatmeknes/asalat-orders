@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261226040803 from src/js/app (78 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261226085936 from src/js/app (78 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -3003,9 +3003,9 @@ async function approveOrder(){if(approving)return;if(!order.items.length){toast(
   recordOrder(miss)}
  finally{setTimeout(()=>{approving=false},600)}}
 /* the order is recorded (the workers do not see it before it is confirmed), then the home page */
-function recordOrder(miss){const first=!(order.dates&&order.dates.approved),was=order.status==='saved';
+function recordOrder(miss){const was=order.status==='saved';
   linkClient();order.status='saved';if(!order.stage)order.stage='new';order.missing=miss;order.dates=Object.assign({},order.dates,{approved:order.dates&&order.dates.approved||Date.now()});save();persist(order,true);if(was)ntEdited(order);
-  const id=order.id;if(first&&typeof clOffer==='function')clOffer(id);order=blank();step=0;edit=null;store('asalat-draft',order);toast(was?'حُفظ التعديل':'سُجّلت الطلبية');/* 26/12 (asked): back to the home page, on the orders, the new one first */HT='o';view='home';render();window.scrollTo(0,0)}
+  order=blank();step=0;edit=null;store('asalat-draft',order);toast(was?'حُفظ التعديل':'سُجّلت الطلبية');/* 26/12 (asked): back to the home page, on the orders, the new one first */HT='o';view='home';render();window.scrollTo(0,0)}
 /* 26/12 (asked): «حفظ الصالون» finishes: the order is recorded with what is missing and he is back on the home page. Not in a measuring visit; a draft already
    confirmed by a payment would reach the workers at once, so it is asked first */
 function salonSaved(){/* every product since 26/12 */if(vsOn())return false;if(isDraft(order)&&oConf(order)){step=2;render();approveOrder();return true}recordOrder(orderMissing(order));return true}
@@ -3342,21 +3342,7 @@ window.addEventListener('click',async e=>{const b=e.target.closest('[data-clmake
 function clPreview(tok){const el=$('#pdfv');el.innerHTML=`<div class="pdfv-bar"><button class="btn" data-pvx><i data-lucide="arrow-right"></i>رجوع</button><b class="grow">معاينة صفحة الزبون</b></div><iframe class="clpvf" title="معاينة صفحة الزبون" src="t/#${esc(encodeURIComponent(tok))}&pv"></iframe>`;el.hidden=false;document.body.classList.add('pvopen');icons()}
 window.addEventListener('click',e=>{const a=e.target.closest('a[href$="&pv"]');if(!a||!a.closest('#app,#v6dlg'))return;const t=a.getAttribute('href').split('#').pop().replace(/&pv$/,'');if(!t)return;e.preventDefault();e.stopPropagation();clPreview(decodeURIComponent(t))},true);
 
-/* decision of 13/12 (trial): right after an order is approved for the first time, offer once to send the link.
-   The link is made first (waiting for the order to reach the server), so «إرسال بواتساب» is a plain link: no pop-up blocker.
-   «لاحقاً» sends nothing; the card in the order stays. No phone, offline, or an error: nothing is shown. */
-const clWaHref=(o,tok)=>{const c=dtClient(o),ph=waNum((c&&c.phone)||o.client.phone||''),nm=clName(o);
- return `https://wa.me/${ph}?text=${encodeURIComponent(`السلام عليكم ${nm}، يمكنك متابعة طلبيتك من هنا:\n${clUrl(tok)}`)}`};
-async function clOffer(oid){if(dealOf(oid)||VISITS.some(v=>v.oid===oid&&v.lk))return;const o0=orders.find(x=>x.id===oid);if(!o0||!CANW()||!navigator.onLine||!(window.AUTH&&AUTH.sb))return;
- const c=dtClient(o0);if(waNum((c&&c.phone)||o0.client.phone||'').length<8)return;
- let r=null;for(let i=0;i<8;i++){await new Promise(z=>setTimeout(z,i?1500:600));r=await AUTH.sb.rpc('admin_client_link',{p_order:oid});if(!r.error)break;const m=String(r.error.message||'');if(!/not_found|not_approved/.test(m))return}
- if(!r||r.error||!r.data||!r.data.token)return;CL[oid]={token:r.data.token,opens:r.data.opens||0,last_open:r.data.last_open||null};
- const o=orders.find(x=>x.id===oid)||o0;if(view==='order'&&curOrder===oid)render(true);if($('#v6dlg')&&!$('#v6dlg').hidden)return;
- const nm=String(dn(o.client)||'').trim();
- const p=askDlg({title:'سُجّلت الطلبية',msg:`إرسال رابط المتابعة إلى ${nm&&nm!=='بدون اسم'?nm:'الزبون'}؟ يرى حالة طلبيته ومنتجاته، بدون أسعار.`,
-  html:`<a class="btn wa clsendnow" href="${esc(clWaHref(o,r.data.token))}" target="_blank" rel="noopener"><i data-lucide="send"></i>إرسال بواتساب</a>`,ok:'لاحقاً',cancel:''});
- const a=document.querySelector('#v6dlg .clsendnow'),k0=document.querySelector('#v6dlg [data-v6ok]');if(k0)k0.className='btn';if(window.lucide)try{lucide.createIcons()}catch(e){}
- if(a)a.addEventListener('click',()=>setTimeout(()=>{const k=document.querySelector('#v6dlg [data-v6ok]');if(k)k.click()},50));await p}
+/* 26/12 (asked): nothing is offered any more after an order is recorded; the link is made and sent from the order («رابط الزبون») */
 /* ======================================================================
    26/12 (asked) — before any offer, the client looks at his salon in 3D on his page and answers: «موافق على التصميم», or «طلب تعديل» with a message.
    o.dz = {st:'ok'|'chg', at, t, g}: t = what he wants changed, g = the design he answered (the fields below of each salon, as written then). When the manager changes the design

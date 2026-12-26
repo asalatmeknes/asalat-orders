@@ -1,4 +1,4 @@
-/* Asalat Orders — the paper of the price offer for the client page, built 20261226040803 by build.py from src/js/app. Do not edit. */
+/* Asalat Orders — the paper of the price offer for the client page, built 20261226085936 by build.py from src/js/app. Do not edit. */
 (()=>{
 const prefs={lang:"ar"},pdfLang=()=>"ar",isRTL=()=>true,trText=s=>s,unitText=s=>s,esc=s=>s;
 const dlN=v=>{const s=String(v==null?'':v).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/٫/g,'.').replace(/[,\s،٬]/g,'');return /^\d+(\.\d{1,2})?$/.test(s)?+s:NaN};

@@ -10,7 +10,7 @@ with sync_playwright() as p:
     synced = lambda: wait(A, "window.__ev('!Object.keys(dirty).length')", 15000); yes = lambda P=A: P.locator('#v6dlg [data-v6ok]').click()
     cw, W = device(b, fs); login(W, '0502222222', 'temp123'); home(W)
     print('— recorded from the last button of the salon')
-    E(A, "(()=>{order=blank();order.client={nick:'بو سعيد',name:'سعيد علي',phone:'',emirate:''};const it=newSalon();it.shape='L';it.wood=Object.assign(it.wood,{A:'400',B:'300'});ensure(it);order.items=[it];view='new';step=1;edit=0;sstep=SLAST;render();return 1})()"); A.wait_for_timeout(300)
+    E(A, "(()=>{order=blank();order.client={nick:'بو سعيد',name:'سعيد علي',phone:'0522565633',emirate:''};const it=newSalon();it.shape='L';it.wood=Object.assign(it.wood,{A:'400',B:'300'});ensure(it);order.items=[it];view='new';step=1;edit=0;sstep=SLAST;render();return 1})()"); A.wait_for_timeout(300)
     for i in range(6):
         if E(A, 'view') == 'home': break
         if A.is_visible('#v6dlg'): A.click('#v6dlg button:not([data-v6ok])')
@@ -19,6 +19,7 @@ with sync_playwright() as p:
     O = E(A, "(orders.find(o=>o.client.nick==='بو سعيد')||{}).id"); ok('recorded, back on the home page', E(A, 'view') == 'home' and bool(O) and E(A, "orders.find(o=>o.id==='%s').status" % O) == 'saved'); synced(); W.wait_for_timeout(2500)
     seen = "window.__ev('orders.some(o=>o.id===\"%s\")')" % O; nots = lambda: fs.j("select data->>'k' k from docs where col='fnotes' and data->>'to' <> 'mgr'")[0]
     ok('the worker has neither the order nor a notice', not W.evaluate(seen) and nots() == [])
+    ok('26/12: no window after recording, no link made by itself', not A.is_visible('#v6dlg') and fs.j('select 1 from client_links')[0] == [])
     print('— the client'); tok = E(A, "(async()=>(await AUTH.sb.rpc('admin_client_link',{p_order:'%s'})).data.token)()" % O)
     def client():
         cc = b.new_context(viewport={'width': 390, 'height': 844}); block_cdn(cc); cc.expose_binding('__sb', lambda s, r: fs.handle(s, r)); cc.add_init_script(SUPA_JS); C = cc.new_page(); C.errs = []; C.on('pageerror', lambda e: C.errs.append(str(e))); C.on('dialog', lambda d: d.accept()); C.goto(f'http://127.0.0.1:{PORT}/t/#{tok}'); return C

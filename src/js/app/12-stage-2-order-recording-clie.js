@@ -67,9 +67,9 @@ async function approveOrder(){if(approving)return;if(!order.items.length){toast(
   recordOrder(miss)}
  finally{setTimeout(()=>{approving=false},600)}}
 /* the order is recorded (the workers do not see it before it is confirmed), then the home page */
-function recordOrder(miss){const first=!(order.dates&&order.dates.approved),was=order.status==='saved';
+function recordOrder(miss){const was=order.status==='saved';
   linkClient();order.status='saved';if(!order.stage)order.stage='new';order.missing=miss;order.dates=Object.assign({},order.dates,{approved:order.dates&&order.dates.approved||Date.now()});save();persist(order,true);if(was)ntEdited(order);
-  const id=order.id;if(first&&typeof clOffer==='function')clOffer(id);order=blank();step=0;edit=null;store('asalat-draft',order);toast(was?'حُفظ التعديل':'سُجّلت الطلبية');/* 26/12 (asked): back to the home page, on the orders, the new one first */HT='o';view='home';render();window.scrollTo(0,0)}
+  order=blank();step=0;edit=null;store('asalat-draft',order);toast(was?'حُفظ التعديل':'سُجّلت الطلبية');/* 26/12 (asked): back to the home page, on the orders, the new one first */HT='o';view='home';render();window.scrollTo(0,0)}
 /* 26/12 (asked): «حفظ الصالون» finishes: the order is recorded with what is missing and he is back on the home page. Not in a measuring visit; a draft already
    confirmed by a payment would reach the workers at once, so it is asked first */
 function salonSaved(){/* every product since 26/12 */if(vsOn())return false;if(isDraft(order)&&oConf(order)){step=2;render();approveOrder();return true}recordOrder(orderMissing(order));return true}

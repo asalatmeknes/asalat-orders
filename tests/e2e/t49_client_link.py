@@ -41,16 +41,10 @@ with sync_playwright() as p:
     A.click('.clk [data-clmake]'); wait(A, "!!document.querySelector('.clk a.wa')", 8000)
     pv = A.get_attribute('.clk [data-clpv]', 'href'); t2 = pv.split('/t/#')[1].replace('&pv', ''); n0 = fs.j("select opens from client_links")[0][0]['opens']
     C.goto(pv.replace(pv.split('/t/')[0], f'http://127.0.0.1:{PORT}')); C.reload(); ok('21/12: «معاينة» shows the page without counting it', wait(C, "!!document.querySelector('.stp')", 10000) and fs.j("select opens from client_links")[0][0]['opens'] == n0)
-    # trial (13/12): offer to send the link right after approving an order
+    # 26/12 (asked): nothing is offered any more after recording an order
     E(A, """(()=>{const it=newSalon();it.shape='L';it.room='المجلس';it.wood=Object.assign(it.wood,{A:'300',B:'200'});ensure(it);order=blank();order.client={nick:'سالم',name:'',phone:'0501231234',emirate:'دبي'};order.items=[it];view='new';render();setTimeout(()=>approveOrder(),0);return 1})()""")
     wait(A, "!document.getElementById('v6dlg').hidden"); A.click('#v6dlg [data-v6ok]')
-    ok('after approving: «اعتُمدت الطلبية» offers to send the link', wait(A, "!!document.querySelector('#v6dlg:not([hidden]) .clsendnow')", 15000))
-    h = A.get_attribute('#v6dlg .clsendnow', 'href'); import urllib.parse as U2
-    ok('…a WhatsApp link to سالم with his tracking link', h.startswith('https://wa.me/971501231234') and 'زبوننا العزيز' in U2.unquote(h) and '/t/#' in U2.unquote(h), h[:80])
-    A.screenshot(path='/tmp/cl_offer.png')
-    A.click('#v6dlg [data-v6ok]'); A.wait_for_timeout(400)
-    if A.query_selector('.clk') is None and A.query_selector('[data-dtcl]'): A.click('[data-dtcl]')
-    ok('«لاحقاً» closes it; the order keeps its link card', A.query_selector('#v6dlg').is_hidden() and wait(A, "!!document.querySelector('.clk a.wa')", 5000))
+    A.wait_for_timeout(4000); ok('26/12: after recording: no window to send the link', A.query_selector('#v6dlg').is_hidden())
     E(A, """(()=>{order=blank();order.client={nick:'بدون رقم',name:'',phone:''};const it=newSalon();it.shape='L';it.room='x';it.wood=Object.assign(it.wood,{A:'300',B:'200'});ensure(it);order.items=[it];view='new';render();setTimeout(()=>approveOrder(),0);return 1})()""")
     wait(A, "!document.getElementById('v6dlg').hidden"); A.click('#v6dlg [data-v6ok]'); A.wait_for_timeout(5000)
     ok('no phone: nothing offered', A.query_selector('#v6dlg').is_hidden())
