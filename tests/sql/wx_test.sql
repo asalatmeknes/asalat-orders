@@ -21,10 +21,10 @@ select 'X04 too early', public.wx_scan('2027-01-04 20:59+04')=0;
 insert into public.docs(path,data) values ('clients/c1','{"id":"c1","emirate":"أبوظبي"}'),('orders/o1','{"id":"o1","status":"saved","stage":"ready","clientId":"c1","client":{"emirate":"عجمان"},"dlv":{"d":"2027-01-05","w":["w2"]}}'),
   ('orders/o2','{"id":"o2","status":"saved","stage":"done","client":{"emirate":"الفجيرة"},"dlv":{"d":"2027-01-05"}}'),('orders/o3','{"id":"o3","status":"saved","stage":"ready","client":{"emirate":"الشارقة"},"dlv":{"d":"2027-01-06"}}');
 select public.wx_scan(:nt) as x \gset
-select 'X05 the workshop, and the emirate of the delivery only', :x=2 and (select string_agg(e,',' order by e) from public.wx_run)='أبوظبي,دبي';
+select 'X05 the workshop, and the emirate of the delivery only', :x=2 and (select string_agg(e,',' order by e) from public.wx_run)='@,أبوظبي';
 select 'X06 it says who asks, 4 decimals', bool_and(headers->>'User-Agent' like 'AsalatMeknes%' and body->>'lat' ~ '^\d+\.\d{1,4}$') from net.calls where url like '%api.met.no%';
 select 'X07 not asked twice', public.wx_scan(:nt)=0 and (select count(*) from net.calls where url like '%api.met.no%')=2 and (select count(*) from public.docs where path='wx/2027-01-05')=0;
-insert into net._http_response(id,status_code,content) select req,200,pg_temp.fc(:day,case when e='دبي' then '{"rain":3}'::jsonb else '{"wind":15}'::jsonb end) from public.wx_run;
+insert into net._http_response(id,status_code,content) select req,200,pg_temp.fc(:day,case when e='@' then '{"rain":3}'::jsonb else '{"wind":15}'::jsonb end) from public.wx_run;
 select public.wx_scan(:nt) as x \gset
 select 'X08 the day is written', data->'p'->0->>'e'='دبي' and data->'p'->0->'al'='[{"a":8,"b":10,"k":"rain"}]' and data->'p'->1->'al'='[{"a":13,"b":17,"k":"wind"}]' and (data->'p'->1->>'wind')='54' from public.docs where path='wx/2027-01-05';
 select 'X09 the manager: both', count(*)=2 from public.docs where col='fnotes' and data->>'to'='mgr' and data->>'k'='wx';
@@ -32,7 +32,7 @@ select 'X10 who goes there: both. The other: the workshop only', (select count(*
 select 'X11 the words', data->>'title'='مطر غداً في دبي من 08:00 إلى 10:00. أدخلوا الأغراض' and data->'tr'->>'en'='Rain tomorrow in Dubai, 08:00 to 10:00. Bring things in' from public.docs where col='fnotes' and data->>'to' like '3333%';
 select 'X12 once', public.wx_scan(:nt)=0 and (select count(*) from public.docs where col='fnotes' and data->>'k'='wx')=5;
 select 'X13 the morning: asked again', public.wx_scan('2027-01-05 06:04+04')=2;
-insert into net._http_response(id,status_code,content) select req,200,pg_temp.fc(:day,case when e='دبي' then '{"rain":3}'::jsonb else '{}'::jsonb end) from public.wx_run where k='m';
+insert into net._http_response(id,status_code,content) select req,200,pg_temp.fc(:day,case when e='@' then '{"rain":3}'::jsonb else '{}'::jsonb end) from public.wx_run where k='m';
 select public.wx_scan('2027-01-05 06:09+04') as x \gset
 select 'X14 what is over is not said again', (select count(*) from public.docs where col='fnotes' and data->>'title' like '%اليوم%')=3 and (select data->'p'->1->'al' from public.docs where path='wx/2027-01-05')='[]';
 delete from public.docs where col='fnotes'; select public.wx_save((:cfg)::jsonb||'{"to":"all","ok":true}') as x \gset
@@ -49,9 +49,25 @@ select 'X19 heat and fog', public.wx_read(pg_temp.fc('2027-01-08','{"heat":46,"f
 select 'X20 an answer without the day is an error', public.wx_read(pg_temp.fc('2027-01-08','{}')::jsonb,'2027-01-20','{"wind":40,"rain":1,"heat":43}')='{"err": true}';
 select pg_temp.bad('X25 a place outside the country', $q$select public.wx_save('{"fc":"دبي","ll":[33.9,-5.5],"to":"all","hh":21,"L":{"wind":40,"rain":1,"heat":43}}')$q$);
 select public.wx_save((:cfg)::jsonb||'{"ll":[25.123456,55.234567]}') as x \gset
-select public.wx_get('2027-01-09','n','دبي') as x \gset
+select public.wx_get('2027-01-09','n','@') as x \gset
 select public.wx_get('2027-01-09','n','عجمان') as x \gset
 select 'X26 the exact place of the workshop, 4 decimals; the others as before', (select string_agg(body->>'lat',',' order by id) from (select * from net.calls order by id desc limit 2) z)='25.1235,25.4052';
+-- the road: the workshop in Al Dhaid, a delivery in Abu Dhabi and one in the city of Sharjah
+delete from public.docs where col in ('fnotes','orders') or path='wx/2027-01-11'; delete from public.wx_run;
+select public.wx_save((:cfg)::jsonb||'{"fc":"الشارقة","nm":"الذيد","ll":[25.2065,55.9637],"rt":{"أبوظبي":["الشارقة","دبي","أبوظبي","مكناس"],"مراكش":["دبي"]},"T":{"rain":{"ar":"أدخلوا الأغراض"},"road":{"ar":"غطّوا الحمولة","en":"Cover the load"}}}') as x \gset
+select 'X27 the road is kept, only real places', data->'rt'='{"أبوظبي":["الشارقة","دبي"]}' or data->'rt'='{"أبوظبي":["دبي","الشارقة"]}' from public.docs where path='wx/cfg';
+insert into public.docs(path,data) values ('orders/o7','{"id":"o7","status":"saved","client":{"emirate":"أبوظبي"},"dlv":{"d":"2027-01-11","w":["w2"]}}'),('orders/o8','{"id":"o8","status":"saved","client":{"emirate":"الشارقة"},"dlv":{"d":"2027-01-11","w":["w3"]}}');
+select public.wx_scan('2027-01-10 21:04+04') as x \gset
+select 'X28 four places: the workshop, two deliveries, Dubai on the way', :x=4 and (select string_agg(e,',' order by e collate "C") from public.wx_run)='@,أبوظبي,الشارقة,دبي';
+insert into net._http_response(id,status_code,content) select req,200,pg_temp.fc('2027-01-11',case when e='دبي' then '{"rain":3,"heat":47}'::jsonb else '{}'::jsonb end) from public.wx_run;
+select public.wx_scan('2027-01-10 21:09+04') as x \gset
+select 'X29 rain on the way: who drives there and the manager, not the others; no heat', (select count(*) from public.docs where col='fnotes')=2 and (select count(*) from public.docs where col='fnotes' and data->>'to' like '2222%')=1;
+select 'X30 the words', data->>'title'='مطر غداً في الطريق إلى أبوظبي (دبي) من 08:00 إلى 10:00. غطّوا الحمولة' and data->'tr'->>'en'='Rain tomorrow on the road to Abu Dhabi (Dubai), 08:00 to 10:00. Cover the load' from public.docs where col='fnotes' and data->>'to'='mgr';
+select 'X31 the page: the workshop first, by its name; the road last', data->'p'->0->>'e'='الذيد' and data->'p'->0->'fc'='true' and data->'p'->3->'rd'='["أبوظبي"]' and data->'p'->3->'u'='["w2"]' from public.docs where path='wx/2027-01-11';
+select 'X32 in the morning the road again', public.wx_scan('2027-01-11 06:04+04')=1;
+insert into net._http_response(id,status_code,content) select req,200,pg_temp.fc('2027-01-11','{"rain":3}'::jsonb) from public.wx_run where k='m';
+select public.wx_scan('2027-01-11 06:09+04') as x \gset
+select 'X33 …still on the way', count(*)=2 from public.docs where col='fnotes' and data->>'title' like 'مطر اليوم في الطريق إلى أبوظبي (دبي)%';
 select pg_temp.as_user('22222222-2222-2222-2222-222222222222'); set role authenticated;
 select 'X21 a worker reads the weather', count(*)>0 from public.docs where col='wx';
 select pg_temp.bad('X22 …does not change it', $q$select public.wx_save('{"fc":"دبي","to":"all","hh":21,"L":{"wind":40,"rain":1,"heat":43}}')$q$);
