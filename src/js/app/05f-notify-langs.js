@@ -52,6 +52,7 @@ dqyes:['ደንበኛው በዋጋው ተስማምቷል', 'الكليان واف
 dqno:['ደንበኛው በዋጋው ላይ ለውጥ ይፈልጋል', 'الكليان بغا تعديل فعرض الثمن', 'الزبون عايز تعديل في عرض السعر', 'The client wants a change to the offer', 'Le client demande une modification du devis'],
 dqmsg:['የስምምነት መልእክቱ መድረሱ አልተረጋገጠም', 'ما أكدتيش وصول رسالة الموافقة', 'لسه ما أكدتش وصول رسالة الموافقة', 'The agreement message is not confirmed yet', 'Message d’accord pas encore confirmé'],
 dcmsg:['የተፈረመው ውል መድረሱ አልተረጋገጠም', 'ما أكدتيش وصول العقد الموقّع', 'لسه ما أكدتش وصول العقد الموقّع', 'The signed contract message is not confirmed yet', 'Contrat signé : message pas encore confirmé'],
+dinf:['ደንበኛው ለውሉ የሚያስፈልገውን መረጃ ልኳል', 'الكليان صيفط المعلومات ديال العقد', 'الزبون بعت بيانات العقد', 'The client sent the details for the contract', 'Le client a envoyé ses informations pour le contrat'],
 dcgot:['ደንበኛው ትዕዛዙን መቀበሉን አረጋግጧል', 'الكليان أكد استلام الطلبية', 'الزبون أكد استلام الطلبية', 'The client confirmed the delivery', 'Le client a confirmé la réception'],
 dcsign:['ደንበኛው ውሉን ፈርሟል', 'الكليان وقّع العقد', 'الزبون وقّع العقد', 'The client signed the contract', 'Le client a signé le contrat'],
 cask:['አዲስ የደንበኛ ጥያቄ', 'سؤال جديد من كليان', 'استفسار جديد من زبون', 'New question from a client', 'Nouvelle question d’un client'],
