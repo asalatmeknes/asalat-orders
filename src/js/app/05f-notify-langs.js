@@ -4,6 +4,8 @@
 const NTR={
 ann:['ከሥራ አስኪያጁ የተላከ ማስታወቂያ', 'إعلان من المدير', 'إعلان من المدير', 'Announcement from the manager', 'Annonce du gérant'],
 wx:['የአየር ሁኔታ ማስጠንቀቂያ', 'تنبيه ديال الطقس', 'تنبيه طقس', 'Weather warning', 'Alerte météo'],
+wx1:['ጥንቃቄ፦ የአየር ሁኔታ', 'رد بالك: الطقس', 'خد بالك: الطقس', 'Take care: the weather', 'Attention : météo'],
+wx2:['አደጋ፦ የአየር ሁኔታ', 'خطر: الطقس', 'خطر: الطقس', 'Danger: the weather', 'Danger : météo'],
   chat:['','','','New message in order chat','Nouveau message sur la commande'],
 oassign:['አዲስ ትዕዛዝ ተሰጥቶሃል', 'عندك طلبية جديدة', 'طلبية جديدة ليك', 'New order assigned to you', 'Nouvelle commande pour vous'],
 osheet:['የምርት ወረቀት ታድሷል', 'تبدلات ورقة التصنيع', 'ورقة التصنيع اتحدثت', 'Production sheet updated', 'Fiche de fabrication mise à jour'],

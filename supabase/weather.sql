@@ -1,9 +1,10 @@
 -- =====================================================================
 -- Asalat Orders — «تنبيهات الطقس»: tomorrow's weather, every evening (asked 26/12, chosen on the model)
 -- Run AFTER push.sql, attendance.sql, visits.sql and followups.sql (re-runnable; changes no existing data).
---   wx/cfg      { id, on, fc the emirate of the workshop, ll its exact place [lat, lon] and nm its name when he gave them, rt {emirate: [the emirates crossed on the way there]}, to 'all'|'out' who is told about another emirate, L {wind km/h, rain mm, heat °C}, hh the hour, am again in the morning,
+--   wx/cfg      { id, on, fc the emirate of the workshop, ll its exact place [lat, lon] and nm its name when he gave them, rt {emirate: [the emirates crossed on the way there]}, to 'all'|'out' who is told about another emirate, L {wind km/h, rain mm, heat °C: [yellow from, red from], fog 1|2}, hh the hour, am again in the morning,
 --                 ok say it when the weather is normal, T {rain|wind|fog|heat|road: {ar, am, en}} what the workers have to do (road: those who drive through) }
---   wx/<day>    { id, d, at, to, m (checked again in the morning), p: [ { e, fc, u [the workers who go there, '*' = not known], rd [only crossed: the emirates they drive to], wind, rain, heat, fog, al: [{k, a, b}], err } ] }
+--   wx/<day>    { id, d, at, to, m (checked again in the morning), p: [ { e, fc, u [the workers who go there, '*' = not known], rd [only crossed: the emirates they drive to], wind, rain, heat, fog, al: [{k, a, b, l 1 yellow «انتباه» | 2 red «خطر»}], err } ] }
+--   wxs/<day>   { id, d, s: {uid: {n name, k: {warning: when he pressed «فهمت»}}} }: read by the manager only
 -- The workshop is looked at every evening; another emirate only when a delivery (orders.dlv.d), a measuring appointment or a follow-up to deliver is planned there the next day.
 -- 26/12: the road too: a delivery in Abu Dhabi crosses Sharjah and Dubai. The workshop has its own place ('@' in wx_run), apart from the city of its emirate.
 -- The forecast: MET Norway, Locationforecast (CC BY 4.0, also for companies). Its rules: a User-Agent that says who we are, 4 decimals at most, not on the hour, never asked again
@@ -16,6 +17,17 @@ do $$ begin
   create policy docs_wx_upd on public.docs as restrictive for update to anon, authenticated using (split_part(path,'/',1) <> 'wx') with check (split_part(path,'/',1) <> 'wx');
   drop policy if exists docs_wx_del on public.docs;
   create policy docs_wx_del on public.docs as restrictive for delete to anon, authenticated using (split_part(path,'/',1) <> 'wx');
+end $$;
+
+do $$ begin
+  drop policy if exists docs_wxs_read on public.docs;
+  create policy docs_wxs_read on public.docs as restrictive for select to anon, authenticated using (col <> 'wxs' or public.is_manager());
+  drop policy if exists docs_wxs_ins on public.docs;
+  create policy docs_wxs_ins on public.docs as restrictive for insert to anon, authenticated with check (split_part(path,'/',1) <> 'wxs');
+  drop policy if exists docs_wxs_upd on public.docs;
+  create policy docs_wxs_upd on public.docs as restrictive for update to anon, authenticated using (split_part(path,'/',1) <> 'wxs') with check (split_part(path,'/',1) <> 'wxs');
+  drop policy if exists docs_wxs_del on public.docs;
+  create policy docs_wxs_del on public.docs as restrictive for delete to anon, authenticated using (split_part(path,'/',1) <> 'wxs');
 end $$;
 
 -- the questions asked to the service, and their answers
@@ -68,6 +80,10 @@ begin
     on conflict (d,k,e) do update set req = excluded.req, tries = wx_run.tries + 1, at = excluded.at;
 end $$;
 
+-- a limit: yellow (0) or red (1); a single number (before 26/12) is the yellow one
+create or replace function public.wx_lim(L jsonb, k text, i int) returns numeric language sql immutable as $$
+  select case jsonb_typeof(L->k) when 'array' then (L->k->>i)::numeric when 'number' then case when i = 0 then (L->>k)::numeric end end $$;
+
 -- the answer of the service → the day between 05:00 and 22:00 in Dubai, and what is above the limits
 create or replace function public.wx_read(j jsonb, p_d date, L jsonb) returns jsonb
 language plpgsql set search_path = public as $$
@@ -80,11 +96,11 @@ begin
   select count(*) into n from wx_h where wind is not null and heat is not null;
   if n < 3 then return jsonb_build_object('err', true); end if;
   select jsonb_build_object('wind', round(max(wind)), 'rain', round(sum(rain),1), 'heat', round(max(heat)), 'fog', max(fog) >= 50) into r from wx_h;
-  for x in select 'rain' k, min(h) a, max(h) b from wx_h where rain >= .1 having (r->>'rain')::numeric >= (L->>'rain')::numeric
-    union all select 'wind', min(h), max(h) from wx_h where round(wind) >= (L->>'wind')::numeric having count(*) > 0
+  for x in select 'rain' k, min(h) a, max(h) b from wx_h where rain >= .1 having (r->>'rain')::numeric >= public.wx_lim(L,'rain',0)
+    union all select 'wind', min(h), max(h) from wx_h where round(wind) >= public.wx_lim(L,'wind',0) having count(*) > 0
     union all select 'fog', min(h), max(h) from wx_h where fog >= 50 having count(*) > 0
-    union all select 'heat', min(h), max(h) from wx_h where round(heat) >= (L->>'heat')::numeric having count(*) > 0
-  loop if x.a is not null then al := al || jsonb_build_array(jsonb_build_object('k', x.k, 'a', x.a, 'b', x.b + 1)); end if; end loop;
+    union all select 'heat', min(h), max(h) from wx_h where round(heat) >= public.wx_lim(L,'heat',0) having count(*) > 0
+  loop if x.a is not null then al := al || jsonb_build_array(jsonb_build_object('k', x.k, 'a', x.a, 'b', x.b + 1, 'l', case when x.k = 'fog' then coalesce((L->>'fog')::int,1) when (r->>x.k)::numeric >= public.wx_lim(L,x.k,1) then 2 else 1 end)); end if; end loop;
   return r || jsonb_build_object('al', al);
 exception when others then return jsonb_build_object('err', true);
 end $$;
@@ -99,16 +115,17 @@ create or replace function public.wx_nm(e text, lg text) returns text language s
 drop function if exists public.wx_say(jsonb,text,jsonb,boolean,text);
 create or replace function public.wx_say(a jsonb, e text, T jsonb, m boolean, lg text, rd jsonb) returns text language sql immutable as $$
   select case lg
-    when 'am' then format('%s %s፦ %s፣ ከ%s እስከ %s ሰዓት (24 ሰዓት አቆጣጠር)። %s', case when m then 'ዛሬ' else 'ነገ' end, case when w.t is null then w.n else format('ወደ %s በሚወስደው መንገድ (%s)', w.t, w.n) end, (array['ዝናብ','ኃይለኛ ነፋስ','ጭጋግ','ከፍተኛ ሙቀት'])[i.n], h.a, h.b, x.t)
-    when 'en' then format('%s %s %s, %s to %s. %s', (array['Rain','Strong wind','Fog','Extreme heat'])[i.n], case when m then 'today' else 'tomorrow' end, case when w.t is null then 'in ' || w.n else format('on the road to %s (%s)', w.t, w.n) end, h.a, h.b, x.t)
-    else format('%s %s %s من %s إلى %s. %s', (array['مطر','ريح قوية','ضباب','حر شديد'])[i.n], case when m then 'اليوم' else 'غداً' end, case when w.t is null then 'في ' || w.n else format('في الطريق إلى %s (%s)', w.t, w.n) end, h.a, h.b, x.t) end
-  from (select array_position(array['rain','wind','fog','heat'], a->>'k') n) i, (select lpad(a->>'a',2,'0') || ':00' a, lpad(a->>'b',2,'0') || ':00' b) h,
+    when 'am' then format('%s %s፦ %s፣ ከ%s እስከ %s ሰዓት (24 ሰዓት አቆጣጠር)። %s', case when m then 'ዛሬ' else 'ነገ' end, case when w.t is null then w.n else format('ወደ %s በሚወስደው መንገድ (%s)', w.t, w.n) end, (array['ዝናብ','ኃይለኛ ነፋስ','ጭጋግ','ከፍተኛ ሙቀት','ከባድ ዝናብ','አደገኛ ነፋስ','ጥቅጥቅ ያለ ጭጋግ','አደገኛ ሙቀት'])[i.n], h.a, h.b, x.t)
+    when 'en' then format('%s %s %s, %s to %s. %s', (array['Rain','Strong wind','Fog','Strong heat','Heavy rain','Dangerous wind','Dense fog','Dangerous heat'])[i.n], case when m then 'today' else 'tomorrow' end, case when w.t is null then 'in ' || w.n else format('on the road to %s (%s)', w.t, w.n) end, h.a, h.b, x.t)
+    else format('%s %s %s من %s إلى %s. %s', (array['مطر','ريح قوية','ضباب','حر شديد','مطر غزير','ريح خطيرة','ضباب كثيف','حر خطير'])[i.n], case when m then 'اليوم' else 'غداً' end, case when w.t is null then 'في ' || w.n else format('في الطريق إلى %s (%s)', w.t, w.n) end, h.a, h.b, x.t) end
+  from (select array_position(array['rain','wind','fog','heat'], a->>'k') + case when a->>'l' = '2' then 4 else 0 end n) i, (select lpad(a->>'a',2,'0') || ':00' a, lpad(a->>'b',2,'0') || ':00' b) h,
     (select case when rd is not null and T ? 'road' then 'road' else a->>'k' end k) g, lateral (select coalesce(nullif(T->g.k->>lg,''), T->g.k->>'ar', '') t) x,
     (select public.wx_nm(e, lg) n, (select string_agg(public.wx_nm(v, lg), case lg when 'ar' then ' و' else ', ' end) from jsonb_array_elements_text(rd) v) t) w $$;
 
-create or replace function public.wx_note(p_to text, p_ar text, p_am text, p_en text, p_key text, p_t bigint) returns void
+drop function if exists public.wx_note(text,text,text,text,text,bigint);
+create or replace function public.wx_note(p_to text, p_ar text, p_am text, p_en text, p_key text, p_t bigint, p_l int) returns void
 language plpgsql security definer set search_path = public as $$
-begin perform public.fput('fnotes/n' || md5('wx' || p_key || p_to), jsonb_strip_nulls(jsonb_build_object('k','wx','to',p_to,'title',p_ar,'tr',case when p_en is not null then jsonb_build_object('am',p_am,'en',p_en) end,'from','','at',p_t))); end $$;
+begin perform public.fput('fnotes/n' || md5('wx' || p_key || p_to), jsonb_strip_nulls(jsonb_build_object('k','wx','to',p_to,'title',p_ar,'tr',case when p_en is not null then jsonb_build_object('am',p_am,'en',p_en) end,'from','','at',p_t,'lv',p_l))); end $$;
 
 -- on the road the heat is no warning
 create or replace function public.wx_road(res jsonb, x jsonb) returns jsonb language sql immutable as $$
@@ -133,17 +150,17 @@ begin
     if q ? 'err' then bad := bad + 1; continue; end if;
     for a in select * from jsonb_array_elements(q->'al') loop
       n := n + 1; ky := p_d || p_k || (q->>'e') || (a->>'k');
-      perform public.wx_note('mgr', public.wx_say(a, q->>'e', c->'T', m, 'ar', q->'rd'), public.wx_say(a, q->>'e', c->'T', m, 'am', q->'rd'), public.wx_say(a, q->>'e', c->'T', m, 'en', q->'rd'), ky, t);
+      perform public.wx_note('mgr', public.wx_say(a, q->>'e', c->'T', m, 'ar', q->'rd'), public.wx_say(a, q->>'e', c->'T', m, 'am', q->'rd'), public.wx_say(a, q->>'e', c->'T', m, 'en', q->'rd'), ky, t, coalesce((a->>'l')::int,1));
       for r in select uid, worker_id from public.profiles where role = 'worker' and status = 'active' loop
         if (q->>'fc')::boolean or c->>'to' = 'all' or q->'u' ? '*' or q->'u' ? coalesce(r.worker_id,'-') then
-          perform public.wx_note(r.uid::text, public.wx_say(a, q->>'e', c->'T', m, 'ar', q->'rd'), public.wx_say(a, q->>'e', c->'T', m, 'am', q->'rd'), public.wx_say(a, q->>'e', c->'T', m, 'en', q->'rd'), ky, t); end if;
+          perform public.wx_note(r.uid::text, public.wx_say(a, q->>'e', c->'T', m, 'ar', q->'rd'), public.wx_say(a, q->>'e', c->'T', m, 'am', q->'rd'), public.wx_say(a, q->>'e', c->'T', m, 'en', q->'rd'), ky, t, coalesce((a->>'l')::int,1)); end if;
       end loop;
     end loop;
   end loop;
   -- no answer is never «normal weather»: the manager is told
-  if bad > 0 then perform public.wx_note('mgr', 'تعذّر جلب طقس الغد. تحقق منه بنفسك هذه الليلة.', 'የነገን የአየር ሁኔታ ማግኘት አልተቻለም።', 'Tomorrow''s weather could not be fetched. Please check it yourself tonight.', p_d || p_k || 'err', t);
+  if bad > 0 then perform public.wx_note('mgr', 'تعذّر جلب طقس الغد. تحقق منه بنفسك هذه الليلة.', 'የነገን የአየር ሁኔታ ማግኘት አልተቻለም።', 'Tomorrow''s weather could not be fetched. Please check it yourself tonight.', p_d || p_k || 'err', t, null);
   elsif n = 0 and not m and coalesce((c->>'ok')::boolean,false) then
-    for r in select 'mgr' x union all select uid::text from public.profiles where role = 'worker' and status = 'active' loop perform public.wx_note(r.x, 'طقس الغد عادي.', 'የነገ የአየር ሁኔታ መደበኛ ነው።', 'Normal weather tomorrow.', p_d || 'ok', t); end loop;
+    for r in select 'mgr' x union all select uid::text from public.profiles where role = 'worker' and status = 'active' loop perform public.wx_note(r.x, 'طقس الغد عادي.', 'የነገ የአየር ሁኔታ መደበኛ ነው።', 'Normal weather tomorrow.', p_d || 'ok', t, null); end loop;
   end if;
 end $$;
 
@@ -171,7 +188,7 @@ begin
     begin insert into public.notify_log(eid) values ('wx-' || r.k || '-' || r.d); exception when unique_violation then continue; end;
     perform public.wx_done(r.d, r.k, c);
   end loop;
-  delete from public.wx_run where d < w::date - 7; delete from public.docs where col = 'wx' and data->>'d' < (w::date - 30)::text;
+  delete from public.wx_run where d < w::date - 7; delete from public.docs where col in ('wx','wxs') and data->>'d' < (w::date - 30)::text;
   return n;
 end $$;
 
@@ -181,13 +198,14 @@ declare k text; g text; T jsonb := '{}'; x jsonb; d jsonb;
 begin
   if not public.is_manager() then raise exception 'forbidden'; end if;
   if public.wx_place(p->>'fc') is null or coalesce(p->>'to','') not in ('all','out') or coalesce((p->>'hh')::int,0) not between 17 and 22
-    or coalesce((p->'L'->>'wind')::numeric,0) not between 15 and 100 or coalesce((p->'L'->>'rain')::numeric,0) not between .1 and 50 or coalesce((p->'L'->>'heat')::numeric,0) not between 30 and 55 then raise exception 'bad'; end if;
+    or not coalesce((select bool_and(coalesce(public.wx_lim(p->'L',z.k,0),0) between z.a and z.b and coalesce(public.wx_lim(p->'L',z.k,1), public.wx_lim(p->'L',z.k,0)+1) > public.wx_lim(p->'L',z.k,0) and coalesce(public.wx_lim(p->'L',z.k,1),z.a) <= z.b)
+      from (values ('wind',10,120),('rain',.1,100),('heat',25,60)) z(k,a,b)), false) then raise exception 'bad'; end if;
   foreach k in array array['rain','wind','fog','heat','road'] loop x := '{}';
     foreach g in array array['ar','am','en'] loop if btrim(coalesce(p->'T'->k->>g,'')) <> '' then x := x || jsonb_build_object(g, left(btrim(p->'T'->k->>g),200)); end if; end loop;
     T := T || jsonb_build_object(k, x);
   end loop;
   d := jsonb_build_object('id','cfg','on',coalesce((p->>'on')::boolean,false),'fc',p->>'fc','to',p->>'to','hh',(p->>'hh')::int,'am',coalesce((p->>'am')::boolean,false),'ok',coalesce((p->>'ok')::boolean,false),
-    'L',jsonb_build_object('wind',(p->'L'->>'wind')::numeric,'rain',(p->'L'->>'rain')::numeric,'heat',(p->'L'->>'heat')::numeric),'T',T,'at',public.fnow());
+    'L',jsonb_build_object('wind',p->'L'->'wind','rain',p->'L'->'rain','heat',p->'L'->'heat','fog',case when p->'L'->>'fog' = '2' then 2 else 1 end),'T',T,'at',public.fnow());
   if jsonb_typeof(p->'ll') = 'array' then
     if (p->'ll'->>0)::numeric not between 22 and 27 or (p->'ll'->>1)::numeric not between 51 and 57 then raise exception 'bad'; end if;
     d := d || jsonb_build_object('ll', jsonb_build_array(round((p->'ll'->>0)::numeric,4), round((p->'ll'->>1)::numeric,4)));
@@ -202,9 +220,23 @@ begin
   return jsonb_build_object('ok', true, 'cfg', d);
 end $$;
 
-revoke all on function public.wx_place(text), public.wx_oe(jsonb), public.wx_out(date), public.wx_places(date,jsonb), public.wx_road(jsonb,jsonb), public.wx_nm(text,text), public.wx_get(date,text,text), public.wx_read(jsonb,date,jsonb), public.wx_say(jsonb,text,jsonb,boolean,text,jsonb),
-  public.wx_note(text,text,text,text,text,bigint), public.wx_done(date,text,jsonb), public.wx_scan(timestamptz), public.wx_save(jsonb) from public, anon, authenticated;
-grant execute on function public.wx_save(jsonb) to authenticated;
+-- a worker pressed «فهمت» on one or more warnings
+create or replace function public.wx_seen(p_d text, p_k jsonb) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare d jsonb; me text := auth.uid()::text; k text; m jsonb;
+begin
+  if not public.is_active() or p_d !~ '^\d{4}-\d\d-\d\d$' or jsonb_typeof(p_k) <> 'array' or jsonb_array_length(p_k) > 30 or not exists(select 1 from public.docs where path = 'wx/' || p_d) then return jsonb_build_object('ok', false); end if;
+  perform pg_advisory_xact_lock(hashtext('wxs' || p_d));
+  select data into d from public.docs where path = 'wxs/' || p_d;
+  d := coalesce(d, jsonb_build_object('id', p_d, 'd', p_d, 's', '{}'::jsonb)); m := coalesce(d->'s'->me->'k', '{}'::jsonb);
+  for k in select left(x,80) from jsonb_array_elements_text(p_k) x loop if not m ? k then m := m || jsonb_build_object(k, public.fnow()); end if; end loop;
+  perform public.fput('wxs/' || p_d, d || jsonb_build_object('s', (d->'s') || jsonb_build_object(me, jsonb_build_object('n', (select name from public.profiles where uid = auth.uid()), 'k', m))));
+  return jsonb_build_object('ok', true);
+end $$;
+
+revoke all on function public.wx_lim(jsonb,text,int), public.wx_seen(text,jsonb), public.wx_place(text), public.wx_oe(jsonb), public.wx_out(date), public.wx_places(date,jsonb), public.wx_road(jsonb,jsonb), public.wx_nm(text,text), public.wx_get(date,text,text), public.wx_read(jsonb,date,jsonb), public.wx_say(jsonb,text,jsonb,boolean,text,jsonb),
+  public.wx_note(text,text,text,text,text,bigint,int), public.wx_done(date,text,jsonb), public.wx_scan(timestamptz), public.wx_save(jsonb) from public, anon, authenticated;
+grant execute on function public.wx_save(jsonb), public.wx_seen(text,jsonb) to authenticated;
 do $$ begin
   if exists(select 1 from pg_extension where extname = 'pg_cron') then
     perform cron.unschedule(jobid) from cron.job where jobname = 'asalat-wx-scan';

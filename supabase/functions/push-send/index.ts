@@ -25,7 +25,7 @@ function message(n: Record<string, any>, id: string, L = 'ar', a: unknown = null
   }
   if (n.k === 'ann' || n.k === 'wx') {    // 25/12: the manager's announcement to all: his words, in the reader's language when they were translated
     const x = n.tr?.[L] || (L === 'fr' && n.tr?.en) || n.title;
-    return pack({ title: t(n.k), body: String(x || '').slice(0, 400), tag: id, url: n.k === 'wx' ? '#w' : '#n' });
+    return pack({ title: t(n.k === 'wx' && n.lv ? 'wx' + n.lv : n.k), body: String(x || '').slice(0, 400), tag: id, url: n.k === 'wx' ? '#w' : '#n' });
   }
   const what = n.fid ? `${ltr ? t('w_follow') + ' ' : 'م-'}${pad(n.no)}${n.title ? ' · ' + String(n.title).slice(0, 60) : ''}`
     : n.oid ? `${t('w_order')} #${pad(n.ono)}${n.crid && n.title ? ' · ' + String(n.title).slice(0, 40) : ''}${n.dept ? ' · ' + String(n.dept).slice(0, 30) + (n.step ? ': ' + String(n.step).slice(0, 40) : '') : ''}` : ['pushoff', 'pmiss', 'pgone'].includes(n.k) ? String(n.from || t('w_worker')).slice(0, 40) : n.k === 'test' ? t('w_works') : t('w_open');
