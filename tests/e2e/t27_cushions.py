@@ -26,10 +26,10 @@ with sync_playwright() as p:
     ok('typed count framed', 'on' in A.get_attribute('#cnA1', 'class'))
     for kk in ('A1','A2','B'): A.click('#cseg%s .cops button >> nth=0' % kk); A.wait_for_timeout(150)  # 18/12: a typed size outside 75–100 is now asked before going on
     A.click('[data-next]'); A.wait_for_timeout(300)
-    ok('all chosen → goes on', E(A, "sstep") == 8)
+    ok('all chosen → goes on, to the tables (26/12)', E(A, "sstep") == 9)
     E(A, "(()=>{delete order.items[0].cush.B;sstep=7;render();return 1})()"); A.click('[data-next]'); A.wait_for_timeout(300)
     A.click('#v6dlg [data-v6no]'); A.wait_for_timeout(300)
-    ok('«لاحقاً» goes on anyway', E(A, "sstep") == 8)
+    ok('«لاحقاً» goes on anyway', E(A, "sstep") == 9)
     E(A, "(()=>{prefs.font='xl';applyTheme&&applyTheme();document.querySelector('#tabbar').style.paddingBottom='60px';return 1})()"); A.wait_for_timeout(600)
     ok('«التالي» bar always above the tab bar (tall tab bar)', A.evaluate("document.querySelector('.wnav').getBoundingClientRect().bottom<=document.querySelector('#tabbar').getBoundingClientRect().top+1"), A.evaluate("[document.querySelector('.wnav').getBoundingClientRect().bottom,document.querySelector('#tabbar').getBoundingClientRect().top]"))
     ok('a tap on «التالي» reaches it, not the tab bar', A.evaluate("(()=>{const r=document.querySelector('[data-next]').getBoundingClientRect();return !!document.elementFromPoint(r.left+r.width/2,r.bottom-2).closest('[data-next]')})()"))

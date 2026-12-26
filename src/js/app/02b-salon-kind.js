@@ -9,7 +9,7 @@
    ===================================================================== */
 const SVN={full:['صالون كامل','خشب وإسفنج ومخدات وطاولات'],wood:['خشب فقط','للنجار: بدون إسفنج ولا مخدات'],foam:['إسفنج فقط','القياس مباشرة على الإسفنج']};
 const svTail=it=>sW(it)?' · خشب فقط':sF(it)?' · إسفنج فقط':'';
-const sstN=(it,i)=>i===4&&sF(it)?'قياس الإسفنج':i===7&&sF(it)?'المخدات':i===10&&sW(it)?'شكل الخشب ولونه':i===10&&sF(it)?'الأقمشة':SST[i]||'',sstL=it=>SST.map((_,i)=>sstN(it,i));
+const sstN=(it,i)=>i===4&&sF(it)?'قياس الإسفنج':i===7&&sF(it)?'المخدات':i===10&&!sW(it)&&!s3dOk(it)?(sF(it)?'الأقمشة':'الخشب والأقمشة'):SST[i]||'',sstL=it=>SST.map((_,i)=>sstN(it,i));
 /* a corner by its name in this version: the carpenter has no foam corner, the foam order no triangular box */
 const ctN=(it,k)=>sW(it)&&k==='cushion'?'خشب الزاوية':(CTYPE[k]||{}).n||'',ctD=(it,k)=>sW(it)?({cushion:'قطعة خشب كاملة',tri:'بوكس مثلث + خشب مقصوص',pass:'ضلع يمر حتى الجدار'}[k]||CTYPE[k].d):sF(it)&&k==='tri'?'إسفنج مقصوص، بدون البوكس':(CTYPE[k]||{}).d||'';
 const svTri=(it,s)=>sF(it)?s.replace(/fill="#6b4a2b"/g,'fill="#ffffff"').replace(/<text[^>]*>بوكس مثلث<\/text>/,''):s;

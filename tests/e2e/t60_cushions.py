@@ -1,7 +1,7 @@
 from base import *
 build(); srv = serve(); fs = FakeSupa()
 TXT = """(async()=>{const o=JSON.parse(JSON.stringify(%s));const _p=pText,T=[];pText=(...a)=>{T.push(String(a[2]));return _p(...a)};try{await sheetPDF(o,[0],'all',{},TPLS.all)}finally{pText=_p}return T.join(' | ')})()"""
-NEW = """(()=>{order=blank();order.client={nick:'زبون المخدات',name:'',phone:'0501231299',emirate:'دبي'};const it=newSalon();it.shape='L';order.items.push(it);edit=0;step=1;view='new';
+NEW = """(()=>{order=blank();order.client={nick:'زبون المخدات',name:'',phone:'0501231299',emirate:'دبي'};const it=newSalon();delete it.cdes;it.shape='L';order.items.push(it);edit=0;step=1;view='new';
  it.wood.A='400';it.wood.B='300';sstep=7;tab='mat';render();return 1})()"""
 with sync_playwright() as p:
     b = launch(p)
@@ -25,7 +25,7 @@ with sync_playwright() as p:
         if 'تجربة' in json.dumps(fs.j("select data from docs where path='meta/settings'"), ensure_ascii=False): break
         A.wait_for_timeout(500)
     ok('saved in the database', 'تجربة' in json.dumps(fs.j("select data from docs where path='meta/settings'")[0], ensure_ascii=False), (json.dumps(fs.j("select path from docs"),ensure_ascii=False)[:300], E(A, "JSON.stringify((settings.cdes||[]).map(m=>m.n))"), E(A, "setDirty()"), E(A,'SET_SEC')))
-    print('— order: designs on the cushions (model ج)')
+    print('— order: designs on the cushions (model ج)'); E(A, '(S3_SH.length=0,1)')   # 26/12: this stage is now only for a shape without a 3D; here every shape is taken as one
     E(A, NEW); A.wait_for_timeout(400)
     for cid in [e.get_attribute('id') for e in A.query_selector_all('.cseg')]:
         A.click('#%s .cops button >> nth=0' % cid); A.wait_for_timeout(150)

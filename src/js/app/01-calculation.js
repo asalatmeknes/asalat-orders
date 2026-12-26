@@ -101,8 +101,8 @@ function issues(it){if(isSimple(it))return issuesSimple(it);const out=[];
   if(c[k].mat<=0)out.push(`الضلع ${k}: لا يبقى طول للإسفنج بعد الزوايا والمساند.`);
   else if(!sW(it))c[k].segs.forEach(g=>{if(!g.cn)out.push(g.chg?`الإسفنج ${g.name}: تغيّر الطول من ${f1(g.chg)} إلى ${f1(g.len)}‎ cm، اختر عدد المخدات من جديد.`:`الإسفنج ${g.name}: اختر عدد المخدات (${f1(g.len)}‎ cm).`);else if(g.bad)out.push(`الإسفنج ${g.name}: مقاس المخدة ${f1(g.cs)}‎ cm خارج الحد 75–100.`);/* 12/12: a count written by hand is accepted; an unusual size is only a warning on the card, not a missing item */});
   c[k].boxes.forEach(([x,y])=>{if(x<0||y>c[k].wood)out.push(`بوكس وسط ${k} يخرج عن طول الخشب.`)})});
- /* 16/12: a new salon needs a design for each cushion (old orders are not asked) */
- if(it.cdreq&&!sW(it)){const n=cdMissing(it).length;if(n)out.push(`تصميم المخدات: ${n} ${n===1?'مخدة':'مخدات'} بدون تصميم.`)}
+ /* 16/12: a new salon needs a design for each cushion (old orders are not asked; 26/12: nor a salon with a 3D, where they are chosen) */
+ if(it.cdreq&&!sW(it)&&!s3dOk(it)){const n=cdMissing(it).length;if(n)out.push(`تصميم المخدات: ${n} ${n===1?'مخدة':'مخدات'} بدون تصميم.`)}
  /* entrance right/left (10/12): C is shorter by nature (the entrance), so no A–C check; only warn when the open wall (B for right, D for left)
 is longer than the wall facing it */
 if(it.shape==='O'){const a=num(it.wood.A),cc=num(it.wood.C),b=num(it.wood.B),dd=num(it.wood.D),g=cjoin(it);
