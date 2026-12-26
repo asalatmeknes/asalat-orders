@@ -29,7 +29,7 @@ function vOrderView(){const o=orders.find(x=>x.id===curOrder);if(!o)return `<div
  ${pzOk&&o.stage==='paused'?`<div class="dtpzon"><span><b>الطلبية موقوفة مؤقتاً</b><small>عند التشغيل ترجع إلى «${esc(ostName(o.prevStage||'new'))}»</small></span><button class="btn" data-dtpz="${o.id}"><i data-lucide="play"></i>تشغيل</button></div>`:''}
  ${DT.rc?rc.replace('<details class="rc">','<details class="rc" open>'):''}${top?clCard(o):''}${dlBar(o)}${ctNeed(o)&&!dlTells(o)?ctCard(o):''}
  ${DT.cl&&!top&&typeof clCard==='function'?clCard(o)+(ctNeed(o)?'':ctCard(o)):''}
- ${typeof arcBar==='function'?arcBar(o):''}${lkBar(o)}${lkLinks(o)}
+ ${window.WX_READY?dldRow(o):''}${typeof arcBar==='function'?arcBar(o):''}${lkBar(o)}${lkLinks(o)}
  ${saved&&!nc&&act.length?`<small class="dtprog" role="progressbar" aria-valuemin="0" aria-valuemax="${act.length}" aria-valuenow="${done}"><b>${done}</b> <span>من</span> <b>${act.length}</b> <span>منتجات تم تنفيذها أو تسليمها</span></small>`:''}
 </div>
  <div class="dttabs" role="tablist">${tabs.map(([k,n,c])=>`<button role="tab" data-dttab="${k}" aria-selected="${DT.tab===k}">${n}${c!==''?` <span class="cnt">${c}</span>`:''}</button>`).join('')}</div>

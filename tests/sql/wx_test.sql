@@ -1,0 +1,54 @@
+\set ON_ERROR_STOP 0
+\pset footer off
+insert into auth.users(id,email,raw_user_meta_data) values ('11111111-1111-1111-1111-111111111111','p1@x','{"name":"المدير"}'),('22222222-2222-2222-2222-222222222222','p2@x','{"name":"سعيد"}'),('33333333-3333-3333-3333-333333333333','p3@x','{"name":"أبيبي"}');
+create function pg_temp.as_user(u text) returns void language sql as $$ select set_config('request.jwt.claim.sub',u,false) $$;
+create function pg_temp.bad(n text, q text) returns void language plpgsql as $$ begin execute q; raise notice '% | f (accepted)', n; exception when others then raise notice '% | t', n; end $$;
+select pg_temp.as_user('11111111-1111-1111-1111-111111111111');
+update public.profiles set status='active', worker_id='w'||left(uid::text,1) where role='worker';
+-- a forecast of the service: hourly, in UTC. wind in m/s
+create function pg_temp.fc(day date, js jsonb) returns text language sql as $$
+  select jsonb_build_object('properties', jsonb_build_object('timeseries', jsonb_agg(jsonb_build_object('time', to_char((day + make_interval(hours => h)) at time zone 'Asia/Dubai' at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS"Z"'),
+    'data', jsonb_build_object('instant', jsonb_build_object('details', jsonb_build_object('air_temperature', case when js ? 'heat' and h between 11 and 15 then (js->>'heat')::numeric else 27 end, 'wind_speed', case when js ? 'wind' and h between 13 and 16 then (js->>'wind')::numeric else 3 end, 'fog_area_fraction', case when js ? 'fog' and h between 5 and 8 then 90 else 0 end)),
+      'next_1_hours', jsonb_build_object('details', jsonb_build_object('precipitation_amount', case when js ? 'rain' and h between 8 and 9 then (js->>'rain')::numeric else 0 end)))))))::text from generate_series(0,30) h $$;
+create function pg_temp.ans(day date, js jsonb, st int default 200) returns void language sql as $$ insert into net._http_response(id,status_code,content) select r.req, st, pg_temp.fc(day, js) from public.wx_run r where r.res is null and not exists(select 1 from net._http_response x where x.id = r.req) $$;
+\set day '''2027-01-05'''
+\set nt '''2027-01-04 21:04+04'''
+\set cfg '''{"on":true,"fc":"دبي","to":"out","hh":21,"am":true,"ok":false,"L":{"wind":40,"rain":1,"heat":43},"T":{"rain":{"ar":"أدخلوا الأغراض","en":"Bring things in","am":"አስገቡ"},"wind":{"ar":"ثبّتوا"},"fog":{"ar":"ض"},"heat":{"ar":"ح"}}}'''
+select 'X01 not switched on: nothing', public.wx_scan(:nt)=0;
+select 'X02 saved', public.wx_save(:cfg)->>'ok'='true';
+select pg_temp.bad('X03 an unknown place', $q$select public.wx_save('{"fc":"مكناس","to":"all","hh":21,"L":{"wind":40,"rain":1,"heat":43}}')$q$);
+select 'X04 too early', public.wx_scan('2027-01-04 20:59+04')=0;
+insert into public.docs(path,data) values ('clients/c1','{"id":"c1","emirate":"أبوظبي"}'),('orders/o1','{"id":"o1","status":"saved","stage":"ready","clientId":"c1","client":{"emirate":"عجمان"},"dlv":{"d":"2027-01-05","w":["w2"]}}'),
+  ('orders/o2','{"id":"o2","status":"saved","stage":"done","client":{"emirate":"الفجيرة"},"dlv":{"d":"2027-01-05"}}'),('orders/o3','{"id":"o3","status":"saved","stage":"ready","client":{"emirate":"الشارقة"},"dlv":{"d":"2027-01-06"}}');
+select public.wx_scan(:nt) as x \gset
+select 'X05 the workshop, and the emirate of the delivery only', :x=2 and (select string_agg(e,',' order by e) from public.wx_run)='أبوظبي,دبي';
+select 'X06 it says who asks, 4 decimals', bool_and(headers->>'User-Agent' like 'AsalatMeknes%' and body->>'lat' ~ '^\d+\.\d{1,4}$') from net.calls where url like '%api.met.no%';
+select 'X07 not asked twice', public.wx_scan(:nt)=0 and (select count(*) from net.calls where url like '%api.met.no%')=2 and (select count(*) from public.docs where path='wx/2027-01-05')=0;
+insert into net._http_response(id,status_code,content) select req,200,pg_temp.fc(:day,case when e='دبي' then '{"rain":3}'::jsonb else '{"wind":15}'::jsonb end) from public.wx_run;
+select public.wx_scan(:nt) as x \gset
+select 'X08 the day is written', data->'p'->0->>'e'='دبي' and data->'p'->0->'al'='[{"a":8,"b":10,"k":"rain"}]' and data->'p'->1->'al'='[{"a":13,"b":17,"k":"wind"}]' and (data->'p'->1->>'wind')='54' from public.docs where path='wx/2027-01-05';
+select 'X09 the manager: both', count(*)=2 from public.docs where col='fnotes' and data->>'to'='mgr' and data->>'k'='wx';
+select 'X10 who goes there: both. The other: the workshop only', (select count(*) from public.docs where col='fnotes' and data->>'to' like '2222%')=2 and (select count(*) from public.docs where col='fnotes' and data->>'to' like '3333%')=1;
+select 'X11 the words', data->>'title'='مطر غداً في دبي من 08:00 إلى 10:00. أدخلوا الأغراض' and data->'tr'->>'en'='Rain tomorrow in Dubai, 08:00 to 10:00. Bring things in' from public.docs where col='fnotes' and data->>'to' like '3333%';
+select 'X12 once', public.wx_scan(:nt)=0 and (select count(*) from public.docs where col='fnotes' and data->>'k'='wx')=5;
+select 'X13 the morning: asked again', public.wx_scan('2027-01-05 06:04+04')=2;
+insert into net._http_response(id,status_code,content) select req,200,pg_temp.fc(:day,case when e='دبي' then '{"rain":3}'::jsonb else '{}'::jsonb end) from public.wx_run where k='m';
+select public.wx_scan('2027-01-05 06:09+04') as x \gset
+select 'X14 what is over is not said again', (select count(*) from public.docs where col='fnotes' and data->>'title' like '%اليوم%')=3 and (select data->'p'->1->'al' from public.docs where path='wx/2027-01-05')='[]';
+delete from public.docs where col='fnotes'; select public.wx_save((:cfg)::jsonb||'{"to":"all","ok":true}') as x \gset
+select 'X15 the next evening', public.wx_scan('2027-01-05 21:04+04')=2;
+select pg_temp.ans('2027-01-06','{}'); select public.wx_scan('2027-01-05 21:09+04') as x \gset
+select 'X16 normal weather: said, since he asked for it', count(*)=3 and bool_and(data->>'title'='طقس الغد عادي.') from public.docs where col='fnotes';
+delete from public.docs where col='fnotes'; select public.wx_scan('2027-01-06 21:04+04') as x \gset
+select pg_temp.ans('2027-01-07','{}',500); select public.wx_scan('2027-01-06 21:09+04') as x \gset
+select 'X17 no answer: asked again', tries=2 from public.wx_run where d='2027-01-07';
+select pg_temp.ans('2027-01-07','{}',500); select public.wx_scan('2027-01-06 21:14+04') as x \gset
+select pg_temp.ans('2027-01-07','{}',500); select public.wx_scan('2027-01-06 21:19+04') as x \gset
+select 'X18 three times, then the manager is told; never «normal»', count(*)=1 and bool_and(data->>'to'='mgr' and data->>'title' like 'تعذّر%') from public.docs where col='fnotes';
+select 'X19 heat and fog', public.wx_read(pg_temp.fc('2027-01-08','{"heat":46,"fog":1}')::jsonb,'2027-01-08','{"wind":40,"rain":1,"heat":43}')->'al'='[{"a":5,"b":9,"k":"fog"},{"a":11,"b":16,"k":"heat"}]';
+select 'X20 an answer without the day is an error', public.wx_read(pg_temp.fc('2027-01-08','{}')::jsonb,'2027-01-20','{"wind":40,"rain":1,"heat":43}')='{"err": true}';
+select pg_temp.as_user('22222222-2222-2222-2222-222222222222'); set role authenticated;
+select 'X21 a worker reads the weather', count(*)>0 from public.docs where col='wx';
+select pg_temp.bad('X22 …does not change it', $q$select public.wx_save('{"fc":"دبي","to":"all","hh":21,"L":{"wind":40,"rain":1,"heat":43}}')$q$);
+select pg_temp.bad('X23 …nor write a day', $q$insert into public.docs(path,data) values ('wx/2027-02-01','{}')$q$);
+select pg_temp.bad('X24 …nor run it', $q$select public.wx_scan()$q$);

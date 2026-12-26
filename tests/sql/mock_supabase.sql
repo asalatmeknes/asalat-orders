@@ -21,3 +21,7 @@ create schema if not exists net;
 create table if not exists net.calls(id serial primary key, url text, body jsonb, headers jsonb, at timestamptz default now());
 create or replace function net.http_post(url text, body jsonb, headers jsonb) returns bigint language sql as $$ insert into net.calls(url,body,headers) values (url,body,headers) returning id $$;
 grant usage on schema net to anon, authenticated; grant all on all tables in schema net to anon, authenticated; grant all on all sequences in schema net to anon, authenticated;
+
+-- 26/12: the weather: the question is kept, the test writes the answer
+create table if not exists net._http_response(id bigint, status_code int, content text, created timestamptz default now());
+create or replace function net.http_get(url text, params jsonb default '{}', headers jsonb default '{}', timeout_milliseconds int default 5000) returns bigint language sql as $$ insert into net.calls(url,body,headers) values (url,params,headers) returning id $$;

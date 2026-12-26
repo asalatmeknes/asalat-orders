@@ -1,7 +1,7 @@
 /* The texts of the notifications, in every language (the same as NK and NTR in the app: test t82) */
 // Lock-screen text: what happened and which order / follow-up — never money, never client details.
 export const TITLE = {
-  ann: 'إعلان من المدير',
+  ann: 'إعلان من المدير', wx: 'تنبيه طقس',
   oassign: 'طلبية جديدة مسندة إليك', osheet: 'تحديث ورقة التصنيع', oedit: 'تعديل على طلبية مسندة إليك', orec: 'تعليمات أو تسجيل جديد',
   opause: 'إيقاف طلبية', oresume: 'استئناف طلبية', ocancel: 'إلغاء طلبية',
   assign: 'متابعة جديدة مسندة إليك', edit: 'تعديل متابعة', reply: 'رد المدير على متابعة', note: 'رد العامل على متابعة',
@@ -26,6 +26,7 @@ export const CT = {
 export const LG = ['am', 'ar-MA', 'ar-EG', 'en', 'fr'];
 export const TR = {
   ann: ['ከሥራ አስኪያጁ የተላከ ማስታወቂያ', 'إعلان من المدير', 'إعلان من المدير', 'Announcement from the manager', 'Annonce du gérant'],
+  wx: ['የአየር ሁኔታ ማስጠንቀቂያ', 'تنبيه ديال الطقس', 'تنبيه طقس', 'Weather warning', 'Alerte météo'],
   oassign: ['አዲስ ትዕዛዝ ተሰጥቶሃል', 'عندك طلبية جديدة', 'طلبية جديدة ليك', 'New order assigned to you', 'Nouvelle commande pour vous'],
   osheet: ['የምርት ወረቀት ታድሷል', 'تبدلات ورقة التصنيع', 'ورقة التصنيع اتحدثت', 'Production sheet updated', 'Fiche de fabrication mise à jour'],
   oedit: ['በተሰጠህ ትዕዛዝ ላይ ለውጥ', 'تبدلات طلبية عندك', 'تعديل في طلبية معاك', 'Change to an order assigned to you', 'Commande modifiée'],
