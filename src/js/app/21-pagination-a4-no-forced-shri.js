@@ -43,18 +43,20 @@ async function sheetPDF(o,idxs,aud,shares,secs){const P=pdfNew(),prods=[];secs=s
  for(const i of idxs){const b=prodBlocks(o,i,aud,shares[i],secs);if(b&&b.length){if(idxs.length>1)b.unshift(bHead(itemName(o.items[i],i),{big:true}),bGap(4));prods.push({hd:{},blocks:b})}}
  if(!prods.length)return null;
  /* decision of 17/12: a cover page first (client, item names, tables, foam, wood colour, design, delivery place) */
- prods.unshift({hd:{},blocks:coverBlocks(o,idxs)});{const dv=delivBlocks(o,idxs);if(dv.length)prods.push({hd:{},blocks:dv})}try{P.img=await pImg(logoDoc())}catch(e){P.img=null}
+ if(OVS.dept!=='sew')prods.unshift({hd:{},blocks:coverBlocks(o,idxs)});else prods[0].blocks.unshift(...finHead(o,idxs,'ورقة الخياطة'));{const dv=OVS.dept?finBlocks(o,idxs,OVS.dept):delivBlocks(o,idxs);if(dv.length)prods.push({hd:{},blocks:dv})}try{P.img=await pImg(logoDoc())}catch(e){P.img=null}
  /* the numbered product list of the header (a salon's tables are listed after it) */
  const list=[];idxs.forEach(i=>{const it=o.items[i];list.push([itemName(it,i),String(isSimple(it)?qtyOf(it):1)]);if(it.type==='salon')tbList(it).forEach(t=>list.push(['    '+(TBT[t.type]||'طاولة')+(tbModelName(t)?' · '+tbModelName(t):''),String(Math.max(1,+t.qty||1))]))});
  /* decision of 11/12: a sheet for one curtain → no product line under the client (its place is in the details) */
  P.head={no:oNo(o),client:dn(o.client),cover:true,list:[]};P.h1=sheetHeadH(P.head);
  paginate(P,prods);sheetHeaderFooter(P);const bytes=await pdfBytes(P,{title:'ورقة تصنيع · '+dn(o.client)});return{bytes,pages:P.pages.length,dbg:P.dbg||[]}}
 
-async function makeSheet(o,only,aud,opt={}){const idxs=o.items.map((_,i)=>i).filter(i=>only==null||i===only);const shares={},secs=opt.secs||secsFor(aud);
+let SHQ=Promise.resolve();
+function makeSheet(o,only,aud,opt={}){const p=SHQ.then(()=>{ovsSet(opt.secs?'':audDp(aud));return makeSheet0(o,only,aud,opt).finally(()=>ovsSet(''))});SHQ=p.catch(()=>{});return p}
+async function makeSheet0(o,only,aud,opt={}){const idxs=o.items.map((_,i)=>i).filter(i=>only==null||i===only);const shares={},secs=opt.secs||secsFor(aud);
  if(!opt.noShare&&secs.includes('recs'))for(const i of idxs){const it=o.items[i],{mine,gen}=shareRecs(o,it,aud);if([...mine,...gen].some(mDone)){try{shares[i]=await ensureShare(o,i,aud)}catch(e){shares[i]=null}}}
  if(Object.values(shares).some(Boolean))saveOrderObj(o);
  const r=await sheetPDF(o,idxs,aud,shares,secs);if(!r)throw Object.assign(new Error('empty'),{code:idxs.some(i=>prodBlocks(o,i,aud,null,TPLS.all))?'nosec':'empty'});
- const nm=dn(o.client).replace(/[^\p{L}\p{N} _-]/gu,'').trim()||'بدون اسم',dd=new Date(),kind=only==null?'طلبية':o.items[only].type==='curtain'?'ستارة':'صالون',who=aud&&aud!=='all'?' - '+audName(aud):'';
+ const nm=dn(o.client).replace(/[^\p{L}\p{N} _-]/gu,'').trim()||'بدون اسم',dd=new Date(),kind=only==null?'طلبية':o.items[only].type==='curtain'?'ستارة':'صالون',who=aud&&aud.startsWith('dp:')?' - '+DP_N[aud.slice(3)]:aud&&aud!=='all'?' - '+audName(aud):'';
  return{bytes:r.bytes,pages:r.pages,dbg:r.dbg,filename:`ورقة تصنيع ${kind} ${nm}${who} ${dd.getDate()}-${dd.getMonth()+1}-${dd.getFullYear()}.pdf`.replace(/[^\p{L}\p{N} ._-]/gu,''),shares}}
 /* ---------- department sheet contents: interactive model (PDF09) ---------- */
 let TP=null;
@@ -77,9 +79,11 @@ async function openSheet0(o,only){
   try{const r=await makeSheet(JSON.parse(JSON.stringify(o)),only,aud,{noShare:true});pvSet(r.bytes,r.filename,shFileName(r.filename,0))}
   catch(e){pvClose();toast(e&&e.code==='nosec'?'لا يوجد في هذا المنتج محتوى خاص بقسمك':e&&e.code==='empty'?'لا توجد مقاسات بعد':'تعذّر إنشاء الورقة')}finally{SH=null}return}
  /* decision of 09/12 (2): the manager's sheet opens at once (complete, all departments); «إرسال للعمال» in the viewer notifies */
- SH={o,only,aud:'all'};pvOpen({title:shTitle(o),send:{oid:o.id,only}});
+ SH={o,only,aud:'all'};pvOpen({title:shTitle(o),send:{oid:o.id,only},dp:''});
  try{const r=await makeSheet(o,only,'all');pvSet(r.bytes,r.filename,shFileName(r.filename,0))}
  catch(e){pvClose();toast(e&&e.code==='empty'?'أدخل المقاسات أولاً':'تعذّر إنشاء الورقة، حاول مرة أخرى');console.error(e)}finally{SH=null}}
+/* the manager: the complete sheet or the one of a department */
+async function pvDept(k){const P0=PV,s=P0&&P0.send,o=s&&orders.find(x=>x.id===s.oid);if(!o||P0.dp===k)return;pvOpen({title:shTitle(o),send:s,dp:k});const me=PV;try{const r=await makeSheet(o,s.only,k?'dp:'+k:'all',{noShare:!!k});if(PV===me){SH={o,only:s.only,aud:'all'};const f=shFileName(r.filename,0);SH=null;pvSet(r.bytes,r.filename,f)}}catch(e){SH=null;console.warn("sheet",e);if(PV===me){const b=$('#pdfvp');if(b)b.innerHTML=`<p class="note pdfv-wait">${e&&(e.code==='nosec'||e.code==='empty')?'لا يوجد في هذه الطلبية عمل لهذا القسم':'تعذّر إنشاء الورقة، حاول مرة أخرى'}</p>`}}}
 async function pvSendWorkers(){const s=PV&&PV.send,o=s&&orders.find(x=>x.id===s.oid);if(!o)return;if(cfNeed(o)){toast('أكّد الطلبية أولاً: العمال لا يرونها بعد');return}
  const auds=[['all','جميع الأقسام'],...staff.depts.filter(d=>d.name).map(d=>['d:'+d.id,d.name]),...staff.workers.filter(w=>w.name).map(w=>['w:'+w.id,w.name+(w.dept?' · '+audName('d:'+w.dept):'')])];
  const ok=await askDlg({title:'إرسال الورقة للعمال',msg:'يصل إشعار للعمال المختارين، وتظهر لهم الطلبية وورقة قسمهم.',html:`<select id="pvaud" style="margin-top:10px">${auds.map(([v,t])=>`<option value="${esc(v)}">${esc(t)}</option>`).join('')}</select>`,ok:'إرسال'});

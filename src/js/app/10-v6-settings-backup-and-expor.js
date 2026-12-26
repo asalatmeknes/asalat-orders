@@ -56,9 +56,7 @@ function dfHtml(dis){const U=settings.unit||'cm';
  if(DFT==='salon')return `<div class="srow"><button class="nav prev" data-dft="home"><i data-lucide="chevron-right"></i>المقاسات الافتراضية</button></div><h3 class="dfh">مقاسات الصالون</h3>
  <div class="side dfx">${[['sd','depth','عمق الجلسة'],['sh','height','ارتفاع الإسفنج'],['sf','frontH','ارتفاع واجهة الخشب'],['sg','frontGap','ارتفاع الواجهة عن الأرض'],['sc','corner','مقاس الزاوية'],['sb','box','عرض البوكس'],['sa','arm','عرض المسند'],['sbt','backT','سمك الظهر'],['sbh','backH','ارتفاع الظهر']].map(([id,k,l])=>`<div class="dfrow"><label for="${id}">${l}</label><div class="unit dfin"><input id="${id}" data-set="${k}" inputmode="decimal" lang="en" dir="ltr" value="${esc(settings[k])}" ${dis}><span>cm</span></div></div>`).join('')}</div>`;
  if(DFT==='newcat')return mcNewHtml(dis);
- if(DFT==='woods')return `<div class="dftm">${wdEditor(dis)}</div>`;
- if(DFT==='fabs')return `<div class="dftm">${fbEditor(dis)}</div>`;
- if(DFT==='fsets')return `<div class="dftm">${fsEditor(dis)}</div>`;
+ if(DFT==='lib'||DFT==='woods'||DFT==='fabs'||DFT==='fsets'){if(DFT!=='lib'){LBX={t:DFT==='woods'?'w':'c',e:null,q:null,er:'',o:''};DFT='lib'}return `<div class="dftm">${lbHtml(dis)}</div>`}
  if(DFT==='cush')return `<div class="dftm">${cdEditor(dis)}</div>`;
  if(DFT==='sews')return `<div class="dftm">${swEditor(dis)}</div>`;
  if(DFT!=='home'&&mcGet(DFT))return `<div class="dftm">${tmEditor(DFT)}</div>`;
@@ -67,13 +65,11 @@ function dfHtml(dis){const U=settings.unit||'cm';
  <div class="side dfl"><button class="dfsec" data-dft="salon"><span class="dfic dfpic">${pPic('salon')}</span><span class="grow"><b>مقاسات الصالون</b><small>عمق الجلسة، الزاوية، البوكس، الظهر…</small></span><i data-lucide="chevron-left"></i></button></div>
  <span class="lbl dfcap">الموديلات</span>
  <div class="side dfl">${mcAll().map(c=>{const n=L.filter(m=>(m.type||'tbig')===c.id&&!m.del).length;return `<button class="dfsec" data-dft="${esc(c.id)}">${PIMG[c.id]?`<span class="dfic dfpic">${pPic(c.id)}</span>`:`<span class="dfic"><i data-lucide="${esc(c.ic)}"></i></span>`}<span class="grow"><b>${esc(c.name)}</b><small>${n?(n===1?'موديل واحد':n+' موديلات'):'لا توجد موديلات بعد'}</small></span><i data-lucide="chevron-left"></i></button>`}).join('')}
- <button class="dfsec" data-dft="woods"><span class="dfic"><i data-lucide="palette"></i></span><span class="grow"><b>ألوان الخشب</b><small>${woodAll().length} ألوان · في الطلبية وورقة التصنيع و3D</small></span><i data-lucide="chevron-left"></i></button>
- <button class="dfsec" data-dft="fabs"><span class="dfic"><i data-lucide="swatch-book"></i></span><span class="grow"><b>مكتبة الأقمشة</b><small>${fbAll().length?'عدد الأقمشة: '+fbAll().length:'الصورة والرقم والعرض'}</small></span><i data-lucide="chevron-left"></i></button>
- <button class="dfsec" data-dft="fsets"><span class="dfic"><i data-lucide="layout-grid"></i></span><span class="grow"><b>مجموعات الأقمشة</b><small>${fsAll().length?'عدد المجموعات: '+fsAll().length:'لاختيار القماش النهائي في صفحة 3D'}</small></span><i data-lucide="chevron-left"></i></button>
+ <button class="dfsec" data-dft="lib"><span class="dfic"><i data-lucide="swatch-book"></i></span><span class="grow"><b>الثوب والخشب</b><small>الكتالوجات: ${ctAll().length} · الواجهات: ${frAll().length} · ألوان الخشب: ${woodAll().length}</small></span><i data-lucide="chevron-left"></i></button>
  <button class="dfsec" data-dft="sews"><span class="dfic"><i data-lucide="scissors"></i></span><span class="grow"><b>مجموعات الخياطة</b><small>${swAll().length} مجموعات · الافتراضية: ${esc(swDef().n)}</small></span><i data-lucide="chevron-left"></i></button>
  <button class="dfsec" data-dft="cush"><span class="dfic"><i data-lucide="layers"></i></span><span class="grow"><b>تصاميم المخدات</b><small>${cdAll().length} موديلات · القماش A وB وC</small></span><i data-lucide="chevron-left"></i></button>
  ${dis?'':`<button class="dfsec dfadd" data-dft="newcat"><span class="dfic"><i data-lucide="plus"></i></span><span class="grow">إضافة قسم جديد</span></button>`}</div>`}
-window.addEventListener('click',e=>{const b=e.target.closest('[data-dft]');if(!b||!b.closest('#app'))return;e.stopPropagation();DFT=b.dataset.dft;TMED=null;CDED=null;FBED=FSED=null;FSK=FBERR='';TMPICK=false;render(true);window.scrollTo(0,0)});
+window.addEventListener('click',e=>{const b=e.target.closest('[data-dft]');if(!b||!b.closest('#app'))return;e.stopPropagation();DFT=b.dataset.dft;TMED=null;LBX={t:LBX.t,e:null,q:null,er:'',o:''};CDED=null;FBED=FSED=null;FSK=FBERR='';TMPICK=false;render(true);window.scrollTo(0,0)});
 const numEx=()=>esc((settings.numPrefix||'')+String(Math.max(+settings.numStart||1,1)).padStart(+settings.numPad||3,'0'));
 function setSecs(A){const dis=A?'':'disabled',n=settings.notif||{},adm=v=>v?'المدير فقط':'لكل المستخدمين',sa=!!settings.statusAdmin,ca=!!settings.clientAdmin,C=typeof lblCfg==='function'?lblCfg():null;
  return {
@@ -109,7 +105,7 @@ function vSettings(){const A=isAdmin(),S=setSecs(A),cur=SET_SEC&&S[SET_SEC]&&(A|
  ${SET_GROUPS.map(([g,ids])=>{const L=ids.filter(id=>A||!S[id].admin);return L.length?`<h3 class="stg-h">${g}</h3><div class="stg-list">${L.map(id=>{const s=S[id];return `<button class="stg-row" data-setsec="${id}"><span class="stg-ic stg-c${s.c}"><i data-lucide="${s.ic}"></i></span><span class="stg-t"><b>${s.t}</b>${s.sum?`<small>${s.sum}</small>`:''}</span><i data-lucide="chevron-left" class="stg-go"></i></button>`}).join('')}</div>`:''}).join('')}`}
  return `<div class="srow"><button class="nav prev" data-setsec=""><i data-lucide="chevron-right"></i>الإعدادات</button></div>
  <div class="stg-head"><span class="stg-ic stg-c${cur.c} stg-big"><i data-lucide="${cur.ic}"></i></span><h2>${cur.t}</h2></div>
- ${cur.html()}${HOLD_SECS.includes(SET_SEC)&&!(SET_SEC==='defaults'&&['fabs','fsets','sews'].includes(DFT)&&!setDirty())?`<div class="stg-bar"><button class="btn${setDirty()?' main':''}" data-hsave aria-disabled="${!setDirty()}"><i data-lucide="save"></i>حفظ التغييرات</button><button class="btn" data-hundo ${setDirty()?'':'hidden'}>تراجع</button></div>`:''}`}
+ ${cur.html()}${HOLD_SECS.includes(SET_SEC)&&!(SET_SEC==='defaults'&&(DFT==='sews'||DFT==='lib'&&LBX.t!=='w')&&!setDirty())?`<div class="stg-bar"><button class="btn${setDirty()?' main':''}" data-hsave aria-disabled="${!setDirty()}"><i data-lucide="save"></i>حفظ التغييرات</button><button class="btn" data-hundo ${setDirty()?'':'hidden'}>تراجع</button></div>`:''}`}
 function vBackup(){if(!isAdmin())return lockView('النسخ الاحتياطي');const ix=bkIndex(),fail=ix.lastErr&&(!ix.lastOk||ix.lastErr.at>ix.lastOk),kn={auto:'تلقائية',manual:'يدوية',safety:'نسخة أمان'};
  return `${back('more','المزيد')}<h2 style="margin-top:10px">النسخ الاحتياطي</h2>
  <div class="side"><p style="margin:0"><b>المزامنة</b> ترسل كل تعديل فوراً إلى أجهزتك. <b>النسخة الاحتياطية</b> صورة مستقلة مشفّرة لكل البيانات في لحظة معينة، تُستعمل للرجوع إليها.</p></div>

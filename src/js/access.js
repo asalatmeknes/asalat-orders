@@ -20,7 +20,7 @@
   function guard(e) {
     if (!ro()) return;
     const b = e.target.closest && e.target.closest('button,[data-view],[data-csel],label');
-    if (!b) return;
+    if (!b || b.closest('#srv,#srvdg')) return;   // 26/12: «أرقام الخدمات» decides by itself (a worker in charge makes his own request)
     const d = b.dataset || {};
     if (b.classList.contains('fab') && document.body.classList.contains('wfab')) return;   // 26/12: his own + (attendance, follow-ups), 06b-home-tabs.js
     if ((d.view && VIEWS.has(d.view)) || BLOCK.some(k => d[k] != null)) { e.preventDefault(); e.stopImmediatePropagation(); say(); }
@@ -30,7 +30,7 @@
   function lock(root) {
     if (!ro()) return;
     root.querySelectorAll('#app input, #app textarea, #app select').forEach(el => {
-      if (el.matches(FREE) || el.closest('.login')) return;
+      if (el.matches(FREE) || el.closest('.login,#srv')) return;
       if (el.type === 'checkbox' || el.type === 'radio' || el.tagName === 'SELECT') el.disabled = true; else el.readOnly = true;
     });
   }

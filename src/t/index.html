@@ -91,6 +91,7 @@ details.cd>summary{display:flex;justify-content:space-between;align-items:center
 input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;text-align:start}input::-webkit-date-and-time-value{text-align:start}.db.rd{color:#b3261e}
 .isp{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid #f1ece2}.isp svg{flex:none;width:44px;height:44px;border:1.5px solid var(--line);border-radius:12px;padding:9px;color:#0a66d6;background:#fff}.inl{display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--mut);font-size:15px;margin:0 2px 12px}.inl button{min-height:44px;border:0;background:none;font:inherit;color:var(--g);text-decoration:underline;cursor:pointer}
 .load{height:120px;border-radius:16px;background:linear-gradient(90deg,#eee8dc,#f6f2ea,#eee8dc);background-size:200% 100%;animation:sh 1.2s infinite}@keyframes sh{to{background-position:-200% 0}}
+.lks{display:flex;justify-content:center;gap:18px;margin-bottom:12px}.lks button{border:0;background:none;padding:0;font:inherit;font-weight:700;color:inherit;cursor:pointer}.lks i{display:block;width:62px;height:62px;border-radius:50%;background-size:165%;background-position:center;border:1.5px solid #0002;margin-bottom:3px}.lks [aria-pressed=true] i{box-shadow:0 0 0 3px #fff,0 0 0 6px #0A4040}.ldl .v3{opacity:.5}
 </style>
 </head>
 <body>
@@ -460,16 +461,17 @@ input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;displa
      a phone that cannot draw it simply has no card */
   /* 21/12: after delivery the page shows «تم التسليم», the after-sales service and the inquiries only (no 3D salon) */
   /* 26/12: he agrees to the design or asks for a change with a message (j.dz: v the design shown, st his answer to it, old = his answer to an earlier one). Under the 3D, before any offer; asked only once the 3D is drawn */
+  const LK = {}, lkN = () => { const k = Object.keys(LK); return k.length ? ' ' + k.map(i => LK[i] + 1).join(' و') : ''; };   /* 26/12: the looks kept for him: item → the one he is looking at */
   const DZ = { busy: false, err: '', seen: false, ask: false, t: '' }, dzE = document.getElementById('dz');
   const dzD = n => { const d = new Date(n); return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + d.getFullYear(); };
-  const dzDraw = s => { if (s) DZ.seen = true; if (!dzE || !j.dz) return; const Z = j.dz, dis = DZ.busy || pv ? ' disabled' : '', er = DZ.err ? `<p class="er" role="alert">${esc(DZ.err)}</p>` : '', yes = `<button type="button" class="db pr" data-dz="ok"${dis}>${DZ.busy && !DZ.ask ? 'جارٍ الإرسال…' : 'موافق على التصميم'}</button>`;
+  const dzDraw = s => { if (s) DZ.seen = true; if (!dzE || !j.dz) return; const Z = j.dz, dis = DZ.busy || pv ? ' disabled' : '', er = DZ.err ? `<p class="er" role="alert">${esc(DZ.err)}</p>` : '', yes = `<button type="button" class="db pr" data-dz="ok"${dis}>${DZ.busy && !DZ.ask ? 'جارٍ الإرسال…' : lkN() ? 'موافق على التشكيلة' + lkN() : 'موافق على التصميم'}</button>`;
     dzE.innerHTML = Z.st === 'ok' ? `<section class="cd dlv"><span class="ok" aria-hidden="true">✓</span><span><b>وافقتَ على التصميم</b><small>${dzD(Z.at)} · نجهّز لك عرض السعر.</small></span></section>`
       : !DZ.seen ? '' : DZ.ask ? `<section class="cd"><h2>طلب تعديل</h2><label class="stl" for="dzt" style="display:block;margin-bottom:8px">اكتب لنا التعديلات التي تريدها على التصميم.</label><textarea id="dzt" rows="4" maxlength="1000" placeholder="مثال: أريد لون خشب أفتح، ومساند مستقيمة" style="width:100%;font:inherit;font-size:16px;padding:12px;border:1.5px solid var(--line);border-radius:12px;background:#fff;color:var(--ink)">${esc(DZ.t)}</textarea>${er}<button type="button" class="db pr" data-dz="send"${dis}>${DZ.busy ? 'جارٍ الإرسال…' : 'إرسال الطلب'}</button><button type="button" class="db" data-dz="back"${DZ.busy ? ' disabled' : ''}>رجوع</button></section>`
       : Z.st === 'chg' ? `<section class="cd"><h2>وصلنا طلب التعديل</h2><p class="stl" style="white-space:pre-line">«${esc(Z.t || '')}»</p><p class="dis">سنعدّل التصميم، ثم يظهر لك هنا من جديد.</p>${er}<button type="button" class="db" data-dz="ask"${dis}>تعديل الطلب</button><button type="button" class="db" data-dz="ok"${dis}>لا أحتاج تعديلاً، موافق على التصميم</button></section>`
-      : `<section class="cd"><h2>التصميم</h2><p class="stl">${Z.old === 'chg' ? 'عدّلنا التصميم. اطّلع عليه ثم أخبرنا إن كان مناسباً.' : Z.old ? 'تغيّر التصميم بعد موافقتك. اطّلع عليه من جديد.' : 'اطّلع على صالونك بثلاثة أبعاد، ثم أخبرنا إن كان مناسباً.'}</p>${er}${yes}<button type="button" class="db" data-dz="ask"${dis}>طلب تعديل</button></section>`; };
+      : `<section class="cd"><h2>التصميم</h2><p class="stl">${Z.old === 'chg' ? 'عدّلنا التصميم. اطّلع عليه ثم أخبرنا إن كان مناسباً.' : Z.old ? 'تغيّر التصميم بعد موافقتك. اطّلع عليه من جديد.' : lkN() ? 'المس رقم كل تشكيلة لتراها، ثم وافق على التي تعجبك.' : 'اطّلع على صالونك بثلاثة أبعاد، ثم أخبرنا إن كان مناسباً.'}</p>${er}${yes}<button type="button" class="db" data-dz="ask"${dis}>طلب تعديل</button></section>`; };
   dzDraw();
   const dzSend = async (ok, t) => { DZ.busy = true; DZ.err = ''; dzDraw();
-    try { const r = await rpc('client_design', { p_token: tk, p_v: j.dz.v, p_ok: ok, p_t: t || null }, 20000); if (!r || !r.ok) throw new Error('dz'); j.dz = r.dz; DZ.ask = false; DZ.t = ''; const sp = document.getElementById('stp'); if (sp) sp.innerHTML = stp(); }
+    try { const r = await rpc('client_design', { p_token: tk, p_v: j.dz.v, p_ok: ok, p_t: t || null, ...(Object.keys(LK).length ? { p_lk: LK } : {}) }, 20000); if (!r || !r.ok) throw new Error('dz'); j.dz = r.dz; DZ.ask = false; DZ.t = ''; const sp = document.getElementById('stp'); if (sp) sp.innerHTML = stp(); }
     catch (x) { if (/changed/.test(String((x && x.message) || x))) return location.reload(); DZ.err = 'تعذّر الإرسال الآن. تحقّق من الاتصال ثم حاول مرة أخرى.'; }
     DZ.busy = false; dzDraw(); if (dzE) dzE.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); };
   document.addEventListener('input', e => { if (e.target.id === 'dzt') DZ.t = e.target.value; });
@@ -483,12 +485,15 @@ input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;displa
     const js = document.createElement('script'); js.src = '../js/salon3d.js?v=__BUILD__';
     js.onload = () => setTimeout(async () => { for (let n = 0; n < gs.length; n++) {
       if (SALON3D.miss && SALON3D.miss(gs[n].g)) continue;  /* 21/12: shown always, so a salon with missing measurements is left out */
-      const it = gs[n], im = await SALON3D.photos(it.g, id => rpc('client_photo', { p_token: tk, p_id: id }, 20000).catch(() => null));
+      const it = gs[n], ph = g => SALON3D.photos(g, id => rpc('client_photo', { p_token: tk, p_id: id }, 20000).catch(() => null)), im = await ph(it.g);
       let url = ''; try { url = SALON3D.shot(it.g, 480, 360, im); } catch (e) { console.warn(e); }
       if (!url) continue;
+      const M = it.lk && it.lk.length > 1 ? it.lk.map(l => ({ g: l.g })) : null, cur = M ? Math.min(it.li || 0, M.length - 1) : 0; if (M) { Object.assign(M[cur], { im, url }); LK[it.i] = cur; }
       const c = document.createElement('section'); c.className = 'cd';
-      c.innerHTML = `${gs.length > 1 ? `<h2>صالونك ${n + 1}</h2>` : ''}<button class="v3" type="button"><img alt="صالونك بثلاثة أبعاد" src="${url}"><span>اضغط لمشاهدته 3D</span></button><p class="dis">رسم للتوضيح، وقد تختلف الألوان والنقوش قليلاً عن الحقيقة.</p>`;
-      c.querySelector('button').onclick = () => { try { SALON3D.open(it.g, im); } catch (e) { console.warn(e); } };
+      c.innerHTML = `${gs.length > 1 ? `<h2>صالونك ${n + 1}</h2>` : ''}${M ? `<div class="lks">${it.lk.map((l, x) => `<button type="button" data-l="${x}" aria-pressed="${x === cur}"><i style="background-image:url(${/^data:image\/[a-z]+;base64,[A-Za-z0-9+/=]+$/.test(l.u || '') ? l.u : ''})"></i>${x + 1}</button>`).join('')}</div>` : ''}<button class="v3" type="button"><img alt="صالونك بثلاثة أبعاد" src="${url}"><span>اضغط لمشاهدته 3D</span></button><p class="dis">رسم للتوضيح، وقد تختلف الألوان والنقوش قليلاً عن الحقيقة.</p>`;
+      const open = () => { try { M ? SALON3D.open(M[LK[it.i]].g, M[LK[it.i]].im, { looks: it.lk, li: LK[it.i], onLook: async x => { await pick(x); SALON3D.close(); open(); } }) : SALON3D.open(it.g, im); } catch (e) { console.warn(e); } };
+      const pick = async x => { const m = M[x]; if (!m.url) { c.classList.add('ldl'); try { m.im = await ph(m.g); m.url = SALON3D.shot(m.g, 480, 360, m.im); } catch (e) { console.warn(e); } c.classList.remove('ldl'); if (!m.url) return; } LK[it.i] = x; c.querySelector('.v3 img').src = m.url; c.querySelectorAll('[data-l]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.l === x))); dzDraw(); };
+      c.querySelector('.v3').onclick = open; if (M) c.querySelector('.lks').onclick = e => { const b = e.target.closest('[data-l]'); if (b) pick(+b.dataset.l); };
       document.getElementById('v3').append(c); dzDraw(true);
     } }, 30);
     document.body.append(js);
