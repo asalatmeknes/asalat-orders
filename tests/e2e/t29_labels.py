@@ -12,7 +12,7 @@ with sync_playwright() as p:
     ok('PDF: one page per label, page = 60×40 mm', r['n'] == n and abs(float(r['box'][0]) - 170.08) < .5 and abs(float(r['box'][1]) - 113.39) < .5, r)
     r = E(A, "(async()=>{settings.lblO='v';const r=await labelsPDF(orders.find(x=>x.id===curOrder),[0],['w']);const t=new TextDecoder('latin1').decode(r.bytes);settings.lblO='h';return (t.match(/MediaBox \\[0 0 ([\\d.]+) ([\\d.]+)\\]/)||[]).slice(1)})()")
     ok('vertical: the page turns', abs(float(r[0]) - 113.39) < .5)
-    A.click('[data-dttab=sheets]'); A.wait_for_timeout(300)
+    E(A, "(()=>{const o=orders.find(x=>x.id===curOrder);o.status='saved';o.conf={at:1,by:'hand'};saveOrderObj(o);render(true);return 1})()"); A.click('[data-dttab=sheets]'); A.wait_for_timeout(300)
     ok('«ملصقات القطع» button in the sheets tab', A.locator('[data-labels]').count() == 1)
     A.click('[data-labels]'); A.wait_for_timeout(400)
     ok('dialog: kinds of pieces with counts', A.locator('[data-lblg]').count() >= 5)

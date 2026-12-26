@@ -93,6 +93,7 @@ with sync_playwright() as p:
         A.click('.cncord [data-cncmenu]'); A.click('.cncmenu [data-cncdl]'); A.wait_for_timeout(300)
         if A.query_selector('#shsheet:not([hidden]) [data-cncfile="0"]'): A.click('[data-cncfile="0"]')
     ok('manager downloads from the menu', dl.value.suggested_filename == 'masnad-R.nc'); E(A, "(()=>{document.querySelector('#shsheet').hidden=true;return 1})()")
+    E(A, "(()=>{const o=orders.find(x=>x.id===curOrder);o.status='saved';o.conf={at:1,by:'hand'};saveOrderObj(o);render(true);return 1})()"); 
     for tb in ('miss','media','sheets'):
         A.click(f'[data-dttab="{tb}"]'); A.wait_for_timeout(150)
         ok(f'19/12: no CNC block under the «{tb}» tab', A.query_selector('.cncord') is None)

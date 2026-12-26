@@ -25,7 +25,7 @@ with sync_playwright() as p:
     ok('tie-backs follow the front layer only; an older «split» becomes the front layer', r4 == '1,2,2', r4)
     ok('signatures at the end', 'المحمِّل' in r['last'] and 'المستلم' in r['last'])
     print('— in the app: the manager ticks the pieces')
-    A.click('[data-dttab=sheets]'); A.wait_for_timeout(300)
+    E(A, "(()=>{const o=orders.find(x=>x.id===curOrder);o.status='saved';o.conf={at:1,by:'hand'};saveOrderObj(o);render(true);return 1})()"); A.click('[data-dttab=sheets]'); A.wait_for_timeout(300)
     tot = A.locator('.dlvr').count()
     ok('loading list in the sheets tab', tot > 5 and 'التحميل للتوصيل' in A.inner_text('.dlv'))
     A.locator('.dlvr').nth(0).click(); A.wait_for_timeout(300)
