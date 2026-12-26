@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261226161614 from src/js/app (79 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261226164132 from src/js/app (79 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -1726,7 +1726,7 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-fabadd]')){e.pr
      edit approved, pause / resume / cancel), through the same offline queue as the follow-ups.
    - Each new row is pushed by the Edge Function "push-send" to the devices of that person.
    ===================================================================== */
-const NK={ann:'إعلان من المدير',wx:'تنبيه طقس',oassign:'طلبية جديدة مسندة إليك',osheet:'تحديث ورقة التصنيع',oedit:'تعديل على طلبية مسندة إليك',orec:'تعليمات أو تسجيل جديد',opause:'إيقاف طلبية',oresume:'استئناف طلبية',ocancel:'إلغاء طلبية',
+const NK={ann:'إعلان من المدير',wx:'تنبيه طقس',wx1:'انتباه: الطقس',wx2:'خطر: الطقس',oassign:'طلبية جديدة مسندة إليك',osheet:'تحديث ورقة التصنيع',oedit:'تعديل على طلبية مسندة إليك',orec:'تعليمات أو تسجيل جديد',opause:'إيقاف طلبية',oresume:'استئناف طلبية',ocancel:'إلغاء طلبية',
  dqmsg:'لم تؤكد وصول رسالة الموافقة',dcmsg:'لم تؤكد وصول العقد الموقّع',dcgot:'الزبون أكّد استلام الطلبية',dzok:'الزبون وافق على التصميم. جهّز عرض السعر',dzno:'الزبون يطلب تعديل التصميم',vcok:'الزبون أكّد الموعد',vcask:'الزبون يقترح وقتاً آخر',vcx:'الزبون يطلب إلغاء الموعد',vcwait:'الزبون لم يؤكد الموعد',pmiss:'عامل لم يصله ما أرسلته',pgone:'عامل مسح التطبيق أو أوقف الإشعارات',vsnew:'موعد قياس جديد لك',vsch:'تغيّر موعد قياس',vsx:'أُلغي موعد قياس',vssent:'المندوب أرسل المقاسات',dqwait:'الزبون لم يرد على عرض السعر',dprem:'ذكّر الزبون بالدفعة',dpday:'اليوم موعد دفعة',dplate:'دفعة متأخرة',dqyes:'الزبون وافق على عرض السعر',dqno:'الزبون يريد تعديل عرض السعر',dcsign:'الزبون وقّع العقد',
  assign:'متابعة جديدة مسندة إليك',edit:'تعديل متابعة',reply:'رد المدير على متابعة',note:'رد العامل على متابعة',problem:'إبلاغ عن مشكلة',postpone:'طلب تأجيل متابعة',done:'اكتمال تنفيذ متابعة',
  ready:'متابعة جاهزة للتوصيل',delivered:'تم تسليم متابعة',proposed:'متابعة جديدة سجّلها عامل',reopen:'إعادة فتح متابعة',late:'متابعة متأخرة عن موعدها',collect:'مبلغ للتحصيل قبل التسليم',collected:'تم تحصيل مبلغ متابعة',payok:'يمكن تسليم المتابعة',debt:'مبلغ متابعة لم يُحصَّل بعد',irep:'قسم أنهى عمله على منتج',istep:'مرحلة منجزة في منتج',newacc:'عامل جديد ينتظر الموافقة',istepx:'عامل ألغى مرحلة',iready:'منتج جاهز للاعتماد',irepx:'ألغى المدير مرحلة أبلغت بها',chat:'رسائل المحادثة',cview:'الزبون فتح رابط المتابعة',creq:'طلب خدمة ما بعد البيع من زبون',cask:'استفسار جديد من زبون',cfee:'الزبون وافق على الرسوم',cfeex:'الزبون لم يوافق على الرسوم',backup:'فشل النسخ الاحتياطي',atreq:'ساعات إضافية للموافقة',atlv:'طلب إجازة',atabw:'عامل سجّل غيابه',atobj:'اعتراض عامل على قرار',atyes:'تمت الموافقة على طلبك',atfix:'عدّل المدير سجلاً في حضورك',atno:'رُفض طلبك',atfin:'حُسم اعتراضك',atabs:'سجّل المدير غياباً أو تأخيراً لك',atwrn:'إنذار: غياب لم تسجّله',atded:'سجّل المدير خصماً عليك',atadd:'سجّل المدير ساعات أو إجازة لك',atdel:'ألغى المدير سجلاً في حضورك',atask:'قرار ينتظر ردك',test:'إشعار تجريبي',pushoff:'عامل أوقف الإشعارات'};
@@ -1770,7 +1770,7 @@ function ntBadge(){const n=ntUnread();document.querySelectorAll('[data-bellcnt]'
 window.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-view]'))NT_FRESH.clear()},true);
 /* open what a notification is about (also used by the links that the phone notifications carry) */
 function ntOpen(target){const m=String(target||'').match(/^#?(f|o|n|c|r|a|d|v|w)-?([A-Za-z0-9_-]*)$/);if(!m)return false;
- const go=()=>{if(m[1]==='w'){view='wx';render();return true}if(m[1]==='a')return attGo(m[2]);if(m[1]==='v'){const v=VISITS.find(x=>x.id===m[2]);if(!v)return false;if(!CANW()&&!vsLive(v)){view='visits';render();return true}vsGo(m[2]);return true}if(m[1]==='d'){if(!CANW()||!orders.some(o=>o.id===m[2]))return false;dlGo(m[2]);return true}if(m[1]==='r'){if(!CREQ.some(x=>x.id===m[2]))return false;crGo(m[2]);return true}if(m[1]==='c'){if(!orders.some(o=>o.id===m[2]))return false;cnClear(m[2]);chPresence(m[2],true);CH.back='home';backView='home';chOpen(m[2]);return true}if(m[1]==='f'){if(!follows.some(f=>f.id===m[2])&&!ftrash.some(f=>f.id===m[2]))return false;FD={menu:false,pdf:null,from:'follows'};curFollow=m[2];view='follow';render();return true}
+ const go=()=>{if(m[1]==='w'){if(!WX.some(x=>x.d))return false;view='home';render();if(!wxOpen()){view='wx';render()}return true}if(m[1]==='a')return attGo(m[2]);if(m[1]==='v'){const v=VISITS.find(x=>x.id===m[2]);if(!v)return false;if(!CANW()&&!vsLive(v)){view='visits';render();return true}vsGo(m[2]);return true}if(m[1]==='d'){if(!CANW()||!orders.some(o=>o.id===m[2]))return false;dlGo(m[2]);return true}if(m[1]==='r'){if(!CREQ.some(x=>x.id===m[2]))return false;crGo(m[2]);return true}if(m[1]==='c'){if(!orders.some(o=>o.id===m[2]))return false;cnClear(m[2]);chPresence(m[2],true);CH.back='home';backView='home';chOpen(m[2]);return true}if(m[1]==='f'){if(!follows.some(f=>f.id===m[2])&&!ftrash.some(f=>f.id===m[2]))return false;FD={menu:false,pdf:null,from:'follows'};curFollow=m[2];view='follow';render();return true}
   if(m[1]==='o'){if(!orders.some(o=>o.id===m[2]))return false;goOrder(m[2]);return true}view='notes';render();return true};
  if(go())return true;let t=0;const iv=setInterval(()=>{if(go()||++t>40)clearInterval(iv)},500);return true}
 function ntHash(){if(/^#(f-|o-|c-|r-|a-|d-|v-|n$|w$)/.test(location.hash)){const h=location.hash;try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}ntOpen(h)}}
@@ -1818,7 +1818,7 @@ function bellBtn(){return `<button class="ib bell" data-view="notes" aria-label=
 const ntShown=n=>!NT_DEL.has(n.id)&&!(n.read&&(n.k==='test'||(n.at||0)<Date.now()-7*864e5));
 function vNotes(){setTimeout(ntSeenAll,0);const L=fnotes.filter(ntShown).sort((a,b)=>(b.at||0)-(a.at||0));
  return `${back('home','الرئيسية')}<div class="sechead nt-head"><h2>الإشعارات</h2>${annBtn()}${CANW()&&(L.length||cnLive().length)?'<button class="btn ntclr" data-ntclear aria-label="مسح الكل"><i data-lucide="trash-2"></i></button>':''}</div>
- ${cnHtml()}${L.map(n=>NT_PEND.has(n.id)?`<div class="ntghost" role="status"><span>مُسح الإشعار</span><button class="btn" data-ntundo="${esc(n.id)}">تراجع</button></div>`:`${CANW()?`<div class="ntsw" data-ntsw="${esc(n.id)}"><div class="ntswbg" aria-hidden="true"><i data-lucide="trash-2"></i>مسح</div>`:''}<button class="item ntrow${n.read&&!NT_FRESH.has(n.id)?'':' unread'}" data-ntopen="${esc(n.id)}"${CANW()?' aria-describedby="ntswhelp"':''}><span class="ic"><i data-lucide="${NT_ICON(n.k||'')}"></i></span><span class="grow"><b>${esc(NK[n.k]||'إشعار')}</b><small>${esc(ntWhat(n))}${n.aid&&n.from&&CANW()?` · <span translate="no">${esc(n.from)}</span>`:''}</small><small>${n.from?esc(n.from)+' · ':''}${fmtDay(n.at)} ${n.at?new Date(n.at).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):''}</small></span></button>${CANW()?'</div>':''}`).join('')||(CNOTES.length?'<div class="empty">لا توجد إشعارات أخرى.</div>':'<div class="empty">لا توجد إشعارات.</div>')}${CANW()&&L.length?'<span id="ntswhelp" hidden>اسحب الإشعار إلى اليسار لمسحه</span>':''}
+ ${cnHtml()}${L.map(n=>NT_PEND.has(n.id)?`<div class="ntghost" role="status"><span>مُسح الإشعار</span><button class="btn" data-ntundo="${esc(n.id)}">تراجع</button></div>`:`${CANW()?`<div class="ntsw" data-ntsw="${esc(n.id)}"><div class="ntswbg" aria-hidden="true"><i data-lucide="trash-2"></i>مسح</div>`:''}<button class="item ntrow${n.read&&!NT_FRESH.has(n.id)?'':' unread'}" data-ntopen="${esc(n.id)}"${CANW()?' aria-describedby="ntswhelp"':''}><span class="ic"><i data-lucide="${NT_ICON(n.k||'')}"></i></span><span class="grow"><b>${esc(n.k==='wx'&&n.lv?(n.lv>1?NK.wx2:NK.wx1):NK[n.k]||'إشعار')}</b><small>${esc(ntWhat(n))}${n.aid&&n.from&&CANW()?` · <span translate="no">${esc(n.from)}</span>`:''}</small><small>${n.from?esc(n.from)+' · ':''}${fmtDay(n.at)} ${n.at?new Date(n.at).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):''}</small></span></button>${CANW()?'</div>':''}`).join('')||(CNOTES.length?'<div class="empty">لا توجد إشعارات أخرى.</div>':'<div class="empty">لا توجد إشعارات.</div>')}${CANW()&&L.length?'<span id="ntswhelp" hidden>اسحب الإشعار إلى اليسار لمسحه</span>':''}
  <p class="note nt-foot">تبقى الإشعارات المقروءة أسبوعاً. وصول الإشعار إلى الهاتف لا يعني أنه قُرئ.</p>`}
 function ntDeviceHtml(){if(NT.dev==null)ntDevice().then(()=>{if(['account','settings'].includes(view))render(true)});const st=NT.dev;
  const txt={on:'مفعّلة على هذا الجهاز',off:'غير مفعّلة على هذا الجهاز',denied:'ممنوعة من إعدادات الهاتف أو المتصفح','ios-install':'على iPhone تعمل فقط من أيقونة التطبيق على الشاشة الرئيسية',unsupported:'هذا المتصفح لا يدعم الإشعارات'}[st]||'جارٍ التحقق…';
@@ -1842,7 +1842,7 @@ function ntPrefsHtml(){const off=ntPrefsOff(),L=CANW()?NT_MGR:NT_WRK;
 
 /* ---------- events ---------- */
 window.addEventListener('click',async e=>{const c=e.target.closest('[data-cnopen]');if(c&&c.closest('#app')){e.stopPropagation();if(Date.now()-(NT.swiped||0)<500)return;if(!orders.some(x=>x.id===c.dataset.cnopen)){if(DB&&!ARC_OK){toast('جارٍ تحميل الأرشيف، حاول بعد لحظة');return}toast('هذه الطلبية لم تعد موجودة');if(CANW())NT_PEND.set(c.dataset.cnid,setTimeout(()=>{NT_PEND.delete(c.dataset.cnid);NT_DEL.add(c.dataset.cnid);ntBadge();if(view==='notes')render(true);DB&&DB.doc('fnotes/'+c.dataset.cnid).delete().catch(()=>{})},0));return}ntOpen('c-'+c.dataset.cnopen);return}const b=e.target.closest('[data-ntopen],[data-ntclear],[data-nton],[data-ntoff],[data-nttest]');if(!b||!b.closest('#app'))return;const d=b.dataset;e.stopPropagation();
- if(d.ntopen!=null){if(Date.now()-(NT.swiped||0)<500)return;const n=fnotes.find(x=>x.id===d.ntopen);if(!n)return;ntRead([n.id]);if(n.k==='pmiss'||n.k==='pgone'){view='reach';render();window.scrollTo(0,0);return}if(n.k==='wx'){view='wx';render();window.scrollTo(0,0);return}if(n.k==='newacc'){view='staff';STV.tab='w';STV.sel=null;render();window.scrollTo(0,0);return}if(!ntOpen(n.aid?'a-'+n.aid:n.vid?'v-'+n.vid:n.deal?'d-'+n.oid:n.crid?'r-'+n.crid:n.fid?'f-'+n.fid:n.oid?'o-'+n.oid:''))render(true);return}
+ if(d.ntopen!=null){if(Date.now()-(NT.swiped||0)<500)return;const n=fnotes.find(x=>x.id===d.ntopen);if(!n)return;ntRead([n.id]);if(n.k==='pmiss'||n.k==='pgone'){view='reach';render();window.scrollTo(0,0);return}if(n.k==='wx'){if(!wxOpen()){view='wx';render();window.scrollTo(0,0)}return}if(n.k==='newacc'){view='staff';STV.tab='w';STV.sel=null;render();window.scrollTo(0,0);return}if(!ntOpen(n.aid?'a-'+n.aid:n.vid?'v-'+n.vid:n.deal?'d-'+n.oid:n.crid?'r-'+n.crid:n.fid?'f-'+n.fid:n.oid?'o-'+n.oid:''))render(true);return}
  if(d.ntclear!=null){ntClear();return}
  if(d.nton!=null){ntOn();return}if(d.ntoff!=null){ntOff();return}if(d.nttest!=null){ntTest();return}});
 window.addEventListener('change',e=>{const t=e.target;if(t.matches&&t.matches('[data-ntpref]'))ntPrefSet(t.dataset.ntpref,t.checked)});
@@ -2133,6 +2133,8 @@ window.addEventListener('click',async e=>{const b=e.target.closest&&e.target.clo
 const NTR={
 ann:['ከሥራ አስኪያጁ የተላከ ማስታወቂያ', 'إعلان من المدير', 'إعلان من المدير', 'Announcement from the manager', 'Annonce du gérant'],
 wx:['የአየር ሁኔታ ማስጠንቀቂያ', 'تنبيه ديال الطقس', 'تنبيه طقس', 'Weather warning', 'Alerte météo'],
+wx1:['ጥንቃቄ፦ የአየር ሁኔታ', 'رد بالك: الطقس', 'خد بالك: الطقس', 'Take care: the weather', 'Attention : météo'],
+wx2:['አደጋ፦ የአየር ሁኔታ', 'خطر: الطقس', 'خطر: الطقس', 'Danger: the weather', 'Danger : météo'],
   chat:['','','','New message in order chat','Nouveau message sur la commande'],
 oassign:['አዲስ ትዕዛዝ ተሰጥቶሃል', 'عندك طلبية جديدة', 'طلبية جديدة ليك', 'New order assigned to you', 'Nouvelle commande pour vous'],
 osheet:['የምርት ወረቀት ታድሷል', 'تبدلات ورقة التصنيع', 'ورقة التصنيع اتحدثت', 'Production sheet updated', 'Fiche de fabrication mise à jour'],
@@ -2303,7 +2305,7 @@ function vHome(){
  <label class="hsearch" ${HSO?'':'hidden'}><span class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">بحث سريع</span><i data-lucide="search"></i><input data-hsearch type="search" placeholder="اسم، هاتف، رقم طلبية" aria-label="بحث بالاسم أو الهاتف أو رقم الطلبية" autocomplete="off" enterkeyhint="search"><button class="hclear" data-hclear aria-label="مسح البحث" hidden><i data-lucide="x"></i></button></label></div>
  <div id="ualert">${unsyncAlert()}</div><div id="hres"></div>
  <div id="hmain">
- ${window.WX_READY?wxHome():''}${CANW()?'':vsHome()}${hTabs()}</div>`}
+ ${CANW()?'':vsHome()}${hTabs()}</div>`}
 /* search: instant, one mixed list (no grouping by type), clients without orders included */
 function homeSearch(q){const box=$('#hres'),main=$('#hmain'),cl=document.querySelector('[data-hclear]');if(cl)cl.hidden=!q;if(!box)return;if(!q.trim()){box.innerHTML='';main.hidden=false;return}main.hidden=true;
  const r=[...orders.filter(o=>hMatch(o,q)).map(o=>({t:o.ts||0,h:homeCard(o)})),...clients.filter(c=>cMatch(c,q)).map(c=>({t:c.ts||0,h:`<button class="item rclient" data-cprof="${c.id}" style="width:100%;text-align:start;cursor:pointer"><span class="ic"><i data-lucide="user-round"></i></span><span class="grow"><b>${esc(dn(c))}</b><small>${c.phone?`<span dir="ltr">${esc(c.phone)}</span>`:'بدون هاتف'}${c.emirate?' · '+esc(c.emirate):''} · ${ordersOf(c.id).length} طلبية</small></span><span class="tag">زبون</span></button>`}))].sort((a,b)=>b.t-a.t);
@@ -7752,11 +7754,11 @@ document.addEventListener('input',e=>{const t=e.target;if(!ANF)return;if(t.id===
    a card on his home page until it is over, and the page «طقس الغد» in «المزيد». The day of the delivery (o.dlv = {d, w: who goes}) is written on the order's page.
    Data: wx/cfg (the manager's settings) and wx/<day>; written by the server only.
    ===================================================================== */
-let WX=load('asalat-wx',[]),WXF=null;
+let WX=load('asalat-wx',[]),WXS=[],WXF=null;
 const WXK={rain:['مطر','cloud-rain'],wind:['ريح قوية','wind'],fog:['ضباب','cloud-fog'],heat:['حر شديد','thermometer-sun']};
 /* what he chose on the model, and what the workers have to do, in their languages */
 /* rt = the road from the workshop to each emirate: the emirates crossed (asked 26/12: rain in Dubai matters for a delivery in Abu Dhabi) */
-const WX_DEF={on:false,fc:'الشارقة',nm:'',rt:{'أبوظبي':['الشارقة','دبي'],'دبي':['الشارقة'],'عجمان':['الشارقة'],'الشارقة':[],'أم القيوين':[],'رأس الخيمة':[],'الفجيرة':[]},to:'all',hh:21,am:true,ok:false,L:{wind:40,rain:1,heat:43},T:{
+const WX_DEF={on:false,fc:'الشارقة',nm:'',rt:{'أبوظبي':['الشارقة','دبي'],'دبي':['الشارقة'],'عجمان':['الشارقة'],'الشارقة':[],'أم القيوين':[],'رأس الخيمة':[],'الفجيرة':[]},to:'all',hh:21,am:true,ok:false,L:{wind:[20,40],rain:[1,10],heat:[40,47],fog:1},T:{
  rain:{ar:'أدخلوا الأغراض إلى المحل وغطّوا الخشب.',am:'ዕቃዎቹን ወደ ውስጥ አስገቡ፣ እንጨቱንም ሸፍኑ።',en:'Bring everything inside and cover the wood.'},
  wind:{ar:'ثبّتوا الأغراض وأدخلوا ما في الخارج.',am:'ዕቃዎቹን አጥብቃችሁ እሰሩ፣ ውጭ ያለውንም አስገቡ።',en:'Secure everything and bring in what is outside.'},
  fog:{ar:'انطلقوا متأخرين وقودوا بهدوء.',am:'ዘግይታችሁ ውጡ፣ ቀስ ብላችሁም ንዱ።',en:'Leave later and drive slowly.'},
@@ -7764,8 +7766,8 @@ const WX_DEF={on:false,fc:'الشارقة',nm:'',rt:{'أبوظبي':['الشار
  heat:{ar:'اشربوا الماء وخذوا راحة في الظل.',am:'ውሃ ጠጡ፣ በጥላም ሥር እረፉ።',en:'Drink water and rest in the shade.'}}};
 const wxCfg=()=>WX.find(x=>x.id==='cfg')||null,wxH=n=>String(n).padStart(2,'0')+':00';
 function subWx(){if(!DB||subWx.on||!window.AUTH||!AUTH.active())return;subWx.on=1;
- try{DB.collection('wx').onSnapshot(s=>{WX=s.docs.map(d=>d.data()).filter(x=>x&&x.id);store('asalat-wx',WX);if(view==='wx'||view==='home'||view==='order'&&!document.querySelector('#shsheet:not([hidden])'))render(true)},()=>{})}catch(e){}}
-if(window.AUTH&&AUTH.ready)AUTH.ready.then(()=>{let n=0;const go=()=>{if(DB&&AUTH.active())subWx();else if(++n<120)setTimeout(go,700)};go()});
+ try{DB.collection('wx').onSnapshot(s=>{WX=s.docs.map(d=>d.data()).filter(x=>x&&x.id);store('asalat-wx',WX);wxPop();if(view==='wx'||view==='order'&&!document.querySelector('#shsheet:not([hidden])'))render(true)},()=>{});if(CANW())DB.collection('wxs').onSnapshot(s=>{WXS=s.docs.map(d=>d.data()).filter(x=>x&&x.id);if(view==='wx')render(true)},()=>{})}catch(e){}}
+if(window.AUTH&&AUTH.ready)AUTH.ready.then(()=>{let n=0;const go=()=>{if(DB&&AUTH.active()){subWx();wxPop()}else if(++n<120)setTimeout(go,700)};go()});
 /* the days from today on, and in each the places that concern the reader */
 const wxMine=(d,p)=>CANW()||p.fc||d.to==='all'||(p.u||[]).some(u=>u==='*'||u===(fMe()||'-'));
 const wxDays=()=>WX.filter(x=>x.d&&x.d>=atToday()).sort((a,b)=>a.d<b.d?-1:1).map(x=>({...x,p:(x.p||[]).filter(p=>wxMine(x,p))}));
@@ -7774,12 +7776,31 @@ const wxNowH=()=>+new Date().toLocaleString('en-GB',{hour:'2-digit',hour12:false
 const wxDo=(k,p)=>{const T=(wxCfg()||WX_DEF).T||{},t=(p&&p.rd&&T.road)||T[k]||{};return anText(t.ar||'',t)};
 const wxWhen=a=>`<span>من الساعة</span> <bdi>${wxH(a.a)}</bdi> <span>إلى الساعة</span> <bdi>${wxH(a.b)}</bdi>`;
 const wxTo=p=>`<span>في الطريق إلى</span> ${p.rd.map(e=>`<span>${esc(e)}</span>`).join('، ')}`;
-function wxHome(){const L=wxDays().flatMap(d=>d.p.flatMap(p=>(p.al||[]).filter(a=>WXK[a.k]&&(d.d!==atToday()||a.b>wxNowH())).map(a=>({d,p,a}))));
- return L.slice(0,4).map(({d,p,a})=>`<button class="wxc" data-view="wx"><i data-lucide="${WXK[a.k][1]}"></i><span class="grow"><b><span>${WXK[a.k][0]}</span> · <span>${wxDay(d.d)}</span> · <span>${esc(p.e)}</span></b>${p.rd?`<small>${wxTo(p)}</small>`:''}<small>${wxWhen(a)}</small><small translate="no">${esc(wxDo(a.k,p))}</small></span></button>`).join('')}
+/* 26/12 (asked, chosen on the model «بطاقات تنبيه الطقس»): a warning is a big card in the middle, the first thing seen when the app is opened, from the notification or from
+   its icon: yellow «انتباه» or red «خطر» (l = 1 | 2, his two limits). Nothing else can be touched before «فهمت»; then it does not come back to him, and the app is on its home page.
+   Several: one after the other, the red ones first. What is over does not come. The manager sees who pressed, on the page «طقس الغد» (wxs/<day>). */
+const WXN={rain:'مطر غزير',wind:'ريح خطيرة',fog:'ضباب كثيف',heat:'حر خطير'},WXU={rain:'ملم',wind:'كم/س',heat:'°'};
+const wxNm=a=>a.l>1?WXN[a.k]:WXK[a.k][0],wxKey=(p,a,m)=>[p.e,a.k,a.l||1,m?'m':'n'].join('|');
+let WXA=0,WXSN=[],WXB='';   /* WXA: he pressed the notification: shown again even if he had answered, and home at the end */
+function wxLive(){const ok=load('asalat-wx-ok',[]);return wxDays().flatMap(d=>d.p.flatMap(p=>(p.al||[]).filter(a=>WXK[a.k]&&(d.d!==atToday()||a.b>wxNowH())).map(a=>({d,p,a,id:d.d+'|'+wxKey(p,a,d.m)})))).filter(x=>WXA?!WXSN.includes(x.id):!ok.includes(x.id)).sort((x,y)=>(y.a.l||1)-(x.a.l||1)||(x.d.d<y.d.d?-1:x.d.d>y.d.d?1:0))}
+const wxPlace=p=>p.fc?`<span>في المصنع</span>، <span>${esc(p.e)}</span>`:p.rd?`${wxTo(p)}، <span>${esc(p.e)}</span>`:`<span>${esc(p.e)}</span>، <span>عندكم عمل هناك</span>`;
+function wxPop(){let el=$('#wxpop');const L=!window.AUTH||!AUTH.active()||document.body.classList.contains('gate')||rec?[]:wxLive(),x=L[0];
+ if(!x){if(el)el.hidden=true;if(WXA){WXA=0;WXSN=[]}return}
+ if(!el){el=document.createElement('div');el.id='wxpop';el.setAttribute('role','alertdialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-labelledby','wxpt');document.body.appendChild(el)}
+ const sg=x.id+prefs.lang+L.length+atToday();if(!el.hidden&&WXB===sg)return;WXB=sg;const{d,p,a}=x,v=WXU[a.k]?` · <bdi>${+p[a.k]||0} ${WXU[a.k]}</bdi>`:'';
+ el.innerHTML=`<div class="wxk${a.l>1?' r':''}"><i data-lucide="${WXK[a.k][1]}"></i><div class="lv"><span>${a.l>1?'خطر':'انتباه'}</span> · <span>${wxDay(d.d)}</span>${v}</div><h3 id="wxpt">${wxNm(a)}</h3><p class="pl">${wxPlace(p)}</p><div class="tm"><bdi>${wxH(a.a)}</bdi><small>إلى</small><bdi>${wxH(a.b)}</bdi></div><p class="do" translate="no" dir="auto">${esc(wxDo(a.k,p))}</p><button class="btn big" data-wxok="${esc(x.id)}">فهمت</button></div>`;el.hidden=false;icons();el.querySelector('button').focus({preventScroll:true})}
+function wxOpen(){WXA=1;WXSN=[];if(!wxLive().length){WXA=0;return false}wxPop();return true}
+window.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-wxok]');if(!b)return;e.stopPropagation();const id=b.dataset.wxok,i=id.indexOf('|');
+ if(!load('asalat-wx-ok',[]).includes(id)){store('asalat-wx-ok',[...load('asalat-wx-ok',[]),id].slice(-80));if(!CANW())fCall('wx_seen',{p_d:id.slice(0,i),p_k:[id.slice(i+1)]},id,null)}
+ const an=WXA;if(an)WXSN.push(id);$('#wxpop').hidden=true;WXB='';if(an&&!wxLive().length&&view!=='home'){view='home';render();scrollTo(0,0)}wxPop()},true);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)wxPop()});setInterval(wxPop,15000);
+/* the manager: who pressed «فهمت» on this warning */
+function wxWho(d,p,a){if(!CANW())return'';const S=(WXS.find(x=>x.id===d.d)||{}).s||{},k=wxKey(p,a,d.m),W=(AUTH.profiles||[]).filter(x=>x.role==='worker'&&x.status==='active'&&(p.fc||d.to==='all'||(p.u||[]).includes('*')||(p.u||[]).includes(x.worker_id)));if(!W.length)return'';
+ const y=W.filter(x=>S[x.uid]&&S[x.uid].k&&S[x.uid].k[k]),n=W.filter(x=>!y.includes(x)),nm=L=>`<span translate="no">${L.map(x=>esc(x.name)).join('، ')}</span>`;return `<small class="wxw">${y.length?`<span>ضغط «فهمت»:</span> ${nm(y)}`:''}${y.length&&n.length?'<br>':''}${n.length?`<span>لم يضغط بعد:</span> ${nm(n)}`:''}</small>`}
 function vWx(){const c=wxCfg(),D=wxDays();
- const card=(p,d)=>{const al=(p.al||[]).filter(a=>WXK[a.k]),bad=k=>al.some(a=>a.k===k)?' class="wxx"':'',on=h=>al.some(a=>h>=a.a&&h<a.b);
-  return `<div class="wxp"><b class="wxe"><span>${esc(p.e)}</span><small>${p.fc?'المصنع':p.rd?wxTo(p):d.d===atToday()?'عمل اليوم':'عمل غداً'}</small></b>${p.err?'<div class="warn">تعذّر جلب الطقس. تحقق منه بنفسك.</div>':`<div class="wxb" aria-hidden="true">${Array.from({length:17},(_,i)=>`<i${on(i+5)?' class="wxx"':''}></i>`).join('')}</div><div class="wxr"><bdi>05:00</bdi><bdi>22:00</bdi></div>
-  ${al.map(a=>`<p class="wxa"><i data-lucide="${WXK[a.k][1]}"></i><span><b>${WXK[a.k][0]}</b> ${wxWhen(a)}<small translate="no">${esc(wxDo(a.k,p))}</small></span></p>`).join('')||'<p class="note">طقس عادي</p>'}
+ const card=(p,d)=>{const al=(p.al||[]).filter(a=>WXK[a.k]),bad=k=>al.some(a=>a.k===k)?' class="wxx"':'',on=h=>Math.max(0,...al.filter(a=>h>=a.a&&h<a.b).map(a=>a.l||1));
+  return `<div class="wxp"><b class="wxe"><span>${esc(p.e)}</span><small>${p.fc?'المصنع':p.rd?wxTo(p):d.d===atToday()?'عمل اليوم':'عمل غداً'}</small></b>${p.err?'<div class="warn">تعذّر جلب الطقس. تحقق منه بنفسك.</div>':`<div class="wxb" aria-hidden="true">${Array.from({length:17},(_,i)=>`<i${on(i+5)?` class="wxx l${on(i+5)}"`:''}></i>`).join('')}</div><div class="wxr"><bdi>05:00</bdi><bdi>22:00</bdi></div>
+  ${al.map(a=>`<p class="wxa l${a.l||1}"><i data-lucide="${WXK[a.k][1]}"></i><span><b>${wxNm(a)}</b> ${wxWhen(a)}<small translate="no">${esc(wxDo(a.k,p))}</small>${wxWho(d,p,a)}</span></p>`).join('')||'<p class="note">طقس عادي</p>'}
   <div class="wxn"><div${bad('wind')}><b>${+p.wind||0}</b><small>الريح كم/س</small></div><div${bad('rain')}><b>${+p.rain||0}</b><small>المطر ملم</small></div><div${bad('heat')}><b>${+p.heat||0}°</b><small>الحرارة</small></div><div${bad('fog')}><b>${p.fog?'نعم':'لا'}</b><small>ضباب</small></div></div>`}</div>`};
  return `${back('more','المزيد')}<div class="wxt"><h2>طقس الغد</h2>${isAdmin()?'<button class="btn" data-wx="set"><i data-lucide="settings"></i>إعدادات الطقس</button>':''}</div>
  ${D.map(d=>`<h3 class="wxd">${wxDay(d.d)}</h3>${d.p.map(p=>card(p,d)).join('')}`).join('')||`<div class="empty">${c&&c.on?`<span>يظهر هنا طقس الغد كل ليلة ابتداءً من الساعة</span> <bdi>${wxH(c.hh)}</bdi>`:'تنبيهات الطقس متوقفة.'}</div>`}
@@ -7789,9 +7810,9 @@ function vWx(){const c=wxCfg(),D=wxDays();
 /* the exact place: «25.1234, 55.1234», or a Google Maps link that has the numbers in it */
 const wxLL=s=>{const m=String(s||'').match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/)||String(s||'').replace(/%2C/gi,',').match(/(-?\d{1,2}\.\d+)\s*,\s*\+?(-?\d{1,3}\.\d+)/);if(!m)return null;const a=[+m[1],+m[2]];return a[0]>=22&&a[0]<=27&&a[1]>=51&&a[1]<=57?a.map(x=>Math.round(x*1e4)/1e4):null};
 const WXT_K=['rain','wind','fog','heat','road'];
-const wxEd=()=>{if(!WXF){const c=wxCfg();WXF=JSON.parse(JSON.stringify(c?{...WX_DEF,...c,T:{...WX_DEF.T,...c.T}}:WX_DEF))}return WXF};
+const wxEd=()=>{if(!WXF){const c=wxCfg();WXF=JSON.parse(JSON.stringify(c?{...WX_DEF,...c,T:{...WX_DEF.T,...c.T}}:WX_DEF));['wind','rain','heat'].forEach(k=>{const v=WXF.L[k];if(!Array.isArray(v))WXF.L[k]=[v||WX_DEF.L[k][0],Math.max(WX_DEF.L[k][1],(+v||0)+5)]})}return WXF};
 function wxSetHtml(){const f=wxEd(),B=(a,v,l,on)=>`<button data-wx="${a}:${v}" aria-pressed="${!!on}">${l}</button>`,seg=(t,h)=>`<span class="lbl">${t}</span><div class="segc wxseg">${h}</div>`,
- R=(k,t,u,a,b)=>`<div class="oqr"><label for="wx_${k}">${t}</label><input id="wx_${k}" data-wxl="${k}" value="${esc(f.L[k])}" inputmode="decimal" dir="ltr" autocomplete="off"><span>${u}</span></div>`;
+ R=(k,t,u)=>`<div class="oqr wxl"><b>${t} <small>${u}</small></b>${[0,1].map(i=>`<label><i class="wxd${i}"></i><span>${i?'أحمر من':'أصفر من'}</span><input id="wx_${k}${i}" data-wxl="${k}:${i}" value="${esc(f.L[k][i])}" inputmode="decimal" dir="ltr" autocomplete="off"></label>`).join('')}</div>`;
  return `<p class="note">كل ليلة يُفحص طقس الغد في مكان المصنع، وفي كل إمارة فيها توصيل أو موعد قياس غداً.</p>
  ${seg('التنبيهات',B('on',1,'مفعّلة',f.on)+B('on',0,'متوقفة',!f.on))}
  <label class="lbl" for="wx_fc">مكان المصنع</label><select id="wx_fc" data-wxf="fc">${EMIRATES.map(e=>`<option${e===f.fc?' selected':''}>${e}</option>`).join('')}</select>
@@ -7801,13 +7822,13 @@ function wxSetHtml(){const f=wxEd(),B=(a,v,l,on)=>`<button data-wx="${a}:${v}" a
  ${seg('وقت الفحص',[18,20,21,22].map(h=>B('hh',h,`<bdi>${wxH(h)}</bdi>`,f.hh===h)).join(''))}
  ${seg('تذكير في الصباح إذا بقي التحذير',B('am',1,'نعم',f.am)+B('am',0,'لا',!f.am))}
  ${seg('إذا كان الطقس عادياً',B('ok',0,'لا يُرسل شيء',!f.ok)+B('ok',1,'يُرسل «طقس الغد عادي»',f.ok))}
- <h3 class="oqt3">يُرسل التنبيه ابتداءً من</h3><div class="oqg">${R('wind','الريح','كم/س')}${R('rain','المطر','ملم')}${R('heat','الحرارة','°')}</div>
+ <h3 class="oqt3">متى يكون أصفر ومتى يكون أحمر؟</h3><div class="oqg">${R('wind','الريح','كم/س')}${R('rain','المطر','ملم')}${R('heat','الحرارة','°')}</div>${seg('لون الضباب',B('fg',1,'أصفر',f.L.fog!==2)+B('fg',2,'أحمر',f.L.fog===2))}
  <h3 class="oqt3">الطريق من المصنع</h3><p class="note">اختر الإمارات التي تمرون منها إلى كل وجهة. يُفحص طقسها أيضاً عندما يكون عندكم عمل هناك.</p>${EMIRATES.map(e=>`<div class="wxrt"><b>${e}</b><div class="anc">${EMIRATES.filter(x=>x!==e).map(x=>`<button class="btn" data-wx="rt:${e}|${x}" aria-pressed="${((f.rt||{})[e]||[]).includes(x)}">${x}</button>`).join('')}</div></div>`).join('')}
  <h3 class="oqt3">ما يُقال للعمال</h3>${WXT_K.map(k=>`<label class="lbl" for="wx_t_${k}">${k==='road'?'لمن هم في الطريق':WXK[k][0]}</label><input id="wx_t_${k}" data-wxt="${k}" maxlength="120" value="${esc((f.T[k]||{}).ar||'')}">`).join('')}
  <p class="note">يصل لكل عامل بلغته. الغبار ليس ضمن هذه التوقعات.</p>
  <button class="btn main dlwide" data-wx="save"${wxSetHtml.busy?' disabled':''}><i data-lucide="save"></i>حفظ</button>`}
-document.addEventListener('input',e=>{const d=(e.target&&e.target.dataset)||{};if(d.wxl)wxEd().L[d.wxl]=e.target.value;else if(d.wxt)wxEd().T[d.wxt]={ar:e.target.value};else if(d.wxf)wxEd()[d.wxf]=e.target.value});
-async function wxSave(){const f=wxEd(),L={};for(const[k,a,b]of[['wind',15,100],['rain',.1,50],['heat',30,55]]){const v=dlN(f.L[k]);if(!(v>=a&&v<=b)){toast(`${WXK[k][0]}: من ${a} إلى ${b}`);const x=document.querySelector(`[data-wxl="${k}"]`);if(x)x.focus();return}L[k]=v}
+document.addEventListener('input',e=>{const d=(e.target&&e.target.dataset)||{};if(d.wxl){const[k,i]=d.wxl.split(':');wxEd().L[k][+i]=e.target.value}else if(d.wxt)wxEd().T[d.wxt]={ar:e.target.value};else if(d.wxf)wxEd()[d.wxf]=e.target.value});
+async function wxSave(){const f=wxEd(),L={fog:f.L.fog===2?2:1};for(const[k,a,b]of[['wind',10,120],['rain',.1,100],['heat',25,60]]){const v=f.L[k].map(dlN),bad=!(v[0]>=a&&v[0]<=b)?0:!(v[1]>v[0]&&v[1]<=b)?1:-1;if(bad>=0){toast(bad&&v[1]<=v[0]?`${WXK[k][0]}: الأحمر أكبر من الأصفر`:`${WXK[k][0]}: من ${a} إلى ${b}`);const x=document.querySelector(`[data-wxl="${k}:${bad}"]`);if(x)x.focus();return}L[k]=v}
  if(f.lt!=null){const t=f.lt.trim(),g=t?wxLL(t):null;if(t&&!g){toast('الموقع غير واضح. اكتب الرقمين كما في خرائط Google');const x=$('#wx_ll');if(x)x.focus();return}if(g)f.ll=g;else delete f.ll}
  if(!navigator.onLine){toast('يحتاج اتصالاً بالإنترنت');return}wxSetHtml.busy=1;render(true);
  try{const T={},old=(wxCfg()||WX_DEF).T||{};let no=0;for(const k of WXT_K){const ar=String((f.T[k]||{}).ar||'').trim()||WX_DEF.T[k].ar,had=[f.T[k],old[k],WX_DEF.T[k]].find(t=>t&&t.ar===ar&&t.en);let t=had;if(!t){const r=await anTr(ar);if(!r)no=1;t={...(r||{}),ar}}T[k]=t}
@@ -7826,7 +7847,7 @@ function dldForm(){const f=DLD,W=(staff.workers||[]).filter(w=>w.name&&(AUTH.pro
 window.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-wx]');if(!b||!b.closest('#app,#shsheet'))return;e.stopPropagation();const s=b.dataset.wx,i=s.indexOf(':'),a=i<0?s:s.slice(0,i),v=i<0?'':s.slice(i+1);if(!CANW())return;
  if(a==='set'){WXF=null;SET_HOLD=null;SET_SEC='wx';view='settings';render();scrollTo(0,0);return}
  if(a==='save'){if(!wxSetHtml.busy)wxSave();return}
- if(['on','am','ok'].includes(a)){wxEd()[a]=v==='1';render(true);return}if(a==='to'){wxEd().to=v;render(true);return}if(a==='hh'){wxEd().hh=+v;render(true);return}
+ if(['on','am','ok'].includes(a)){wxEd()[a]=v==='1';render(true);return}if(a==='to'){wxEd().to=v;render(true);return}if(a==='hh'){wxEd().hh=+v;render(true);return}if(a==='fg'){wxEd().L.fog=+v;render(true);return}
  if(a==='dl'){const o=orders.find(x=>x.id===v);if(!o)return;const d=o.dlv||{};DLD={id:v,d:d.d||'',w:[...(d.w||[])],had:!!d.d};dldForm();return}
  if(a==='rt'){const[e,x]=v.split('|'),R=wxEd().rt=wxEd().rt||{},L=R[e]||[];R[e]=L.includes(x)?L.filter(y=>y!==x):[...L,x];render(true);return}
  const x=$('#dld_d');if(DLD&&x)DLD.d=x.value;
@@ -7836,14 +7857,14 @@ window.addEventListener('click',async e=>{const b=e.target.closest&&e.target.clo
  if(['dok','dx','dc'].includes(a)){DLD=null;$('#shsheet').hidden=true;render(true)}},true);
 
 /* [Arabic, Amharic, English, Moroccan Darija, Egyptian] */
-(()=>{const T=[['طقس الغد','የነገ የአየር ሁኔታ','Tomorrow’s weather','الطقس ديال غدا','طقس بكرة'],['مطر','ዝናብ','Rain','شتا','مطر'],['ريح قوية','ኃይለኛ ነፋስ','Strong wind','ريح قاصح','هوا جامد'],['ضباب','ጭጋግ','Fog','ضبابة','شبورة'],['حر شديد','ከፍተኛ ሙቀት','Extreme heat','سخونية بزاف','حر جامد'],
+(()=>{const T=[['طقس الغد','የነገ የአየር ሁኔታ','Tomorrow’s weather','الطقس ديال غدا','طقس بكرة'],['مطر','ዝናብ','Rain','شتا','مطر'],['ريح قوية','ኃይለኛ ነፋስ','Strong wind','ريح قاصح','هوا جامد'],['ضباب','ጭጋግ','Fog','ضبابة','شبورة'],['حر شديد','ከፍተኛ ሙቀት','Strong heat','سخونية بزاف','حر جامد'],['مطر غزير','ከባድ ዝናብ','Heavy rain','شتا قوية','مطر شديد'],['ريح خطيرة','አደገኛ ነፋስ','Dangerous wind','ريح خطيرة','هوا خطير'],['ضباب كثيف','ጥቅጥቅ ያለ ጭጋግ','Dense fog','ضبابة قاصحة','شبورة تقيلة'],['حر خطير','አደገኛ ሙቀት','Dangerous heat','سخونية خطيرة','حر خطير'],['خطر','አደጋ','Danger','خطر','خطر'],['انتباه','ጥንቃቄ','Take care','رد بالك','خد بالك'],['في المصنع','በፋብሪካው','At the workshop','فالمعمل','في المصنع'],['عندكم عمل هناك','እዚያ ሥራ አላችሁ','you have work there','عندكم خدمة تما','عندكم شغل هناك'],['ضغط «فهمت»:','','Pressed «Got it»:','',''],['لم يضغط بعد:','','Not yet:','',''],['أصفر من','','Yellow from','',''],['أحمر من','','Red from','',''],['متى يكون أصفر ومتى يكون أحمر؟','','When is it yellow, when is it red?','',''],['لون الضباب','','Colour for fog','',''],['أصفر','','Yellow','',''],['أحمر','','Red','',''],
 ['غداً','ነገ','Tomorrow','غدا','بكرة'],['المصنع','ፋብሪካው','Workshop','المعمل','المصنع'],['عمل غداً','ነገ ሥራ አለ','Work there tomorrow','خدمة غدا','شغل بكرة'],['عمل اليوم','ዛሬ ሥራ አለ','Work there today','خدمة اليوم','شغل النهارده'],['في الطريق إلى','በመንገድ ላይ ወደ','On the road to','فالطريق ل','في الطريق إلى'],['الذيد','አል ዳይድ','Al Dhaid','',''],['الطريق من المصنع','','The road from the workshop','',''],['لمن هم في الطريق','','For those on the road','',''],['اسم المكان (اختياري)','','Name of the place (optional)','',''],['طقس عادي','መደበኛ የአየር ሁኔታ','Normal weather','الطقس عادي','الجو عادي'],['الريح كم/س','ነፋስ ኪ.ሜ/ሰ','Wind km/h','',''],['المطر ملم','ዝናብ ሚ.ሜ','Rain mm','',''],['الحرارة','ሙቀት','Heat','السخونية','الحرارة'],
 ['أبوظبي','አቡ ዳቢ','Abu Dhabi','',''],['دبي','ዱባይ','Dubai','',''],['الشارقة','ሻርጃ','Sharjah','',''],['عجمان','አጅማን','Ajman','',''],['أم القيوين','ኡም አል ቁዋይን','Umm Al Quwain','',''],['رأس الخيمة','ራስ አል ኸይማ','Ras Al Khaimah','',''],['الفجيرة','ፉጃይራ','Fujairah','',''],
 ['نعم','አዎ','Yes','',''],['لا','አይ','No','',''],['المصدر:','ምንጭ፦','Source:','',''],['تنبيهات الطقس متوقفة.','የአየር ሁኔታ ማስጠንቀቂያ ጠፍቷል።','Weather warnings are off.','',''],['يظهر هنا طقس الغد كل ليلة ابتداءً من الساعة','የነገ የአየር ሁኔታ በየምሽቱ እዚህ ይታያል፣ ከሰዓት','Tomorrow’s weather appears here every evening from','كيبان هنا الطقس ديال غدا كل ليلة من الساعة','طقس بكرة بيظهر هنا كل ليلة من الساعة'],
 ['تعذّر جلب الطقس. تحقق منه بنفسك.','የአየር ሁኔታውን ማግኘት አልተቻለም። ራስህ አረጋግጥ።','The weather could not be fetched. Please check it yourself.','',''],['موعد التوصيل','የማድረሻ ቀን','Delivery day','نهار التوصيل','ميعاد التوصيل'],['لم يُحدد بعد','ገና አልተወሰነም','Not set yet','مازال ما تحدد','لسه ما اتحددش'],
 ['إعدادات الطقس','','Weather settings','',''],['تنبيهات الطقس','','Weather warnings','',''],['التنبيهات','','Warnings','',''],['مفعّلة','','On','',''],['متوقفة','','Off','',''],['مكان المصنع','','Where the workshop is','',''],['تنبيه الإمارة الأخرى يصل إلى','','A warning for another emirate goes to','',''],['الجميع','','Everyone','',''],['من سيخرج فقط','','Only those who go there','',''],['وقت الفحص','','Time of the check','',''],['تذكير في الصباح إذا بقي التحذير','','Again in the morning if the warning stands','',''],['إذا كان الطقس عادياً','','When the weather is normal','',''],['لا يُرسل شيء','','Nothing is sent','',''],['يُرسل «طقس الغد عادي»','','«Normal weather tomorrow» is sent','',''],['يُرسل التنبيه ابتداءً من','','A warning is sent from','',''],['الريح','','Wind','',''],['المطر','','Rain','',''],['ما يُقال للعمال','','What the workers are told','',''],['من يخرج للتوصيل؟ (اختياري)','','Who goes? (optional)','',''],['إزالة الموعد','','Remove the date','','']
 ];['am','en','ar-MA','ar-EG'].forEach((L,i)=>{const D=I18N[L];if(D)T.forEach(r=>{if(r[i+1]&&!D[r[0]])D[r[0]]=r[i+1]})});if(trDict.c)trDict.c={}})();
-window.WX_READY=1;if(view==='home'&&WX.length&&document.querySelector('#hmain'))render(true);   /* a page drawn while the app was still loading */
+window.WX_READY=1;
 
 /* ======================================================================
    The client's identity card (19/12): front, back and number, in the client form. The manager only:
