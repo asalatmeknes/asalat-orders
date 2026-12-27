@@ -34,3 +34,7 @@ body:has(#lvbar) #shsheet:has(.oqs) .osheet{padding-bottom:calc(180px + env(safe
 /* 26/12: the details of the offer: the list and the field beside it have one height (on an iPhone the list was lower), the three ways of the discount */
 .dlc .grid2>div>.lbl{display:block}.dlc .grid2>div>input,.dlc .grid2>div>select{display:block;box-sizing:border-box;height:52px;margin:0}
 .oqdt{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0 4px}.oqdt .btn{padding:0 2px;min-height:48px;justify-content:center;font-size:calc(15px*var(--fs,1))}.oqdt .btn[aria-pressed=true]{background:var(--pri);color:#fff;border-color:var(--pri)}[data-oqhint]:empty{display:none}
+
+/* 27/12: «العقد والدفعات» in the order's page */
+.dkv{margin-top:12px;padding:4px 14px 12px;border:1.5px solid var(--line);border-radius:14px;background:var(--bg)}.dkvh{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:start;cursor:pointer}.dkvh .grow{flex:1;min-width:0}.dkvh b,.dkvh small{display:block}.dkvh small{color:var(--mut)}.dkvh svg{flex:none;width:22px;height:22px;color:var(--pri)}.dkv .dkvc{transition:transform .2s}.dkv.dkvo .dkvc{transform:rotate(180deg)}.dkv .dlbar{margin:4px 0 0}#dkvb{margin-top:10px}.dkv .dkvt{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+@media (prefers-reduced-motion:reduce){.dkv .dkvc{transition:none}}
