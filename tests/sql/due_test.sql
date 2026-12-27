@@ -43,6 +43,7 @@ select 'N03 the foam: not for an order confirmed long ago' t, count(*)=0 ok from
 update docs set data=data||'{"hol":[{"n":"عيد","from":"2099-01-01","to":"2099-01-01","x":1}]}' where path='meta/att'; update docs set data=jsonb_set(data,'{hol,0,from}',to_jsonb((public.att_today()+5)::text)) where path='meta/att'; insert into s select public.due_scan()>0; insert into s select public.due_scan()>0;
 select 'N04 a feast to check, once' t, count(*)=1 ok from docs where col='fnotes' and data->>'k'='hol';
 update docs set data=data||'{"stage":"done"}' where path='orders/o1'; update docs set data=jsonb_set(data,'{dlv,d}',to_jsonb((public.att_today()+3)::text)) where path='orders/o1'; insert into s select public.due_scan()>0;
+update public.notify_log set at = now() - interval '59 days' where eid like 'hol|%'; insert into s select public.hol_year() is null; select 'N06 the mark of the year is kept fresh' t, bool_and(at > now() - interval '1 day') ok from public.notify_log where eid like 'hol|%';
 select 'N05 nothing for a delivered order' t, count(*)=2 ok from docs where col='fnotes' and data->>'k'='dl3';
 -- the client: twice, and the look he chose
 update docs set data='{"id":"o1","no":1,"status":"saved","stage":"new","client":{"nick":"أبو راشد"},"items":[{"uid":"i1","type":"salon","shape":"L","d3w":1,"wood":{"A":"400"},"color":"بني","looks":[{"id":"l1","d":{"color":"بني"}},{"id":"l2","d":{"color":"أسود"}},{"id":"l3","d":{"color":"أبيض"}}]}]}' where path='orders/o1'; delete from docs where path='deals/o1';

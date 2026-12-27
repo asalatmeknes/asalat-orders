@@ -107,6 +107,7 @@ create or replace function public.hol_of(p_y int) returns jsonb language sql imm
 create or replace function public.hol_year() returns void language plpgsql security definer set search_path = public as $$
 declare td date := public.att_today(); y int; m jsonb; h jsonb; L jsonb; r jsonb;
 begin
+  update public.notify_log set at = now() where eid like 'hol|%';   -- the marks are cleaned after 60 days (push.sql): these stay, or a holiday he deleted would come back
   foreach y in array array[extract(year from td)::int, extract(year from td)::int + 1] loop
     if not public.att_once('hol|' || y) then continue; end if;
     select data into m from public.docs where path = 'meta/att'; m := coalesce(m, '{"id":"att"}'::jsonb);
