@@ -6,7 +6,7 @@ What is emulated: the HTTP layer, sign-in tokens, Storage bytes (kept in memory;
 storage.objects rows and their RLS are real), and Realtime (polling of a change log filtered
 by what each user may read)."""
 import json, subprocess, uuid, base64, time, threading, os
-PSQL = ['psql', '-h', '/tmp/pg', '-p', '5499', '-U', 'postgres', '-d', 't', '-X', '-q', '-A', '-t', '-v', 'ON_ERROR_STOP=1']
+PSQL = ['psql', '-h', '/tmp/pg', '-p', '5499', '-U', 'postgres', '-d', os.environ.get('ASL_DB','t'), '-X', '-q', '-A', '-t', '-v', 'ON_ERROR_STOP=1']
 HERE = os.path.dirname(os.path.abspath(__file__))
 def lit(v):
     if v is None: return 'null'
@@ -21,8 +21,8 @@ class FakeSupa:
         if reset: s.reset()
     def reset(s):
         root = os.path.abspath(HERE + '/../..')
-        subprocess.run(['psql', '-h', '/tmp/pg', '-p', '5499', '-U', 'postgres', '-q', '-c', 'drop database if exists t', '-c', 'create database t'], capture_output=True)
-        for f in [root + '/tests/sql/mock_supabase.sql', root + '/supabase/schema.sql', root + '/supabase/followups.sql', root + '/supabase/push.sql', root + '/supabase/push_lang.sql', root + '/supabase/ireports.sql', root + '/supabase/chat.sql', root + '/supabase/pushgate.sql', root + '/supabase/isteps.sql', root + '/supabase/steps_order.sql', root + '/supabase/drafts.sql', root + '/supabase/purge.sql', root + '/supabase/accounts.sql', root + '/supabase/approve_notify.sql', root + '/supabase/cids.sql', root + '/supabase/attendance.sql', root + '/supabase/reach.sql', root + '/supabase/visits.sql', root + '/supabase/deals.sql', root + '/supabase/client_link.sql', root + '/supabase/client_visit.sql', root + '/supabase/client_requests.sql', root + '/supabase/client_push.sql', root + '/supabase/voice.sql', root + '/supabase/announce.sql', root + '/supabase/weather.sql', root + '/supabase/services.sql']:
+        subprocess.run(['psql', '-h', '/tmp/pg', '-p', '5499', '-U', 'postgres', '-q', '-c', 'drop database if exists ' + PSQL[8], '-c', 'create database ' + PSQL[8]], capture_output=True)
+        for f in [root + '/tests/sql/mock_supabase.sql', root + '/supabase/schema.sql', root + '/supabase/followups.sql', root + '/supabase/push.sql', root + '/supabase/push_lang.sql', root + '/supabase/ireports.sql', root + '/supabase/chat.sql', root + '/supabase/pushgate.sql', root + '/supabase/isteps.sql', root + '/supabase/steps_order.sql', root + '/supabase/drafts.sql', root + '/supabase/purge.sql', root + '/supabase/accounts.sql', root + '/supabase/approve_notify.sql', root + '/supabase/cids.sql', root + '/supabase/attendance.sql', root + '/supabase/reach.sql', root + '/supabase/visits.sql', root + '/supabase/deals.sql', root + '/supabase/client_link.sql', root + '/supabase/client_visit.sql', root + '/supabase/client_requests.sql', root + '/supabase/client_push.sql', root + '/supabase/due.sql', root + '/supabase/voice.sql', root + '/supabase/announce.sql', root + '/supabase/weather.sql', root + '/supabase/services.sql']:
             r = subprocess.run(PSQL + ['-f', f], capture_output=True, text=True)
             if r.returncode: raise RuntimeError(r.stderr)
         if not s.confirm: subprocess.run(PSQL + ['-c', """create function public.test_conf() returns trigger language plpgsql as $$ begin

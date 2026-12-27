@@ -3,12 +3,12 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from playwright.sync_api import sync_playwright
 from fakesupa import FakeSupa, phone
 ROOT = os.path.abspath(os.path.dirname(__file__) + '/../..')
-OUT = '/tmp/pwa-test'
+OUT = os.environ.get('ASL_OUT', '/tmp/pwa-test')
 def build():
     subprocess.run(['python3', ROOT + '/build.py', OUT], check=True, capture_output=True)
     c = open(OUT + '/js/config.js').read().replace("url: ''", "url: 'https://local.test'").replace("key: ''", "key: 'anon-test'")
     open(OUT + '/js/config.js', 'w').write(c)
-PORT = 8765
+PORT = int(os.environ.get('ASL_PORT', 8765))
 def serve():
     class Q(http.server.SimpleHTTPRequestHandler):
         def log_message(self, *a): pass
