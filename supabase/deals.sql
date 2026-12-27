@@ -86,6 +86,10 @@ begin
 
   if p_act = 'offer' then                         -- write or change the offer (send = the client sees it)
     if coalesce(c->>'st','') in ('sent','signed','skip') then raise exception 'step'; end if;
+    -- 27/12 (his rule): no price for the client before he agreed to the design; an offer sent before this rule, with no design asked, goes on
+    if coalesce((p->>'send')::boolean,false) and o->>'status' = 'saved' and coalesce(o->>'stage','') in ('','new') and jsonb_typeof(o->'conf') is distinct from 'object' and public.order_design(o) <> '[]'::jsonb
+      and (coalesce(o->'dz'->>'st','') <> 'ok' or o->'dz'->'g' is distinct from public.order_design(o))
+      and (jsonb_typeof(o->'dz') = 'object' or not (coalesce(q->>'st','draft') <> 'draft' or jsonb_array_length(coalesce(d->'oq','[]'::jsonb)) > 0)) then raise exception 'design'; end if;
     if jsonb_typeof(p->'lines') <> 'array' or jsonb_array_length(p->'lines') not between 1 and 150 then raise exception 'lines'; end if;
     for x in select * from jsonb_array_elements(p->'lines') loop
       t := left(btrim(coalesce(x->>'d','')),200); if t = '' then raise exception 'lines'; end if;

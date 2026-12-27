@@ -23,6 +23,8 @@ select pg_temp.bad('V05e a worker sets no price', $$select public.deal_prices('{
 select 'V05f nor reads them' t, count(*)=0 ok from docs where path='deals/_prices';
 select pg_temp.as_user('11111111-1111-1111-1111-111111111111');
 select pg_temp.bad('V06 no negative price', format('select pg_temp.s(''offer'',%L)', jsonb_build_object('lines','[{"d":"صالون","q":"1","p":"-5"}]'::jsonb,'until',pg_temp.d(15))), 'num');
+select pg_temp.bad('V06b 27/12: no price before he agreed to the design', $$select pg_temp.s('offer', jsonb_build_object('lines','[{"d":"صالون","q":"1","p":"15000"}]'::jsonb,'until',pg_temp.d(15),'send',true))$$, 'design');
+reset role; update docs set data = data || jsonb_build_object('dz', jsonb_build_object('st','ok','at',1,'g',public.order_design(data))) where path='orders/o1'; set role authenticated;
 select 'V07 sent' t, x->'q'->>'st'='sent' ok from pg_temp.s('offer', jsonb_build_object('lines','[{"d":"صالون","q":"1","p":"15000"},{"d":"طاولة","q":"2","p":"1500"}]'::jsonb,'until',pg_temp.d(15),'send',true)) x;
 select pg_temp.as_user('22222222-2222-2222-2222-222222222222');
 select 'V08 a worker reads no price' t, count(*)=0 ok from docs where col='deals';

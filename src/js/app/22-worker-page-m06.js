@@ -214,5 +214,4 @@ $('#dlg').addEventListener('click',e=>{const b=e.target.closest('[data-dlg]');if
  if(a==='save')commitClient();else{cdraft=null;cdirty=false;cedit=false;toast('لم تُحفظ التغييرات')}
  let to=pendingView||'clients';pendingView=null;if(to==='client'&&!clients.find(x=>x.id===curClient))to='clients';view=to;if(view==='new'&&edit==null&&!order.items.length&&!order.client.name)step=0;render()});
 const ro=new ResizeObserver(()=>{drawAll();if(view==='order')fitPages()});ro.observe(document.body);
-applyTheme();applyLang();applyFont();if(WM)workerPage();else{render();startTr();startUnits();if(window.AUTH)AUTH.ready.then(async()=>{if(AUTH.active()&&!session){await acEnter()}render();if(AUTH.active())ntHash()})}
 window.__ev=c=>eval(c);

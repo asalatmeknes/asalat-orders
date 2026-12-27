@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261227115620 from src/js/app (86 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261227130649 from src/js/app (87 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -6602,7 +6602,6 @@ $('#dlg').addEventListener('click',e=>{const b=e.target.closest('[data-dlg]');if
  if(a==='save')commitClient();else{cdraft=null;cdirty=false;cedit=false;toast('لم تُحفظ التغييرات')}
  let to=pendingView||'clients';pendingView=null;if(to==='client'&&!clients.find(x=>x.id===curClient))to='clients';view=to;if(view==='new'&&edit==null&&!order.items.length&&!order.client.name)step=0;render()});
 const ro=new ResizeObserver(()=>{drawAll();if(view==='order')fitPages()});ro.observe(document.body);
-applyTheme();applyLang();applyFont();if(WM)workerPage();else{render();startTr();startUnits();if(window.AUTH)AUTH.ready.then(async()=>{if(AUTH.active()&&!session){await acEnter()}render();if(AUTH.active())ntHash()})}
 window.__ev=c=>eval(c);
 /* 14/12: an open ⋮ menu closes on a tap anywhere outside it (it used to close only from its own ⋮ button on some pages).
    A tap outside only closes the menu; the next tap acts. */
@@ -7668,12 +7667,12 @@ const hvDft=()=>[['salon','مقاسات الصالون'],...mcAll().map(c=>[c.id
 /* leaving a page: nothing of it stays half open behind (a folder, a section, a worker) */
 function hvLeave(){voClose();const s=$('#shsheet');if(s)s.hidden=true;CNX.path=[];CNX.edit=null;CNX.pick=null;SET_SEC=null;SET_HOLD=null;DFT='home';TMED=null;STV.sel=null}
 function hvPlaces(){const L=[],add=(p,go)=>L.push({p,go}),pg=v=>()=>{view=v;if(v==='att')Object.assign(ATV,{p:'',tab:'w',dep:null,hm:0,w:'',f:null,act:null});render()},tap=s=>{const b=document.querySelector('#app '+s);if(b)b.click()};
- [['home','الرئيسية'],['orders','الطلبيات'],['clients','الزبائن'],['more','المزيد'],...MORE].forEach(x=>add([x[2]||x[1]],pg(x[0])));
+ [['home','الرئيسية'],['orders','الطلبيات'],['clients','الزبائن'],['more','المزيد'],...MORE.filter(x=>x[0]!=='wtm'||!CANW())].forEach(x=>add([x[2]||x[1]],pg(x[0])));
  const S=setSecs(isAdmin());Object.keys(S).forEach(k=>{const go=()=>{view='settings';render();tap('[data-setsec="'+k+'"]')};add(['الإعدادات',S[k].t],go);if(k==='defaults')hvDft().forEach(d=>add(['الإعدادات','الموديلات والمقاسات',d[1]],async()=>{view='settings';render();tap('[data-setsec="defaults"]');await new Promise(r=>setTimeout(r,60));const lb=['woods','fabs'].includes(d[0]);tap('[data-dft="'+(lb?'lib':CSS.escape(d[0]))+'"]');if(lb){await new Promise(r=>setTimeout(r,60));tap('[data-lb="tab:'+(d[0]==='woods'?'w':'c')+'"]')}}))});
  cncAll().forEach(c=>{const q=cncP(c);add(['ملفات CNC',...q],()=>{CNX.path=q;view='cnc';render()})});
  [['w','workers','العمال'],['d','depts','الأقسام']].forEach(([t,k,n])=>{const go=()=>{STV.tab=t;view='staff';render()};add(['العمال والصلاحيات',n],go);staff[k].filter(x=>x.name).forEach(x=>add(['العمال والصلاحيات',n,x.name],()=>{go();tap('[data-stopen="'+t+':'+CSS.escape(x.id)+'"]')}))});
  return L}
-const HV_SYN={'تكاي':'مساند','تكيات':'مساند','متكا':'مساند','مسند':'مساند','تكا':'مساند','تكيه':'مساند','صناديق':'بوكس','صندوق':'بوكس','خدادي':'مخد','خديه':'مخد','خداد':'مخد','وساد':'مخد','وسايد':'مخد','الوان':'لون','ملف':'','ملفات':'','سي':'cnc','ان':'','c':'','n':'','اعداد':'اعداد','ضبط':'اعداد','ريغلاج':'اعداد','زبناء':'زباين','زبائن':'زباين','كليان':'زباين','خدام':'عمال','خدامه':'عمال','طلبي':'طلب','رييسي':'رييس','رييسيه':'رييس'},
+const HV_SYN={'دوام':'اوق','تكاي':'مساند','تكيات':'مساند','متكا':'مساند','مسند':'مساند','تكا':'مساند','تكيه':'مساند','صناديق':'بوكس','صندوق':'بوكس','خدادي':'مخد','خديه':'مخد','خداد':'مخد','وساد':'مخد','وسايد':'مخد','الوان':'لون','ملف':'','ملفات':'','سي':'cnc','ان':'','c':'','n':'','اعداد':'اعداد','ضبط':'اعداد','ريغلاج':'اعداد','زبناء':'زباين','زبائن':'زباين','كليان':'زباين','خدام':'عمال','خدامه':'عمال','طلبي':'طلب','رييسي':'رييس','رييسيه':'رييس'},
  HV_STOP=/^(ال)?(مجلد|مجلدات|صفحه|قسم|ملف|ملفات|واجهه الملف|ديال|ديالي|تاع|في|من|الي|على|علي|سير|دخل|ادخل|افتح|حل|رجع|ارجع|لي|ل|ف|و|د|موديل|موديلات|قايمه)$/;
 const hvW=s=>[...new Set(lvNorm(s).replace(/ئ/g,'ي').replace(/[‹›،,.:/()«»-]/g,' ').split(' ').filter(w=>w&&!HV_STOP.test(w)).map(w=>{let x=w.replace(/^(وال|بال|فال|لل|ال)(?=..)/,'').replace(/^ل(?=ل?.{4})/,m=>m);const y=x.replace(/(ات|ين|ون|يه|ه)$/,'');if(x in HV_SYN)return HV_SYN[x];if(y in HV_SYN)return HV_SYN[y];return y.length>1?y:x}).filter(Boolean))];
 /* a place just opened: where, and what can be pressed. Not its text: he sees it himself, and wants no word about what is in it unless he asks (24/12) */
@@ -8008,7 +8007,7 @@ window.addEventListener('click',async e=>{const b=e.target.closest&&e.target.clo
  const x=$('#dld_d');if(DLD&&x)DLD.d=x.value;
  if(a==='dw'&&DLD){DLD.w=DLD.w.includes(v)?DLD.w.filter(w=>w!==v):[...DLD.w,v];dldForm();return}
  if(a==='da'&&DLD){DLD.d=DLD.calc;dldForm();return}
- if((a==='dok'||a==='dx')&&DLD){const o=orders.find(x=>x.id===DLD.id);if(!o)return;if(a==='dok'&&!(DLD.d>=atToday())&&DLD.d!==DLD.calc){toast('اختر يوماً لم يمضِ بعد');return}
+ if((a==='dok'||a==='dx')&&DLD){const o=orders.find(x=>x.id===DLD.id);if(!o)return;if(a==='dok'&&!(DLD.d>=atToday())&&!(DLD.d&&DLD.d===DLD.calc)){toast('اختر يوماً لم يمضِ بعد');return}
   if(a==='dx')delete o.dlv;else{o.dlv={d:DLD.d,w:DLD.w,...(DLD.calc?{calc:DLD.calc,...(DLD.d===DLD.calc?{auto:1}:{})}:{})};if(!((dtClient(o)||{}).emirate||o.client.emirate))setTimeout(()=>toast('إمارة الزبون غير مسجلة، فلن يُفحص طقسها'),50)}o.ts=Date.now();saveOrderObj(o)}
  if(['dok','dx','dc'].includes(a)){DLD=null;$('#shsheet').hidden=true;render(true)}},true);
 
@@ -9258,4 +9257,6 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-s3d]');if(
  if(bkOn){addEventListener('click',()=>setTimeout(sync,90));
   addEventListener('popstate',()=>{if(bkIgn){bkIgn--;return}bkN=Math.max(0,bkN-1);act();setTimeout(()=>{if(root())off();else if(!bkN){history.pushState({asl:1},'');bkN++}bkSig=sig()},260)})}
  window.ASL_BACK=()=>({n:bkN,sig:sig(),root:root()})}
+/* the first drawing, after every other file: a page drawn before the last files are read cannot use what they declare (27/12: the app did not open again once an order was saved) */
+applyTheme();applyLang();applyFont();if(WM)workerPage();else{render();startTr();startUnits();if(window.AUTH)AUTH.ready.then(async()=>{if(AUTH.active()&&!session){await acEnter()}render();if(AUTH.active())ntHash()})}
 }

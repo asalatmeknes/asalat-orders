@@ -71,3 +71,6 @@ def fe_reach(P, sel, more=False):
         if not P.query_selector('[data-festep="1"]'): return False
         P.click('[data-festep="1"]'); P.wait_for_timeout(150)
     return bool(P.query_selector(sel))
+
+def details(fs, oid, name='منصور علي'):   # 27/12: his details for the contract, already sent and checked (the real way: t114)
+    fs.sql("update docs set data=data||jsonb_build_object('inf',jsonb_build_object('st','ok','at',1,'okAt',2,'name','%s','idn','784-1990-1234567-1','phone','0522565677','email','m@x.ae'),'ts',public.fnow()) where path='deals/%s'" % (name, oid)); fs.note('deals/' + oid)

@@ -76,7 +76,7 @@ class FakeSupa:
         if op == 'query': return s.query(r, tok, role)
         if op == 'rpc':
             args = ','.join(f"{k} => {lit(v)}" for k, v in r['args'].items())
-            fol = r['fn'].startswith(('follow', 'fnotes', 'order_notify', 'notify_me', 'item_', 'chat_', 'push_lost', 'client_req', 'creq_', 'att_', 'deal_', 'client_deal', 'client_visit', 'client_push', 'client_told', 'client_view', 'visit_', 'push_here', 'voice_', 'ann_', 'srv_'))
+            fol = r['fn'].startswith(('follow', 'fnotes', 'order_notify', 'notify_me', 'item_', 'chat_', 'push_lost', 'client_req', 'client_design', 'creq_', 'att_', 'deal_', 'client_deal', 'client_visit', 'client_push', 'client_told', 'client_view', 'visit_', 'push_here', 'voice_', 'ann_', 'srv_'))
             if fol:
                 t0, _ = s.sql("select extract(epoch from clock_timestamp())")
                 before, _ = s.j("select path from public.docs where col in ('follows','follow_fin','fnotes','ireps','chats','creqs','att','deals','visits','visitn','reach','cpush','ann','annr','orders','srv')")

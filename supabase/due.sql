@@ -147,7 +147,7 @@ begin
       perform public.fput('fnotes/n' || replace(gen_random_uuid()::text,'-',''), jsonb_build_object('k','hol','to','mgr','title',(h->>'n') || ' ' || to_char((h->>'from')::date,'DD/MM'),'from','','at',public.fnow())); k := k + 1; end if;
   end loop;
   -- the pictures of an offer that came to nothing are not kept
-  delete from public.docs a where a.col = 'cidp' and not exists(select 1 from public.docs d where d.path = 'deals/' || (a.data->>'oid') and not d.data ? 'lost' and d.data->'inf'->>'st' in ('sent','back'));
+  delete from public.docs a where a.col = 'cidp' and not exists(select 1 from public.docs d where d.path = 'deals/' || (a.data->>'oid') and not d.data ? 'lost' and d.data ? 'inf');
   return k;
 end $$;
 revoke all on function public.item_eff(jsonb,jsonb), public.order_eff(jsonb), public.due_off(date), public.due_of(text), public.due_set(text), public.due_att(), public.hol_of(int), public.hol_year(), public.due_scan() from public, anon, authenticated;

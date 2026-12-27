@@ -106,7 +106,7 @@ window.addEventListener('click',async e=>{const b=e.target.closest&&e.target.clo
  const x=$('#dld_d');if(DLD&&x)DLD.d=x.value;
  if(a==='dw'&&DLD){DLD.w=DLD.w.includes(v)?DLD.w.filter(w=>w!==v):[...DLD.w,v];dldForm();return}
  if(a==='da'&&DLD){DLD.d=DLD.calc;dldForm();return}
- if((a==='dok'||a==='dx')&&DLD){const o=orders.find(x=>x.id===DLD.id);if(!o)return;if(a==='dok'&&!(DLD.d>=atToday())&&DLD.d!==DLD.calc){toast('اختر يوماً لم يمضِ بعد');return}
+ if((a==='dok'||a==='dx')&&DLD){const o=orders.find(x=>x.id===DLD.id);if(!o)return;if(a==='dok'&&!(DLD.d>=atToday())&&!(DLD.d&&DLD.d===DLD.calc)){toast('اختر يوماً لم يمضِ بعد');return}
   if(a==='dx')delete o.dlv;else{o.dlv={d:DLD.d,w:DLD.w,...(DLD.calc?{calc:DLD.calc,...(DLD.d===DLD.calc?{auto:1}:{})}:{})};if(!((dtClient(o)||{}).emirate||o.client.emirate))setTimeout(()=>toast('إمارة الزبون غير مسجلة، فلن يُفحص طقسها'),50)}o.ts=Date.now();saveOrderObj(o)}
  if(['dok','dx','dc'].includes(a)){DLD=null;$('#shsheet').hidden=true;render(true)}},true);
 
