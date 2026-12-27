@@ -83,9 +83,12 @@ begin
       elsif n->>'st' in ('sent','ok') and o->>'st' = 'new' then perform public.client_tell(v_oid, 'vdone', 'd|' || (n->>'id')); end if;
     elsif new.col = 'deals' then
       if n->'q'->>'st' = 'sent' and (o->'q'->>'st' is distinct from 'sent' or o->'q'->>'v' is distinct from n->'q'->>'v') then perform public.client_tell(v_oid, 'offer', 'q|' || (n->'q'->>'v')); end if;
+      if n->'inf'->>'st' = 'back' and o->'inf'->>'st' is distinct from 'back' then perform public.client_tell(v_oid, 'info', 'i|' || (n->'inf'->>'at')); end if;   -- 27/12
       if n->'c'->>'st' = 'sent' and (o->'c'->>'st' is distinct from 'sent' or o->'c'->>'at' is distinct from n->'c'->>'at') then perform public.client_tell(v_oid, 'contract', 'c|' || (n->'c'->>'at')); end if;
       if jsonb_array_length(coalesce(n->'rc','[]'::jsonb)) > jsonb_array_length(coalesce(o->'rc','[]'::jsonb)) then perform public.client_tell(v_oid, 'paid', 'r|' || (n->'rc'->-1->>'id')); end if;
     elsif new.col = 'orders' then
+      -- 27/12 (asked): the design he wanted changed was changed: told once for each request
+      if n->>'status' = 'saved' and o->'dz'->>'st' = 'chg' and n->'dz' is not distinct from o->'dz' and o->'dz'->'g' = public.order_design(o) and public.order_design(n) is distinct from public.order_design(o) then perform public.client_tell(v_oid, 'design', 'g|' || (o->'dz'->>'at')); end if;
       if n->>'status' = 'saved' and n->>'stage' in ('work','ready','done') and n->>'stage' is distinct from o->>'stage' then perform public.client_tell(v_oid, n->>'stage', 's|' || (n->>'stage')); end if;
     elsif new.col = 'creqs' then
       if n->>'status' in ('fee','work','ans','done') and n->>'status' is distinct from o->>'status' and n->>'deleted' is null then perform public.client_tell(v_oid, case when n->>'status' = 'done' then 'rdone' else 'reply' end, 'a|' || (n->>'id') || '|' || (n->>'status')); end if;
@@ -107,7 +110,7 @@ create or replace function public.client_told(p_order text, p_k text, p_s text, 
 declare x jsonb;
 begin
   if not public.is_manager() then raise exception 'forbidden'; end if;
-  if coalesce(p_s,'') !~ '^[a-z]\|[A-Za-z0-9_|: .-]{1,80}$' or coalesce(p_k,'') not in ('offer','contract','pay1','payrem','work','ready','done','link','vtime') or not exists(select 1 from public.docs where path = 'orders/' || p_order) then raise exception 'bad'; end if;
+  if coalesce(p_s,'') !~ '^[a-z]\|[A-Za-z0-9_|: .-]{1,80}$' or coalesce(p_k,'') not in ('offer','contract','pay1','payrem','work','ready','done','link','vtime','design') or not exists(select 1 from public.docs where path = 'orders/' || p_order) then raise exception 'bad'; end if;
   if coalesce(p_push,false) then
     if p_k <> 'payrem' then raise exception 'bad'; end if;
     select public.deal_next(data) into x from public.docs where path = 'deals/' || p_order; if x is null then raise exception 'bad'; end if;

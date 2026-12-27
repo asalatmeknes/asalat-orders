@@ -39,6 +39,11 @@ begin
   if r is null and jsonb_typeof(m->'days'->k) = 'array' then r := m->'days'->k; end if;
   return coalesce(r, case k when '1' then '[]'::jsonb when '5' then '[[480,720],[840,1080]]'::jsonb else '[[480,780],[840,1080]]'::jsonb end);
 end $$;
+-- 27/12: an official holiday (meta/att.hol, written by the manager or due.sql)
+create or replace function public.att_hol(p_d date) returns boolean language sql stable security definer set search_path = public as $$
+  select exists(select 1 from public.docs, jsonb_array_elements(case when jsonb_typeof(data->'hol') = 'array' then data->'hol' else '[]'::jsonb end) h where path = 'meta/att' and h->>'from' <= p_d::text and h->>'to' >= p_d::text) $$;
+revoke all on function public.att_hol(date) from public, anon, authenticated;
+-- 27/12 (his rule): work on a holiday counts like on a rest day, once the worker has asked and he has agreed
 -- minutes outside the working hours, and how many of them on a rest day
 create or replace function public.att_mins(p_d date, p_f int, p_t int) returns jsonb
 language plpgsql stable security definer set search_path = public as $$
@@ -47,7 +52,7 @@ begin
   for i in 0..1 loop
     a := greatest(p_f, i*1440) - i*1440; b := least(p_t, (i+1)*1440) - i*1440;
     if b <= a then continue; end if;
-    s := public.att_day(p_d + i); m := b - a;
+    s := case when public.att_hol(p_d + i) then '[]'::jsonb else public.att_day(p_d + i) end; m := b - a;
     if jsonb_array_length(s) = 0 then rest := rest + m;
     else for x in select * from jsonb_array_elements(s) loop m := m - greatest(0, least(b,(x->>1)::int) - greatest(a,(x->>0)::int)); end loop; end if;
     n := n + m;
