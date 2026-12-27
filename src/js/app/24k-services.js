@@ -6,12 +6,12 @@
 const SRV=(()=>{
 const $=i=>document.getElementById(i);
 /* 27/12 (asked): simple drawings, black and white. s small van, m pick-up 2 tons, l 3 tons, b bus, x taxi */
-const wh=(...x)=>x.map(c=>`<circle cx="${c}" cy="32" r="5"/>`).join(''),sv=(b,...x)=>`<svg class="vi" viewBox="0 0 64 40" fill="#fff" stroke="#111" stroke-width="2.200" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${b}${wh(...x)}</svg>`;
-const V={s:sv('<path d="M5 32V11q0-3 3-3h29v24z"/><path d="M37 14h10q2 0 3 1.500l7 9q1 1.500 1 3V32H37z"/><path d="M42 18h4.500l4 5.500H42z"/>',17,48),
- m:sv('<path d="M5 19h28v13H5z"/><path d="M33 32V11q0-2 2-2h9q2 0 3 2l4 9.500 6 1.500q2 .7 2 3v7z"/><path d="M38 14h5.500l3 7H38z"/>',16,48),
- l:sv('<path d="M3 7h35v25H3z"/><path fill="none" d="M12 7v18M21 7v18M30 7v18"/><path d="M38 32V12h9q3 0 4 2l7 9q1 1 1 3v6z"/><path d="M43 17h4l5 7h-9z"/>',12,24,49),
- b:sv('<path d="M4 32V11q0-4 4-4h42q6 0 7 5l2 11v9z"/><path d="M9 12h9v8H9zM22 12h9v8h-9zM35 12h9v8h-9zM48 12h3q2 0 2.500 2l1 6H48z"/>',16,48),
- x:sv('<path d="M27 4h11v6H27z"/><path d="M4 32v-6q0-4 5-5l7-1 7-8q2-2 4-2h14q2 0 4 2l7 7.500 5 1q3 1 3 4.500v7z"/><path d="M22 20l5-6h4v6zM35 14h5l5 6H35z"/>',16,48)};
+const wh=(...x)=>x.map(c=>`<circle fill="#fff" cx="${c}" cy="32" r="5"/>`).join(''),sv=(b,...x)=>`<svg class="vi" viewBox="0 0 64 40" fill="#e6e6e6" stroke="#111" stroke-width="2.200" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${b}${wh(...x)}</svg>`;
+const V={s:sv('<path d="M5 32V11q0-3 3-3h29v24z"/><path d="M37 14h10q2 0 3 1.500l7 9q1 1.500 1 3V32H37z"/><path fill="#fff" d="M42 18h4.500l4 5.500H42z"/>',17,48),
+ m:sv('<path d="M5 19h28v13H5z"/><path d="M33 32V11q0-2 2-2h9q2 0 3 2l4 9.500 6 1.500q2 .7 2 3v7z"/><path fill="#fff" d="M38 14h5.500l3 7H38z"/>',16,48),
+ l:sv('<path d="M3 7h35v25H3z"/><path fill="none" d="M12 7v18M21 7v18M30 7v18"/><path d="M38 32V12h9q3 0 4 2l7 9q1 1 1 3v6z"/><path fill="#fff" d="M43 17h4l5 7h-9z"/>',12,24,49),
+ b:sv('<path d="M4 32V11q0-4 4-4h42q6 0 7 5l2 11v9z"/><path fill="#fff" d="M9 12h9v8H9zM22 12h9v8h-9zM35 12h9v8h-9zM48 12h3q2 0 2.500 2l1 6H48z"/>',16,48),
+ x:sv('<path d="M27 4h11v6H27z"/><path d="M4 32v-6q0-4 5-5l7-1 7-8q2-2 4-2h14q2 0 4 2l7 7.500 5 1q3 1 3 4.500v7z"/><path fill="#fff" d="M22 20l5-6h4v6zM35 14h5l5 6H35z"/>',16,48)};
 const C={co:['شركات التوصيل','للقطع الصغيرة','s'],pk:['بيكوبات','2 طن و3 طن','m'],cl:['كارليفت','توصيل العمال','b'],tx:['طاكسي','مشاوير سريعة','x']},E=['الذيد','الشارقة','دبي','أبوظبي','العين','عجمان','أم القيوين','رأس الخيمة','الفجيرة'];
 const ic=x=>x.c==='pk'?V[x.z===3?'l':'m']:V[C[x.c][2]],kind=x=>x.c==='pk'?'بيكوب '+x.z+' طن':C[x.c][0].replace('شركات','شركة');
 let L=[],as='mgr',cat='',ar='',to='',wt=0,F=null,P=[],Q=[],rid='',N=null,SM=null,smt=0;

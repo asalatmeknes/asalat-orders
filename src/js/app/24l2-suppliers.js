@@ -5,11 +5,11 @@
 const SUP=(()=>{
 /* simple drawings, black and white, like the services */
 const sv=b=>`<svg viewBox="0 0 64 44" aria-hidden="true" stroke-width="2.200" stroke-linejoin="round" stroke-linecap="round">${b}</svg>`;
-const K={wood:['الخشب',sv('<path d="M6 32l34-12 18 6-34 12z"/><path d="M6 20L40 8l18 6-34 12z"/><path d="M6 20v5l18 6v-5zM24 26v5l34-12v-5z"/><path fill="none" d="M18 21l22-8"/>')],
- foam:['الإسفنج',sv('<path d="M5 18L38 6l21 8-33 12z"/><path d="M5 18v13l21 8V26zM26 26v13l33-12V14z"/><path fill="none" d="M12 26h.01M19 31h.01M34 29h.01M43 27h.01M51 21h.01"/>')],
- fab:['الثوب',sv('<path d="M8 7h38v24H8z"/><ellipse cx="46" cy="19" rx="7" ry="12"/><ellipse cx="46" cy="19" rx="2.200" ry="4.500"/><path d="M8 31v7h28q4 0 4-4v-3"/>')],
- paint:['الصباغة',sv('<path d="M10 16v20q0 4 14 4t14-4V16z"/><ellipse cx="24" cy="16" rx="14" ry="5"/><path fill="none" d="M10 16Q11 3 24 3t14 13"/><path d="M52 5v13M47 18h10v6l-2 15h-6l-2-15zM47 24h10"/>')],
- other:['آخر',sv('<path d="M10 13l22-8 22 8-22 8z"/><path d="M10 13v18l22 9V21zM32 21v19l22-9V13z"/>')]};
+const K={wood:['الخشب',sv('<path class="g" d="M6 32l34-12 18 6-34 12z"/><path d="M6 20L40 8l18 6-34 12z"/><path class="g" d="M6 20v5l18 6v-5zM24 26v5l34-12v-5z"/><path fill="none" d="M18 21l22-8"/>')],
+ foam:['الإسفنج',sv('<path d="M5 18L38 6l21 8-33 12z"/><path class="g" d="M5 18v13l21 8V26zM26 26v13l33-12V14z"/><path fill="none" d="M12 26h.01M19 31h.01M34 29h.01M43 27h.01M51 21h.01"/>')],
+ fab:['الثوب',sv('<path class="g" d="M8 7h38v24H8z"/><ellipse cx="46" cy="19" rx="7" ry="12"/><ellipse cx="46" cy="19" rx="2.200" ry="4.500"/><path class="g" d="M8 31v7h28q4 0 4-4v-3"/>')],
+ paint:['الصباغة',sv('<path class="g" d="M10 16v20q0 4 14 4t14-4V16z"/><ellipse cx="24" cy="16" rx="14" ry="5"/><path fill="none" d="M10 16Q11 3 24 3t14 13"/><path class="g" d="M52 5v13M47 18h10v6l-2 15h-6l-2-15zM47 24h10"/>')],
+ other:['آخر',sv('<path d="M10 13l22-8 22 8-22 8z"/><path class="g" d="M10 13v18l22 9V21zM32 21v19l22-9V13z"/>')]};
 let at='',F=null,er='',sure=0,from='';const $=i=>document.getElementById(i);
 const raw=()=>settings.sup||{},list=()=>Array.isArray(raw().L)?raw().L.filter(x=>x&&K[x.k]):raw().tel?[{id:'f0',k:'foam',n:'مورد الإسفنج',p:raw().tel,o:''}]:[],of=k=>list().filter(x=>x.k===k);
 const save=L=>{const{tel,...s}=raw();settings.sup={...s,L};queueCompany()},go=p=>{at=p;er='';sure=0;render();scrollTo(0,0)};
