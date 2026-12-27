@@ -1,0 +1,28 @@
+"""27/12: the suppliers by what they sell, and the form of a service: the service first, the region and the places from lists"""
+from base import *
+build(); srv = serve(); fs = FakeSupa(confirm=True)
+with sync_playwright() as p:
+    b = launch(p); ca, A = device(b, fs); register(A, 'المدير', '0501111111', 'secret1'); home(A); app = lambda: A.inner_text('#app'); synced = lambda: wait(A, "window.__ev('!Object.keys(dirty).length')", 15000); W = A.wait_for_timeout
+    db = lambda: fs.j("select data->'sup' s from docs where path='meta/settings'")[0]
+    E(A, "(()=>{settings.sup={tel:'0509998887',G:{u:'m'}};queueCompany();const mk=i=>{const it=newSalon();it.shape='L';it.wood=Object.assign(it.wood,{A:'400',B:'300'});ensure(it);delete it.d3w;const o={...blank(),client:{nick:'زبون '+i,name:'',phone:'0522565677',emirate:'دبي'},items:[it],status:'saved',stage:'new',conf:{at:Date.now(),by:'hand'}};persist(o,true)};mk(1);mk(2);return 1})()"); synced(); W(900)
+    A.click('[data-view=more]'); A.click('.mtile[data-view=sup]'); W(300); A.screenshot(path='/tmp/w/s1.png')
+    ok('two buttons', A.locator('.su-m button').count() == 2, app()); A.click('[data-su="at:types"]'); W(200); A.screenshot(path='/tmp/w/s2.png'); ok('the kinds', A.locator('.su-g button b').all_inner_texts() == ['الخشب', 'الإسفنج', 'الثوب', 'الصباغة', 'آخر'], app())
+    A.click('[data-su="at:foam"]'); W(200); A.screenshot(path='/tmp/w/s3.png', full_page=True); ok('the number written before is there, with the orders', A.locator('.su-c').count() == 1 and '050 999 8887' in app() and A.locator('.fm-c').count() == 2, app())
+    A.click('#app .nav.prev'); A.click('[data-su="at:wood"]'); ok('empty', 'لا يوجد مورد هنا بعد' in app()); A.click('[data-su=add]'); W(200); ok('the kind is known', A.get_attribute('[data-su="k:wood"]', 'aria-pressed') == 'true')
+    A.click('[data-su=save]'); ok('a name is asked', 'اكتب الاسم' in app()); A.fill('#sun', 'أبو سالم للأخشاب'); A.fill('#sup0', '٠٥٠٧٧٧'); A.click('[data-su=save]'); ok('a whole number', 'ناقص' in app() and A.input_value('#sun') == 'أبو سالم للأخشاب'); A.fill('#sup0', '٠٥٠٧٧٧٦٦٥٥'); A.fill('#suo', 'زان وجوز'); A.screenshot(path='/tmp/w/s4.png'); A.click('[data-su=save]'); W(300)
+
+    ok('kept, in his kind', '050 777 6655' in app() and A.get_attribute('.su-go .w', 'href') == 'https://wa.me/971507776655' and A.inner_text('#sup h2') == 'موردين الخشب', app()); synced(); W(1300); d = db()[0]['s']; ok('the list on the server, the old number in it, the message as it was', len(d['L']) == 2 and 'tel' not in d and d['G']['u'] == 'm', d)
+    A.click('#app .nav.prev'); A.click('#app .nav.prev'); A.click('[data-su=add]'); W(100); A.click('[data-su=save]'); ok('from the first page the kind is asked', 'اختر ماذا يبيع' in app()); A.click('[data-su="k:foam"]'); A.fill('#sun', 'إسفنج الشارقة'); A.fill('#sup0', '0501112223'); A.click('[data-su=save]'); W(300)
+    ok('two for the foam', A.locator('.su-c').count() == 2); 
+    if A.locator('.fm-c.on').count() == 0: A.click('.fm-c >> nth=0')
+    A.click('[data-fm=go]'); W(400); ok('to whom?', A.locator('.fm-to button').count() == 2 and A.locator('#supdg .wa').count() == 0 and 'اختر المورد' in A.inner_text('.fm-ft')); A.screenshot(path='/tmp/w/s5.png'); A.click('.fm-to button >> nth=1'); ok('his own number', '971501112223' in A.get_attribute('#supdg .wa', 'href')); A.click('[data-fm=x]'); W(200)
+    A.click('.su-c >> nth=1 >> [data-su^=ed]'); A.click('[data-su=del]'); ok('asked twice', 'مرة ثانية' in app()); A.click('[data-su=del]'); W(200); ok('deleted', A.locator('.su-c').count() == 1)
+    print('— the services'); A.click('[data-view=more]'); A.click('.mtile[data-view=srv]'); W(300); ok('«خدمة جديدة»', A.inner_text('[data-nw]') == '+ خدمة جديدة'); A.click('[data-nw]'); W(200); A.screenshot(path='/tmp/w/s6.png')
+    ok('the four, alone', A.locator('#srvdg .gr button').count() == 4 and A.locator('#srvdg input').count() == 0); A.click('#srvdg [data-c=pk]'); W(200); ok('the size is not guessed', A.locator('#srvdg [data-z][aria-pressed=true]').count() == 0)
+    A.fill('#fn', 'علي'); A.fill('#fp', '0503334445'); A.click('#srvdg [data-sv]'); ok('the size', 'اختر الحجم' in A.inner_text('#srvdg')); A.click('#srvdg [data-z="3"]'); A.click('#srvdg [data-sv]'); ok('the region', 'اختر أين يوجد' in A.inner_text('#srvdg') and A.input_value('#fn') == 'علي')
+    A.select_option('#fb', 'الشارقة'); A.select_option('#fe', 'دبي'); ok('the price is next', E(A, "document.activeElement.dataset.rv") == '0'); A.fill('[data-rv="0"]', '300'); A.select_option('#fe', '*'); A.fill('[data-re="1"]', 'خورفكان'); A.fill('[data-rv="1"]', '450'); ok('not twice, nor the region itself', not set(['دبي', 'الشارقة']) & set(A.locator('#fe option').all_inner_texts())); A.screenshot(path='/tmp/w/s7.png'); A.click('#srvdg [data-sv]'); W(500)
+    x = E(A, "JSON.parse(localStorage['asalat-srv']||'[]').find(x=>x.id==='book')"); x = x['L'][0]; ok('saved', (x['c'], x['z'], x['b'], [(r['e'], str(r['v'])) for r in x['r']]) == ('pk', 3, 'الشارقة', [('دبي', '300'), ('خورفكان', '450')]) and 'asking' not in x, x)
+    A.click('[data-nw]'); W(150); ok('from the page of the pick-ups: straight to the form', A.locator('#fn').count() == 1); A.click('#srvdg [data-ch]'); A.click('#srvdg [data-c=tx]'); W(100); ok('changed', 'طاكسي' in A.inner_text('#srvdg .kd') and A.locator('#srvdg [data-z]').count() == 0); A.click('#srvdg [data-x]')
+    A.click('#srv [data-ed]'); W(100); ok('an old one opens as it is', A.input_value('#fb') == 'الشارقة' and A.locator('#srvdg .rw').count() == 2); A.click('#srvdg [data-x]')
+    ok('no page errors', not A.errs, A.errs[:3]); b.close()
+summary()

@@ -21,7 +21,7 @@ async function saveCompany(){if(!CANW())return;if(typeof SET_HOLD!=='undefined'&
  try{await DB.doc('meta/settings').set(JSON.parse(JSON.stringify(o)));delete settings._dirty;store('asalat-settings',settings)}catch(e){if(settings.notif&&settings.notif.sync!==false)toast('تعذّر مزامنة الإعدادات الآن، ستُعاد المحاولة')}}
 function subSettings(){if(!DB||subSettings.on)return;subSettings.on=1;try{DB.doc('meta/settings').onSnapshot(s=>{if(!s.exists){if(settings._dirty||settings.at)saveCompany();return}if(typeof SET_HOLD!=='undefined'&&SET_HOLD)return;const d=s.data()||{};
   if(settings._dirty&&(settings.at||0)>=(d.at||0)){saveCompany();return}
-  CKEYS.forEach(k=>{if(k in d)settings[k]=d[k]});delete settings._dirty;store('asalat-settings',settings);applyTheme();if(['settings','home','more','backup','stats','sup'].includes(view)&&!(document.activeElement&&document.activeElement.id==='fmtel')&&!document.querySelector('#v6dlg:not([hidden])'))render(true)},()=>{})}catch(e){}}
+  CKEYS.forEach(k=>{if(k in d)settings[k]=d[k]});delete settings._dirty;store('asalat-settings',settings);applyTheme();if(['settings','home','more','backup','stats','sup'].includes(view)&&!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#sup :is(input,textarea)'))&&!document.querySelector('#v6dlg:not([hidden])'))render(true)},()=>{})}catch(e){}}
 /* admin rights come from the account role (manager); the old manager PIN was removed on 13/12 */
 const isAdmin=()=>CANW();
 async function needAdmin(){if(isAdmin())return true;toast('هذا الإجراء من صلاحيات المدير');return false}

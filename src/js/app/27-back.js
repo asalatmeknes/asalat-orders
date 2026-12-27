@@ -8,7 +8,7 @@
  const LAY=['#v6dlg','#dlg2','#dlg','#cidzoom','#pdfv','#s3d','#srvdg','#supdg','#shsheet','#osheet','#tpsheet','#asheet','#mmsheet','#stsheet'];
  const lay=()=>{for(const s of LAY){const x=vis(s);if(x)return x}return null};
  const root=()=>document.body.classList.contains('gate')||!!vis('#lkscr')||(!lay()&&view==='home');
- const sig=()=>{const l=lay();return (l?l.id:'')+'|'+view+'|'+(view==='new'?step:view==='settings'?SET_SEC||'':view==='order'?curOrder:'')};
+ const sig=()=>{const l=lay();return (l?l.id:'')+'|'+view+'|'+(view==='new'?step:view==='settings'?SET_SEC||'':view==='order'?curOrder:view==='sup'?SUP.at():'')};
  const off=()=>{if(bkN>0){bkIgn++;const n=bkN;bkN=0;history.go(-n)}};
  const sync=()=>{const s=sig();if(root())off();else if((s!==bkSig||!bkN)&&bkN<30){history.pushState({asl:1},'');bkN++}bkSig=s};
  /* one step back: the window on top is closed first, then the page's own back button, then the home page */
