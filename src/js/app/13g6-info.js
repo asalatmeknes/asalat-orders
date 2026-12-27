@@ -19,9 +19,11 @@ function inCard(o){const d=dealOf(o.id),q=d&&d.q,c=d&&d.c,I=d&&d.inf;if(!q||q.st
  return `<section class="card dlc inc">${hd(ch('تأكد منها','late'))}<p class="note" style="margin-top:0">قارن المكتوب بصورة الهوية. وصلت ${dlAt(I.at)}.</p>${rows}<div class="cidtwo" style="margin-top:12px">${['f','b'].map(s=>`<div>${inPic(P,s)}<small>${s==='f'?'وجه الهوية':'ظهر الهوية'}</small></div>`).join('')}</div>
  ${INF.open?`<h4>ما الذي يحتاج تصحيحاً؟</h4><div class="inb">${Object.keys(IN_F).map(k=>`<button class="btn" data-inbad="${k}" aria-pressed="${!!INF.bad[k]}">${IN_F[k]}</button>`).join('')}</div><label class="lbl" for="inwhy">ملاحظة للزبون (اختياري)</label><textarea id="inwhy" data-inwhy rows="2" maxlength="300">${esc(INF.why)}</textarea><button class="btn main dlwide" data-inback${dis||(n?'':' disabled')}><i data-lucide="send"></i>إرسال طلب التصحيح</button><button class="btn dlwide" data-inopen>رجوع</button>`
  :`<button class="btn main dlwide" data-inok${dis}><i data-lucide="check"></i>${dlPhase(d)==='agreed'?'المعلومات صحيحة، تجهيز العقد':'المعلومات صحيحة'}</button><button class="btn dlwide" data-inopen${dis}>فيها خطأ، طلب تصحيح</button>`}</section>`}
+/* read by hand: some pages forbid fetch() of a data: address */
+const inBlob=u=>{const b=atob(u.split(',')[1]),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return new Blob([a],{type:'image/jpeg'})};
 /* the pictures and the number, into the client's file */
 async function inKeep(o,I){const cid=o.clientId;if(!cid)return false;const P=INPIC[o.id+'|'+I.at]||{},old=cidOf(cid),pt={num:I.idn};
- for(const s of['f','b']){if(!P[s])throw new Error('pic');const blob=await(await fetch(P[s])).blob(),th='data:image/jpeg;base64,'+await b64(await imgResize(blob,420,.72)),r=await ASSETS.upload(blob,{prefix:'id',type:'image/jpeg'});pt[s]={asset:r.id,type:'image/jpeg',size:blob.size,thumb:th,ts:Date.now()}}
+ for(const s of['f','b']){if(!P[s])throw new Error('pic');const blob=inBlob(P[s]),th='data:image/jpeg;base64,'+await b64(await imgResize(blob,420,.72)),r=await ASSETS.upload(blob,{prefix:'id',type:'image/jpeg'});pt[s]={asset:r.id,type:'image/jpeg',size:blob.size,thumb:th,ts:Date.now()}}
  await cidPut(cid,pt);for(const s of['f','b'])if(old[s]&&old[s].asset)ASSETS.delete(old[s].asset).catch(()=>{});return true}
 window.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-inok],[data-inback],[data-inbad],[data-inopen],[data-inzoom]');if(!b||!b.closest('#app')||!CANW())return;e.stopPropagation();e.preventDefault();const D=b.dataset,o=orders.find(x=>x.id===DLV.oid),d=o&&dealOf(o.id),I=d&&d.inf;if(!I||INF.busy)return;
  if(D.inzoom){let el=$('#cidzoom');if(!el){el=document.createElement('div');el.id='cidzoom';el.className='cidzoom';el.setAttribute('role','dialog');el.setAttribute('aria-label','صورة الهوية');document.body.appendChild(el)}const im=b.querySelector('img');el.innerHTML=`<img src="${im.src}" alt=""><button class="cidzx" data-cidzshut aria-label="إغلاق"><i data-lucide="x"></i></button>`;el.hidden=false;icons();return}
@@ -29,7 +31,7 @@ window.addEventListener('click',async e=>{const b=e.target.closest&&e.target.clo
  if(D.inbad){INF.bad[D.inbad]=!INF.bad[D.inbad];render(true);return}
  INF.busy=true;render(true);
  try{if(D.inback!=null){const L=Object.keys(IN_F).filter(k=>INF.bad[k]);if(L.length&&await dlSet('infback',{at:String(I.at),bad:L,why:INF.why.trim()})){INF.oid='';toast('أُرسل طلب التصحيح إلى صفحة الزبون')}}
-  else{let kept=false;try{kept=await inKeep(o,I)}catch(x){console.warn(x);toast('تعذّر حفظ صورتي الهوية. تحقق من الاتصال ثم أعد المحاولة');return}
+  else{let kept=false;try{kept=await inKeep(o,I)}catch(x){console.warn(x);toast(x&&x.message==='pic'?'صورة الهوية غير متوفرة. اضغط «فيها خطأ، طلب تصحيح» ليرسلها الزبون من جديد':'تعذّر حفظ صورتي الهوية. تحقق من الاتصال ثم أعد المحاولة');return}
    if(await dlSet('infok',{at:String(I.at),kept})){INF.oid='';if(dlPhase(dealOf(o.id))==='agreed'){DLV.f=dlNewC(o);dlKeep();toast('تم. راجع العقد ثم أرسله')}else toast('تم. تجهّز العقد بعد وصول رسالة الموافقة')}}}
  finally{INF.busy=false;render(true);if(DLV.f)window.scrollTo(0,0)}},true);
 document.addEventListener('input',e=>{if(e.target.dataset&&e.target.dataset.inwhy!=null)INF.why=e.target.value});
