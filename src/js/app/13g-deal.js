@@ -63,11 +63,13 @@ function dlBtn(o){if(!CANW()||o.status==='canceled'&&!dealOf(o.id))return'';cons
    has to do now (offer → contract → first payment → approve). While the client is awaited: a sentence and a WhatsApp reminder. Once confirmed nothing is shown but a late
    payment; the offer, the contract and the payments are in ⋮ */
 const DL_STEPS=['أخذ القياس','التصميم','عرض السعر','مؤكدة','قيد التنفيذ','جاهزة','مُسلّمة'];
-const dlK=o=>{const s=stageOf(o),p=dlPhase(dealOf(o.id));return o.status==='saved'&&s==='done'?7:o.status==='saved'&&s==='ready'?5:o.status==='saved'&&(s==='work'||s==='paused')?4:p==='open'||(o.status==='saved'&&o.conf&&!['old','sign'].includes(o.conf.by))?3:p||dzOK(o)?2:VISITS.some(v=>v.oid===o.id&&vsLive(v))?0:1};
+const dlK=o=>{const s=stageOf(o),p=dlPhase(dealOf(o.id));return o.status==='saved'&&s==='done'?7:o.status==='saved'&&s==='ready'?5:o.status==='saved'&&(s==='work'||s==='paused')?4:p==='open'||(o.status==='saved'&&o.conf&&!['old','sign'].includes(o.conf.by))?3:p||dzOK(o)&&!isDraft(o)?2:isDraft(o)||VISITS.some(v=>v.oid===o.id&&vsLive(v))?0:1};
 /* what comes next: {a: the button, go: the form it opens, ed: approve the order} or {w: whom we wait for, m: the reminder}; l = what is wrong */
 function dlNext(o){const d=dealOf(o.id),q=d&&d.q,c=d&&d.c,p=dlPhase(d),k=dlK(o);
  if(dzPend(o))return o.dz&&o.dz.st==='chg'&&dzSame(o)?{dz:2}:{dz:1,w:o.dz&&o.dz.st==='chg'?'عُدّل التصميم. في انتظار موافقة الزبون عليه':o.dz?'تغيّر التصميم. في انتظار موافقة الزبون عليه من جديد':'في انتظار موافقة الزبون على التصميم',m:o.dz?'عدّلنا تصميم صالونكم. نرجو الاطلاع عليه والموافقة من هنا:':'تصميم صالونكم جاهز. نرجو الاطلاع عليه والموافقة من هنا:'};
  if(dzNew(o))return{re:1,a:'عرض السعر'};
+ /* 28/12 (asked): an order not finished yet: what comes next is to finish recording it, not the offer (the order of the steps: record → design → offer) */
+ if(!d&&isDraft(o)&&!oArc(o))return{a:'متابعة تسجيل الطلبية',ed:1};
  if(!d)return k>=4||oArc(o)?null:{a:'إعداد عرض السعر',go:'q'};
  if(p==='none')return{a:'متابعة عرض السعر وإرساله'};
  if(p==='offer')return q.st==='no'||q.chg?{l:'الزبون يريد تعديل العرض',a:'رؤية طلبه وتعديل العرض'}:{w:'في انتظار موافقة الزبون على السعر',m:'هل اطلعت على عرض السعر؟ نحن جاهزون لأي سؤال:'};

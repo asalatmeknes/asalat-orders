@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261227192407 from src/js/app (88 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261228084623 from src/js/app (88 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -2930,25 +2930,26 @@ function itemStatuses(o){if(o.status!=='saved'||!o.items.length)return'';const d
 /* ======================================================================
    26/12 (asked) — «تأكيد الطلبية»: an approved order stays with the manager while the design and the price are discussed.
    The workers see it only once it is confirmed. An order already in progress, done or delivered counts as confirmed.
-   27/12 (his rule): design agreed → offer agreed → contract signed, always on the client's own page, without exception; then the app asks him once
-   and he confirms (o.conf.by 'sign'). A payment no longer confirms anything ('pay' and 'hand': orders from before). The client reads «مؤكدة» with the first payment.
+   27/12 (his rule): design agreed → offer agreed → contract signed, always on the client's own page, without exception; then the first payment (28/12),
+   then the app asks him once and he confirms (o.conf.by 'sign'). A payment does not confirm by itself ('pay' and 'hand': orders from before). The client reads «مؤكدة» with the first payment.
    ====================================================================== */
 const oConf=o=>!!o&&(!!o.conf||(o.status==='saved'&&['work','ready','done','paused'].includes(o.stage)));
 const cfNeed=o=>!!o&&o.status==='saved'&&!oConf(o);
 function cfPut(o,c){if(c)o.conf=c;else delete o.conf;o.ts=Date.now();if(order.id===o.id){if(c)order.conf=c;else delete order.conf;store('asalat-draft',order)}upsertLocal(o);writeDoc('orders',o,true)}
 /* signed, and nothing changed since: the design he agreed to is still the one of the order */
 const cfSigned=d=>!!d&&!d.lost&&!!d.c&&(d.c.st==='signed'&&dlOK(d.c)||d.c.st==='skip');
-const cfReady=o=>CANW()&&cfNeed(o)&&!oArc(o)&&cfSigned(dealOf(o.id))&&!dzPend(o)&&!dzNew(o);
+const cfReady=o=>CANW()&&cfNeed(o)&&!oArc(o)&&cfSigned(dealOf(o.id))&&dlPhase(dealOf(o.id))==='open'&&!dzPend(o)&&!dzNew(o);
+/* 28/12 (his rule): not confirmed before its first payment is recorded; then the app asks him, and only then the workers see it */
 /* what is still missing before it can be confirmed */
-const cfWhy=o=>{const p=dlPhase(dealOf(o.id));return dzPend(o)?'ينقص: موافقة الزبون على التصميم.':dzNew(o)||['','none','offer'].includes(p)?'ينقص: موافقة الزبون على عرض السعر.':p==='okwa'?'ينقص: رسالة الزبون بالموافقة على السعر.':p==='signwa'?'ينقص: رسالة الزبون بعد توقيع العقد.':'ينقص: توقيع الزبون على العقد.'};
+const cfWhy=o=>{const p=dlPhase(dealOf(o.id));return dzPend(o)?'ينقص: موافقة الزبون على التصميم.':dzNew(o)||['','none','offer'].includes(p)?'ينقص: موافقة الزبون على عرض السعر.':p==='okwa'?'ينقص: رسالة الزبون بالموافقة على السعر.':p==='signwa'?'ينقص: رسالة الزبون بعد توقيع العقد.':p==='pay'?'ينقص: تسجيل الدفعة الأولى.':'ينقص: توقيع الزبون على العقد.'};
 /* before the work starts by a change of status: an order that is not confirmed is confirmed first, or nothing changes */
 async function cfFirst(o,to){if(!cfNeed(o)||!['work','ready','done'].includes(to))return true;
- if(!cfReady(o)){await askDlg({title:'لا يمكن بدء العمل بعد',msg:'تبدأ الطلبية بعد توقيع العقد وتأكيدها. '+cfWhy(o),ok:'حسناً',cancel:''});return false}
+ if(!cfReady(o)){await askDlg({title:'لا يمكن بدء العمل بعد',msg:'تبدأ الطلبية بعد الدفعة الأولى وتأكيدها. '+cfWhy(o),ok:'حسناً',cancel:''});return false}
  if(!(await askDlg({title:'الطلبية غير مؤكدة بعد',msg:'لا يراها العمال حتى تؤكدها. هل تؤكدها الآن وتغيّر الحالة؟',ok:'تأكيد ومتابعة'})))return false;cfPut(o,{at:Date.now(),by:'sign'});return true}
 async function cfAsk(id){const o=orders.find(x=>x.id===id);if(!o||!cfNeed(o)||!CANW())return;if(!cfReady(o)){toast(cfWhy(o));return}const m=orderMissing(o).length,d=dealOf(o.id);
- if(!(await askDlg({title:'وقّع الزبون العقد. هل تؤكد الطلبية؟',msg:`بعد التأكيد تظهر طلبية ${dn(o.client)} للعمال ويصلهم إشعار.${dlGot(d)>0?'':' الدفعة الأولى لم تُسجل بعد.'}${wdMiss(o).length?' لون الخشب لم يُختر بعد، ويُختار من صفحة 3D.':''}${m?` فيها ${m} معلومات ناقصة.`:''}`,ok:'نعم، أكّدها',cancel:'لاحقاً'})))return;if(!cfReady(o))return;cfPut(o,{at:Date.now(),by:'sign'});render(true);toast('تأكدت الطلبية، وأصبحت ظاهرة للعمال')}
-/* he is asked once for each contract, when he opens the order (or right after «وصلتني»); after «لاحقاً» the green button stays */
-function cfPop(o){if(!cfReady(o))return;const c=dealOf(o.id).c,k=o.id+'|'+c.at;if(load('asalat-cfask',[]).includes(k))return;
+ if(!(await askDlg({title:'سُجّلت الدفعة الأولى. هل تؤكد الطلبية؟',msg:`بعد التأكيد تظهر طلبية ${dn(o.client)} للعمال ويصلهم إشعار.${wdMiss(o).length?' لون الخشب لم يُختر بعد، ويُختار من صفحة 3D.':''}${m?` فيها ${m} معلومات ناقصة.`:''}`,ok:'نعم، أكّدها',cancel:'لاحقاً'})))return;if(!cfReady(o))return;cfPut(o,{at:Date.now(),by:'sign'});render(true);toast('تأكدت الطلبية، وأصبحت ظاهرة للعمال')}
+/* he is asked once for each contract, when he opens the order and its first payment is recorded; after «لاحقاً» the green button stays */
+function cfPop(o){if(!cfReady(o))return;const c=dealOf(o.id).c,k=o.id+'|'+c.at+'|p';if(load('asalat-cfask',[]).includes(k))return;
  setTimeout(()=>{const n=orders.find(x=>x.id===o.id),q=$('#v6dlg');if(!n||!cfReady(n)||!['order','deal'].includes(view)||(q&&!q.hidden)||document.getElementById('s3d'))return;const L=load('asalat-cfask',[]);if(L.includes(k))return;store('asalat-cfask',[...L,k].slice(-60));cfAsk(o.id)},350)}
 async function cfUndo(id){const o=orders.find(x=>x.id===id);if(!o||!cfCan(o))return;
  if(!(await askDlg({title:'التراجع عن التأكيد؟',msg:'تختفي الطلبية من عند العمال حتى تؤكدها من جديد.',ok:'تراجع عن التأكيد',danger:1})))return;cfPut(o,null);render(true);toast('الطلبية غير مؤكدة، ولا يراها العمال')}
@@ -3024,7 +3025,7 @@ function vSummary(){const miss=orderMissing(order),ok=order.items.filter(it=>!is
  ${orders.some(x=>x.id===order.id)?`<div class="row"><button class="btn" data-delorder="${order.id}"><i data-lucide="trash-2"></i>حذف الطلبية</button></div>`:''}`}
 async function approveOrder(){if(approving)return;if(!order.items.length){toast('أضف منتجاً واحداً على الأقل، أو احفظ الطلبية كمسودة');return}
  const miss=orderMissing(order);approving=true;
- try{const okk=await askDlg({/* 26/12 (asked): «تسجيل», not «اعتماد»: recording an order does not send it to the workers; confirming it does (11b-confirm.js) */title:'تسجيل الطلبية؟',msg:(miss.length?`تحتوي الطلبية على ${miss.length} معلومات ناقصة. ستُحفظ مع الطلبية لاستكمالها لاحقاً.`:`${order.items.length} منتجات.`)+(oConf(order)?' الطلبية مؤكدة، وستظهر للعمال.':' لا يراها العمال حتى تؤكدها أو تُسجَّل الدفعة الأولى.'),ok:'تسجيل'});if(!okk)return;
+ try{const okk=await askDlg({/* 26/12 (asked): «تسجيل», not «اعتماد»: recording an order does not send it to the workers; confirming it does (11b-confirm.js) */title:'تسجيل الطلبية؟',msg:(miss.length?`تحتوي الطلبية على ${miss.length} معلومات ناقصة. ستُحفظ مع الطلبية لاستكمالها لاحقاً.`:`${order.items.length} منتجات.`)+(oConf(order)?' الطلبية مؤكدة، وستظهر للعمال.':' لا يراها العمال حتى تُسجَّل الدفعة الأولى وتؤكدها.'),ok:'تسجيل'});if(!okk)return;
   recordOrder(miss)}
  finally{setTimeout(()=>{approving=false},600)}}
 /* the order is recorded (the workers do not see it before it is confirmed), then the home page */
@@ -3568,11 +3569,13 @@ function dlBtn(o){if(!CANW()||o.status==='canceled'&&!dealOf(o.id))return'';cons
    has to do now (offer → contract → first payment → approve). While the client is awaited: a sentence and a WhatsApp reminder. Once confirmed nothing is shown but a late
    payment; the offer, the contract and the payments are in ⋮ */
 const DL_STEPS=['أخذ القياس','التصميم','عرض السعر','مؤكدة','قيد التنفيذ','جاهزة','مُسلّمة'];
-const dlK=o=>{const s=stageOf(o),p=dlPhase(dealOf(o.id));return o.status==='saved'&&s==='done'?7:o.status==='saved'&&s==='ready'?5:o.status==='saved'&&(s==='work'||s==='paused')?4:p==='open'||(o.status==='saved'&&o.conf&&!['old','sign'].includes(o.conf.by))?3:p||dzOK(o)?2:VISITS.some(v=>v.oid===o.id&&vsLive(v))?0:1};
+const dlK=o=>{const s=stageOf(o),p=dlPhase(dealOf(o.id));return o.status==='saved'&&s==='done'?7:o.status==='saved'&&s==='ready'?5:o.status==='saved'&&(s==='work'||s==='paused')?4:p==='open'||(o.status==='saved'&&o.conf&&!['old','sign'].includes(o.conf.by))?3:p||dzOK(o)&&!isDraft(o)?2:isDraft(o)||VISITS.some(v=>v.oid===o.id&&vsLive(v))?0:1};
 /* what comes next: {a: the button, go: the form it opens, ed: approve the order} or {w: whom we wait for, m: the reminder}; l = what is wrong */
 function dlNext(o){const d=dealOf(o.id),q=d&&d.q,c=d&&d.c,p=dlPhase(d),k=dlK(o);
  if(dzPend(o))return o.dz&&o.dz.st==='chg'&&dzSame(o)?{dz:2}:{dz:1,w:o.dz&&o.dz.st==='chg'?'عُدّل التصميم. في انتظار موافقة الزبون عليه':o.dz?'تغيّر التصميم. في انتظار موافقة الزبون عليه من جديد':'في انتظار موافقة الزبون على التصميم',m:o.dz?'عدّلنا تصميم صالونكم. نرجو الاطلاع عليه والموافقة من هنا:':'تصميم صالونكم جاهز. نرجو الاطلاع عليه والموافقة من هنا:'};
  if(dzNew(o))return{re:1,a:'عرض السعر'};
+ /* 28/12 (asked): an order not finished yet: what comes next is to finish recording it, not the offer (the order of the steps: record → design → offer) */
+ if(!d&&isDraft(o)&&!oArc(o))return{a:'متابعة تسجيل الطلبية',ed:1};
  if(!d)return k>=4||oArc(o)?null:{a:'إعداد عرض السعر',go:'q'};
  if(p==='none')return{a:'متابعة عرض السعر وإرساله'};
  if(p==='offer')return q.st==='no'||q.chg?{l:'الزبون يريد تعديل العرض',a:'رؤية طلبه وتعديل العرض'}:{w:'في انتظار موافقة الزبون على السعر',m:'هل اطلعت على عرض السعر؟ نحن جاهزون لأي سؤال:'};
@@ -8028,12 +8031,12 @@ window.WX_READY=1;
 const SRV=(()=>{
 const $=i=>document.getElementById(i);
 /* 27/12 (asked): simple drawings, black and white. s small van, m pick-up 2 tons, l 3 tons, b bus, x taxi */
-const wh=(...x)=>x.map(c=>`<circle cx="${c}" cy="32" r="5"/>`).join(''),sv=(b,...x)=>`<svg class="vi" viewBox="0 0 64 40" fill="#fff" stroke="#111" stroke-width="2.200" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${b}${wh(...x)}</svg>`;
-const V={s:sv('<path d="M5 32V11q0-3 3-3h29v24z"/><path d="M37 14h10q2 0 3 1.500l7 9q1 1.500 1 3V32H37z"/><path d="M42 18h4.500l4 5.500H42z"/>',17,48),
- m:sv('<path d="M5 19h28v13H5z"/><path d="M33 32V11q0-2 2-2h9q2 0 3 2l4 9.500 6 1.500q2 .7 2 3v7z"/><path d="M38 14h5.500l3 7H38z"/>',16,48),
- l:sv('<path d="M3 7h35v25H3z"/><path fill="none" d="M12 7v18M21 7v18M30 7v18"/><path d="M38 32V12h9q3 0 4 2l7 9q1 1 1 3v6z"/><path d="M43 17h4l5 7h-9z"/>',12,24,49),
- b:sv('<path d="M4 32V11q0-4 4-4h42q6 0 7 5l2 11v9z"/><path d="M9 12h9v8H9zM22 12h9v8h-9zM35 12h9v8h-9zM48 12h3q2 0 2.500 2l1 6H48z"/>',16,48),
- x:sv('<path d="M27 4h11v6H27z"/><path d="M4 32v-6q0-4 5-5l7-1 7-8q2-2 4-2h14q2 0 4 2l7 7.500 5 1q3 1 3 4.500v7z"/><path d="M22 20l5-6h4v6zM35 14h5l5 6H35z"/>',16,48)};
+const wh=(...x)=>x.map(c=>`<circle fill="#fff" cx="${c}" cy="32" r="5"/>`).join(''),sv=(b,...x)=>`<svg class="vi" viewBox="0 0 64 40" fill="#e6e6e6" stroke="#111" stroke-width="2.200" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${b}${wh(...x)}</svg>`;
+const V={s:sv('<path d="M5 32V11q0-3 3-3h29v24z"/><path d="M37 14h10q2 0 3 1.500l7 9q1 1.500 1 3V32H37z"/><path fill="#fff" d="M42 18h4.500l4 5.500H42z"/>',17,48),
+ m:sv('<path d="M5 19h28v13H5z"/><path d="M33 32V11q0-2 2-2h9q2 0 3 2l4 9.500 6 1.500q2 .7 2 3v7z"/><path fill="#fff" d="M38 14h5.500l3 7H38z"/>',16,48),
+ l:sv('<path d="M3 7h35v25H3z"/><path fill="none" d="M12 7v18M21 7v18M30 7v18"/><path d="M38 32V12h9q3 0 4 2l7 9q1 1 1 3v6z"/><path fill="#fff" d="M43 17h4l5 7h-9z"/>',12,24,49),
+ b:sv('<path d="M4 32V11q0-4 4-4h42q6 0 7 5l2 11v9z"/><path fill="#fff" d="M9 12h9v8H9zM22 12h9v8h-9zM35 12h9v8h-9zM48 12h3q2 0 2.500 2l1 6H48z"/>',16,48),
+ x:sv('<path d="M27 4h11v6H27z"/><path d="M4 32v-6q0-4 5-5l7-1 7-8q2-2 4-2h14q2 0 4 2l7 7.500 5 1q3 1 3 4.500v7z"/><path fill="#fff" d="M22 20l5-6h4v6zM35 14h5l5 6H35z"/>',16,48)};
 const C={co:['شركات التوصيل','للقطع الصغيرة','s'],pk:['بيكوبات','2 طن و3 طن','m'],cl:['كارليفت','توصيل العمال','b'],tx:['طاكسي','مشاوير سريعة','x']},E=['الذيد','الشارقة','دبي','أبوظبي','العين','عجمان','أم القيوين','رأس الخيمة','الفجيرة'];
 const ic=x=>x.c==='pk'?V[x.z===3?'l':'m']:V[C[x.c][2]],kind=x=>x.c==='pk'?'بيكوب '+x.z+' طن':C[x.c][0].replace('شركات','شركة');
 let L=[],as='mgr',cat='',ar='',to='',wt=0,F=null,P=[],Q=[],rid='',N=null,SM=null,smt=0;
@@ -8187,11 +8190,11 @@ return{page,line,ofO,start(){const L=LS().filter(due);pick=new Set(L.slice(0,1).
 const SUP=(()=>{
 /* simple drawings, black and white, like the services */
 const sv=b=>`<svg viewBox="0 0 64 44" aria-hidden="true" stroke-width="2.200" stroke-linejoin="round" stroke-linecap="round">${b}</svg>`;
-const K={wood:['الخشب',sv('<path d="M6 32l34-12 18 6-34 12z"/><path d="M6 20L40 8l18 6-34 12z"/><path d="M6 20v5l18 6v-5zM24 26v5l34-12v-5z"/><path fill="none" d="M18 21l22-8"/>')],
- foam:['الإسفنج',sv('<path d="M5 18L38 6l21 8-33 12z"/><path d="M5 18v13l21 8V26zM26 26v13l33-12V14z"/><path fill="none" d="M12 26h.01M19 31h.01M34 29h.01M43 27h.01M51 21h.01"/>')],
- fab:['الثوب',sv('<path d="M8 7h38v24H8z"/><ellipse cx="46" cy="19" rx="7" ry="12"/><ellipse cx="46" cy="19" rx="2.200" ry="4.500"/><path d="M8 31v7h28q4 0 4-4v-3"/>')],
- paint:['الصباغة',sv('<path d="M10 16v20q0 4 14 4t14-4V16z"/><ellipse cx="24" cy="16" rx="14" ry="5"/><path fill="none" d="M10 16Q11 3 24 3t14 13"/><path d="M52 5v13M47 18h10v6l-2 15h-6l-2-15zM47 24h10"/>')],
- other:['آخر',sv('<path d="M10 13l22-8 22 8-22 8z"/><path d="M10 13v18l22 9V21zM32 21v19l22-9V13z"/>')]};
+const K={wood:['الخشب',sv('<path class="g" d="M6 32l34-12 18 6-34 12z"/><path d="M6 20L40 8l18 6-34 12z"/><path class="g" d="M6 20v5l18 6v-5zM24 26v5l34-12v-5z"/><path fill="none" d="M18 21l22-8"/>')],
+ foam:['الإسفنج',sv('<path d="M5 18L38 6l21 8-33 12z"/><path class="g" d="M5 18v13l21 8V26zM26 26v13l33-12V14z"/><path fill="none" d="M12 26h.01M19 31h.01M34 29h.01M43 27h.01M51 21h.01"/>')],
+ fab:['الثوب',sv('<path class="g" d="M8 7h38v24H8z"/><ellipse cx="46" cy="19" rx="7" ry="12"/><ellipse cx="46" cy="19" rx="2.200" ry="4.500"/><path class="g" d="M8 31v7h28q4 0 4-4v-3"/>')],
+ paint:['الصباغة',sv('<path class="g" d="M10 16v20q0 4 14 4t14-4V16z"/><ellipse cx="24" cy="16" rx="14" ry="5"/><path fill="none" d="M10 16Q11 3 24 3t14 13"/><path class="g" d="M52 5v13M47 18h10v6l-2 15h-6l-2-15zM47 24h10"/>')],
+ other:['آخر',sv('<path d="M10 13l22-8 22 8-22 8z"/><path class="g" d="M10 13v18l22 9V21zM32 21v19l22-9V13z"/>')]};
 let at='',F=null,er='',sure=0,from='';const $=i=>document.getElementById(i);
 const raw=()=>settings.sup||{},list=()=>Array.isArray(raw().L)?raw().L.filter(x=>x&&K[x.k]):raw().tel?[{id:'f0',k:'foam',n:'مورد الإسفنج',p:raw().tel,o:''}]:[],of=k=>list().filter(x=>x.k===k);
 const save=L=>{const{tel,...s}=raw();settings.sup={...s,L};queueCompany()},go=p=>{at=p;er='';sure=0;render();scrollTo(0,0)};

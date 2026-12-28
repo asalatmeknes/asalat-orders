@@ -9,7 +9,7 @@ with sync_playwright() as p:
     def shot(n): A.add_style_tag(content='#tabbar,.tabbar,.fab,#toast{display:none!important}'); A.wait_for_timeout(200); A.screenshot(path=f'{SH}/fn_{n}.png', full_page=True)
     E(A, "(()=>{settings.fabs=[['f1','R','001','#ad9b75'],['f2','X','002','#a9a38a'],['f3','S','003','#d6c7a8']].map(([id,t,no,h])=>({id,t,no,h,w:'140'}));saveCompany();return 1})()"); A.wait_for_timeout(500)
     oid = E(A, MK); wait(A, "window.__ev('!Object.keys(dirty).length')", 10000); it = IT % oid
-    print('— the offer before'); E(A, "(()=>{goOrder('%s');return 1})()" % oid); A.click('.osgo'); A.wait_for_timeout(300); E(A, "(()=>{DLV.f.L.forEach(x=>x.p='100');DLV.f.st=1;render();return 1})()"); shot('1')
+    print('— the offer before'); E(A, "(()=>{goOrder('%s');return 1})()" % oid); A.click('[data-dtmenu]'); A.click('.ddm [data-dlopen]'); A.click('[data-dled="q"]'); A.wait_for_timeout(300); E(A, "(()=>{DLV.f.L.forEach(x=>x.p='100');DLV.f.st=1;render();return 1})()"); shot('1')
     ok('one closed line; only the wood pattern and the fabric are left', A.locator('.chc[open]').count() == 0 and 'يُحدد لاحقاً: 2' in A.inner_text('.chc>summary'), A.inner_text('.chc')); A.click('.chc>summary'); A.wait_for_timeout(200); t = A.inner_text('.chc'); shot('2'); ok('the colour, the corners and the arms are known', 'اللون جوزي' in t and 'As: مسند'.replace('s', '')[0] in t and 'يُحدد لاحقاً' in t, t)
     E(A, 'render(true)'); ok('it stays open on a redraw', A.locator('.chc[open]').count() == 1)
     E(A, '(S3_SH.length=0,render(true),1)')   # 26/12 (asked): with a 3D the fabrics are chosen there only; this part is for a shape without one

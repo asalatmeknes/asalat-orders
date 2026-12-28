@@ -63,7 +63,7 @@ function vSummary(){const miss=orderMissing(order),ok=order.items.filter(it=>!is
  ${orders.some(x=>x.id===order.id)?`<div class="row"><button class="btn" data-delorder="${order.id}"><i data-lucide="trash-2"></i>حذف الطلبية</button></div>`:''}`}
 async function approveOrder(){if(approving)return;if(!order.items.length){toast('أضف منتجاً واحداً على الأقل، أو احفظ الطلبية كمسودة');return}
  const miss=orderMissing(order);approving=true;
- try{const okk=await askDlg({/* 26/12 (asked): «تسجيل», not «اعتماد»: recording an order does not send it to the workers; confirming it does (11b-confirm.js) */title:'تسجيل الطلبية؟',msg:(miss.length?`تحتوي الطلبية على ${miss.length} معلومات ناقصة. ستُحفظ مع الطلبية لاستكمالها لاحقاً.`:`${order.items.length} منتجات.`)+(oConf(order)?' الطلبية مؤكدة، وستظهر للعمال.':' لا يراها العمال حتى تؤكدها أو تُسجَّل الدفعة الأولى.'),ok:'تسجيل'});if(!okk)return;
+ try{const okk=await askDlg({/* 26/12 (asked): «تسجيل», not «اعتماد»: recording an order does not send it to the workers; confirming it does (11b-confirm.js) */title:'تسجيل الطلبية؟',msg:(miss.length?`تحتوي الطلبية على ${miss.length} معلومات ناقصة. ستُحفظ مع الطلبية لاستكمالها لاحقاً.`:`${order.items.length} منتجات.`)+(oConf(order)?' الطلبية مؤكدة، وستظهر للعمال.':' لا يراها العمال حتى تُسجَّل الدفعة الأولى وتؤكدها.'),ok:'تسجيل'});if(!okk)return;
   recordOrder(miss)}
  finally{setTimeout(()=>{approving=false},600)}}
 /* the order is recorded (the workers do not see it before it is confirmed), then the home page */
