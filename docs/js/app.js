@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261228084623 from src/js/app (88 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261228101522 from src/js/app (88 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -2938,10 +2938,12 @@ const cfNeed=o=>!!o&&o.status==='saved'&&!oConf(o);
 function cfPut(o,c){if(c)o.conf=c;else delete o.conf;o.ts=Date.now();if(order.id===o.id){if(c)order.conf=c;else delete order.conf;store('asalat-draft',order)}upsertLocal(o);writeDoc('orders',o,true)}
 /* signed, and nothing changed since: the design he agreed to is still the one of the order */
 const cfSigned=d=>!!d&&!d.lost&&!!d.c&&(d.c.st==='signed'&&dlOK(d.c)||d.c.st==='skip');
-const cfReady=o=>CANW()&&cfNeed(o)&&!oArc(o)&&cfSigned(dealOf(o.id))&&dlPhase(dealOf(o.id))==='open'&&!dzPend(o)&&!dzNew(o);
+/* the first payment itself is recorded; the client's page opened by hand (d.force) is not a payment */
+const cfPaid=d=>!!d&&dlGot(d)>0&&dlGot(d)>=+(((d.c||{}).pays||[])[0]||{}).a||!!d&&dlGot(d)>0&&!((d.c||{}).pays||[]).length;
+const cfReady=o=>CANW()&&cfNeed(o)&&!oArc(o)&&cfSigned(dealOf(o.id))&&cfPaid(dealOf(o.id))&&!dzPend(o)&&!dzNew(o);
 /* 28/12 (his rule): not confirmed before its first payment is recorded; then the app asks him, and only then the workers see it */
 /* what is still missing before it can be confirmed */
-const cfWhy=o=>{const p=dlPhase(dealOf(o.id));return dzPend(o)?'ينقص: موافقة الزبون على التصميم.':dzNew(o)||['','none','offer'].includes(p)?'ينقص: موافقة الزبون على عرض السعر.':p==='okwa'?'ينقص: رسالة الزبون بالموافقة على السعر.':p==='signwa'?'ينقص: رسالة الزبون بعد توقيع العقد.':p==='pay'?'ينقص: تسجيل الدفعة الأولى.':'ينقص: توقيع الزبون على العقد.'};
+const cfWhy=o=>{const p=dlPhase(dealOf(o.id));return dzPend(o)?'ينقص: موافقة الزبون على التصميم.':dzNew(o)||['','none','offer'].includes(p)?'ينقص: موافقة الزبون على عرض السعر.':p==='okwa'?'ينقص: رسالة الزبون بالموافقة على السعر.':p==='signwa'?'ينقص: رسالة الزبون بعد توقيع العقد.':cfSigned(dealOf(o.id))&&!cfPaid(dealOf(o.id))?'ينقص: تسجيل الدفعة الأولى.':'ينقص: توقيع الزبون على العقد.'};
 /* before the work starts by a change of status: an order that is not confirmed is confirmed first, or nothing changes */
 async function cfFirst(o,to){if(!cfNeed(o)||!['work','ready','done'].includes(to))return true;
  if(!cfReady(o)){await askDlg({title:'لا يمكن بدء العمل بعد',msg:'تبدأ الطلبية بعد الدفعة الأولى وتأكيدها. '+cfWhy(o),ok:'حسناً',cancel:''});return false}
