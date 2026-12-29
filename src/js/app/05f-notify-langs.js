@@ -47,6 +47,8 @@ vssent:['ተወካዩ ልኬቶቹን ልኳል', 'المندوب صيفط ال�
 dqwait:['ደንበኛው ለዋጋው መልስ አልሰጠም', 'الكليان ما جاوبش على عرض الثمن', 'الزبون ما ردش على عرض السعر', 'No answer to the price offer', 'Pas de réponse au devis'],
 dprem:['ደንበኛውን ስለ ክፍያው አስታውስ', 'فكّر الكليان فالدفعة', 'فكّر الزبون بالدفعة', 'Remind the client of a payment', 'Rappeler un paiement au client'],
 dpday:['ዛሬ የክፍያ ቀን ነው', 'اليوم موعد الدفعة', 'النهارده معاد دفعة', 'A payment is due today', 'Un paiement est dû aujourd’hui'],
+chqday:['ነገ የቼክ ቀን ነው። ወደ ባንክ ያስገቡ', 'غدا تاريخ الشيك. دفعو للبنك', 'بكرة تاريخ شيك. ادفعه للبنك', 'A cheque is due tomorrow. Take it to the bank', 'Un chèque est daté de demain. Déposez-le à la banque'],
+dproof:['ደንበኛው የክፍያ ደረሰኝ ላከ። አረጋግጥ', 'الكليان صيفط وصل الدفعة. أكّدها', 'الزبون أرسل وصل الدفعة. أكّدها', 'The client sent a payment receipt. Confirm it', 'Le client a envoyé le reçu du paiement. Confirmez-le'],
 dplate:['የዘገየ ክፍያ', 'دفعة تعطلات', 'دفعة اتأخرت', 'A payment is late', 'Un paiement est en retard'],
 dzok:['ደንበኛው በንድፉ ተስማምቷል። የዋጋ ማቅረቢያ ያዘጋጁ', 'الكليان وافق على التصميم. وجّد عرض الثمن', 'الزبون وافق على التصميم. جهز عرض السعر', 'The client approved the design. Prepare the price offer', 'Le client a approuvé le design. Préparez le devis'],
 dzno:['ደንበኛው የንድፍ ለውጥ ይፈልጋል', 'الكليان بغا يبدل فالتصميم', 'الزبون عايز تعديل في التصميم', 'The client asks for a design change', 'Le client demande une modification du design'],

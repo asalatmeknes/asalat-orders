@@ -22,14 +22,14 @@
 .fpno{font-weight:800;color:var(--pri);background:var(--soft);border-radius:8px;padding:4px 9px;flex:none;direction:ltr;min-width:52px;text-align:center}
 .fpav{width:40px;height:40px;border-radius:50%;background:var(--soft);display:grid;place-items:center;font-weight:700;color:var(--pri);flex:none}
 /* 21/12: the follow-up page: the sheet and «إلغاء» at the bottom of the screen */
-.fbot{position:sticky;bottom:calc(var(--tabh,74px) + 6px);background:var(--card,#fff);border:1px solid var(--line);border-radius:16px;padding:8px;margin-top:16px;z-index:2}
+.fbot{position:sticky;bottom:calc(var(--tabh,74px) + 6px);background:var(--card,var(--bg));border:1px solid var(--line);border-radius:16px;padding:8px;margin-top:16px;z-index:2}
 .fbot .row{margin:0;gap:8px}.fbot .btn{flex:1}.fbot .fcx{color:#b3261e}
 .fapr{background:#1f8f4e!important;border-color:#1f8f4e!important}
 .fbot .btn{white-space:nowrap;font-size:14px;padding:10px 6px;min-height:44px}
 /* 21/12 (model أ): approving a worker's follow-up */
 .fapbox{border:1.5px solid #bfe0cc;background:#f3faf5;border-radius:16px;padding:12px;margin:8px 0}.fapbox>b{display:block;margin-bottom:8px}
 .fapbox .fapr{width:100%;margin-top:10px}.fapbox .fapr:disabled{opacity:.45}
-.fapq{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.fapq button{border:1px solid var(--line);background:var(--card,#fff);border-radius:99px;padding:6px 11px;font:inherit;font-size:13px}
+.fapq{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.fapq button{border:1px solid var(--line);background:var(--card,var(--bg));border-radius:99px;padding:6px 11px;font:inherit;font-size:13px}
 /* 21/12 (model أ): the follow-up card */
 .fcard.fca{display:flex;gap:12px;align-items:flex-start}
 .fcaic{width:48px;height:48px;border-radius:14px;background:var(--soft);display:grid;place-items:center;flex:none;color:var(--pri)}.fcaic svg{width:22px;height:22px}

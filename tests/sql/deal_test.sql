@@ -89,7 +89,7 @@ with g as (delete from docs where path='orders/o1' returning 1) select 'V30e an 
 with g as (delete from docs where path='orders/o3' returning 1) select 'V30f another one: as before' t, count(*)=1 ok from g;
 reset role; set role anon; select pg_temp.as_user('');
 select pg_temp.bad('V31 not signed twice', $$select public.client_deal((select tk from k),'sign',jsonb_build_object('at',(select a from ca),'n','x','p','["10,10 20,20 30,30 40,40 50,50 60,60"]'::jsonb))$$, 'changed');
-select 'V32 27/12: with the contract the 3D is hidden, the rest closed' t, jsonb_array_length(coalesce(pg_temp.v()->'items','[]'))=0 and not (pg_temp.v()->>'canreq')::bool ok;
+select 'V32 29/12: with the contract the 3D is there, the rest closed' t, jsonb_array_length(coalesce(pg_temp.v()->'items','[]'))=1 and not (pg_temp.v()->>'canreq')::bool ok;
 reset role; set role authenticated; select pg_temp.as_user('11111111-1111-1111-1111-111111111111');
 select pg_temp.bad('V33 a signed contract does not change', $$select pg_temp.s('contract',pg_temp.c('7000','8000',true))$$, 'step');
 create temp table p1 as select pg_temp.s('pay',jsonb_build_object('a','4000','d',pg_temp.d(0),'how','cash')) x;

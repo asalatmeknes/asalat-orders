@@ -1,0 +1,83 @@
+\set ON_ERROR_STOP 0
+\pset footer off
+insert into auth.users(id,email,raw_user_meta_data) values ('11111111-1111-1111-1111-111111111111','p1@x','{"name":"المدير"}'),('22222222-2222-2222-2222-222222222222','p2@x','{"name":"عمر"}');
+grant execute on function public.deal_chqs(jsonb), public.deal_alloc(jsonb), public.deal_fines(jsonb), public.deal_got(jsonb), public.deal_next(jsonb) to authenticated; -- in this test only
+create function pg_temp.u(x text) returns void language sql as $$ select set_config('request.jwt.claim.sub',x,false) $$;
+create function pg_temp.d(n int) returns text language sql as $$ select ((now() at time zone 'Asia/Dubai')::date + n)::text $$;
+create function pg_temp.bad(n text, q text, want text) returns void language plpgsql as $$ begin execute q; raise notice '% | f (accepted)', n; exception when others then raise notice '% | %', n, case when sqlerrm like '%'||want||'%' then 't' else 'f '||sqlerrm end; end $$;
+create function pg_temp.s(o text, a text, p jsonb) returns jsonb language sql as $$ select public.deal_set(o,a,p,gen_random_uuid()::text)->'deal' $$;
+create function pg_temp.g(o text) returns jsonb language sql volatile as $$ select data from public.docs where path='deals/'||o $$;
+create function pg_temp.lf(o text) returns text language sql volatile as $$ select string_agg((x->>'left')::numeric::int::text, ',' order by (x->>'i')::int) from jsonb_array_elements(public.deal_alloc((select data from public.docs where path='deals/'||o))) x $$;
+create function pg_temp.q(o text, i int) returns text language sql volatile as $$ select z->>'id' from public.deal_chqs((select data from public.docs where path='deals/'||o)) z where (z->>'i')::int=i $$;
+update public.profiles set status='active', role='worker', worker_id='w1' where name='عمر';
+\set P '"data:image/jpeg;base64,AAAA"'
+insert into docs(path,data) select 'orders/'||o, jsonb_build_object('id',o,'no',1,'status','saved','stage','new','client','{"nick":"أبو راشد"}'::jsonb,'items','[{"uid":"i1","type":"salon","shape":"L"}]'::jsonb) from unnest(array['b1','c1','a1']) o;
+insert into docs(path,data) values('meta/att','{"id":"att"}'),
+ ('deals/b1','{"id":"b1","q":{"st":"ok","total":4000,"v":1,"at":1,"okBy":"mgr"}, "inf":{"st":"ok"}}'),('deals/c1','{"id":"c1","q":{"st":"ok","total":4000,"v":1,"at":1,"okBy":"mgr"}, "inf":{"st":"ok"}}'),('deals/a1','{"id":"a1","q":{"st":"ok","total":4000,"v":1,"at":1,"okBy":"mgr"}, "inf":{"st":"ok"}}');
+set role authenticated; select pg_temp.u('11111111-1111-1111-1111-111111111111');
+create temp table z(j jsonb); create temp table k as select 'b1' o, public.admin_client_link('b1')->>'token' tk union all select 'c1', public.admin_client_link('c1')->>'token' union all select 'a1', public.admin_client_link('a1')->>'token'; grant select on k to anon;
+create function pg_temp.v(x text) returns jsonb language sql volatile as $$ select public.client_view(tk)->'deal' from k where o=x $$;
+insert into z select pg_temp.s('b1','contract', jsonb_build_object('name','راشد أحمد','days','10','fine','500','terms','[{"h":"x"}]'::jsonb,'pays', jsonb_build_array(jsonb_build_object('a','1000','d',pg_temp.d(0),'dep',1), jsonb_build_object('a','1000','d',pg_temp.d(1),'h','chq'), jsonb_build_object('a','1000','d',pg_temp.d(30),'h','chq'), jsonb_build_object('a','1000','d',pg_temp.d(60),'h','chq','zz','no')), 'send',true));
+select 'L01 the plan is kept, nothing else in it' t, c->0->>'dep'='1' and c->1->>'h'='chq' and not c->3 ? 'zz' and not c->1 ? 'dep' ok from (select pg_temp.g('b1')->'c'->'pays' c) y;
+select 'L02 the 3D is there with the contract, nothing to press' t, (pg_temp.v('b1')->>'d3')::bool ok;
+select pg_temp.bad('L03 no cheque before the signature', $$select pg_temp.s('b1','chqget','{"L":[{"i":1}]}')$$, 'step');
+reset role; update docs set data=jsonb_set(data,'{c}',(data->'c')||'{"st":"signed","sig":{"at":1},"rcv":{"at":1}}') where path='deals/b1'; set role authenticated;
+select 'L04 signed: the first payment' t, public.client_view(tk)->'deal'->>'phase'='pay' ok from k where o='b1';
+select pg_temp.bad('L05 the picture is needed', format('select pg_temp.s(''b1'',''chqget'',%L)', jsonb_build_object('L',jsonb_build_array(jsonb_build_object('i',1,'d',pg_temp.d(1))))), 'bad');
+select pg_temp.bad('L06 the deposit is no cheque that was asked twice', format('select pg_temp.s(''b1'',''chqget'',%L)', jsonb_build_object('L',jsonb_build_array(jsonb_build_object('i',9,'d',pg_temp.d(1),'u',:'P'::jsonb)))), 'step');
+insert into z select pg_temp.s('b1','chqget', jsonb_build_object('L', jsonb_build_array(jsonb_build_object('i',1,'d',pg_temp.d(1),'u',:'P'::jsonb), jsonb_build_object('i',2,'d',pg_temp.d(30),'u',:'P'::jsonb))));
+select 'L07 not all of them yet: still closed' t, pg_temp.v('b1')->>'phase'='pay' ok;
+insert into z select pg_temp.s('b1','chqget', jsonb_build_object('L', jsonb_build_array(jsonb_build_object('i',3,'d',pg_temp.d(60),'u',:'P'::jsonb))));
+select 'L08 all received: open, nothing counted as paid' t, v->>'phase'='open' and (v->>'got')::numeric=0 and v->'pays'->1->>'cq'='held' and not v->'pays'->1 ? 'q' ok from pg_temp.v('b1') v;
+select 'L09 the day of the delivery is counted from today' t, (data->'dlv'->>'d')::date > (pg_temp.d(9))::date and data->'dlv' ? 'auto' ok from docs where path='orders/b1';
+select 'L10 the pictures: the manager' t, count(*)=3 ok from docs where col='cidp' and data->>'oid'='b1';
+select pg_temp.bad('L11 the same one twice', format('select pg_temp.s(''b1'',''chqget'',%L)', jsonb_build_object('L',jsonb_build_array(jsonb_build_object('i',1,'d',pg_temp.d(1),'u',:'P'::jsonb)))), 'step');
+select pg_temp.bad('L12 the contract cannot be cancelled now', $$select pg_temp.s('b1','cvoid','{"why":"x"}')$$, 'paid');
+reset role; insert into z select to_jsonb(public.deal_scan()); insert into z select to_jsonb(public.deal_scan());
+select 'L13 told the day before, once' t, count(*)=1 ok from docs where col='fnotes' and data->>'k'='chqday';
+select 'L14 a cheque is no late payment to remind of; the deposit is due today' t, public.deal_next(pg_temp.g('b1'))->>'i'='0' ok;
+set role authenticated;
+insert into z select pg_temp.s('b1','chqok', jsonb_build_object('id',pg_temp.q('b1',2)));
+select 'L15 the second cleared: only its own payment' t, pg_temp.lf('b1')='1000,1000,0,1000' ok;
+insert into z select pg_temp.s('b1','pay', jsonb_build_object('a','1500','d',pg_temp.d(0),'how','cash'));
+select 'L16 cash fills in order, not what a cheque waits for' t, pg_temp.lf('b1')='0,1000,0,1000' ok;
+insert into z select pg_temp.s('b1','unpay', jsonb_build_object('why','خطأ','id',pg_temp.g('b1')->'rc'->1->>'id')); insert into z select pg_temp.s('b1','pay', jsonb_build_object('a','1000','d',pg_temp.d(0),'how','cash'));
+insert into z select pg_temp.s('b1','chqret', jsonb_build_object('id',pg_temp.q('b1',1),'why','الرصيد غير كافٍ','fine','300'));
+select 'L17 returned with a fine; the page stays open' t, v->>'phase'='open' and v->>'fines'='300' and v->'pays'->1->>'cq'='ret' and v->'pays'->1->>'fine'='300' ok from pg_temp.v('b1') v;
+insert into z select pg_temp.s('b1','chqfine', jsonb_build_object('id',pg_temp.q('b1',1),'fine','0')); select 'L18 the fine taken off' t, public.deal_fines(pg_temp.g('b1'))=0 ok; insert into z select pg_temp.s('b1','chqfine', jsonb_build_object('id',pg_temp.q('b1',1),'fine','500'));
+select pg_temp.bad('L19 paid without the fine: refused', format('select pg_temp.s(''b1'',''pay'',%L)', jsonb_build_object('a','1000','d',pg_temp.d(0),'how','bank','chq',pg_temp.q('b1',1))), 'much');
+insert into z select pg_temp.s('b1','pay', jsonb_build_object('a','1500','d',pg_temp.d(0),'how','bank','chq',pg_temp.q('b1',1)));
+select 'L20 paid with it: the payment and the fine apart' t, pg_temp.lf('b1')='0,0,0,1000' and r->>'a'='1000' and r->>'f'='500' and public.deal_got(pg_temp.g('b1'))=3000 and public.deal_fines(pg_temp.g('b1'))=0 ok from (select pg_temp.g('b1')->'rc'->-1 r) y;
+insert into z select pg_temp.s('b1','unpay', jsonb_build_object('why','خطأ','id',pg_temp.g('b1')->'rc'->-1->>'id')); select 'L21 cancelled: returned again, with its fine' t, pg_temp.lf('b1')='0,1000,0,1000' and public.deal_fines(pg_temp.g('b1'))=500 ok;
+insert into z select pg_temp.s('b1','chqget', jsonb_build_object('L', jsonb_build_array(jsonb_build_object('i',1,'d',pg_temp.d(5),'u',:'P'::jsonb,'re',pg_temp.q('b1',1)))));
+select 'L22 a new cheque carries the fine' t, z->>'a'='1500' and z->>'fin'='500' and public.deal_fines(pg_temp.g('b1'))=500 ok from public.deal_chqs(pg_temp.g('b1')) z where z->>'i'='1';
+insert into z select pg_temp.s('b1','chqok', jsonb_build_object('id',pg_temp.q('b1',1))); insert into z select pg_temp.s('b1','chqok', jsonb_build_object('id',pg_temp.q('b1',3)));
+select 'L23 everything paid' t, pg_temp.lf('b1')='0,0,0,0' and public.deal_got(pg_temp.g('b1'))=4000 and public.deal_fines(pg_temp.g('b1'))=0 ok;
+-- cheques only
+insert into z select pg_temp.s('c1','contract', jsonb_build_object('name','راشد أحمد','days','10','terms','[{"h":"x"}]'::jsonb,'pays', jsonb_build_array(jsonb_build_object('a','2000','d',pg_temp.d(20),'h','chq'), jsonb_build_object('a','2000','d',pg_temp.d(50),'h','chq')), 'send',true));
+reset role; update docs set data=jsonb_set(data,'{c}',(data->'c')||'{"st":"signed","sig":{"at":1},"rcv":{"at":1}}') where path='deals/c1'; set role authenticated;
+insert into z select pg_temp.s('c1','chqget', jsonb_build_object('L', jsonb_build_array(jsonb_build_object('i',0,'d',pg_temp.d(20),'u',:'P'::jsonb), jsonb_build_object('i',1,'d',pg_temp.d(50),'u',:'P'::jsonb))));
+select 'L24 cheques only: open once received' t, pg_temp.v('c1')->>'phase'='open' ok;
+select 'L25 the order is not deletable' t, public.deal_keep('orders/c1') ok;
+select pg_temp.u('22222222-2222-2222-2222-222222222222');
+select 'L26 a worker sees no cheque and no slip' t, count(*)=0 ok from docs where col='cidp'; select pg_temp.bad('L27 nor says that one was paid', $$select public.deal_set('c1','chqok','{}','w')$$, 'forbidden');
+-- 50/25/25 and the slip
+select pg_temp.u('11111111-1111-1111-1111-111111111111');
+insert into z select pg_temp.s('a1','contract', jsonb_build_object('name','راشد أحمد','days','10','terms','[{"h":"x"}]'::jsonb,'pays', jsonb_build_array(jsonb_build_object('a','2000','d',pg_temp.d(0),'dep',1), jsonb_build_object('a','1000','d',pg_temp.d(30),'w','done'), jsonb_build_object('a','1000','d',pg_temp.d(60),'w','dlv')), 'send',true));
+reset role; update docs set data=jsonb_set(data,'{c}',(data->'c')||'{"st":"signed","sig":{"at":1},"rcv":{"at":1}}') where path='deals/a1'; set role anon; select pg_temp.u('');
+create function pg_temp.pf(h text, a text, u jsonb) returns jsonb language sql volatile as $$ select public.client_deal(tk,'proof',jsonb_build_object('how',h,'a',a,'u',u))->'deal' from k where o='a1' $$;
+select pg_temp.bad('L28 no slip, no', $$select pg_temp.pf('bank','2000','"x"')$$, 'bad'); select pg_temp.bad('L29 too much', format('select pg_temp.pf(''bank'',''9000'',%L)', :'P'), 'bad'); select pg_temp.bad('L30 only a transfer or cash', format('select pg_temp.pf(''cheque'',''2000'',%L)', :'P'), 'bad');
+select 'L31 sent: he sees it waits, nothing paid' t, v->'pf'->>'st'='sent' and v->>'got'='0' and v->>'phase'='pay' ok from pg_temp.pf('bank','2000',:'P'::jsonb) v;
+select pg_temp.bad('L32 not twice', format('select pg_temp.pf(''bank'',''2000'',%L)', :'P'), 'changed'); select 'L33 he cannot read a picture' t, count(*)=0 ok from docs where col='cidp';
+set role authenticated; select pg_temp.u('11111111-1111-1111-1111-111111111111');
+select 'L34 the manager is told' t, count(*)=1 ok from docs where col='fnotes' and data->>'k'='dproof';
+select pg_temp.bad('L35 a reason is needed', format('select pg_temp.s(''a1'',''pfback'',%L)', jsonb_build_object('id',pg_temp.g('a1')->'pf'->>'id')), 'why');
+insert into z select pg_temp.s('a1','pfback', jsonb_build_object('id',pg_temp.g('a1')->'pf'->>'id','why','الصورة غير واضحة')); select 'L36 back to him with it' t, v->'pf'->>'st'='back' and v->'pf'->>'why'='الصورة غير واضحة' ok from pg_temp.v('a1') v;
+set role anon; select 'L37 again' t, pg_temp.pf('cash','2000',:'P'::jsonb)->'pf'->>'st'='sent' ok; set role authenticated;
+select pg_temp.bad('L38 another slip than the one he looked at', format('select pg_temp.s(''a1'',''pay'',%L)', jsonb_build_object('a','2000','d',pg_temp.d(0),'how','cash','pf','pfx')), 'step');
+insert into z select pg_temp.s('a1','pay', jsonb_build_object('a','2000','d',pg_temp.d(0),'how','cash','pf',pg_temp.g('a1')->'pf'->>'id'));
+select 'L39 confirmed: recorded, the picture kept with the payment' t, not d ? 'pf' and d->'rc'->0->>'pf'='1' and exists(select 1 from docs where path='cidp/a1.'||(d->'rc'->0->>'id')) and not exists(select 1 from docs where path='cidp/a1.p') ok from pg_temp.g('a1') d;
+reset role; insert into z select to_jsonb(public.deal_scan()); select 'L40 the work is not finished: nothing is due' t, public.deal_next(pg_temp.g('a1')) is null and not exists(select 1 from docs where col='fnotes' and data->>'oid'='a1' and data->>'k' in ('dpday','dplate','dprem')) ok;
+update docs set data=data||'{"stage":"ready"}' where path='orders/a1'; insert into z select to_jsonb(public.deal_scan());
+select 'L41 finished: the second is due today, told' t, d->'c'->'pays'->1->>'r'='1' and d->'c'->'pays'->1->>'d'=pg_temp.d(0) and not d->'c'->'pays'->2 ? 'r' and exists(select 1 from docs where col='fnotes' and data->>'oid'='a1' and data->>'k'='dpday') ok from pg_temp.g('a1') d;
+insert into z select to_jsonb(public.due_scan()); select 'L42 the pictures are not cleaned away' t, count(*)=7 ok from docs where col='cidp';

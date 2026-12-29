@@ -40,7 +40,7 @@ with sync_playwright() as p:
     E(A, f"(()=>{{setOrderStatus('{oid}','done');return 1}})()"); A.wait_for_timeout(400)
     ok('after collecting: normal delivery dialog', 'تغيير حالة الطلبية' in A.inner_text('#v6dlg'))
     A.click('#v6dlg [data-v6no]'); A.wait_for_timeout(200)
-    E(A, "(()=>{view='staff';STV={tab:'w',sel:null};render();return 1})()"); A.wait_for_timeout(300)
+    E(A, "(()=>{staff.workers[1].dept=staff.workers[0].dept;view='staff';STV={tab:'w',sel:null,dep:staff.workers[0].dept||'-'};render();return 1})()"); A.wait_for_timeout(300)
     ok('workers list: «يحصّل المبالغ» badge on the authorised worker only', A.query_selector_all('.strow')[1].query_selector('.stbd') is not None and A.query_selector_all('.strow')[0].query_selector('.stbd') is None)
     E(A, "(()=>{document.querySelectorAll('.strow')[0].click();return 1})()"); A.wait_for_timeout(300)
     ok('worker page: labelled collect switch, off', A.get_attribute('[data-stsw=col]','aria-checked') == 'false')

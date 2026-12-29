@@ -5,7 +5,7 @@ function dlFold(o){const d=dealOf(o.id),c=d&&d.c;if(!CANW()||!d||d.lost||!c||!['
  const got=dlGot(d),tot=+d.q.total,left=dlR(tot-got),I=inOK(d)?d.inf:null,op=DF.open,ch=(t,k)=>`<span class="stc ${k}">${t}</span>`,tile=(a,ic,t)=>`<button class="cltile" ${a}><i data-lucide="${ic}"></i>${t}</button>`;
  return `<section class="dkv${op?' dkvo':''}"><button class="dkvh" data-df="open" aria-expanded="${op}" aria-controls="dkvb"><i data-lucide="file-text"></i><span class="grow"><b>العقد والدفعات</b><small>${left<=0?'مدفوعة كاملة':`المدفوع <bdi>${dlF(got)}</bdi> من <bdi>${dlF(tot)}</bdi> درهم`}</small></span><i data-lucide="chevron-down" class="dkvc"></i></button>
  <div class="dlbar"><i style="width:${Math.min(100,got/tot*100)}%"></i></div>
- ${op?`<div id="dkvb">${dlDue(d).map((x,k)=>`<div class="dlp ro"><span>الدفعة ${DL_ORD[k]}<small>${dlD(x.d)}</small></span><b>${dlF(x.a)}</b>${x.left<=0?ch('مدفوعة','ok'):x.d<atToday()?ch(x.left<x.a?'باقي '+dlF(x.left):'متأخرة','late'):x.left<x.a?ch('باقي '+dlF(x.left),'hot'):ch('قادمة','cx')}</div>`).join('')}
+ ${op?`<div id="dkvb">${dlRows(o,d,ch)}
  ${left>0&&o.status!=='canceled'&&dlOK(c.st==='skip'?{}:c)?`<button class="btn dlwide" data-dlopen="${esc(o.id)}" data-dlnext="p"><i data-lucide="circle-plus"></i>تسجيل دفعة</button>`:''}
  <div class="cltl dkvt">${c.st==='signed'?tile('data-df="c"','file-signature','العقد'):''}${tile('data-df="q"','receipt-text','عرض السعر')}${I?tile(`data-df="inf" aria-expanded="${DF.inf}"`,'id-card','معلومات الزبون'):''}${tile(`data-dosopen="${esc(o.id)}"`,'folder-archive','ملف التوثيق')}</div>
  ${I&&DF.inf?['name','idn','phone','email'].map(k=>`<div class="inr"><span>${IN_F[k]}</span><b translate="no"><bdi>${esc(I[k]||'—')}</bdi></b></div>`).join(''):''}

@@ -61,11 +61,11 @@ begin
   return true;
 end $$;
 -- the first payment not fully received: its place and its date
-create or replace function public.deal_next(d jsonb) returns jsonb language plpgsql immutable set search_path = public as $$
-declare g numeric := public.deal_got(d); x jsonb; i int; p numeric;
+create or replace function public.deal_next(d jsonb) returns jsonb language plpgsql stable set search_path = public as $$
+declare x jsonb; i int;
 begin
-  for x, i in select z.v, z.o from jsonb_array_elements(coalesce(d->'c'->'pays','[]'::jsonb)) with ordinality z(v,o) loop
-    p := least(g, (x->>'a')::numeric); g := g - p; if (x->>'a')::numeric - p > 0 then return jsonb_build_object('i', i - 1, 'd', x->>'d'); end if;
+  for x, i in select z.v, z.o from jsonb_array_elements(public.deal_alloc(d)) with ordinality z(v,o) loop   -- 29/12: not a cheque, nor one with no date yet
+    if (x->>'left')::numeric > 0 and x->>'h' is distinct from 'chq' and (not x ? 'w' or x ? 'r') then return jsonb_build_object('i', i - 1, 'd', x->>'d'); end if;
   end loop; return null;
 end $$;
 create or replace function public.client_ev() returns trigger language plpgsql security definer set search_path = public as $$

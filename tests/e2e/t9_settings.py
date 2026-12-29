@@ -9,7 +9,7 @@ with sync_playwright() as p:
     E(A, "(()=>{view='more';render();return 1})()"); A.wait_for_timeout(300)
     ok('«العمال والصلاحيات» tile in More', A.query_selector('.mtile[data-view=staff]') is not None)
     A.click('.mtile[data-view=staff]'); A.wait_for_timeout(300)
-    ok('workers & permissions page: two tabs', len(A.query_selector_all('[data-sttab]')) == 2 and E(A,'view')=='staff')
+    ok('workers & permissions page: the departments are squares', A.query_selector('.stdt.add') is not None and E(A,'view')=='staff')
     A.click('[data-stnew=w]'); A.wait_for_timeout(300)
     ok('«عامل جديد» opens the worker + account form', A.query_selector('[data-stnw=phone]') is not None and A.query_selector('[data-stnw=dept]') is not None)
     A.click('[data-stnwback]'); A.wait_for_timeout(200)

@@ -3,7 +3,7 @@
 -- Run AFTER isteps.sql, drafts.sql, attendance.sql, deals.sql, client_link.sql and client_push.sql. Re-runnable.
 --   orders.dlv = { d the day, w [who goes], auto 1 counted from the contract, calc the counted day }: a day the manager wrote himself is never replaced (calc is kept beside it)
 --   meta/att.hol = [{ n, from, to, x 1 = follows the moon, expected }]: written with the working hours; a holiday counts like a rest day
---   cidp/<order>.f / .b = { id, oid, u }: the two pictures of the identity card the client sent, until the manager has checked them (deals.sql, client_deal 'info'): the manager only
+--   cidp/<order>.f / .b = { id, oid, u }: the two pictures of the identity card the client sent, until the manager has checked them (deals.sql, client_deal 'info'): the manager only. 29/12: the slips and the cheques too (deals.sql)
 -- =====================================================================
 do $$ begin
   drop policy if exists docs_cidp_read on public.docs;
@@ -55,6 +55,8 @@ begin
   for x in select v from jsonb_array_elements(coalesce(d->'rc','[]'::jsonb)) with ordinality z(v,k) where not coalesce((v->>'x')::boolean,false) order by v->>'d', k loop
     g := g + (x->>'a')::numeric; if g >= (c->'pays'->0->>'a')::numeric then s := (x->>'d')::date; exit; end if;
   end loop;
+  -- 29/12: all the cheques in hand count like the first payment
+  if public.deal_chq_all(d) then s := least(s, (select max(to_timestamp(m/1000.0) at time zone 'Asia/Dubai')::date from (select min((q->>'at')::bigint) m from jsonb_array_elements(d->'chq') q group by q->>'i') z)); end if;
   if s is null then return null; end if;
   while n < (c->>'days')::int and i < 3000 loop s := s + 1; i := i + 1; if not public.due_off(s) then n := n + 1; end if; end loop;
   return s;
@@ -76,7 +78,7 @@ create or replace function public.due_att() returns trigger language plpgsql sec
 declare r record;
 begin
   if tg_op = 'UPDATE' and old.data->'hol' is not distinct from new.data->'hol' and old.data->'days' is not distinct from new.data->'days' and old.data->'periods' is not distinct from new.data->'periods' then return new; end if;
-  for r in select d.data->>'id' id from public.docs d where d.col = 'deals' and d.data->'c'->>'st' = 'signed' and d.data ? 'rc' loop
+  for r in select d.data->>'id' id from public.docs d where d.col = 'deals' and d.data->'c'->>'st' = 'signed' and (d.data ? 'rc' or d.data ? 'chq') loop
     begin perform public.due_set(r.id); exception when others then raise warning 'due_att: %', sqlerrm; end;
   end loop; return new;
 end $$;
@@ -148,7 +150,7 @@ begin
       perform public.fput('fnotes/n' || replace(gen_random_uuid()::text,'-',''), jsonb_build_object('k','hol','to','mgr','title',(h->>'n') || ' ' || to_char((h->>'from')::date,'DD/MM'),'from','','at',public.fnow())); k := k + 1; end if;
   end loop;
   -- the pictures of an offer that came to nothing are not kept
-  delete from public.docs a where a.col = 'cidp' and not exists(select 1 from public.docs d where d.path = 'deals/' || (a.data->>'oid') and not d.data ? 'lost' and d.data ? 'inf');
+  delete from public.docs a where a.col = 'cidp' and not exists(select 1 from public.docs d where d.path = 'deals/' || (a.data->>'oid') and not d.data ? 'lost' and (d.data ? 'inf' or d.data ? 'chq' or d.data ? 'pf' or d.data ? 'rc'));
   return k;
 end $$;
 revoke all on function public.item_eff(jsonb,jsonb), public.order_eff(jsonb), public.due_off(date), public.due_of(text), public.due_set(text), public.due_att(), public.hol_of(int), public.hol_year(), public.due_scan() from public, anon, authenticated;

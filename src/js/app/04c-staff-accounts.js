@@ -51,7 +51,7 @@ window.addEventListener('click',async e=>{const b=e.target.closest('[data-stapr]
  if(d.strej){const p=(AUTH.profiles||[]).find(x=>x.uid===d.strej);if(!p)return;if(!(await askDlg({title:`رفض طلب ${p.name||''}؟`,msg:'لا يستطيع الدخول. يبقى في «الحسابات المحذوفة» ويمكن استرجاعه.',ok:'رفض',cancel:'رجوع',danger:1})))return;
   try{await AUTH.setProfile(p.uid,{status:'deleted'});toast('رُفض طلب '+(p.name||''))}catch(er){toast(stAccErr(er))}render(true);return}
  if(d.stnwsave!=null){const f=STV.nw||{};if(!String(f.name||'').trim()){toast('اكتب الاسم أولاً');return}if(!f.dept){toast('اختر القسم أولاً');return}
-  b.disabled=true;try{await AUTH.createWorker({name:f.name.trim(),phone:f.phone,pw:f.pw,dept:f.dept});await stReloadStaff();toast('أُضيف '+f.name.trim()+' وحسابه');STV.nw=null;STV.sel=null}catch(er){toast(stAccErr(er));b.disabled=false}render(true);return}
+  b.disabled=true;try{await AUTH.createWorker({name:f.name.trim(),phone:f.phone,pw:f.pw,dept:f.dept});await stReloadStaff();toast('أُضيف '+f.name.trim()+' وحسابه');STV.nw=null;STV.sel=null;STV.dep=f.dept}catch(er){toast(stAccErr(er));b.disabled=false}render(true);return}
  if(d.stmkacc){const w=staff.workers.find(x=>x.id===d.stmkacc);if(!w)return;if(!w.dept){toast('اختر قسمه واحفظ أولاً');return}
   const ph=await askDlg({title:'هاتف '+(w.name||'العامل'),msg:'يستعمله للدخول.',input:'text',ok:'متابعة'});if(!ph)return;
   const pw=await askDlg({title:'كلمة مرور مؤقتة',msg:'6 أحرف على الأقل. يغيّرها العامل بعد الدخول.',input:'text',ok:'إنشاء'});if(pw==null)return;

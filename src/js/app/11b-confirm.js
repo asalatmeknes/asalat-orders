@@ -10,17 +10,17 @@ function cfPut(o,c){if(c)o.conf=c;else delete o.conf;o.ts=Date.now();if(order.id
 /* signed, and nothing changed since: the design he agreed to is still the one of the order */
 const cfSigned=d=>!!d&&!d.lost&&!!d.c&&(d.c.st==='signed'&&dlOK(d.c)||d.c.st==='skip');
 /* the first payment itself is recorded; the client's page opened by hand (d.force) is not a payment */
-const cfPaid=d=>!!d&&dlGot(d)>0&&dlGot(d)>=+(((d.c||{}).pays||[])[0]||{}).a||!!d&&dlGot(d)>0&&!((d.c||{}).pays||[]).length;
+const cfPaid=d=>!!d&&dlFirst(d);/* 29/12 (his rule): the deposit, or all the cheques received */
 const cfReady=o=>CANW()&&cfNeed(o)&&!oArc(o)&&cfSigned(dealOf(o.id))&&cfPaid(dealOf(o.id))&&!dzPend(o)&&!dzNew(o);
 /* 28/12 (his rule): not confirmed before its first payment is recorded; then the app asks him, and only then the workers see it */
 /* what is still missing before it can be confirmed */
-const cfWhy=o=>{const p=dlPhase(dealOf(o.id));return dzPend(o)?'ينقص: موافقة الزبون على التصميم.':dzNew(o)||['','none','offer'].includes(p)?'ينقص: موافقة الزبون على عرض السعر.':p==='okwa'?'ينقص: رسالة الزبون بالموافقة على السعر.':p==='signwa'?'ينقص: رسالة الزبون بعد توقيع العقد.':cfSigned(dealOf(o.id))&&!cfPaid(dealOf(o.id))?'ينقص: تسجيل الدفعة الأولى.':'ينقص: توقيع الزبون على العقد.'};
+const cfWhy=o=>{const p=dlPhase(dealOf(o.id));return dzPend(o)?'ينقص: موافقة الزبون على التصميم.':dzNew(o)||['','none','offer'].includes(p)?'ينقص: موافقة الزبون على عرض السعر.':p==='okwa'?'ينقص: رسالة الزبون بالموافقة على السعر.':p==='signwa'?'ينقص: رسالة الزبون بعد توقيع العقد.':cfSigned(dealOf(o.id))&&!cfPaid(dealOf(o.id))?(((dealOf(o.id)||{}).c||{}).pays||[]).some(x=>x.h==='chq')?'ينقص: استلام العربون أو الشيكات.':'ينقص: تسجيل الدفعة الأولى.':'ينقص: توقيع الزبون على العقد.'};
 /* before the work starts by a change of status: an order that is not confirmed is confirmed first, or nothing changes */
 async function cfFirst(o,to){if(!cfNeed(o)||!['work','ready','done'].includes(to))return true;
  if(!cfReady(o)){await askDlg({title:'لا يمكن بدء العمل بعد',msg:'تبدأ الطلبية بعد الدفعة الأولى وتأكيدها. '+cfWhy(o),ok:'حسناً',cancel:''});return false}
  if(!(await askDlg({title:'الطلبية غير مؤكدة بعد',msg:'لا يراها العمال حتى تؤكدها. هل تؤكدها الآن وتغيّر الحالة؟',ok:'تأكيد ومتابعة'})))return false;cfPut(o,{at:Date.now(),by:'sign'});return true}
 async function cfAsk(id){const o=orders.find(x=>x.id===id);if(!o||!cfNeed(o)||!CANW())return;if(!cfReady(o)){toast(cfWhy(o));return}const m=orderMissing(o).length,d=dealOf(o.id);
- if(!(await askDlg({title:'سُجّلت الدفعة الأولى. هل تؤكد الطلبية؟',msg:`بعد التأكيد تظهر طلبية ${dn(o.client)} للعمال ويصلهم إشعار.${wdMiss(o).length?' لون الخشب لم يُختر بعد، ويُختار من صفحة 3D.':''}${m?` فيها ${m} معلومات ناقصة.`:''}`,ok:'نعم، أكّدها',cancel:'لاحقاً'})))return;if(!cfReady(o))return;cfPut(o,{at:Date.now(),by:'sign'});render(true);toast('تأكدت الطلبية، وأصبحت ظاهرة للعمال')}
+ if(!(await askDlg({title:(dlGot(d)>0?'سُجّلت الدفعة الأولى':'استلمت الشيكات')+'. هل تؤكد الطلبية؟',msg:`بعد التأكيد تظهر طلبية ${dn(o.client)} للعمال ويصلهم إشعار.${wdMiss(o).length?' لون الخشب لم يُختر بعد، ويُختار من صفحة 3D.':''}${m?` فيها ${m} معلومات ناقصة.`:''}${dlGot(d)>0?'':' يبدأ العمل دون انتظار صرف الشيكات.'}`,ok:'نعم، أكّدها',cancel:'لاحقاً'})))return;if(!cfReady(o))return;cfPut(o,{at:Date.now(),by:'sign'});render(true);toast('تأكدت الطلبية، وأصبحت ظاهرة للعمال')}
 /* he is asked once for each contract, when he opens the order and its first payment is recorded; after «لاحقاً» the green button stays */
 function cfPop(o){if(!cfReady(o))return;const c=dealOf(o.id).c,k=o.id+'|'+c.at+'|p';if(load('asalat-cfask',[]).includes(k))return;
  setTimeout(()=>{const n=orders.find(x=>x.id===o.id),q=$('#v6dlg');if(!n||!cfReady(n)||!['order','deal'].includes(view)||(q&&!q.hidden)||document.getElementById('s3d'))return;const L=load('asalat-cfask',[]);if(L.includes(k))return;store('asalat-cfask',[...L,k].slice(-60));cfAsk(o.id)},350)}

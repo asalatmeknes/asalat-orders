@@ -1,6 +1,6 @@
 from base import *
 build(); srv = serve(); fs = FakeSupa()
-def staff_w(A): E(A, "(()=>{view='staff';STV.tab='w';STV.sel=null;render();return 1})()"); A.wait_for_timeout(400)
+def staff_w(A): E(A, "(()=>{view='staff';STV.tab='w';STV.sel=null;STV.dep=null;render();return 1})()"); A.wait_for_timeout(400)
 def prof(name): r = fs.j(f"select uid,status,worker_id from profiles where name='{name}'")[0]; return r[0] if r else None
 def staff_doc(): return fs.j("select data from docs where path='meta/staff'")[0][0]['data']
 with sync_playwright() as p:
@@ -22,10 +22,10 @@ with sync_playwright() as p:
     A.select_option('.stpend select', 'd2'); A.click('.stpend [data-stapr]'); A.wait_for_timeout(1500)
     s = prof('سعيد'); sd = staff_doc()
     ok('approved: active, linked, worker in his department', s['status'] == 'active' and any(w['id'] == s['worker_id'] and w['dept'] == 'd2' for w in sd['workers']))
-    ok('shown in the list', wait(A, "window.__ev('staff.workers.some(w=>w.name===\"سعيد\")')", 8000) and 'سعيد' in A.inner_text('#app'))
+    ok('shown in the list', wait(A, "window.__ev('staff.workers.some(w=>w.name===\"سعيد\")')", 8000) and E(A, "(()=>{STV.sel=null;STV.dep=staff.workers.find(w=>w.name==='سعيد').dept||'-';render();return 1})()") and 'سعيد' in A.inner_text('#app'))
 
     print('— «عامل جديد» = worker + account')
-    A.click('[data-stnew="w"]'); A.wait_for_timeout(300)
+    staff_w(A); A.click('[data-stnew="w"]'); A.wait_for_timeout(300)
     A.fill('[data-stnw=name]', 'حميد'); A.select_option('[data-stnw=dept]', 'd1'); A.fill('[data-stnw=phone]', '0503333333'); A.fill('[data-stnw=pw]', 'temp123')
     A.click('[data-stnwsave]'); A.wait_for_timeout(2000)
     h = prof('حميد'); sd = staff_doc()
@@ -35,7 +35,7 @@ with sync_playwright() as p:
     ok('he logs in at once', E(W3, "!!(AUTH.active&&AUTH.active())") and E(W3, "myDept()") == 'd1')
 
     print('— the worker page shows his account; removing him deletes it')
-    staff_w(A); A.click(f"[data-stopen='w:{h['worker_id']}']"); A.wait_for_timeout(300)
+    staff_w(A); E(A, f"(()=>{{STV.dep=(staff.workers.find(w=>w.id==='{h['worker_id']}')||{{}}).dept||'-';render();return 1}})()"); A.click(f"[data-stopen='w:{h['worker_id']}']"); A.wait_for_timeout(300)
     A.screenshot(path='/tmp/wacc.png', full_page=True)
     ok('account card in the worker page', 'حساب الدخول' in A.inner_text('#app') and A.query_selector('[data-acsusp]') is not None and A.query_selector('[data-actmp]') is not None)
     A.click('[data-stdel^="workers:"]'); A.wait_for_timeout(200); ok('asks first', 'وحسابه' in A.inner_text('#v6dlg')); A.click('#v6dlg [data-v6ok]'); A.wait_for_timeout(1500)
@@ -56,10 +56,10 @@ with sync_playwright() as p:
     print('— account page: only a link')
     E(A, "(()=>{view='account';render();return 1})()"); A.wait_for_timeout(300)
     ok('account page: no worker list and no duplicate «حسابات العمال» card', A.query_selector('[data-acdel]') is None and 'حسابات العمال' not in A.inner_text('#app'))
-    E(A, "(()=>{view='staff';STV.tab='w';STV.sel=null;render();return 1})()"); A.wait_for_timeout(300); ok('workers page reached from «المزيد»', E(A, "view") == 'staff')
+    E(A, "(()=>{view='staff';STV.tab='w';STV.sel=null;STV.dep=null;render();return 1})()"); A.wait_for_timeout(300); ok('workers page reached from «المزيد»', E(A, "view") == 'staff')
 
     print('— permanent deletion still works')
-    staff_w(A); A.click(f"[data-stopen='w:{h['worker_id']}']"); A.wait_for_timeout(300); A.click('[data-stdel^="workers:"]'); A.wait_for_timeout(200); A.click('#v6dlg [data-v6ok]'); A.wait_for_timeout(1500)
+    staff_w(A); E(A, f"(()=>{{STV.dep=(staff.workers.find(w=>w.id==='{h['worker_id']}')||{{}}).dept||'-';render();return 1}})()"); A.click(f"[data-stopen='w:{h['worker_id']}']"); A.wait_for_timeout(300); A.click('[data-stdel^="workers:"]'); A.wait_for_timeout(200); A.click('#v6dlg [data-v6ok]'); A.wait_for_timeout(1500)
     staff_w(A); A.click('details.acdel summary'); A.wait_for_timeout(200)
     bb = A.query_selector('.acdrow').bounding_box(); y = bb['y'] + bb['height'] / 2; x = bb['x'] + bb['width'] * 0.5
     A.mouse.move(x, y); A.mouse.down()
