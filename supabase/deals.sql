@@ -260,6 +260,8 @@ begin
       if s = '[]'::jsonb then raise exception 'why'; end if;
       d := d || jsonb_build_object('inf', x || jsonb_build_object('st','back','bad',s,'why',left(btrim(coalesce(p->>'why','')),300),'at',public.fnow())); e := jsonb_build_object('bad', s);
     end if;
+  elsif p_act = 'd3' and public.deal_phase(d) in ('contract','signwa','pay') then   -- 27/12; from 29/12 the 3D is always there with the contract and the app has no such button: d3c is read by nothing
+    d := case when coalesce((p->>'on')::boolean,false) then d || jsonb_build_object('d3c',true) else d - 'd3c' end; e := jsonb_build_object('on', coalesce((p->>'on')::boolean,false));
   elsif p_act = 'd3' then                         -- the 3D shown with the offer, the rest of the page still closed
     d := case when coalesce((p->>'on')::boolean,false) then d - 'd3' else d || jsonb_build_object('d3',false) end; e := jsonb_build_object('on', coalesce((p->>'on')::boolean,false));
   elsif p_act = 'lost' then                       -- no agreement, with the reason (the app archives the order)
