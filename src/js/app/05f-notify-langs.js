@@ -23,6 +23,8 @@ postpone:['ክትትሉ እንዲዘገይ ተጠይቋል', 'طلب تأجيل 
 done:['የክትትል ሥራ ተጠናቋል', 'المتابعة سالات', 'المتابعة خلصت', 'Follow-up work finished', 'Suivi terminé'],
 ready:['ክትትሉ ለማድረስ ዝግጁ ነው', 'المتابعة واجدة للتوصيل', 'المتابعة جاهزة للتوصيل', 'Follow-up ready for delivery', 'Suivi prêt à livrer'],
 delivered:['ክትትሉ ደርሷል', 'المتابعة توصلات', 'المتابعة اتسلمت', 'Follow-up delivered', 'Suivi livré'],
+brs:['እረፍቱ ከአንድ ደቂቃ በኋላ ይጀምራል','الاستراحة غادي تبدا من دبا دقيقة','الاستراحة هتبدأ بعد دقيقة','The break starts in one minute','La pause commence dans une minute'],
+bre:['እረፍቱ ከአንድ ደቂቃ በኋላ ያበቃል','الاستراحة غادي تسالي من دبا دقيقة','الاستراحة هتخلص بعد دقيقة','The break ends in one minute','La pause se termine dans une minute'],
 proposed:['ሠራተኛ የመዘገበው አዲስ ክትትል', 'متابعة جديدة سجلها عامل', 'متابعة جديدة سجلها عامل', 'New follow-up recorded by a worker', 'Nouveau suivi saisi par un ouvrier'],
 reopen:['ክትትሉ እንደገና ተከፍቷል', 'تعاودات تفتحات المتابعة', 'المتابعة اتفتحت تاني', 'Follow-up reopened', 'Suivi rouvert'],
 late:['ከጊዜው የዘገየ ክትትል', 'متابعة تعطلات على وقتها', 'متابعة اتأخرت عن ميعادها', 'Follow-up is late', 'Suivi en retard'],

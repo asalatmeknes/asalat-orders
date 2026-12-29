@@ -126,7 +126,7 @@ function subFollows(){if(!DB||subFollows.on||!window.AUTH||!AUTH.active())return
  /* money: the manager sees all; a delivery person sees the fee he must collect (database rule) */
  try{DB.collection('follow_fin').onSnapshot(s=>{ffin={};s.docs.forEach(d=>{const x=d.data();if(x&&x.id)ffin[x.id]=x});fSave();if(['follow','stats'].includes(view))fRender()},()=>{})}catch(e){}
  try{DB.collection('fnotes').onSnapshot(s=>{const prev=new Set(fnotes.map(n=>n.id)),first=!subFollows.notesLoaded;subFollows.notesLoaded=1;
-  const all=s.docs.map(d=>({...d.data(),id:d.id})).filter(n=>n&&n.k);CNOTES=all.filter(n=>n.k==='chat'&&!CN_GONE.has(n.oid+'|'+n.at)).sort((a,b)=>b.at-a.at);store('asalat-cnotes',CNOTES);/* 25/12: a client's question is on its order, not in the bell */fnotes=all.filter(n=>n.k!=='chat'&&n.k!=='cask').sort((a,b)=>b.at-a.at);store('asalat-fnotes',fnotes);setTimeout(rcHere,800);
+  const all=s.docs.map(d=>({...d.data(),id:d.id})).filter(n=>n&&n.k);CNOTES=all.filter(n=>n.k==='chat'&&!CN_GONE.has(n.oid+'|'+n.at)).sort((a,b)=>b.at-a.at);store('asalat-cnotes',CNOTES);/* 25/12: a client's question is on its order, not in the bell */fnotes=all.filter(n=>n.k!=='chat'&&n.k!=='cask'&&!(n.exp&&n.exp<Date.now())).sort((a,b)=>b.at-a.at);store('asalat-fnotes',fnotes);setTimeout(rcHere,800);
   const fresh=fnotes.filter(n=>!prev.has(n.id)&&!n.read);if(!first&&fresh.length&&(settings.notif||{}).follow!==false)toast((NK[fresh[0].k]||'إشعار جديد')+(ntWhat(fresh[0])?' · '+ntWhat(fresh[0]):''));ntBadge();if(['notes','follows','home'].includes(view))fRender()},()=>{})}catch(e){}
  fFlush()}
 /* late follow-ups: checked once a day by the database (push.sql, follow_late_scan) */

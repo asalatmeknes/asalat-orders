@@ -27,6 +27,7 @@ function message(n: Record<string, any>, id: string, L = 'ar', a: unknown = null
     const x = n.tr?.[L] || (L === 'fr' && n.tr?.en) || n.title;
     return pack({ title: t(n.k === 'wx' && n.lv ? 'wx' + n.lv : n.k), body: String(x || '').slice(0, 400), tag: id, url: n.k === 'wx' ? '#w' : '#n' });
   }
+  if (n.k === 'brs' || n.k === 'bre') return pack({ title: t(n.k), body: '\u2066' + String(n.title || '').slice(0, 40) + '\u2069', tag: 'break', renotify: true, url: '#n' });   // 29/12: one minute before a break starts / ends
   const what = n.fid ? `${ltr ? t('w_follow') + ' ' : 'م-'}${pad(n.no)}${n.title ? ' · ' + String(n.title).slice(0, 60) : ''}`
     : n.oid ? `${t('w_order')} #${pad(n.ono)}${n.crid && n.title ? ' · ' + String(n.title).slice(0, 40) : ''}${n.dept ? ' · ' + String(n.dept).slice(0, 30) + (n.step ? ': ' + String(n.step).slice(0, 40) : '') : ''}` : ['pushoff', 'pmiss', 'pgone'].includes(n.k) ? String(n.from || t('w_worker')).slice(0, 40) : n.k === 'test' ? t('w_works') : t('w_open');
   return pack({ title: t(n.k), body: what, tag: id, url: n.aid ? '#a-' + n.aid : n.vid ? '#v-' + n.vid : n.deal ? '#d-' + n.oid : n.crid ? '#r-' + n.crid : n.fid ? '#f-' + n.fid : n.oid ? '#o-' + n.oid : '#n' });
@@ -57,7 +58,7 @@ Deno.serve(async (req) => {
     if (!t.subs?.length || !t.vapid?.public) return Response.json({ sent: 0 });
     const ok: string[] = [], gone: string[] = [];
     await Promise.all(t.subs.map(async (s: any) => {
-      try { const st = await sendPush(s, cl ? clientMessage(t.note, t.id, t.url, s.a) : message(t.note, t.id, s.lang || 'ar', s.a), t.vapid, { topic: String(t.id).slice(-30) });
+      try { const st = await sendPush(s, cl ? clientMessage(t.note, t.id, t.url, s.a) : message(t.note, t.id, s.lang || 'ar', s.a), t.vapid, { topic: String(t.id).slice(-30), ...(t.note?.k === 'brs' || t.note?.k === 'bre' ? { ttl: 90 } : {}) });
         if (st === 404 || st === 410) gone.push(s.endpoint); else if (st < 300) ok.push(s.endpoint); } catch (_) { /* try again with the next notification */ }
     }));
     await rpc(cl ? 'cpush_done' : 'push_done', { p_secret: req.headers.get('x-push-secret') || '', p_ok: ok, p_gone: gone });

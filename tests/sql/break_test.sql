@@ -1,0 +1,24 @@
+-- 29/12: the short breaks (breaks.sql). Tuesday 05/01/2027 is a working day, Monday 04/01 the rest day
+set client_min_messages = error;
+insert into auth.users(id, email) values ('00000000-0000-0000-0000-0000000000b1','m@x'),('00000000-0000-0000-0000-0000000000b2','a@x'),('00000000-0000-0000-0000-0000000000b3','b@x'),('00000000-0000-0000-0000-0000000000b4','c@x') on conflict do nothing;
+delete from public.profiles;
+insert into public.profiles(uid, name, role, status, worker_id) values ('00000000-0000-0000-0000-0000000000b1','M','manager','active',''),('00000000-0000-0000-0000-0000000000b2','A','worker','active','wa'),('00000000-0000-0000-0000-0000000000b3','B','worker','active','wb'),('00000000-0000-0000-0000-0000000000b4','C','worker','pending','wc');
+create or replace function pg_temp.at(t text) returns timestamptz language sql as $$ select (t::timestamp) at time zone 'Asia/Dubai' $$;
+create or replace function pg_temp.c(k text) returns int language sql as $$ select count(*)::int from public.docs where col = 'fnotes' and data->>'k' = k $$;
+select 'K1 nothing at 9:58 | ' || (public.break_scan(pg_temp.at('2027-01-05 09:58:30')) = 0);
+select 'K2 9:59 the two active workers | ' || (public.break_scan(pg_temp.at('2027-01-05 09:59:02')) = 2 and pg_temp.c('brs') = 2);
+select 'K3 once only | ' || (public.break_scan(pg_temp.at('2027-01-05 09:59:50')) = 0 and pg_temp.c('brs') = 2);
+select 'K4 the hours in the text, never the manager | ' || bool_and(data->>'title' = '10:00 – 10:15' and data->>'to' <> 'mgr' and data->>'to' not like '%b1') from public.docs where col = 'fnotes' and data->>'k' = 'brs';
+select 'K5 10:14 the end | ' || (public.break_scan(pg_temp.at('2027-01-05 10:14:01')) = 2 and pg_temp.c('bre') = 2);
+select 'K6 gone when it is over | ' || (public.break_scan(pg_temp.at('2027-01-05 10:16:00')) = 0 and pg_temp.c('brs') + pg_temp.c('bre') = 0);
+select 'K7 the rest day | ' || (public.break_scan(pg_temp.at('2027-01-04 09:59:00')) = 0);
+insert into public.docs(path, data) values ('att/l1','{"id":"l1","worker":"wa","kind":"leave","status":"y","d":"2027-01-05","d2":"2027-01-06"}'),('att/l2','{"id":"l2","worker":"wb","kind":"leave","status":"w","d":"2027-01-05","d2":"2027-01-06"}');
+select 'K8 not on leave (a request that waits is no leave) | ' || (public.break_scan(pg_temp.at('2027-01-05 15:59:00')) = 1);
+insert into public.docs(path, data) values ('meta/att','{"id":"att","br":[{"t":690,"m":10},{"t":780,"m":15}],"hol":[{"n":"x","from":"2027-01-07","to":"2027-01-07"}]}') on conflict (path) do update set data = excluded.data;
+select 'K9 his own hours; a break outside the hours is not told | ' || (public.break_scan(pg_temp.at('2027-01-08 11:29:00')) = 2 and public.break_scan(pg_temp.at('2027-01-08 12:59:00')) = 0 and public.break_scan(pg_temp.at('2027-01-08 09:59:00')) = 0);
+select 'K10 a holiday | ' || (public.break_scan(pg_temp.at('2027-01-07 11:29:00')) = 0);
+update public.docs set data = data || '{"brn":0}' where path = 'meta/att';
+select 'K11 switched off | ' || (public.break_scan(pg_temp.at('2027-01-09 11:29:00')) = 0);
+update public.docs set data = data || '{"brn":1,"br":[]}' where path = 'meta/att';
+select 'K12 no breaks | ' || (public.break_scan(pg_temp.at('2027-01-09 09:59:00')) = 0);
+select 'K13 not reported as unreceived | ' || (not public.reach_kind('brs') and not public.reach_kind('bre'));
