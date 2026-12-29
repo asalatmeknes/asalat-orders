@@ -10,7 +10,12 @@ select 'K2 9:59 the two active workers | ' || (public.break_scan(pg_temp.at('202
 select 'K3 once only | ' || (public.break_scan(pg_temp.at('2027-01-05 09:59:50')) = 0 and pg_temp.c('brs') = 2);
 select 'K4 the hours in the text, never the manager | ' || bool_and(data->>'title' = '10:00 – 10:15' and data->>'to' <> 'mgr' and data->>'to' not like '%b1') from public.docs where col = 'fnotes' and data->>'k' = 'brs';
 select 'K5 10:14 the end | ' || (public.break_scan(pg_temp.at('2027-01-05 10:14:01')) = 2 and pg_temp.c('bre') = 2);
-select 'K6 gone when it is over | ' || (public.break_scan(pg_temp.at('2027-01-05 10:16:00')) = 0 and pg_temp.c('brs') + pg_temp.c('bre') = 0);
+select 'K6 the first is gone 10 minutes after, the second too | ' || (pg_temp.c('brs') = 0 and public.break_scan(pg_temp.at('2027-01-05 10:23:00')) = 0 and pg_temp.c('bre') = 2 and public.break_scan(pg_temp.at('2027-01-05 10:24:30')) = 0 and pg_temp.c('bre') = 0);
+insert into public.docs(path, data) values ('fnotes/z1','{"k":"brs","to":"00000000-0000-0000-0000-0000000000b2"}'),('fnotes/z2','{"k":"assign","to":"00000000-0000-0000-0000-0000000000b2"}'),('fnotes/z3','{"k":"brs","to":"00000000-0000-0000-0000-0000000000b3"}');
+begin; set local role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-0000000000b2',true) \g /dev/null
+delete from public.docs where path in ('fnotes/z1','fnotes/z2','fnotes/z3'); commit;
+select 'K6b he deletes his own break alert, nothing else | ' || (select string_agg(path,',' order by path) = 'fnotes/z2,fnotes/z3' from public.docs where path like 'fnotes/z_');
+delete from public.docs where path like 'fnotes/z_';
 select 'K7 the rest day | ' || (public.break_scan(pg_temp.at('2027-01-04 09:59:00')) = 0);
 insert into public.docs(path, data) values ('att/l1','{"id":"l1","worker":"wa","kind":"leave","status":"y","d":"2027-01-05","d2":"2027-01-06"}'),('att/l2','{"id":"l2","worker":"wb","kind":"leave","status":"w","d":"2027-01-05","d2":"2027-01-06"}');
 select 'K8 not on leave (a request that waits is no leave) | ' || (public.break_scan(pg_temp.at('2027-01-05 15:59:00')) = 1);
