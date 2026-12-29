@@ -9,8 +9,8 @@ const rc=x=>{const f=Math.floor(x);return x-f>0.5?f+1:f};
  const icons=()=>{try{window.lucide&&lucide.createIcons()}catch(e){}};
 const HOT='#d9603b';
 
-const SHAPES={I:{n:'مستقيمة',sides:['A']},L:{n:'شكل L',sides:['A','B']},U:{n:'شكل U',sides:['C','A','B']},O:{n:'صالة G',sides:['A','B','C','D']},P:{n:'مضلع',sides:['A','B','C','D','E']},R:{n:'دائرية',sides:['A']}};
-const CORNERS={R:[],L:[['A','B']],U:[['C','A'],['A','B']],O:[['A','B'],['B','C'],['D','A']],I:[]};
+const SHAPES={I:{n:'مستقيمة',sides:['A']},L:{n:'شكل L',sides:['A','B']},U:{n:'شكل U',sides:['C','A','B']},O:{n:'صالة G',sides:['A','B','C','D']},P:{n:'مضلع',sides:['A','B','C','D','E']},R:{n:'دائرية',sides:['A']},X:{n:'شكل خاص',sides:[]}};
+const CORNERS={R:[],X:[],L:[['A','B']],U:[['C','A'],['A','B']],O:[['A','B'],['B','C'],['D','A']],I:[]};
 const cjoin=it=>GDEF[it.cjoin]?it.cjoin:'B';
 const GDEF={B:{sides:['A','B','C','D'],corners:[['A','B'],['B','C'],['D','A']],ends:[['C','e'],['D','s']]},
  D:{sides:['A','B','C','D'],corners:[['A','B'],['C','D'],['D','A']],ends:[['B','e'],['C','s']]},
@@ -28,15 +28,15 @@ const sW=it=>!!it&&it.sv==='w',sF=it=>!!it&&it.sv==='f';
 function syncR(it){if(it.fx)fxSync(it);if(it.shape==='R'){if(it.ra==null)it.ra='900';if(it.ro==null)it.ro='120';it.wood=it.wood||{};it.wood.A=String(num(it.ra)||900)}}
 const LET='ABCDEFGHIJK',pN=it=>Math.min(12,Math.max(3,+it.pn||6));
 function polyAng(it){const n=pN(it);return 180-360/n}
-function sidesOf(it){if(it.shape==='P')return LET.slice(0,pN(it)-1).split('');return it.shape==='O'?GDEF[cjoin(it)].sides:(SHAPES[it.shape]||{sides:[]}).sides}
+function sidesOf(it){if(it.shape==='X')return it.xs||[];/* 30/12: 26d-odd.js */if(it.shape==='P')return LET.slice(0,pN(it)-1).split('');return it.shape==='O'?GDEF[cjoin(it)].sides:(SHAPES[it.shape]||{sides:[]}).sides}
 function cornersOf(it){if(it.shape==='P')return[];if(it.shape==='O')return GDEF[cjoin(it)].corners;return CORNERS[it.shape]}
-function endsOf(it){if(it.shape==='P'){const sd=sidesOf(it);return[[sd[0],'s'],[sd[sd.length-1],'e']]}if(it.shape==='O')return GDEF[cjoin(it)].ends;return ENDS[it.shape]}
+function endsOf(it){if(it.shape==='X')return it.xe||[];if(it.shape==='P'){const sd=sidesOf(it);return[[sd[0],'s'],[sd[sd.length-1],'e']]}if(it.shape==='O')return GDEF[cjoin(it)].ends;return ENDS[it.shape]}
 /* decoration space (قطعة ديكور) — decision of 10/12: an empty wooden space at an open end, part of the side's wood, with no foam;
    an armrest or a box may follow it. eKind = the piece at the end (arm, box or none), eDecor = the space length, eW = the piece width */
 const eKind=(it,e)=>{if(sF(it))return 'none';const t=(it.etype||{})[e]||'arm';return t==='decor'?((it.dafter||{})[e]||'none'):t};
 const eDecor=(it,e)=>!sF(it)&&((it.etype||{})[e]==='decor')?num((it.dlen||{})[e]):0;
 const eW=(it,e)=>eKind(it,e)==='none'?0:num((it.ends||{})[e]);
-const ENDS={R:[['A','s'],['A','e']],I:[['A','s'],['A','e']],L:[['A','s'],['B','e']],U:[['C','s'],['B','e']],O:[]};
+const ENDS={X:[],R:[['A','s'],['A','e']],I:[['A','s'],['A','e']],L:[['A','s'],['B','e']],U:[['C','s'],['B','e']],O:[]};
 const CTYPE={
  table:{n:'مربعة خشبية',d:'بوكس في الزاوية',svg:'<rect x="20" y="10" width="34" height="34" fill="currentColor"/>'},
  cushion:{n:'إسفنج زاوية',d:'قطعة إسفنج كاملة بدون بوكس',svg:'<path d="M18 6h38v28l-12 12H18z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>'},
@@ -44,6 +44,7 @@ const CTYPE={
  poly:{n:'مائلة',d:'قطع مائل + إسفنج زاوية',svg:''},
  pass:{n:'تداخل',d:'إسفنج يمر فوق الآخر',svg:'<rect x="6" y="10" width="62" height="14" fill="none" stroke="currentColor" stroke-width="3"/><rect x="54" y="24" width="14" height="26" fill="none" stroke="currentColor" stroke-width="3"/>'}};
 const ICON={
+ X:'<svg viewBox="0 0 72 56"><path d="M24 5h42v12H36v8H22v14h44v12H8V21h16z" fill="currentColor" opacity=".8"/></svg>',
  R:'<svg viewBox="0 0 72 56"><path d="M24 50A22 22 0 1 1 48 50" fill="none" stroke="currentColor" stroke-width="9" opacity=".8"/></svg>',
  P:'<svg viewBox="0 0 72 56"><path d="M22 48L8 28L22 8H50L64 28L50 48" fill="none" stroke="currentColor" stroke-width="8" stroke-linejoin="round" opacity=".8"/></svg>',
  salon:'<svg viewBox="0 0 72 56" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><path d="M6 22h60v22H6z"/><path d="M10 22v-8h52v8"/><path d="M12 44v6M60 44v6"/></svg>',

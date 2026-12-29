@@ -25,17 +25,20 @@ function prodBlocks(o,i,aud,sh,secs){const it=o.items[i];/* 24/12: wood only / f
   /* decision of 10/12: a corner cushion is not a foam piece — it is added to the cushions line of its side (the piece nearest the corner) */
   const ccNote=(k,j,n)=>(c[k].ccush||[]).filter(g=>(g.a<1?0:n-1)===j).map(g=>' + مخدة زاوية '+cm(g.len)).join('');
   const matRows=()=>sidesOf(it).flatMap(k=>c[k].wood?c[k].segs.map((g,j,A)=>[g.name,cm(g.len),(g.cn?'المخدات: '+g.cn+' × '+cm(g.cs)+(g.sd?' + '+(g.sd>1?'2 × ':'')+'جانبية 28':''):'')+ccNote(k,j,A.length)]):[[k,'—']]);
-  const innRows=()=>{const IW=innerWood(it);return sidesOf(it).flatMap(k=>(IW[k]||[]).length?IW[k].map((g,j)=>[IW[k].length>1?k+'-'+(j+1):k,cm(g.len)]):[[k,'—']])};
+  const OX=it.shape==='X',oxCard=(p,wd)=>[p.k==='f'?p.nm:ODX.kind(p),[[p.rect||p.k==='b'?'القياس':'من',wd&&wd.n>1?rndH(p.a/wd.n)+' × '+f1(p.b)+'‎ cm':ODX.dimT(p)+'‎ cm',1],...(wd&&wd.n>1?[['العدد',String(wd.n),1]]:[]),...(p.rect||p.k==='b'?[]:[['الشكل','خاص',0]])]];
+  const innRows=()=>{if(OX)return ODX.wood(it).map(w=>oxCard(w.p,w));const IW=innerWood(it);return sidesOf(it).flatMap(k=>(IW[k]||[]).length?IW[k].map((g,j)=>[IW[k].length>1?k+'-'+(j+1):k,cm(g.len)]):[[k,'—']])};
   /* decision of 08/12: round and polygon salons — one page per diagram */
   const own=it.shape==='R'||it.shape==='P',BRK={brk:true};
   /* decision of 10/12: the wood plan alone — its lengths on the drawing, no side letters, no table, no wall − back lines */
   if(on('wplan'))B.push(...(own?[BRK]:[]),bPlanSec('قياسات الصالة',()=>planSvgEl(it,'plan'),[],'العرض '+cm(num(it.depth)||75),true),bGap(12));
   /* decision of 10/12: each of these diagrams on its own page, as large as the page allows */
   const PLP=[];
-  if(on('iplan'))PLP.push(BRK,bPlanPage('مقاسات تفصيل الخشب',()=>planSvgEl(it,'inner'),innRows()),BRK);
+  if(on('iplan'))PLP.push(BRK,bPlanPage('مقاسات تفصيل الخشب',()=>planSvgEl(it,'inner'),innRows(),OX),BRK);
   /* decision of 18/12: the foam cards in the same «سطور معنونة» shape as the back cards, up to 4 in a row */
   const matCards=()=>sidesOf(it).flatMap(k=>c[k].wood?c[k].segs.map((g,j,A)=>{const L=[['الطول',cm(g.len),1]];if(g.cn)L.push(['المخدات',g.cn+' × '+cm(g.cs),1]);if(g.sd)L.push(['جانبية',(g.sd>1?'2 × ':'')+cm(SIDEC),0]);(c[k].ccush||[]).filter(q=>(q.a<1?0:A.length-1)===j).forEach(q=>L.push(['مخدة زاوية',cm(q.len),0]));return[g.name,L]}):[[k,[['الطول','—',1]]]]);
-  if(on('mplan'))PLP.push(BRK,bPlanPage('قياسات الإسفنج',()=>planSvgEl(it,'mat'),matCards().sort((p,q)=>String(p[0]).localeCompare(String(q[0]),'en',{numeric:true})),true),BRK);
+  if(on('mplan'))PLP.push(BRK,bPlanPage('قياسات الإسفنج',()=>planSvgEl(it,'mat'),(OX?ODX.pcs(it).filter(p=>p.k==='f').map(p=>oxCard(p)):matCards().sort((p,q)=>String(p[0]).localeCompare(String(q[0]),'en',{numeric:true}))),true),BRK);
+  /* 30/12: the pieces that are not rectangles, each one alone with the length of its sides */
+  if(OX&&(on('mplan')||on('iplan'))){const SP=ODX.pcs(it).filter(p=>!p.rect&&p.k!=='b');if(SP.length){PLP.push(bHead(on('mplan')&&on('iplan')?'القطع الخاصة: الإسفنج والخشب تحته':on('iplan')?'قطع الخشب الخاصة':'قطع الإسفنج الخاصة'));for(let i=0;i<SP.length;i+=2)PLP.push(bDiag(SP.slice(i,i+2).map(p=>({cap:(p.k==='f'?'القطعة '+p.nm:'خشب الخلف')+' · من '+ODX.dimT(p)+' cm',w:300,h:270,mk:()=>planStrEl(ODX.pieceSVG(p,300,270,p.k==='w'),'crn')})),2),bGap(6));PLP.push(BRK)}}
   if(on('wplan')||on('iplan')){const L=on('wplan')?[]:[['عرض الخشب:',cm(num(it.depth)||75)]];if(isLF(it))L.push(['الفتحة بين الجهتين:',num(it.wood.gap)?cm(num(it.wood.gap)):'ناقص']);if(it.shape==='R')L.push(['المدخل · القطر:',cm(rGeo(it).c)+' · '+cm(rGeo(it).D)]);if(it.shape==='P')L.push(['القطع المائل:',f1(180/pN(it))+'° · '+cm((num(it.depth)||75)*Math.tan(Math.PI/pN(it)))]);if(L.length)B.push(Object.assign(bWoodBox(L),{float:true}),bGap(8))}
   /* 19/12 (asked): the wooden front for the carpenter — its height and its distance from the floor; only what is written in the order
      (an order from before has neither until it is edited, so no number is printed that nobody entered) */
@@ -47,7 +50,7 @@ function prodBlocks(o,i,aud,sh,secs){const it=o.items[i];/* 24/12: wood only / f
    const r=pText(P,pg,'لون كل القطع الخشبية',XR-12,y-27,{size:PFS.body,color:PC.t,align:'r'});pText(P,pg,col,XR-12-r.w-20,y-29,{size:21,bold:true,color:PC.t,align:'r'})}}]},bGap(10))}
   if(on('wtbl')&&!on('wplan')){const rows=sidesOf(it).map(k=>[k,num(it.wood[k])?cm(woodEff(it,k)):'ناقص']);rows.push(['عرض الخشب',cm(num(it.depth))]);if(isLF(it))rows.push(['الفتحة بين الجهتين',num(it.wood.gap)?cm(num(it.wood.gap)):'ناقص']);if(it.shape==='R')rows.push(['عرض المدخل · القطر',cm(rGeo(it).c)+' · '+cm(rGeo(it).D)]);if(it.shape==='P')rows.push(['القطع المائل في الأطراف المتصلة',f1(180/pN(it))+'° · ينقص من الأمام '+cm((num(it.depth)||75)*Math.tan(Math.PI/pN(it)))]);T('الخشب',[.5,.5],['الضلع','الطول'],rows)}
   if(OVS.front)B.push(Object.assign(bWoodBox([['ارتفاع واجهة الخشب:',cm(num(it.front??FRONT_H))],['ارتفاع الواجهة عن الأرض:',cm(num(it.fgap??FRONT_GAP))]]),{float:true}));
-  if(OVS.pieces){const R=[],m=new Map();const IW=innerWood(it);sidesOf(it).forEach(k=>(IW[k]||[]).forEach(g=>m.set(g.len,(m.get(g.len)||0)+1)));[...m].sort((a,b)=>b[0]-a[0]).forEach(([l,n])=>R.push(['خشب الجلسة',cm(l),String(n),{box:true}]));
+  if(OVS.pieces){const R=[],m=new Map();const IW=innerWood(it);sidesOf(it).forEach(k=>(IW[k]||[]).forEach(g=>m.set(g.len,(m.get(g.len)||0)+1)));if(OX)ODX.wood(it).forEach(w=>R.push([w.p.k==='f'?'خشب '+w.nm+(w.sp?' · شكل خاص':''):w.nm,w.t+' cm','1',{box:true}]));[...m].sort((a,b)=>b[0]-a[0]).forEach(([l,n])=>R.push(['خشب الجلسة',cm(l),String(n),{box:true}]));
    const tri=(cornersOf(it)||[]).map((_,j)=>it.corners[j]).filter(q=>q.type==='tri').length;if(tri)R.push(['بوكس مثلث','—',String(tri),{box:true}]);const ar=(endsOf(it)||[]).filter(([k,p])=>eKind(it,k+p)==='arm'),bx=(endsOf(it)||[]).filter(([k,p])=>eKind(it,k+p)==='box');if(ar.length)R.push(['مسند','—',String(ar.length),{box:true}]);if(bx.length)R.push(['بوكس','—',String(bx.length),{box:true}]);
    tbList(it).forEach(t=>R.push([TBT[t.type]||'طاولة',tbDimsPdf(t)||'—',String(t.qty||1),{box:true}]));T('القطع المطلوب صباغتها',[.38,.34,.14,.14],['القطعة','القياس','العدد','تم'],R)}
   /* page 1 */

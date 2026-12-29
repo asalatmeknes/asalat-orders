@@ -103,7 +103,7 @@ const CD_EXT=120;
    «فرماجة» (triangle box) = one slanted cushion as long as the box's slanted side; «إسفنج زاوية» = two cushions, one on each wall,
    each the corner size − 10. Height 58 net / 60 cut like the others; the back in C. */
 const cdCF=(it,i)=>{const v=((it.cdes||{}).cf||{})[i];return CD_FORD.includes(v)?v:(it.cdes||{}).u?'C':'A'};
-function cdCorners(it){const d=num(it.depth)||75,O=[];if(it.shape==='P')return O;(cornersOf(it)||[]).forEach(([p,n],i)=>{const cn=(it.corners||[])[i]||{},a=num(cn.a)||0;
+function cdCorners(it){if(it.shape==='X')return ODX.cor(it);const d=num(it.depth)||75,O=[];if(it.shape==='P')return O;(cornersOf(it)||[]).forEach(([p,n],i)=>{const cn=(it.corners||[])[i]||{},a=num(cn.a)||0;
   /* 17/12: «تداخل» (one side passes over the other): its corner cushion (seat depth − 10) on the side that stops, drawn like the others */
   if(cn.type==='pass'){const k=cn.over===n?p:n,o=calc(it)[k];if(!o||!o.wood||d<=10)return;const len=d-10,a0=k===p?o.wood-d:10;O.push({i,p,n,type:'pass',k,a0,f:cdCF(it,i),cush:[{len,wall:k}]});return}
   if(cn.type==='tri'){const g=triGeom(a,d);if(g.ok)O.push({i,p,n,type:'tri',a,g,f:cdCF(it,i),cush:[{len:Math.round(g.diag),wall:''}]})}
@@ -173,8 +173,9 @@ function cdPlanSVG(it,c,pdf,dims){const{d,F}=frames(it),sides=sidesOf(it),P=[],X
  const dl=(k,a,b,t,col)=>{const len=b-a,f=F[k],m=at(k,(a+b)/2,d*.5);if(f.arc){lab.push([m,t,col,4,0,0,Math.min(d*.24,len*.8)]);return}let deg=Math.atan2(f.u[1],f.u[0])*180/Math.PI;if(deg>90)deg-=180;if(deg<=-90)deg+=180;
   const n=String(t).length*.62,base=d*.24,along=Math.min(base,len*.9/n);if(along>=base*.75){lab.push([m,t,col,4,0,deg,along]);return}
   let d2=deg+90;if(d2>90)d2-=180;lab.push([m,t,col,4,0,d2,Math.min(base*.8,d*.85/n,len*.9)])};
- sides.forEach(k=>{const o=c[k];if(!o)return;const len=F[k].arc?o.wood||0:(frames(it).L(k));g+=poly(quad(k,0,len,0,d),'fill="#8b6b4a" fill-opacity=".45"');
-  (o.wood?o.segs:[]).forEach(s=>{if(s.b<=s.a)return;g+=poly(quad(k,s.a+3,s.b-3,3,d-3),`fill="${CD_FCOL.C}" stroke="#3E5C55" stroke-width="1.2"`);const m=at(k,(s.a+s.b)/2,d*.5);/* 17/12: no fabric letters or cushion names on this plan — the colours only *//* 17/12: only the fabric letter on this page (the foam is always in C), no side names */
+ const OX=it.shape==='X';if(OX)ODX.pcs(it).forEach(p=>{p.r.forEach(add);const z=p.k==='f'&&cdCorners(it).find(z=>z.q&&ODX.inR(z.q,p.r));g+=poly(p.r,p.k==='f'?`fill="${CD_FCOL[z?z.f:'C']}" stroke="#3E5C55" stroke-width="1.2"`:`fill="${p.k==='b'?'#C9AE86':'#8b6b4a'}"${p.k==='w'?' fill-opacity=".45"':''}`)});
+ sides.forEach(k=>{const o=c[k];if(!o)return;const len=F[k].arc?o.wood||0:(frames(it).L(k));if(!OX)g+=poly(quad(k,0,len,0,d),'fill="#8b6b4a" fill-opacity=".45"');
+  (o.wood?o.segs:[]).forEach(s=>{if(s.b<=s.a)return;if(!OX)g+=poly(quad(k,s.a+3,s.b-3,3,d-3),`fill="${CD_FCOL.C}" stroke="#3E5C55" stroke-width="1.2"`);const m=at(k,(s.a+s.b)/2,d*.5);/* 17/12: no fabric letters or cushion names on this plan — the colours only *//* 17/12: only the fabric letter on this page (the foam is always in C), no side names */
    /* decision of 18/12 (sheet): the side cushion 28 is drawn as a cushion like the others, lying across the foam next to the armrest, in the fabric of the piece beside it */
    if(s.cn&&s.cs){const sq=(x,end)=>{if(!pdf){sq2+=poly(quad(k,x+2,x+SIDEC-2,3,d*.85),'fill="#e0643a" fill-opacity=".85"');return}const Q=cdList(it,c).filter(q=>q.seg===s),nb=Q[end?Q.length-1:0],id=nb&&cdIdOf(it,nb.key),md=id&&cdModel(it,id),pp=md?cdParts(md,nb.len):[],f=pp.length?pp[end?pp.length-1:0].f:'C',c0=at(k,x+SIDEC/2,d/2),n0=at(k,x+SIDEC/2,0),n1=at(k,x+SIDEC/2,1),ang=Math.atan2(n1[1]-n0[1],n1[0]-n0[0])*180/Math.PI;
      sq2+=`<g transform="translate(${c0[0].toFixed(1)},${c0[1].toFixed(1)}) rotate(${ang.toFixed(1)})">${cdPlanCu({t:1,f:[f]},d*.84,SIDEC-6)}</g>`};if(s.sdS)sq(s.a,0);if(s.sdE)sq(s.b-SIDEC,1)}});
@@ -191,6 +192,9 @@ function cdPlanSVG(it,c,pdf,dims){const{d,F}=frames(it),sides=sidesOf(it),P=[],X
    return}
   if(cn.type==='poly')return;
   g+=poly([L2(0,0),L2(b,0),L2(b,a),L2(0,a)],'fill="#C9AE86"')});
+ /* 30/12: a special shape: the cushions of its corners, outside, each in front of its place */
+ if(OX)cdCorners(it).forEach(z=>z.cush.forEach(q=>{let c0,ang,w=q.len-4;const h=CD_PT;if(q.k){const mid=q.a+q.len/2,o1=at(q.k,mid,-1),o0=at(q.k,mid,0);c0=at(q.k,mid,-G0-h/2);ang=Math.atan2(o1[0]-o0[0],-(o1[1]-o0[1]))*180/Math.PI;quad(q.k,q.a,q.a+q.len,-G0,-G0-h)}else{const l=Math.hypot(...q.out)||1,o=[q.out[0]/l,q.out[1]/l],k=triGeom(z.a,d).c/Math.SQRT2+G0+h/2;c0=[q.m[0]+o[0]*k,q.m[1]+o[1]*k];ang=Math.atan2(o[0],-o[1])*180/Math.PI;add([c0[0]-h,c0[1]-h]);add([c0[0]+h,c0[1]+h])}
+  top+=`<g${!pdf?` data-cdcorner="${z.i}" style="cursor:pointer"`:''} transform="translate(${c0[0].toFixed(1)},${c0[1].toFixed(1)}) rotate(${ang.toFixed(1)})">${cdPlanCu({t:1,f:[z.f]},w,h)}</g>`}));
  /* the extensions over the foam, then the side cushions on top of them */
  cdExt(it,c).forEach(x=>{g+=poly(quad(x.side,x.a+1,x.b-1,3,d-3),`fill="${CD_FCOL[x.f]}" stroke="#5E6F69" stroke-width="1" stroke-dasharray="4 3"`);if(dims)dl(x.side,x.a,x.b,cdR(x.b-x.a),'#111111')});
  cdMads(it,c).forEach(x=>{g+=poly(quad(x.side,x.a+1,x.b-1,3,d-3),`fill="${CD_FCOL[x.f]}" stroke="#8a6a3a" stroke-width="1.6"`);if(dims)dl(x.side,x.a,x.b,cdR(x.b-x.a),'#111111');/* 17/12: no word on the first plan, the colour only */});g+=sq2;
@@ -198,8 +202,8 @@ function cdPlanSVG(it,c,pdf,dims){const{d,F}=frames(it),sides=sidesOf(it),P=[],X
  if(dims){const P=cdExt(it,c).concat(cdMads(it,c));sides.forEach(k=>{const o=c[k];(o&&o.wood?o.segs:[]).forEach(sg=>{if(sg.b<=sg.a)return;const I=P.filter(x=>x.side===k&&x.b>sg.a&&x.a<sg.b).map(x=>[Math.max(sg.a,x.a),Math.min(sg.b,x.b)]).sort((u,v)=>u[0]-v[0]);if(!I.length)return;let p0=sg.a;I.concat([[sg.b,sg.b]]).forEach(([x,y])=>{if(x-p0>=3)dl(k,p0,x,cdR(x-p0),'#6b6b6b');p0=Math.max(p0,y)})})})}
  /* a tap on a foam piece opens its «مضمة» (not on the sheet) */
  if(!pdf)sides.forEach(k=>{const o=c[k];(o&&o.wood?o.segs:[]).forEach(s=>{if(s.b>s.a)g+=poly(quad(k,s.a,s.b,0,d),`fill="#ffffff" fill-opacity="0" data-cdseg="${esc(s.key)}" style="cursor:pointer"`)})});
- cdList(it,c).forEach(q=>{const k=q.side,s=q.seg,a=s.a+SIDEC*(s.sdS||0)+q.i*s.cs,b=Math.min(a+s.cs,s.b),mid=(a+b)/2,w=Math.max(10,b-a-4),h=CD_PT;
-  const c0=at(k,mid,-G0-h/2),o1=at(k,mid,-1),o0=at(k,mid,0),ang=Math.atan2(o1[0]-o0[0],-(o1[1]-o0[1]))*180/Math.PI;quad(k,a,b,-G0,-G0-h);
+ cdList(it,c).forEach(q=>{const k=q.side,s=q.seg,a=s.a+SIDEC*(s.sdS||0)+q.i*s.cs,b=Math.min(a+s.cs,s.b),mid=(a+b)/2,w=Math.max(10,b-a-4),inn=OX&&s.len<CUSH_MIN2,h=inn?d*.34:CD_PT;/* 30/12: a cushion of a step is drawn on its foam: outside it would lie on its neighbour */
+  const c0=at(k,mid,inn?h/2+4:-G0-h/2),o1=at(k,mid,-1),o0=at(k,mid,0),ang=Math.atan2(o1[0]-o0[0],-(o1[1]-o0[1]))*180/Math.PI;quad(k,a,b,-G0,-G0-h);
   const id=cdIdOf(it,q.key),m=id&&cdModel(it,id),on=!pdf&&CDSEL===q.key;
   top+=`<g data-cdcu="${esc(q.key)}" style="cursor:pointer" transform="translate(${c0[0].toFixed(1)},${c0[1].toFixed(1)}) rotate(${ang.toFixed(1)})">`+cdPlanCu(m,w,h,q.len,{on})+'</g>';
   /* 17/12: on the cushions only the colours, no fabric letters */
@@ -343,7 +347,7 @@ function cdSheet(it,c,T,B){const G=cdGroups(it,c);if(!G.length)return false;cons
   /* 17/12: the same plan again, with the cut size written on each piece laid on the foam (extensions, مضمة) */
   if(cdExt(it,c).length||cdMads(it,c).length){const sv2=cdPlanSVG(it,c,true,true);B.push(bDiag([{cap:'مقاسات القطع على الإسفنج (القياس الصافي، والسامبل بالرمادي)',w:700,h,mk:()=>planStrEl(sv2,'cush')}],1),bGap(6))}}
  B.push(...bPara('الخياطة: '+swOf(it).n+' · '+swDesc(swOf(it)),{size:PFS.body,b:swBl(it)}),bGap(4));
- if(!sF(it)&&!fsOk(it)&&!fsOld(it))B.push(...bPara('القماش غير معتمد: لا يُقص أي قماش قبل اعتماده في صفحة 3D.',{size:PFS.body+2,b:true}),bGap(4));
+ if(!sF(it)&&!fsOk(it)&&!fsOld(it))B.push(...bPara(it.shape==='X'?'القماش غير محدد: لا يُقص أي قماش قبل كتابة رقمه في الطلبية.':'القماش غير معتمد: لا يُقص أي قماش قبل اعتماده في صفحة 3D.',{size:PFS.body+2,b:true}),bGap(4));
  /* 26/12: the order no longer asks for the designs, so a sheet with some of them missing says it */
  {const n=cdMissing(it).length;if(n)B.push(...bPara(`باقي ${n} ${n===1?'مخدة':'مخدات'} بدون تصميم، يُختار في صفحة 3D.`,{size:PFS.body+2,b:true}),bGap(4))}
  T('الأقمشة'+(it.fsel&&it.fsel.n?' · '+it.fsel.n+(fsMod(it)?' (معدّلة)':''):''),[.18,.3,.32,.2],['القماش','النوع','رقم القماش','العرض'],used.map(f=>[{t:cdLet(f),swatch:CD_FCOL[f],hatch:f},cdFN(f,two),fab[f]||'لم يُحدَّد',cdR(cdFW(it,f))+' cm']));

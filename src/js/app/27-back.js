@@ -5,7 +5,7 @@
    ====================================================================== */
 {const bkOn=/Android/i.test(navigator.userAgent)&&self===top;let bkN=0,bkIgn=0,bkSig='';
  const vis=s=>[...document.querySelectorAll(s)].find(x=>!x.hidden&&x.getClientRects().length);
- const LAY=['#v6dlg','#dlg2','#dlg','#cidzoom','#pdfv','#s3d','#srvdg','#supdg','#shsheet','#osheet','#tpsheet','#asheet','#mmsheet','#stsheet'];
+ const LAY=['#v6dlg','#oddpg','#dlg2','#dlg','#cidzoom','#pdfv','#s3d','#srvdg','#supdg','#shsheet','#osheet','#tpsheet','#asheet','#mmsheet','#stsheet'];
  const lay=()=>{for(const s of LAY){const x=vis(s);if(x)return x}return null};
  const root=()=>document.body.classList.contains('gate')||!!vis('#lkscr')||(!lay()&&view==='home');
  const sig=()=>{const l=lay();return (l?l.id:'')+'|'+view+'|'+(view==='new'?step:view==='settings'?SET_SEC||'':view==='order'?curOrder:view==='sup'?SUP.at():'')};

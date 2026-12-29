@@ -16,6 +16,7 @@ function delivRows(it){const rows=[],uid=itemUid(it),add=(code,name,n,short)=>{i
   if(hook)add('kt',`مرابط الستارة ومعلقها`,cSplits(it)[0]==='2'?2:1);
   return rows}
  if(it.type!=='salon'){add('item',itemTitle(it),1);return rows}
+ if(it.shape==='X')ODX.wood(it).forEach((w,j)=>add('w'+j,(w.p.k==='f'?'خشب '+w.nm+(w.sp?' · شكل خاص':''):w.nm)+' · '+w.t+' cm',w.n));
  const IW=innerWood(it);sidesOf(it).forEach(k=>(IW[k]||[]).forEach((g,j)=>add('w'+k+j,`خشب ${(IW[k].length>1?k+'-'+(j+1):k)} · ${f1(g.len)} cm`,1,`${(IW[k].length>1?k+'-'+(j+1):k)} · ${f1(g.len)} cm`)));
  /* decision of 11/12: a corner is delivered as its pieces — its wood under «الخشب», its foam under «الإسفنج»; no «الزوايا» heading.
     Polygon salons have no corners (their pieces are ordinary salon pieces); «تداخل» has nothing of its own */
@@ -23,7 +24,8 @@ function delivRows(it){const rows=[],uid=itemUid(it),add=(code,name,n,short)=>{i
  cPieces.filter(x=>x[0].startsWith('cw')).forEach(([c,nm])=>add(c,nm,1));
  (endsOf(it)||[]).forEach(([k,p])=>{const e=k+p,t=eKind(it,e);if(t==='none')return;add('e'+e,`${t==='box'?'بوكس':'مسند'} · ${p==='s'?'بداية':'نهاية'} ${k}`,1)});
  const c=calc(it)||{};sidesOf(it).forEach(k=>{(c[k]&&c[k].boxes||[]).forEach((b,j)=>add('m'+k+j,`بوكس · وسط ${k}`,1))});
- sidesOf(it).forEach(k=>{if(!c[k]||!c[k].wood)return;c[k].segs.forEach((g,j)=>{add('s'+k+j,`إسفنج ${g.name} · ${Math.round(g.len)} cm`,1,`${g.name} · ${Math.round(g.len)} cm`);add('p'+k+j,`مخدات ${g.name}`,+g.cn||0);add('p'+k+j+'s',`مخدات جانبية 28 · ${g.name}`,+g.sd||0)});(c[k].ccush||[]).forEach((g,j)=>add('q'+k+j,`مخدة ${g.name} · ${Math.round(g.len)} cm`,1))});
+ sidesOf(it).forEach(k=>{if(!c[k]||!c[k].wood)return;c[k].segs.forEach((g,j)=>{if(it.shape!=='X')add('s'+k+j,`إسفنج ${g.name} · ${Math.round(g.len)} cm`,1,`${g.name} · ${Math.round(g.len)} cm`);add('p'+k+j,`مخدات ${g.name}`,+g.cn||0);add('p'+k+j+'s',`مخدات جانبية 28 · ${g.name}`,+g.sd||0)});(c[k].ccush||[]).forEach((g,j)=>add('q'+k+j,`مخدة ${g.name} · ${Math.round(g.len)} cm`,1))});
+ if(it.shape==='X'&&!sW(it))ODX.pcs(it).forEach((p,j)=>{if(p.k==='f')add('s'+j,`إسفنج ${p.nm}${p.rect?'':' · شكل خاص'} · ${ODX.dimT(p)} cm`,1)});
  cPieces.filter(x=>x[0].startsWith('cf')).forEach(([c,nm])=>add(c,nm,1));
  const bp=new Map();backPieces(it).forEach(q=>{const nm=q.place.replace(/ ÷ \d+$/,''),g=bp.get(nm)||{len:q.len,n:0};g.n++;bp.set(nm,g)});bp.forEach((g,nm)=>add('b'+nm,`ظهر ${nm} · ${g.len} cm`,g.n,`${nm} · ${g.len} cm`));
  backExtra(it).forEach((x,j)=>{const len=Math.round(num(x.len)),n=len>SHEET?Math.ceil(len/SHEET):1;add('x'+j,`ظهر منفصل · ${x.note?String(x.note):'قطعة '+(j+1)}`,Math.max(1,Math.round(num(x.n))||1)*n)});
@@ -63,10 +65,10 @@ function finRows(it,dp){const S=[],add=(t,R)=>{R=R.filter(r=>r[1]>0);if(R.length
  if(it.type==='curtain'){if(dp!=='sew')return S;ensureC(it);const L=Math.min(3,+it.layers||1),R=[];for(let j=0;j<L;j++)R.push([`${layerName(j)}${it.fabrics[j]?' · '+it.fabrics[j]:''}`,cSplits(it)[j]==='2'?2:1]);if(it.hw==='hook')R.push(['مرابط الستارة',cSplits(it)[0]==='2'?2:1]);add(itemTitle(it),R);return S}
  if(it.type!=='salon')return S;const c=calc(it)||{},K=sidesOf(it).slice().sort(),CN=it.shape==='P'?[]:(cornersOf(it)||[]).map((_,j)=>it.corners[j]||{}),nT=t=>CN.filter(q=>q.type===t).length;
  const back=()=>{const B=grp(backPieces(it).map(q=>`ظهر|${f1(q.len)} × ${f1(num((it.back||{}).h))} cm`));add('الظهر',B)};
- if(dp==='sew'){if(sW(it))return S;add('الإسفنج',[...K.flatMap(k=>c[k]&&c[k].wood?c[k].segs.map(g=>[`إسفنج ${g.name}|${cm(g.len)}`,1]):[]),['إسفنج فرماجة',nT('tri')],['إسفنج الزاوية',nT('cushion')]]);
+ if(dp==='sew'){if(sW(it))return S;add('الإسفنج',[...(it.shape==='X'?ODX.pcs(it).filter(p=>p.k==='f').map(p=>[`إسفنج ${p.nm}${p.rect?'':' · شكل خاص'}|${ODX.dimT(p)} cm`,1]):K).flatMap(k=>it.shape==='X'?[k]:k=>c[k]&&c[k].wood?c[k].segs.map(g=>[`إسفنج ${g.name}|${cm(g.len)}`,1]):[]),['إسفنج فرماجة',nT('tri')],['إسفنج الزاوية',nT('cushion')]]);
   add('المخدات الكبيرة',[...K.flatMap(k=>c[k]&&c[k].wood?c[k].segs.flatMap(g=>[[`مخدات ${g.name}|${f1(g.cs)} × ${CD_H} cm`,+g.cn||0],[`جانبية 28 · ${g.name}`,+g.sd||0]]):[]),['مخدات الزاوية',cdCorners(it).reduce((t,z)=>t+z.cush.length,0)]]);
   add('المخدات الصغيرة',grp(scList(it,c).map(q=>q.k)).map(([k,n])=>[`${SC_NM[k]}|${SC_M[k][0]} × ${SC_M[k][1]} cm`,n]));back();return S}
- if(sF(it))return S;const IW=innerWood(it);
+ if(sF(it))return S;const IW=innerWood(it);if(it.shape==='X')add('الخشب'+(it.color?' · '+it.color:''),ODX.wood(it).map(w=>[(w.p.k==='f'?'خشب '+w.nm+(w.sp?' · شكل خاص':''):w.nm)+'|'+w.t+' cm',w.n]));
  add('الخشب'+(it.color?' · '+it.color:''),dp==='paint'?grp(K.flatMap(k=>(IW[k]||[]).map(g=>cm(g.len)))).map(([l,n])=>['خشب الجلسة|'+l,n]):K.flatMap(k=>(IW[k]||[]).map((g,j)=>[`خشب ${IW[k].length>1?k+'-'+(j+1):k}|${cm(g.len)}`,1])));
  const E=(endsOf(it)||[]).map(([k,p])=>k+p);add('الزوايا والمساند',[['بوكس مثلث',nT('tri')],['بوكس مربع',nT('table')],['خشب الزاوية',nT('cushion')],['مسند',E.filter(e=>eKind(it,e)==='arm').length],['بوكس',E.filter(e=>eKind(it,e)==='box').length+K.reduce((t,k)=>t+((c[k]&&c[k].boxes)||[]).length,0)]]);
  back();add('الطاولات',tbList(it).map(t=>[(TBT[t.type]||'طاولة')+(tbDimsPdf(t)?'|'+tbDimsPdf(t):''),Math.max(1,+t.qty||1)]));return S}

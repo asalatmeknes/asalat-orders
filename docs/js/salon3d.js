@@ -1,4 +1,4 @@
-/* Asalat Orders — the 3D salon for the client page, built 20261230012306 by build.py from src/js/app. Do not edit. */
+/* Asalat Orders — the 3D salon for the client page, built 20261230031244 by build.py from src/js/app. Do not edit. */
 (()=>{
 const settings={},load=(k,d)=>d,store=()=>{},itemUid=()=>"",itemTitle=()=>"",askDlg=async()=>false;let S3D=null;const SV=g=>{if(!g.sv&&(g.etype||{}).sv)g.sv=g.etype.sv;return g};const s3get=async()=>"",s3put=()=>{};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -7,8 +7,8 @@ const f1=x=>Math.round(x*10)/10;
 const rc=x=>{const f=Math.floor(x);return x-f>0.5?f+1:f};
 
  const icons=()=>{try{window.lucide&&lucide.createIcons()}catch(e){}};
-const SHAPES={I:{n:'مستقيمة',sides:['A']},L:{n:'شكل L',sides:['A','B']},U:{n:'شكل U',sides:['C','A','B']},O:{n:'صالة G',sides:['A','B','C','D']},P:{n:'مضلع',sides:['A','B','C','D','E']},R:{n:'دائرية',sides:['A']}};
-const CORNERS={R:[],L:[['A','B']],U:[['C','A'],['A','B']],O:[['A','B'],['B','C'],['D','A']],I:[]};
+const SHAPES={I:{n:'مستقيمة',sides:['A']},L:{n:'شكل L',sides:['A','B']},U:{n:'شكل U',sides:['C','A','B']},O:{n:'صالة G',sides:['A','B','C','D']},P:{n:'مضلع',sides:['A','B','C','D','E']},R:{n:'دائرية',sides:['A']},X:{n:'شكل خاص',sides:[]}};
+const CORNERS={R:[],X:[],L:[['A','B']],U:[['C','A'],['A','B']],O:[['A','B'],['B','C'],['D','A']],I:[]};
 const cjoin=it=>GDEF[it.cjoin]?it.cjoin:'B';
 const GDEF={B:{sides:['A','B','C','D'],corners:[['A','B'],['B','C'],['D','A']],ends:[['C','e'],['D','s']]},
  D:{sides:['A','B','C','D'],corners:[['A','B'],['C','D'],['D','A']],ends:[['B','e'],['C','s']]},
@@ -25,15 +25,15 @@ function rGeo(it){const len=num(it.ra)||900,c=Math.min(Math.max(num(it.ro)||0,1)
 const sW=it=>!!it&&it.sv==='w',sF=it=>!!it&&it.sv==='f';
 function syncR(it){if(it.fx)fxSync(it);if(it.shape==='R'){if(it.ra==null)it.ra='900';if(it.ro==null)it.ro='120';it.wood=it.wood||{};it.wood.A=String(num(it.ra)||900)}}
 const LET='ABCDEFGHIJK',pN=it=>Math.min(12,Math.max(3,+it.pn||6));
-function sidesOf(it){if(it.shape==='P')return LET.slice(0,pN(it)-1).split('');return it.shape==='O'?GDEF[cjoin(it)].sides:(SHAPES[it.shape]||{sides:[]}).sides}
+function sidesOf(it){if(it.shape==='X')return it.xs||[];/* 30/12: 26d-odd.js */if(it.shape==='P')return LET.slice(0,pN(it)-1).split('');return it.shape==='O'?GDEF[cjoin(it)].sides:(SHAPES[it.shape]||{sides:[]}).sides}
 function cornersOf(it){if(it.shape==='P')return[];if(it.shape==='O')return GDEF[cjoin(it)].corners;return CORNERS[it.shape]}
-function endsOf(it){if(it.shape==='P'){const sd=sidesOf(it);return[[sd[0],'s'],[sd[sd.length-1],'e']]}if(it.shape==='O')return GDEF[cjoin(it)].ends;return ENDS[it.shape]}
+function endsOf(it){if(it.shape==='X')return it.xe||[];if(it.shape==='P'){const sd=sidesOf(it);return[[sd[0],'s'],[sd[sd.length-1],'e']]}if(it.shape==='O')return GDEF[cjoin(it)].ends;return ENDS[it.shape]}
 /* decoration space (قطعة ديكور) — decision of 10/12: an empty wooden space at an open end, part of the side's wood, with no foam;
    an armrest or a box may follow it. eKind = the piece at the end (arm, box or none), eDecor = the space length, eW = the piece width */
 const eKind=(it,e)=>{if(sF(it))return 'none';const t=(it.etype||{})[e]||'arm';return t==='decor'?((it.dafter||{})[e]||'none'):t};
 const eDecor=(it,e)=>!sF(it)&&((it.etype||{})[e]==='decor')?num((it.dlen||{})[e]):0;
 const eW=(it,e)=>eKind(it,e)==='none'?0:num((it.ends||{})[e]);
-const ENDS={R:[['A','s'],['A','e']],I:[['A','s'],['A','e']],L:[['A','s'],['B','e']],U:[['C','s'],['B','e']],O:[]};
+const ENDS={X:[],R:[['A','s'],['A','e']],I:[['A','s'],['A','e']],L:[['A','s'],['B','e']],U:[['C','s'],['B','e']],O:[]};
 const FRONT_H=17,FRONT_GAP=3;
 /* 26/12 (asked): a new salon starts all plain (سامبل, model م3): its cushions, its corners and the small cushions, until a design is chosen in 3D. cdes.u = started plain (it travels with the designs, to the client's page too) */
 /* 27/12 (asked): a new salon starts with a front and a colour of the wood, the ones the 3D page shows; he changes them there before the client sees it */
@@ -56,7 +56,7 @@ function woodEff(it,k){const w=num((it.wood||{})[k]);if(!w)return w;const c=back
    no overlap; the wood keeps its length */
 function triGeom(S,d){const r2=Math.SQRT2,c=S+d-d*r2;return{S,d,c,ok:S>d&&c>0,side:d,back:d*(r2-1),diag:c*r2,chamfer:(S-d)*r2}}
 /* decision of 10/12: pass corner card — a simple top view: the passing side runs to the wall, the other stops at it, with a red arrow */
-function calc(it){syncR(it);const sh=SHAPES[it.shape];if(!sh)return null;const d=num(it.depth)||75,out={};
+function calc(it){if(it.shape==='X')return ODX.calc(it);syncR(it);const sh=SHAPES[it.shape];if(!sh)return null;const d=num(it.depth)||75,out={};
  sidesOf(it).forEach(k=>{out[k]={wood:woodEff(it,k),s:0,e:0,ded:[]}});
  const ded=(k,pos,v,lab)=>{out[k][pos]+=v;if(v)out[k].ded.push(`${f1(v)} (${lab})`)};
  (cornersOf(it)||[]).forEach(([p,n],i)=>{const c=it.corners[i]||{};
@@ -73,7 +73,7 @@ function calc(it){syncR(it);const sh=SHAPES[it.shape];if(!sh)return null;const d
 /* decision of 10/12: where one side passes over the other, the side that stops gets one corner cushion across the seat width (depth − 10) */
 (cornersOf(it)||[]).forEach(([p,n],i)=>{const c=it.corners[i]||{};if(c.type!=='pass')return;const k=c.over===n?p:n,o=out[k];if(!o||!o.wood||d<=10)return;const len=d-10,a=k===p?o.wood-d:10;o.ccush.push({name:'زاوية '+k,a,b:a+len,len})});
  return out}
-function frames(it){syncR(it);const d=num(it.depth)||75,L=k=>woodEff(it,k)||(k==='A'?400:/\d/.test(k)?150:300),sh=it.shape,gv=sh==='O'?cjoin(it):'';
+function frames(it){if(it.shape==='X')return ODX.frames(it);syncR(it);const d=num(it.depth)||75,L=k=>woodEff(it,k)||(k==='A'?400:/\d/.test(k)?150:300),sh=it.shape,gv=sh==='O'?cjoin(it):'';
  if(sh==='R'){const g=rGeo(it);return{d,W:0,H:0,L,F:{A:{arc:1,R:g.R,c:[g.R,g.R],a0:Math.PI/2+g.al/2,o:[0,0],u:[1,0],n:[0,1]}}}}
  if(sh==='P'){const n=pN(it),ext=360/n,F={};let ph=ext-180,x=0,y=0,xs=[0],ys=[0];sidesOf(it).forEach(k=>{const r=ph*Math.PI/180,u=[Math.cos(r),Math.sin(r)];F[k]={o:[x,y],u,n:[-u[1],u[0]]};x+=u[0]*L(k);y+=u[1]*L(k);xs.push(x);ys.push(y);ph+=ext});
   return{d,W:Math.max(...xs),H:Math.max(...ys),L,F}}
@@ -147,7 +147,7 @@ const CD_EXT=120;
    «فرماجة» (triangle box) = one slanted cushion as long as the box's slanted side; «إسفنج زاوية» = two cushions, one on each wall,
    each the corner size − 10. Height 58 net / 60 cut like the others; the back in C. */
 const cdCF=(it,i)=>{const v=((it.cdes||{}).cf||{})[i];return CD_FORD.includes(v)?v:(it.cdes||{}).u?'C':'A'};
-function cdCorners(it){const d=num(it.depth)||75,O=[];if(it.shape==='P')return O;(cornersOf(it)||[]).forEach(([p,n],i)=>{const cn=(it.corners||[])[i]||{},a=num(cn.a)||0;
+function cdCorners(it){if(it.shape==='X')return ODX.cor(it);const d=num(it.depth)||75,O=[];if(it.shape==='P')return O;(cornersOf(it)||[]).forEach(([p,n],i)=>{const cn=(it.corners||[])[i]||{},a=num(cn.a)||0;
   /* 17/12: «تداخل» (one side passes over the other): its corner cushion (seat depth − 10) on the side that stops, drawn like the others */
   if(cn.type==='pass'){const k=cn.over===n?p:n,o=calc(it)[k];if(!o||!o.wood||d<=10)return;const len=d-10,a0=k===p?o.wood-d:10;O.push({i,p,n,type:'pass',k,a0,f:cdCF(it,i),cush:[{len,wall:k}]});return}
   if(cn.type==='tri'){const g=triGeom(a,d);if(g.ok)O.push({i,p,n,type:'tri',a,g,f:cdCF(it,i),cush:[{len:Math.round(g.diag),wall:''}]})}

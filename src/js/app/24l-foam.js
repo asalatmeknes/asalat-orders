@@ -11,7 +11,8 @@ let G={...DEF},pick=new Set(),adj={},ex=[],hand=null,tab='what',to='',C=new Map(
 const sup=()=>settings.sup||{},who=()=>{const L=SUP.of('foam');return L.find(x=>x.id===to)||(L.length===1?L[0]:null)},get=()=>{G={...DEF,...(sup().G||{}),day:'',note:''}},keep=()=>{const{day,note,...g}=G;settings.sup={...sup(),G:g};queueCompany()};
 /* [kind, length, width, height, count] of one product */
 function pcs(it){if(it.type!=='salon'||sW(it))return[];const c=calc(it)||{},M=new Map(),R=v=>+f1(v),D=num(it.depth)||num(settings.depth),HH=num(it.height)||num(settings.height),add=(k,a,b,h,n)=>{if(!(a>0)||!(n>0))return;const q=[k,R(a),R(b),R(h)].join('|');M.set(q,(M.get(q)||0)+n)};
- sidesOf(it).forEach(k=>{if(c[k]&&c[k].wood)c[k].segs.forEach(g=>{add('m',Math.round(g.len*10)/10,D,HH,1);add('b',num(g.cs),CD_H,0,+g.cn||0);add('j',28,CD_H,0,+g.sd||0)})});
+ sidesOf(it).forEach(k=>{if(c[k]&&c[k].wood)c[k].segs.forEach(g=>{if(it.shape!=='X')add('m',Math.round(g.len*10)/10,D,HH,1);add('b',num(g.cs),CD_H,0,+g.cn||0);add('j',28,CD_H,0,+g.sd||0)})});
+ if(it.shape==='X')ODX.pcs(it).forEach(p=>{if(p.k==='f')add('m',p.a,p.b,HH,1)});
  if(it.shape!=='P')(cornersOf(it)||[]).forEach((_,j)=>{const n=it.corners[j]||{};if(n.type==='cushion')add('c',num(n.a),num(n.b),HH,1);else if(n.type==='tri')add('f',num(n.a),D,HH,1)});
  cdCorners(it).forEach(z=>z.cush.forEach(q=>add('a',q.len,CD_H,0,1)));scList(it,c).forEach(q=>add('s',SC_M[q.k][0],SC_M[q.k][1],0,1));
  return[...M].map(([q,n])=>{const[k,...v]=q.split('|');return[k,...v.map(Number),n]})}

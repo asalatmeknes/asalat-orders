@@ -1540,6 +1540,34 @@ html.duo #vpbar{right:calc(10px + var(--sr));left:calc(10px + var(--sl))}
 body.vp3 #vpbar{top:calc(64px + env(safe-area-inset-top))}#s3d .prow.vpq{outline-offset:2px}
 body.vp3 #s3d .pcol{margin-top:56px}
 
+/* 30/12: the page where a salon of a special shape is entered (26d-odd.js). White, whatever the theme: it is a drawing */
+#oddpg{position:fixed;inset:0;z-index:28;display:flex;flex-direction:column;background:#fff;color:#12302f;color-scheme:only light;direction:rtl;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);font-size:17px;line-height:1.4}
+#oddpg[hidden],#oddpg [hidden]{display:none!important}
+#oddpg button,#oddpg input{font:inherit;color:inherit;margin:0;box-shadow:none}
+#oddpg button{cursor:pointer;user-select:none;-webkit-user-select:none;min-height:44px}
+#oddpg .oh{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;border-bottom:1px solid #e3e8e6}
+#oddpg .oh button{border:1.5px solid #cfd8d5;border-radius:13px;background:#fff;padding:0 14px}
+#oddpg #od_ok{background:#0A4040;border-color:#0A4040;color:#fff;font-weight:700}#oddpg #od_ok:disabled{background:#e4e8e6;border-color:#e4e8e6;color:#5c6664}
+#oddpg #od_st{flex:none;height:42vh;position:relative;overflow:hidden;touch-action:none}
+#oddpg #od_pl,#oddpg #od_gl{position:absolute;inset:0;width:100%;height:100%;display:block}
+#oddpg #od_pl text{font-weight:700;font-size:13px;direction:ltr;text-anchor:middle;dominant-baseline:central;user-select:none;-webkit-user-select:none}
+#oddpg .vw{position:absolute;top:8px;right:8px;display:flex;flex-direction:column;gap:6px;z-index:2}#oddpg .vw button{min-width:58px;border:1.5px solid #cfd8d5;border-radius:13px;background:#fff;padding:0 10px}
+#oddpg #od_er{position:absolute;inset-inline:8px;bottom:6px;margin:0;color:#b23c0a;font-weight:700;text-align:center;line-height:1.25;pointer-events:none;text-shadow:0 0 4px #fff,0 0 4px #fff}
+#oddpg #od_p{flex:1;min-height:0;overflow-y:auto;border-top:1px solid #cfd8d5;padding:0 12px calc(18px + env(safe-area-inset-bottom))}
+#oddpg .tb{position:sticky;top:0;z-index:3;display:flex;background:#fff;margin:0 -12px 10px;border-bottom:1px solid #e3e8e6}
+#oddpg .tb button{flex:1;min-height:48px;border:0;border-bottom:3px solid transparent;background:none;border-radius:0;color:#55615f}#oddpg .tb [aria-pressed=true]{color:#0A4040;font-weight:700;border-color:#0A4040}
+#oddpg b.h{display:block;margin:14px 2px 6px}#oddpg p{margin:4px 2px 8px}
+#oddpg .r{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;margin-bottom:8px}#oddpg .r.w2{grid-auto-flow:row;grid-template-columns:1fr 1fr}
+#oddpg .r button,#oddpg .bt{min-height:46px;border:1.5px solid #cfd8d5;border-radius:13px;background:#fff;padding:4px 8px;line-height:1.25}
+#oddpg .r [aria-pressed=true]{background:#0A4040;border-color:#0A4040;color:#fff;font-weight:700}#oddpg .bt.k{background:#0A4040;border-color:#0A4040;color:#fff;font-weight:700}
+#oddpg button:disabled{opacity:.5}
+#oddpg .r svg{display:block;width:100%;height:74px}
+#oddpg .wl{display:flex;align-items:center;gap:6px;margin-bottom:6px;border-radius:13px;padding:2px}#oddpg .wl.on{background:#fdeedd}#oddpg .wl i{font-style:normal;font-weight:700;width:26px;text-align:center;flex:none}#oddpg .wl .g{flex:1}
+#oddpg .wl input{flex:1 1 62px;width:62px;min-width:0}#oddpg .wl button{flex:none;min-width:44px;border:1.5px solid #cfd8d5;border-radius:11px;background:#fff;padding:0 8px}
+#oddpg input{border:1.5px solid #cfd8d5;border-radius:11px;min-height:44px;height:44px;background:#fff;text-align:center;font-weight:700;padding:0 4px}
+#oddpg .ph{display:block;width:100%;max-height:200px;object-fit:contain;border-radius:13px;background:#26323a;margin-bottom:8px}
+@media(min-width:900px){#oddpg #od_st{height:52vh}#oddpg #od_p{width:100%;max-width:640px;margin:0 auto}}
+
 /* 29/12 (his choices on the model «التطبيق في آيفون ديو»): iPhone Duo keeps one side of the screen for the camera, the clock and the signal (84 of 466). The page moves away from
    that side, and the side becomes a green strip with the alerts, the search and the account under the clock. html.duo is set by 27b-side.js only when ONE side is taken:
    an ordinary iPhone, upright or lying down, never has it. --sr / --sl: what is taken on the right / on the left */
