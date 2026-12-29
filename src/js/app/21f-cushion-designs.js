@@ -396,6 +396,8 @@ const scMidOf=(it,c)=>{const L=cdList(it,c),R=[];L.forEach((q,i)=>{const n=L[i+1
 /* 29/12 (asked, with a photo): the 28 cm beside an armrest is a cushion lying from the back to the front, its fringe falling over the foam (z, the usual one, in A),
    or two small ones like those of the triangular corner (s). Kept in it.s3acc.s28 = {d: for all, o: {place: its own}}; a place = the foam piece + S / E */
 const sdPos=c=>Object.keys(c||{}).flatMap(k=>((c[k]||{}).segs||[]).flatMap(g=>[...(g.sdS?[g.key+'S']:[]),...(g.sdE?[g.key+'E']:[])])),sdOf=(it,p)=>{const q=(it.s3acc||{}).s28||{};return {k:'z',f:'A',...(q.d||{}),...((q.o||{})[p]||{})}};
+/* 30/12 (his choices on the model): turned 12°, the front one 10 cm further out, and still turned in the middle of a seat */
+const SC_T={a:12,far:0,out:10};
 const scKeysOf=(it,c)=>scMidOf(it,c).map(q=>q.key).concat(sdPos(c).filter(p=>sdOf(it,p).k==='s').flatMap(p=>['b','f'].map(z=>`n:${p}:${z}`)),(cornersOf(it)||[]).flatMap((_,i)=>it.corners[i].type==='tri'?['p','n'].flatMap(e=>['f','b'].map(z=>`c:${i}:${e}:${z}`)):[]));
 /* on the sheet only once chosen in 3D (as the workers see them) */
 const scList=(it,c)=>!it.scu||it.scu.hide?[]:scKeysOf(it,c).filter(k=>!scOffOf(it,k)).map(k=>({key:k,k:scKind(k),L:scLookOf(it,k)}));
