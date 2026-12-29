@@ -146,9 +146,11 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-fswc
  if(await askDlg({title:'حذف المتابعة؟',msg:'تنتقل إلى سلة المحذوفات ويمكن استرجاعها.',ok:'حذف',danger:1}))fCall('follow_delete',{p_id:f.id},f.id)},true);
 /* 21/12 (model أ): the type's icon, the type (or the title of «أخرى» / an older follow-up) with the state beside it,
    the number · order · client under it, and the amount for the manager */
+/* 29/12 (his remark): what a worker recorded himself is in his list from the first moment, and says it waits for the manager */
+const fWaitChip=f=>`<span class="stc hot fwt">${fMgr()?'تنتظر موافقتك':'في انتظار موافقة المدير'}</span>`;
 function fCardIn(f,opt={}){const t=FTM[f.type]||FTM.other,fin=ffin[f.id],amt=fMgr()&&fin&&fin.paid&&+fin.amount>0?+fin.amount:0;
  return `<div class="item fcard fca${fLate(f)?' late':''}${f.urgent?' urg':''}" data-fopen="${f.id}" role="button" tabindex="0"><span class="fcaic"><i data-lucide="${t[2]}"></i></span><div class="grow">
- <div class="fcah"><b>${esc(f.title||t[1])}</b>${fStChip(f)}</div>
+ <div class="fcah"><b>${esc(f.title||t[1])}</b>${f.proposed&&!f.deleted&&FOPEN(f.status)?fWaitChip(f):fStChip(f)}</div>
  <span class="ono">${[fNo(f),opt.noOrder?'':[fONo(f),fClient(f)].filter(Boolean).map(esc).join(' ')].filter(Boolean).join(' · ')}</span>
  ${amt?`<span class="ftags"><span class="stc cx"><i data-lucide="banknote"></i>${amt} درهم${fFeeOpen(f)?' · لم يُدفع':''}</span></span>`:''}</div></div>`}
 
@@ -204,7 +206,7 @@ function vFollow(){const f=follows.find(x=>x.id===curFollow)||ftrash.find(x=>x.i
  return `<div class="srow" style="justify-content:space-between"><button class="nav prev" data-fback><i data-lucide="chevron-right"></i>${FD.from==='order'?'الطلبية':'المتابعات'}</button>
  ${menu.length?`<span class="dd"><button class="kebab" data-fmenu aria-label="خيارات المتابعة" aria-expanded="${FD.menu}"><i data-lucide="more-vertical"></i></button>${FD.menu?`<div class="ddm">${menu.map(([k,ic,n])=>`<button data-fm="${k}"><i data-lucide="${ic}"></i>${n}</button>`).join('')}</div>`:''}</span>`:''}</div>
  <div class="dthead"><h2><span class="dtno">${fNo(f)}</span> ${esc(f.title||t[1])}</h2>${f.title&&f.title!==t[1]?`<small>${t[1]}</small>`:''}
- <div class="dtst">${fStChip(f)}${f.urgent?'<span class="stc hot">مستعجلة</span>':''}${late?'<span class="stc late">متأخرة</span>':''}${fFeeOpen(f)&&(fMgr()||fCollector(f))?'<span class="stc hot">مبلغ للتحصيل</span>':''}${fDebt(f)&&(fMgr()||fCollector(f))?'<span class="stc hot">دين</span>':''}${f.proposed?'<span class="stc dr">بانتظار مراجعة المدير</span>':''}${f._pend?'<span class="dtsync wait"><i data-lucide="cloud-upload"></i>بانتظار المزامنة</span>':''}${f.deleted?'<span class="stc cx">في سلة المحذوفات</span>':''}</div></div>${rcHtml('fid',f.id)}
+ <div class="dtst">${fStChip(f)}${f.urgent?'<span class="stc hot">مستعجلة</span>':''}${late?'<span class="stc late">متأخرة</span>':''}${fFeeOpen(f)&&(fMgr()||fCollector(f))?'<span class="stc hot">مبلغ للتحصيل</span>':''}${fDebt(f)&&(fMgr()||fCollector(f))?'<span class="stc hot">دين</span>':''}${f.proposed&&FOPEN(f.status)?fWaitChip(f):''}${f._pend?'<span class="dtsync wait"><i data-lucide="cloud-upload"></i>بانتظار المزامنة</span>':''}${f.deleted?'<span class="stc cx">في سلة المحذوفات</span>':''}</div></div>${rcHtml('fid',f.id)}
  ${(()=>{const B=[...(f.deleted?[]:steps.map(a=>`<button class="btn main" data-fact="${f.id}:${a}">${FSTEP[a]}</button>`))];return B.length?`<div class="row">${B.join('')}</div>`:''})()}
  ${M&&f.proposed&&!f.deleted&&FOPEN(f.status)?fAprBox(f):''}
  ${!M&&f.proposed&&FOPEN(f.status)?'<p class="note">سجّلتَ هذه المتابعة. تنتظر موافقة المدير قبل التنفيذ.</p>':''}
