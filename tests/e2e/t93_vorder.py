@@ -21,6 +21,7 @@ with sync_playwright() as p:
     E(A, "(async()=>{staff.workers=[{id:'w1',name:'عمر',dept:'d1'},{id:'w2',name:'سعيد',dept:'d2'}];await DB.doc('meta/staff').set(JSON.parse(JSON.stringify(staff)));const c={id:'cX',cno:7,nick:'أحمد',name:'أحمد العلي',phone:'0501234567',emirate:'دبي',address:'جميرا'};clients.push(c);await DB.doc('clients/cX').set(c);DEALS.oV25.c={st:'signed',date:'2026-01-01',days:'10',pays:[{a:3000,d:'2026-02-01'},{a:4777,d:'2030-01-01'}]};DEALS.oV25.rc=[{a:1000}];DEALS.oV25.q={total:7777,st:'ok',lines:[]};view='home';render();return 1})()"); A.wait_for_timeout(400)
     x = fs.sql("insert into docs(path,data) select 'deals/oV25', '" + E(A, "JSON.stringify(DEALS.oV25)").replace("'", "''") + "'::jsonb on conflict (path) do update set data=excluded.data"); assert not x[1], x
     A.click('#vofab'); wait(A, "!!document.querySelector('#lvbar[data-s=hear]')"); T = "G.out.filter(x=>x.realtimeInput&&x.realtimeInput.text).map(x=>x.realtimeInput.text).join('|')"
+    E(A, '(VPO.page=0,1)')
     N = lambda: E(A, 'orders.length'); n0 = N(); say = lambda: A.inner_text('#vosheet')
     print('— a new order')
     ok('no draft yet', 'error' in tool('draft_answer', {'value': 'صالون'}))
@@ -59,7 +60,7 @@ with sync_playwright() as p:
     say_('قطعتان'); E(A, "(VD.qt=0,1)"); tool('draft_skip', {}); say_('بدون'); r = say_('فوق الأرض'); ok('the space above the floor', 'المسافة' in r['ask'], r); say_('نعم'); r = say_('لا'); r = say_('التالي'); r = say_('لا'); ok('finished, the skipped one is named', r.get('done') and any('القماش' in x for x in r['missing']), r)
     A.wait_for_timeout(200); A.screenshot(path='/tmp/v11.png'); ok('four numbers to touch', E(A, 'vdLeft().length') == 4); ok('nothing saved so far', N() == n0)
     ok('no other page over the draft', 'error' in tool('open_order', {'no': 25}))
-    A.reload(); home(A); A.wait_for_timeout(1500); ok('after a reload the draft is still there', A.locator('#vdraft:visible').count() == 1)
+    A.reload(); home(A); E(A, '(VPO.page=0,1)'); A.wait_for_timeout(1500); ok('after a reload the draft is still there', A.locator('#vdraft:visible').count() == 1)
     A.click('#vdraft [data-vd=mic]'); wait(A, "!!document.querySelector('#lvbar[data-s=hear]')")
     A.click('[data-vd=save]'); A.wait_for_timeout(200); ok('«save» opens the first unconfirmed number', A.locator('#vdin').count() == 1 and N() == n0); A.screenshot(path='/tmp/v2.png')
     A.fill('#vdin', '437'); A.click('[data-vd=okn]'); ok('437 by hand is refused too', 'مضاعفات' in A.inner_text('#vdwm') and A.locator('#vdin').count() == 1)
@@ -114,7 +115,7 @@ with sync_playwright() as p:
     print('— full permissions')
     ok('a signed contract: the reason, not «no permission»', 'العقد نهائي' in tool('set_price', {'no': 25, 'amount': 10})['error'])
     x = fs.sql("insert into docs(path,data) values('deals/oV26','" + E(A, "JSON.stringify({id:'oV26',q:{v:1,st:'draft',lines:[{d:'صالون',q:1,p:5000},{d:'ستارة',q:2,p:300}],vat:false,sub:5600,tax:0,fee:0,total:5600,until:atToday(),note:''}})").replace("'", "''") + "'::jsonb)"); assert not x[1], x
-    A.reload(); home(A); A.wait_for_timeout(2500); TOK['paid'] = True; A.click('#vofab'); wait(A, "!!document.querySelector('#lvbar[data-s=hear]')")
+    A.reload(); home(A); E(A, '(VPO.page=0,1)'); A.wait_for_timeout(2500); TOK['paid'] = True; A.click('#vofab'); wait(A, "!!document.querySelector('#lvbar[data-s=hear]')")
     r = tool('set_price', {'no': 26, 'amount': 4500}); ok('two lines: which one?', len(r['lines']) == 2, r); r = tool('set_price', {'no': 26, 'amount': 4500, 'line': 1}); A.wait_for_timeout(200); ok('the new price: a card with the total', '4,500' in say() and '5,100' in say(), say()); A.screenshot(path='/tmp/v12.png')
     hold(); ok('a long press changes it', E(A, 'DEALS.oV26.q.total') == 5100, E(A, 'JSON.stringify(DEALS.oV26.q)'))
     r = tool('set_price', {'no': 27, 'amount': 900}); ok('no offer yet: its page opens, filled in', r.get('opened') and E(A, "view+DLV.f.L[0].k") == 'dealseat' and 'لم يُكتب المبلغ' in r['next'], r); ok('while it is being written nothing else opens', 'error' in tool('open_page', {'page': 'statistics'})); E(A, "(DLV.f=null,view='home',render(),1)")

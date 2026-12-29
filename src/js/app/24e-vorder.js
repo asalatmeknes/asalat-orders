@@ -6,7 +6,7 @@
    ===================================================================== */
 const VD_KEY='asalat-vdraft';let VD=(d=>d&&d.at>Date.now()-12*36e5?{a:{},h:[],...(d.a?{}:{fin:1}),...d}:null)(load(VD_KEY,null));
 const VD_SH={I:'مستقيمة',L:'شكل L',U:'شكل U',O:'صالة G',P:'مضلع',R:'دائرية'};
-const vdOn=()=>!!VD&&!!$('#vdraft')&&!$('#vdraft').hidden;
+const vdOn=()=>!!VD&&(VD.pg?view==='new'&&order.id===VD.oid:!!$('#vdraft')&&!$('#vdraft').hidden);
 const vdKeep=()=>{if(VD){VD.at=Date.now();store(VD_KEY,VD)}else try{localStorage.removeItem(VD_KEY)}catch(e){}};
 const vdCli=()=>VD.cid?clients.find(c=>c.id===VD.cid):null;
 /* the walls (salon) and the width and height (curtain) of a product: [key, name, value] */
@@ -17,7 +17,7 @@ const vdMiss=()=>[...new Set([...Object.values(VD.a||{}).filter(x=>x.v===null).m
 function vdPlan(it,i){const P={U:['M30 215V25H290V215H245V70H75V215Z',{B:[268,150],A:[160,47],C:[52,150]}],L:['M75 215V170H245V25H290V215Z',{A:[268,95],B:[165,192]}],I:['M20 75V30H300V75Z',{A:[160,52]}]}[it.shape];if(!P||!vdNums(it).every(([k])=>P[1][k]))return'';
  return `<svg viewBox="0 0 320 ${it.shape==='I'?100:230}" class="vdpl" role="group" aria-label="مخطط ${esc(itemTitle(it))}"><path d="${P[0]}"/>${vdNums(it).map(([k,n,v])=>{const [x,y]=P[1][k];return `<g data-vd="n:${i}:${k}" class="${!v?'no':vdBad(it,v)?'er':VD.ok[it.uid+k]?'ck':''}" tabindex="0" role="button" aria-label="${n}: ${v||'ناقص'}"><rect x="${x-50}" y="${y-22}" width="100" height="44" rx="11"/><text x="${x}" y="${y+6}" text-anchor="middle" direction="ltr">${k} ${v||'؟'}</text></g>`}).join('')}</svg>`}
 const vdRows=(it,i)=>vdNums(it).map(([k,n,v])=>`<div class="vdr"><span>${n}</span><button class="btn ${!v?'no':vdBad(it,v)?'er':VD.ok[it.uid+k]?'ck':''}" data-vd="n:${i}:${k}"><bdi>${v||'؟'}</bdi></button></div>`).join('');
-function vdShow(){let el=$('#vdraft');if(!VD){if(el)el.remove();document.body.classList.remove('vd');return}if(!el){el=document.createElement('div');el.id='vdraft';document.body.appendChild(el)}el.hidden=false;document.body.classList.add('vd');
+function vdShow(){if(vpOn()){vpShow();return}let el=$('#vdraft');if(!VD){if(el)el.remove();document.body.classList.remove('vd');return}if(!el){el=document.createElement('div');el.id='vdraft';document.body.appendChild(el)}el.hidden=false;document.body.classList.add('vd');
  const c=vdCli(),n=vdLeft().length,m=vdMiss(),top=el.scrollTop,q=vqNow(),li=VD.items.length-1,cur=VD.items[li];
  const nums=(it,i)=>vdPlan(it,i)||vdRows(it,i),head=(it,i)=>`<div class="srow"><b class="grow">${esc(itemName(it,i))}${qtyOf(it)>1?` × ${qtyOf(it)}`:''}</b><button class="btn" data-vd="rm:${i}" aria-label="حذف ${esc(itemName(it,i))}"><i data-lucide="trash-2"></i></button></div>`;
  const rows=(it,stg)=>Object.entries(VD.a).filter(([k,x])=>k.startsWith(it.uid+'|')&&x.n&&(!stg||x.s===stg)).map(([,x])=>`<div class="vdkv${x.v===null?' ms':''}"><span>${esc(x.n)}</span><b>${x.v===null?'ناقص':esc(x.v)}</b></div>`).join('');
@@ -38,7 +38,7 @@ async function vdSave(){const L=vdLeft();if(vqNow()){toast('أكمل الأسئ�
  try{let c=vdCli();if(!c){if(VD.cid){toast('ملف الزبون غير موجود');return}c=newClient(VD.nw);assignCno(c);persistClient(c,true)}
   VD.items.forEach(x=>(x.tables||[]).forEach(t=>delete t.vk));const o={...blank(),clientId:c.id,client:snap(c),items:JSON.parse(JSON.stringify(VD.items))};o.ts=Date.now();persist(o,true);VD=null;vdKeep();vdShow();voClose();if(window.LV_ON)lvTell('ضغط حفظ المسودة. حُفظت المسودة، ويكملها ويعتمدها بيده.');
   if(order.id!==o.id&&hasContent(order)&&view==='new')persist(order,true);order=JSON.parse(JSON.stringify(o));step=1;edit=null;sstep=0;tab='wood';view='new';store('asalat-draft',order);render();window.scrollTo(0,0);toast('حُفظت المسودة')}finally{vdSave.on=0}}
-window.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-vd]');if(!b||!CANW())return;e.preventDefault();e.stopPropagation();const [k,a,c]=b.dataset.vd.split(':');if(k==='mic'){lvStart();return}if(!VD)return;
+window.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-vd]');if(!b||!CANW())return;e.preventDefault();e.stopPropagation();const [k,a,c]=b.dataset.vd.split(':');if(k==='mic'){lvStart();return}if(!VD)return;if(k==='off'){vpOff();return}
  if(['a','at','skip','back','more'].includes(k)){const q=vqNow();let x;if(k==='more'){VD.fin=0;VD.nx=1;vdKeep();vdShow();x={said:'منتج آخر'}}else if(k==='back')x=vqBack()?{said:'رجوع'}:null;else if(k==='skip')x=vqSkip(q);else x=vqSet(q,k==='a'?q.o[+a][0]:$('#vdan').value,k==='a'?+a:-1);
   if(!x)return;if(x.error){toast(x.error);return}if(window.LV_ON)lvTell('جاوب بيده على الشاشة ('+x.said+'). السؤال الآن: '+((vqNow()||{}).q||'انتهت الأسئلة، يراجع الأرقام ويحفظ'));return}
  if(k==='n')vdEdit(+a,c);else if(k==='cls')voClose();else if(k==='save')vdSave();
@@ -53,13 +53,14 @@ document.addEventListener('keydown',e=>{const g=e.target.closest&&e.target.close
    an answer is only accepted for the question on the screen. He says «التالي» at the end of each stage, «من بعد» to leave one, «رجع» to go back.
    Usual values (depth 75…) are said and asked: «العمق 75، نخليه؟». Every cushion is asked for its design. Nothing is filled in without his answer. */
 const VQ_GO=['التالي','نعم','ايه','اه','واخا','كمل','دوز','يلا','صافي','next','ok'],VQ_YES=['نعم','ايه','اه','واخا','نخليه','خليه','خليها','صافي','مزيان','ok','yes','صحيح'],VQ_NO=['لا','بدون','بلا','والو','no','ماكاينش','ما كاينش'];
-function vqList(it){const L=[],U=it.uid+'|';let S='';
+const vqList=it=>vpOn()?vpList(vqList0(it)):vqList0(it);
+function vqList0(it){const L=[],U=it.uid+'|';let S='';
  const add=(k,q,t,o,set,x)=>L.push({id:U+k,s:S,q,t,o:o||[],set,n:(x||{}).n||q.replace('؟',''),...x});
  const opt=(k,n,q,o,set,x)=>add(k,q,'opt',o.map(y=>Array.isArray(y)?y:[y,y]),set,{n,...x});
  const nmb=(k,n,q,set,x)=>add(k,q,'num',[],set,{n,min:1,max:3000,...x});
  const def=(k,n,v,set,x)=>add(k,`${n} ${v}، نخليه؟`,'num',[['نعم، '+v,String(v)]],set,{n,min:0,max:400,def:String(v),...x});
  const txt=(k,n,q,set,x)=>add(k,q,'txt',x&&x.no?[[x.no,'']]:[],set,{n,...x});
- const go=()=>{if(L.length&&L[L.length-1].s===S)add('go'+S,'كملنا «'+S+'». ندوزو؟','opt',[['التالي','go']],()=>{},{n:'',ns:1,go:1})};
+ const go=()=>{if(!(vpOn()&&VPO.auto)&&L.length&&L[L.length-1].s===S)add('go'+S,'كملنا «'+S+'». ندوزو؟','opt',[['التالي','go']],()=>{},{n:'',ns:1,go:1})};
  const wall=([k,n,v])=>nmb('w'+k,n,'شحال '+n+'؟',x=>vdPut(it,k,x),{min:20,five:it.type==='salon'&&it.shape!=='R',hi:k});
  if(SIMPLE[it.type]){S='المنتج';if(it.type==='other')txt('name','الاسم','شنو سمية المنتج؟',v=>{it.name=v},{ns:1});nmb('qty','العدد','شحال من واحد؟',v=>{it.qty=v},{max:99,int:1});txt('note','ملاحظة','كاين شي ملاحظة؟',v=>{it.note=v},{no:'لا'});return L}
  if(it.type==='curtain'){S='الستارة';ensureC(it);txt('room','المكان','فين غادي تكون الستارة؟',v=>{it.room=v});opt('sh','الشكل','شنو شكل الستارة؟',Object.entries(CSH).map(([k,v])=>[v,k]),v=>{it.cshape=v});
@@ -74,7 +75,7 @@ function vqList(it){const L=[],U=it.uid+'|';let S='';
  S='الشكل';opt('sh','الشكل','شنو شكل الصالون؟',['L','U','O','P','R','I'].map(k=>[SHAPES[k].n,k]),v=>{if(it.shape!==v){it.shape=v;it.corners=[];it.ends={}}ensure(it)},{ns:1});if(!it.shape)return L;ensure(it);go();
  if(it.shape==='O'||it.shape==='P'){S='النوع';if(it.shape==='O')opt('gv','نوع الصالة','شنو نوع الصالة G؟',GVARS.map(v=>[v.n,v.k]),v=>{if(cjoin(it)!==v){it.cjoin=v;it.ends={}}ensure(it)},{ns:1});else nmb('pn','عدد الأضلاع','شحال من ضلع؟',v=>{it.pn=+v;it.ends={};ensure(it)},{min:3,max:12,int:1,ns:1});go()}
  const sd=sidesOf(it),cs=cornersOf(it)||[],en=endsOf(it)||[],cn=i=>cs.length>1?'الزاوية '+(i+1):'الزاوية';
- if(backOK(it)){S='الظهر';const b=it.back||{};add('bk','فين كاين الظهر؟','opt',[['بدون ظهر',''],...sd.map(k=>['الجدار '+k,k]),...(sd.length>1?[['كل الجدران',sd.join('')]]:[])],v=>{const B=it.back=it.back||{};B.sides=sd.filter(k=>v.includes(k));if(!B.t)B.t=settings.backT||'4';if(!B.h)B.h=settings.backH||'78'},{n:'الظهر',sides:sd});
+ if(backOK(it)){S='الظهر';const b=it.back||{};add('bk','فين كاين الظهر؟','opt',[['بدون ظهر',''],...sd.map(k=>[(vpOn()?'ظهر ':'الجدار ')+k,k]),...(sd.length>1?[['كل الجدران',sd.join('')]]:[])],v=>{const B=it.back=it.back||{};B.sides=sd.filter(k=>v.includes(k));if(!B.t)B.t=settings.backT||'4';if(!B.h)B.h=settings.backH||'78'},{n:'الظهر',sides:sd});
   if((b.sides||[]).length){def('bt','سمك الظهر',b.t,v=>{it.back.t=v},{fz:1});def('bh','ارتفاع الظهر',b.h,v=>{it.back.h=v},{fz:1})}go()}
  if(cs.length){S='الزوايا';cs.forEach(([p,n],i)=>opt('ct'+i,cn(i)+' '+p+'-'+n,`شنو نوع ${cn(i)}، بين ${p} و ${n}؟`,Object.entries(CTYPE).filter(([k])=>k!=='poly'&&!(k==='table'&&sF(it))).map(([k])=>[ctN(it,k),k]),v=>{const c=it.corners[i];c.type=v;if(v==='tri'||v==='cushion'){c.a='100';c.b='100'}},{hi:'c'+i}));go()}
  S=sstN(it,4);vdNums(it).forEach(wall);def('dp','عمق الجلسة',it.depth,v=>{it.depth=v},{fz:1,min:40,max:150});if(!sW(it))def('ht','ارتفاع الإسفنج',it.height,v=>{it.height=v},{fz:1,min:5,max:60});if(!sF(it))def('fr','ارتفاع واجهة الخشب',it.front??FRONT_H,v=>{it.front=v},{fz:1});if(!sF(it))def('fg','ارتفاع الواجهة عن الأرض',it.fgap??FRONT_GAP,v=>{it.fgap=v},{fz:1});go();
@@ -86,7 +87,7 @@ function vqList(it){const L=[],U=it.uid+'|';let S='';
   if(t==='arm'){const P=abPicks('arm','');if(P.length)opt('es'+e,'شكل المسند · '+nm,`شنو شكل المسند في ${nm}؟`,P.map(m=>[m.name,m.id]),v=>{(it.eshape=it.eshape||{})[e]=v;const m=abModel(v);if(m&&m.w)it.ends[e]=String(m.w)},hi)}
   if(t==='box'){const P=abPicks('box','');if(P.length)opt('bs'+e,'نوع البوكس · '+nm,`شنو نوع البوكس في ${nm}؟`,P.map(m=>[m.name,m.id]),v=>{(it.bstyle=it.bstyle||{})[e]=v;const m=abModel(v);if(m&&m.w)it.ends[e]=String(m.w)},hi)}
   if(t!=='none')def('ew'+e+t,(t==='box'?'عرض البوكس · ':'عرض المسند · ')+nm,it.ends[e],v=>{it.ends[e]=v},{...hi,fz:1})});
- opt('md','بوكس في الوسط','كاين شي بوكس في وسط الإسفنج؟',[['لا',''],...sd.map(k=>['وسط '+k,k])],v=>{it.mids={};if(v)it.mids[v]=[{pos:'',w:settings.box||'40'}]});
+ opt('md','بوكس في الوسط','كاين شي بوكس في وسط الإسفنج؟',[['لا',''],...sd.map(k=>[(vpOn()?'بوكس في ':'وسط ')+k,k,'وسط '+k])],v=>{it.mids={};if(v)it.mids[v]=[{pos:'',w:settings.box||'40'}]});
  {const k=sd.find(x=>((it.mids||{})[x]||[]).length);if(k){const m=it.mids[k][0],P=abPicks('box','');if(P.length)opt('ms','نوع بوكس الوسط','شنو نوع بوكس الوسط؟',P.map(x=>[x.name,x.id]),v=>{m.style=v;const y=abModel(v);if(y&&y.w)m.w=String(y.w)});def('mw','عرض بوكس الوسط',m.w,v=>{m.w=v},{fz:1})}}go();
   }
  const c=calc(it),sg=c&&!sW(it)?sd.flatMap(k=>c[k]&&c[k].wood?c[k].segs:[]).filter(g=>g.len>0):[];
@@ -98,11 +99,11 @@ function vqList(it){const L=[],U=it.uid+'|';let S='';
  S=sstN(it,11);txt('note','ملاحظة','كاين شي ملاحظة على الصالون؟',v=>{it.note=v},{no:'لا'});return L}
 /* the question of now; null = all answered */
 function vqNow(){if(!VD||VD.fin)return null;const n=VD.items.length,it=VD.items[n-1];
- if(!n||VD.nx)return {id:'p'+n,s:'',q:n?'شنو المنتج الآخر؟':'شنو المنتج؟',t:'opt',o:[['صالون','salon'],['ستارة','curtain'],...Object.entries(SIMPLE).map(([k,v])=>[v[0],k])],ns:1,end:1,set:v=>{VD.items.push(v==='salon'?newSalon():v==='curtain'?newCurtain():newSimple(v));VD.nx=0}};
- const L=vqList(it),q=L.find(x=>!VD.a[x.id]&&!x.have);if(q)return {...q,L:it.type==='salon'?(k=>sstL(it).filter((x,i)=>i===8&&!s3dOk(it)||!k.includes(i)))(sskip(it)):null};
+ if(!n||VD.nx)return {id:'p'+n,s:'',q:n?'شنو المنتج الآخر؟':'شنو المنتج؟',t:'opt',o:[[vpOn()?'صالون مغربي':'صالون','salon'],[vpOn()?'ستائر':'ستارة','curtain','ستارة'],...Object.entries(SIMPLE).map(([k,v])=>[v[0],k])],ns:1,end:1,set:v=>{VD.items.push(v==='salon'?newSalon():v==='curtain'?newCurtain():newSimple(v));VD.nx=0}};
+ const L=vqList(it),q=vpOn()?vpPick(it,L.filter(x=>!VD.a[x.id]&&!x.have)):L.find(x=>!VD.a[x.id]&&!x.have);if(q)return {...q,L:it.type==='salon'?(k=>sstL(it).filter((x,i)=>i===8&&!s3dOk(it)||!k.includes(i)))(sskip(it)):null};
  return {id:'m'+n,s:'',q:'نزيد منتج آخر؟',t:'opt',o:[['نعم','1'],['لا','']],ns:1,end:1,set:v=>{if(v)VD.nx=1;else VD.fin=1}}}
 const vqKeep=()=>{const s=JSON.stringify({i:VD.items,a:VD.a,k:VD.ok,x:VD.nx||0});VD.h.push(s);if(VD.h.length>20)VD.h.shift()};
-const vqDone=()=>{VD.qt=Date.now();vdKeep();voClose();vdShow()};
+const vqDone=()=>{VD.qt=Date.now();if(vpOn()){vpTell(VPG.ec);VPG.ec=''}vdKeep();voClose();vdShow()};
 /* what he said → the value; k = the button he touched, -1 = by voice or typed */
 function vqVal(q,raw,k){if(k>=0)return {v:q.o[k][1],t:q.o[k][0]};const s=String(raw??'').trim(),n=lvNorm(s);if(!s)return {error:'لم أفهم الجواب'};
  if(q.go)return VQ_GO.some(x=>n===x||n.startsWith(x+' '))?{v:'go',t:''}:{error:'ينتظر أن يقول «التالي»'};
@@ -111,25 +112,27 @@ function vqVal(q,raw,k){if(k>=0)return {v:q.o[k][1],t:q.o[k][0]};const s=String(
  if(q.sides){if(VQ_NO.some(x=>n===x||n.startsWith(x+' ')))return {v:'',t:'بدون ظهر'};if(/كل|كامل/.test(n))return {v:q.sides.join(''),t:'كل الجدران'};const L=q.sides.filter(x=>new RegExp('(^|[^a-z])'+x.toLowerCase()+'([^a-z]|$)').test(n));return L.length?{v:L.join(''),t:'الجدار '+L.join(' و ')}:{error:'لم أفهم أي جدار'}}
  const no=q.o.findIndex(x=>x[1]==='');if(no>=0&&VQ_NO.includes(n))return {v:'',t:q.o[no][0]};
  if(q.t==='txt'){const w=(q.list||[]).find(x=>lvNorm(x)===n);return {v:w||s.slice(0,200),t:w||s.slice(0,200)}}
- const N=q.o.map(x=>lvNorm(x[0])),F=N.map((x,i)=>i),ex=F.filter(i=>N[i]===n||lvNorm(q.o[i][1])===n);if(ex.length===1)return {v:q.o[ex[0]][1],t:q.o[ex[0]][0]};
- const yes=q.o.findIndex(x=>x[0]==='نعم');if(yes>=0&&VQ_YES.includes(n))return {v:q.o[yes][1],t:'نعم'};
+ const N=q.o.map(x=>lvNorm(x[0])),F=N.map((x,i)=>i),ex=F.filter(i=>N[i]===n||lvNorm(q.o[i][1])===n||(q.o[i][2]&&(' '+n+' ').includes(' '+lvNorm(q.o[i][2])+' ')));if(ex.length===1)return {v:q.o[ex[0]][1],t:q.o[ex[0]][0]};
+ const yes=q.o.findIndex(x=>x[0]==='نعم');if(yes>=0&&VQ_YES.some(x=>n===x||n.startsWith(x+' ')))return {v:q.o[yes][1],t:'نعم'};const nay=q.o.findIndex(x=>x[0]==='لا');if(yes>=0&&nay>=0&&VQ_NO.some(x=>n===x||n.startsWith(x+' ')))return {v:q.o[nay][1],t:'لا'};
  const ws=n.split(' ').filter(Boolean),hit=F.filter(i=>(' '+N[i]+' ').includes(' '+n+' ')||(' '+n+' ').includes(' '+N[i]+' ')||(ws.length>1&&ws.every(w=>N[i].split(' ').some(z=>z===w||z===w.replace(/^ال/,'')||z==='ال'+w))));
  return hit.length===1?{v:q.o[hit[0]][1],t:q.o[hit[0]][0]}:{error:hit.length?'أكثر من اختيار بهذا الاسم: '+hit.map(i=>q.o[i][0]).join('، '):'ليس من الاختيارات'}}
-function vqSet(q,raw,k){if(!q)return {error:'انتهت الأسئلة'};const r=vqVal(q,raw,k);if(r.error)return r;vqKeep();q.set(r.v);if(!q.end)VD.a[q.id]={v:r.t,n:q.n,s:q.s};vqDone();return {said:r.t||'التالي'}}
+function vqSet(q,raw,k){if(!q)return {error:'انتهت الأسئلة'};const r=vqVal(q,raw,k);if(r.error)return r;vqKeep();q.set(r.v);if(!q.end)VD.a[q.id]={v:r.t,n:q.n,s:q.s};VPG.ec=VPO.echo&&q.t==='num'&&/[\d٠-٩]/.test(raw)?r.t:'';vqDone();return {said:r.t||'التالي'}}
 function vqSkip(q){if(!q)return {error:'انتهت الأسئلة'};if(q.ns)return {error:'هذا السؤال لا يمكن تركه'};vqKeep();VD.a[q.id]={v:null,n:q.n,s:q.s};vqDone();return {said:'من بعد'}}
-function vqBack(){const s=VD.h.pop();if(!s)return false;const x=JSON.parse(s);VD.items=x.i;VD.a=x.a;VD.ok=x.k;VD.nx=x.x;VD.fin=0;vqDone();return true}
+const vqBack0=()=>{const s=VD.h.pop();if(!s)return false;const x=JSON.parse(s);VD.items=order.items=x.i;VD.a=x.a;VD.ok=x.k;VD.nx=x.x;VD.fin=0;return true};
+function vqBack(){if(vpOn()){if(!vqBack0())return false;vqDone();return true}const s=VD.h.pop();if(!s)return false;const x=JSON.parse(s);VD.items=x.i;VD.a=x.a;VD.ok=x.k;VD.nx=x.x;VD.fin=0;vqDone();return true}
 /* correct an answer already given («بدل الجدار A لـ 350»), without losing the place */
-function vqFix(a){const it=VD.items[VD.items.length-1];if(!it)return null;const n=lvNorm(a.name),L=vqList(it).filter(q=>!q.go&&q.n&&(VD.a[q.id]||q.have)),x=L.find(q=>lvNorm(q.n)===n)||(M=>M.length===1?M[0]:null)(L.filter(q=>lvNorm(q.n).includes(n)||n.includes(lvNorm(q.n))));if(!x)return {error:'لم أجد هذا الاختيار',names:L.map(q=>q.n).slice(0,30)};const v=String(a.value??'').trim();
+function vqFix(a){const it=VD.items[VD.items.length-1];if(!it)return null;const n=lvNorm(a.name),L=vqList(it).filter(q=>!q.go&&q.n&&(vpOn()||VD.a[q.id]||q.have)),x=L.find(q=>lvNorm(q.n)===n)||(M=>M.length===1?M[0]:null)(L.filter(q=>lvNorm(q.n).includes(n)||n.includes(lvNorm(q.n))));if(!x)return {error:'لم أجد هذا الاختيار',names:L.map(q=>q.n).slice(0,30)};const v=String(a.value??'').trim();
  if(!v&&x.t==='txt'&&!x.ns){vqKeep();x.set('');VD.a[x.id]={v:'',n:x.n,s:x.s};vqDone();return {corrected:x.n,value:'',...vqTell()}}const r=vqVal(x,v,-1);if(r.error)return {error:r.error,...(x.o.length?{choices:x.o.map(y=>y[0])}:{})};vqKeep();x.set(r.v);VD.a[x.id]={v:r.t,n:x.n,s:x.s};vqDone();return {corrected:x.n,value:r.t,...vqTell()}}
 /* what Gemini is told: the next question and its choices, nothing else */
-function vqTell(again){const q=vqNow();if(!again&&VD)VD.qt=Date.now();return q?{ask:q.q,...(q.o.length?{choices:q.o.slice(0,14).map(x=>x[0])}:{}),...(q.list?{choices:q.list.slice(0,14)}:{})}:{done:true,ask:'سالينا. أكد الأرقام على الشاشة واضغط حفظ المسودة.',missing:vdMiss().slice(0,8)}}
+function vqTell(again){const q=vqNow();if(!again&&VD)VD.qt=Date.now();return q?{ask:q.q,...(q.sub?{the_usual_sizes:q.sub}:{}),...(q.o.length?{choices:q.o.slice(0,14).map(x=>x[0])}:{}),...(q.list?{choices:q.list.slice(0,14)}:{})}:{done:true,ask:vpOn()?'سالينا. راجع واضغط «'+vpNext()+'».':'سالينا. أكد الأرقام على الشاشة واضغط حفظ المسودة.',missing:vdMiss().slice(0,8)}}
 
-function vdTool(n,a){
- if(n==='new_order'){if(vdOn()||VD)return {error:'توجد مسودة لم تُحفظ. اسأله هل يكملها أو يمسحها. للمسح: delete_order مع no = 0',...(vdShow(),vqTell())};if(!lvFree())return {error:'هناك صفحة مفتوحة للتعديل. اطلب منه أن يحفظها أو يغلقها أولاً.'};
+function vdTool(n,a){if(vpOn()){if(n==='new_order'&&!vdOn())vpOff();else if(n!=='new_order'&&order.id!==VD.oid){vpOff();return {error:'لا توجد طلبية مفتوحة. ابدأ بـ new_order'}}else if(n==='draft_answer'){const r=vpMove(a.value);if(r)return r}vpSync()}
+ if(n==='new_order'){if(vdOn()||VD)return {error:'توجد مسودة لم تُحفظ. اسأله هل يكملها أو يمسحها. للمسح: delete_order مع no = 0',...(vdShow(),vqTell())};if(!lvFree()&&!(VPO.page&&view==='new'&&edit==null&&!order.items.length))return {error:'هناك صفحة مفتوحة للتعديل. اطلب منه أن يحفظها أو يغلقها أولاً.'};
   const nm=String(a.client||'').trim().slice(0,60),q=lvNorm(nm);if(q.length<2)return {error:'اسم الزبون ناقص'};const em=EMIRATES.find(x=>lvNorm(x)===lvNorm(a.emirate))||'';
   const H=clients.filter(c=>!c.mergedInto&&!c.deleted&&lvNorm((c.nick||'')+' '+(c.name||'')).includes(q)),E=H.filter(c=>lvNorm(c.nick)===q||lvNorm(c.name)===q),pick=a.client_no?H.find(c=>+c.cno===+a.client_no):H.length===1?H[0]:null;
   if(!a.is_new&&!pick)return H.length?{error:'أكثر من زبون بهذا الاسم. اسأله أيهم، ثم أعد الطلب مع client_no',clients:H.slice(0,6).map(c=>({client_no:+c.cno||0,name:dn(c),emirate:c.emirate||''}))}:{error:'لا يوجد زبون بهذا الاسم. اسأله هل هو زبون جديد، ثم أعد الطلب مع is_new'};
   if(a.is_new&&E.length&&!a.sure)return {error:'يوجد زبون بالاسم نفسه. اسأله هل هو نفسه أم زبون آخر. إذا كان آخر، أعد الطلب مع sure',clients:E.slice(0,6).map(c=>({client_no:+c.cno||0,name:dn(c),emirate:c.emirate||''}))};
+  if(VPO.page){vpNew(a.is_new?null:pick,a.is_new?{nick:nm,name:'',phone:'',emirate:em}:null);return vqTell()}
   VD={at:Date.now(),cid:a.is_new?'':pick.id,nw:a.is_new?{nick:nm,name:'',phone:'',emirate:em}:null,items:[],ok:{},a:{},h:[],qt:Date.now()};vdKeep();voClose();vdShow();return vqTell()}
  if(!VD)return {error:'لا توجد مسودة مفتوحة. ابدأ بـ new_order'};if(!vdOn())vdShow();if(n==='draft_answer'&&/^(لا )?(امسح|مسح|احذف|حذف|حيد|الغي|لغي|الغ|سير تمسح)\S*( لي)? .*(مسود|طلبي|كلشي|كامل)/.test(lvNorm(a.value)))return lvDropVd();
  if(n==='draft_back')return vqBack()?vqTell():{error:'هذا أول سؤال',...vqTell()};const q=vqNow();
@@ -148,11 +151,11 @@ async function lvStatus(id,to){const o=orders.find(x=>x.id===id);if(!o)throw new
 const LV_X=['start_form','see_page','press','fill','client_info','order_notes','contract_info','requests','decide_request','pause_order','resume_order','deliver_order','archive_order','cancel_order','delete_order','record_payment','lookup','open_page','set_price','apply_deduction','remove_deduction','edit_order','new_order','draft_answer','draft_skip','draft_back','draft_add','draft_set','draft_measure'];
 /* 24/12 (his remark: «delete the draft» / «delete this order» did nothing): a draft has no number, so it was never found. Without a number: the draft of the talk, else the order open on his screen, else the drafts (one: its card; several: asked which). Several drafts get a passing number (900001…) */
 const lvDrafts=()=>orders.filter(x=>isDraft(x)&&!x.deleted&&hasContent(x)).sort((x,y)=>(y.ts||0)-(x.ts||0)),lvPick=x=>{LV.dr=LV.dr||[];let i=LV.dr.indexOf(x.id);if(i<0)i=LV.dr.push(x.id)-1;return 900001+i};
-function lvDropVd(){const k=VD.items.length;return lvHold('مسودة لم تُحفظ',`<b>حذف المسودة</b><span>${k?'فيها '+(k===1?'منتج واحد':k+' منتجات')+'. ':''}لا يُحفظ منها شيء، ولا يمكن استرجاعها.</span>`,async()=>{VD=null;vdKeep();vdShow();render(true);return ['حُذفت المسودة',null]},'حذف المسودة',1)}
-function lvDelDraft(x){const id=x.id;return lvHold(esc(dn(x.client)||'بدون زبون'),`<b>حذف المسودة</b><span>${esc(prodKinds(x)||'بدون منتجات')}</span><span>تنتقل إلى سلة المحذوفات، ويمكن استرجاعها.</span>`,async()=>{const here=view==='new'&&order.id===id;if(!orders.some(y=>y.id===id)){if(order.id!==id)throw new Error('المسودة غير موجودة');persist(order,true)}trashIt('o',id);if(here||(view==='order'&&curOrder===id)){edit=null;step=0;view='orders'}render(true);return ['نُقلت المسودة إلى سلة المحذوفات',{k:'t',id}]},'حذف المسودة',1)}
+function lvDropVd(){if(vpOn())return lvDelDraft(orders.find(y=>y.id===order.id)||order);const k=VD.items.length;return lvHold('مسودة لم تُحفظ',`<b>حذف المسودة</b><span>${k?'فيها '+(k===1?'منتج واحد':k+' منتجات')+'. ':''}لا يُحفظ منها شيء، ولا يمكن استرجاعها.</span>`,async()=>{VD=null;vdKeep();vdShow();render(true);return ['حُذفت المسودة',null]},'حذف المسودة',1)}
+function lvDelDraft(x){const id=x.id;return lvHold(esc(dn(x.client)||'بدون زبون'),`<b>حذف المسودة</b><span>${esc(prodKinds(x)||'بدون منتجات')}</span><span>تنتقل إلى سلة المحذوفات، ويمكن استرجاعها.</span>`,async()=>{const here=view==='new'&&order.id===id;if(!orders.some(y=>y.id===id)){if(order.id!==id)throw new Error('المسودة غير موجودة');persist(order,true)}trashIt('o',id);if(vpOn()&&VD.oid===id)vpOff();if(here||(view==='order'&&curOrder===id)){edit=null;step=0;view='orders'}render(true);return ['نُقلت المسودة إلى سلة المحذوفات',{k:'t',id}]},'حذف المسودة',1)}
 function lvDelete(a,miss){const no=Math.floor(+a.no)||0,id=no>900000&&(LV.dr||[])[no-900001];if(id){const x=orders.find(y=>y.id===id);return x?lvDelDraft(x):{error:'هذه المسودة لم تعد موجودة'}}
  if(no)return trash.o.some(x=>+x.no===no&&x.noFinal)?{error:'الطلبية '+no+' محذوفة من قبل، وهي في سلة المحذوفات'}:miss();
- if(VD)return lvDropVd();if(view==='new'&&hasContent(order)){const x=orders.find(y=>y.id===order.id);return x&&!isDraft(x)?lvExtra('delete_order',{no:+x.no},x,miss):lvDelDraft(x||order)}
+ if(VD&&(!VD.pg||vdOn()))return lvDropVd();if(view==='new'&&hasContent(order)){const x=orders.find(y=>y.id===order.id);return x&&!isDraft(x)?lvExtra('delete_order',{no:+x.no},x,miss):lvDelDraft(x||order)}
  if(view==='order'){const x=orders.find(y=>y.id===curOrder);if(x)return isDraft(x)?lvDelDraft(x):lvExtra('delete_order',{no:+x.no},x,miss)}
  const D=lvDrafts();if(!D.length)return {error:'لا توجد مسودات. اسأله عن رقم الطلبية'};if(D.length===1)return lvDelDraft(D[0]);
  return {error:'هناك '+D.length+' مسودات. اسأله أي واحدة (بالزبون والمنتج)، ثم أعد delete_order مع no الخاص بها. هذه الأرقام لك وحدك، لا تقلها له',drafts:D.slice(0,12).map(x=>({no:lvPick(x),client:dn(x.client)||'بدون زبون',products:prodKinds(x),created:new Date(oCreated(x)).toLocaleDateString('en-CA',{timeZone:'Asia/Dubai'})}))}}
@@ -204,4 +207,5 @@ function lvExtra(n,a,o,miss){if(n==='delete_order'&&!o)return LV.paid?lvDelete(a
   return lvHold(who,`<b>تم التسليم</b><span>${esc(prodKinds(o))}</span><span>بعد التسليم تُقفل الطلبية.</span>${m&&m.left_aed?`<p class="warn">تنبيه: باقي ${dlDh(m.left_aed)} لم يُدفع.</p>`:''}`,async()=>{await lvStatus(id,'done');return ['سُجّل التسليم',null]},'تم التسليم')}
  return null}
 /* the app was closed in the middle of a draft: it comes back by itself, once the manager is in */
-if(VD&&window.AUTH&&AUTH.ready)AUTH.ready.then(()=>{let n=0;const go=()=>{if(DB&&dbReady&&AUTH.active()&&CANW()){if(VD&&!vdOn())vdShow()}else if(++n<60)setTimeout(go,500)};go()});
+if(VD&&VD.pg){if(order.id===VD.oid&&order.status==='draft')VD.items=order.items;else VD=null}
+if(VD&&!VD.pg&&window.AUTH&&AUTH.ready)AUTH.ready.then(()=>{let n=0;const go=()=>{if(DB&&dbReady&&AUTH.active()&&CANW()){if(VD&&!vdOn())vdShow()}else if(++n<60)setTimeout(go,500)};go()});
