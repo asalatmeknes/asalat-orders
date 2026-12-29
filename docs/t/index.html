@@ -31,11 +31,12 @@
 <script>(function(){var i=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1),l=document.createElement("link");l.rel="manifest";l.href=i?"ios.webmanifest":"app.webmanifest";document.head.appendChild(l);window.ASL_IOS=i;addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.ASL_BIP=e;dispatchEvent(new Event("asl-bip"))})})()</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../css/salon3d.css?v=20261228101522">
+<link rel="stylesheet" href="../css/salon3d.css?v=20261229163127">
 <!-- Asalat Orders — the client's tracking page (decision of 13/12). Public, no account: it reads ONE order
      through client_view(token) (supabase/client_link.sql). What it shows is decided in that function. -->
 <style>
 :root{color-scheme:light;--g:#0A4040;--gold:#D1AF82;--ink:#163a3a;--mut:#6b7a78;--line:#e6dfd2;--ok:#1d7a46;--okbg:#e1f1e7;--wk:#a85a0c;--wkbg:#fbecd9}
+/* 29/12: iPhone Duo closed is the only phone that gives up a side while upright (camera, clock): the page stays clear of it */@media (orientation:portrait){body{padding-right:env(safe-area-inset-right,0px);padding-left:env(safe-area-inset-left,0px)}}
 *{box-sizing:border-box}body{margin:0;background:#F7F5F0;color:var(--ink);font-family:Tajawal,system-ui,sans-serif;font-size:16px;line-height:1.6}
 .top{background:var(--g);color:#fff;text-align:center;padding:calc(22px + env(safe-area-inset-top)) 16px 18px}.lg{display:block;height:84px;width:auto;max-width:100%;margin:0 auto 8px}
 .qb{display:block;width:100%;min-height:48px;margin:0 0 12px;border:1.5px solid var(--g);border-radius:14px;background:#fff;color:var(--g);font:inherit;font-size:16px;font-weight:700}.adl{display:block;width:100%;min-height:44px;margin:4px 0 8px;border:0;background:none;color:var(--g);font:inherit;font-size:15px;text-decoration:underline;text-underline-offset:4px}#adw{position:fixed;inset:0;z-index:30;background:#0008;display:flex;align-items:flex-end;justify-content:center}.ads{width:100%;max-width:560px;max-height:92vh;overflow:auto;background:#fff;color:var(--ink);border-radius:22px 22px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}.ads h2{margin:0 0 8px;font-size:18px}
@@ -193,7 +194,7 @@ input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;displa
     ${[...(+q.fee || +q.tax || +q.disc || +q.ship ? [['المجموع', q.sub]] : []), ...(+q.ship ? [['التوصيل' + (q.em ? ' · ' + q.em : ''), q.ship]] : []), ...(+q.disc && +q.ship ? [['قبل الخصم', Math.round((+q.sub + +q.ship) * 100) / 100]] : []), ...(+q.disc ? [['الخصم', q.disc, 1]] : [])].map(([t, n, m]) => `<div class="ln"><span>${esc(t)}</span><b>${m ? '\u200e-' : ''}${f2(n)}</b></div>`).join('')}${+q.tax ? `<div class="ln"><span>ضريبة القيمة المضافة 5%<small>الرقم الضريبي ${esc(q.trn)}</small></span><b>${f2(q.tax)}</b></div>` : ''}${+q.fee ? `<div class="ln"><span>رسوم الزيارة المدفوعة</span><b>- ${f2(q.fee)}</b></div>` : ''}<div class="ln tt"><span>الإجمالي</span><b>${f2(q.total)} درهم</b></div>${q.note ? `<p class="dn" style="color:var(--ink);white-space:pre-wrap">${esc(q.note)}</p>` : ''}`;
   /* 26/12 (asked): what he chose is not shown here any more; the 3D is, under the offer. «تحميل PDF» = the same paper as the manager's (docs/js/offerpdf.js, made by build.py) */
   const offT = (q, x) => `<h2 class="oth">عرض السعر<button type="button" class="opd nop" data-dpdf>${D.pdf ? 'جارٍ التحضير…' : 'تحميل PDF'}</button></h2>${x || ''}<p class="er" id="dpe" aria-live="polite">${esc(D.pdfE || '')}</p>`;
-  const pdfJs = () => window.OFFERPDF ? Promise.resolve() : new Promise((ok, no) => { const x = document.createElement('script'); x.src = '../js/offerpdf.js?v=20261228101522'; x.onload = ok; x.onerror = () => { x.remove(); no(new Error('load')); }; document.head.append(x); });
+  const pdfJs = () => window.OFFERPDF ? Promise.resolve() : new Promise((ok, no) => { const x = document.createElement('script'); x.src = '../js/offerpdf.js?v=20261229163127'; x.onload = ok; x.onerror = () => { x.remove(); no(new Error('load')); }; document.head.append(x); });
   const pdfGo = async () => { if (D.pdf) return; D.pdf = 1; D.pdfE = ''; dDraw();
     try { await pdfJs(); const r = await OFFERPDF.make(j.deal.offer, { name: first, ono: no ? '#' + no : '', logo: 'logo.png' }), f = new File([r.bytes], r.filename, { type: 'application/pdf' }); window.ASL_PDF = r.bytes;
       let done = false; if (ios && navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f] }); done = true; } catch (e) { done = e && e.name === 'AbortError'; } }
@@ -517,7 +518,7 @@ input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;displa
   }
   const gs = j.stage === 'done' ? [] : (j.items || []).filter(it => it.g);
   if (gs.length) {
-    const js = document.createElement('script'); js.src = '../js/salon3d.js?v=20261228101522';
+    const js = document.createElement('script'); js.src = '../js/salon3d.js?v=20261229163127';
     js.onload = () => setTimeout(async () => { for (let n = 0; n < gs.length; n++) {
       if (SALON3D.miss && SALON3D.miss(gs[n].g)) continue;  /* 21/12: shown always, so a salon with missing measurements is left out */
       const it = gs[n], ph = g => SALON3D.photos(g, id => rpc('client_photo', { p_token: tk, p_id: id }, 20000).catch(() => null)), im = await ph(it.g);
