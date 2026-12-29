@@ -1,5 +1,5 @@
 # a new order by voice inside the order's own page (24e2-vpage.js): no repeated sentence, the usual sizes once, the field always in sight, «هبط / طلع»
-src = open('t93_vorder.py', encoding='utf-8').read(); i = src.index("    E(A, '(VPO.page=0,1)')\n    N = lambda: E(A, 'orders.length')"); src = src[:i]
+src = open(__import__('os').path.dirname(__import__('os').path.abspath(__file__)) + '/t93_vorder.py', encoding='utf-8').read(); i = src.index("    E(A, '(VPO.page=0,1)')\n    N = lambda: E(A, 'orders.length')"); src = src[:i]
 src += r"""
     A.set_viewport_size({'width': 390, 'height': 760})
     ok('page mode is the default', E(A, 'VPO.page') == 1)
@@ -26,9 +26,9 @@ src += r"""
     ok('the whole salon', 'منتج آخر' in r['ask'], r); ok('nothing missing in the app itself', E(A, "issues(order.items[0]).join('|')") == '', E(A, "issues(order.items[0]).join('|')"))
     ok('«ندوزو» and «كملنا» never said', not any('ندوزو' in x or 'كملنا' in x for x in SEEN)); ok('the usual sizes asked once', sum('القياسات العادية' in x for x in SEEN) == 1, SEEN)
     r = say_('نعم'); r = say_('ستارة'); ok('a curtain, by the short name', 'فين' in r['ask'] and E(A, "order.items[1].type") == 'curtain', r); n = 0
-    while n < 30 and not r.get('done'):
+    while n < 30 and 'نسجلها' not in r['ask']:
         r = say_('لا' if 'لا' in r.get('choices', []) else (r['choices'][0] if r.get('choices') else '250')); n += 1
-    ok('finished: his hand', r.get('done') and 'تسجيل' in r['ask'] and E(A, 'step') == 2, r); ok('the field was always in sight', not HID, HID)
+    ok('finished: «نسجلها؟»', 'نسجلها' in r['ask'] and E(A, 'step') == 2, r); ok('the field was always in sight', not HID, HID)
     ok('a draft, nothing approved', E(A, "order.status") == 'draft'); A.screenshot(path='/tmp/vp-live2.png'); oid = E(A, 'order.id')
     A.click('#vpbar [data-lv=end]'); A.wait_for_timeout(300); ok('after the talk: microphone and close', A.is_visible('#vpbar [data-vd=mic]') and A.is_visible('#vpbar [data-vd=off]')); A.reload(); home(A); ok('after opening again the draft is there', E(A, f"orders.some(o=>o.id==='{oid}'&&o.items.length===2)"))
     E(A, "(view='home',render(),1)"); A.wait_for_timeout(300); ok('no bar elsewhere', not A.query_selector('#vpbar')); A.click('#vofab'); wait(A, "!!document.querySelector('#lvbar[data-s=hear]')"); ok('elsewhere: not pulled back to the draft', E(A, 'view') == 'home')

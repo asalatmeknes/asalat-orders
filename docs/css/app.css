@@ -1537,6 +1537,8 @@ body.vpg #app{padding-bottom:calc(var(--tbh,70px) + 170px)}body.vptop #app{paddi
 @media (prefers-reduced-motion:reduce){#vpbar .lvorb i{animation:none!important}}
 body.vpg #lvbar{display:none}#vpbar button{width:46px;height:46px;border-radius:50%;border:1px solid #fff6;background:none;color:#fff;display:grid;place-items:center;padding:0;flex:none}#vpbar button svg{width:22px;height:22px}#vpbar button[aria-pressed=true]{background:var(--gold);color:#163a3a}#vpbar .end{background:#fff;color:#163a3a}#vpbar[data-s=say] .lvorb i{animation-duration:.5s}body.vpg #vofab{display:none}
 html.duo #vpbar{right:calc(10px + var(--sr));left:calc(10px + var(--sl))}
+body.vp3 #vpbar{top:calc(64px + env(safe-area-inset-top))}#s3d .prow.vpq{outline-offset:2px}
+body.vp3 #s3d .pcol{margin-top:56px}
 
 /* 29/12 (his choices on the model «التطبيق في آيفون ديو»): iPhone Duo keeps one side of the screen for the camera, the clock and the signal (84 of 466). The page moves away from
    that side, and the side becomes a green strip with the alerts, the search and the account under the clock. html.duo is set by 27b-side.js only when ONE side is taken:
