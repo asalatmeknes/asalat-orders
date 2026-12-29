@@ -22,3 +22,5 @@ select 'K11 switched off | ' || (public.break_scan(pg_temp.at('2027-01-09 11:29:
 update public.docs set data = data || '{"brn":1,"br":[]}' where path = 'meta/att';
 select 'K12 no breaks | ' || (public.break_scan(pg_temp.at('2027-01-09 09:59:00')) = 0);
 select 'K13 not reported as unreceived | ' || (not public.reach_kind('brs') and not public.reach_kind('bre'));
+update public.push_cfg set fn_url = 'https://p.supabase.co/functions/v1/Push-send-', secret = 's' where id = 1;
+update public.docs set data = '{"id":"att"}' where path = 'meta/att';

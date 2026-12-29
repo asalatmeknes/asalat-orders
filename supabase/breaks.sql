@@ -30,6 +30,21 @@ begin
   return n;
 end $$;
 revoke all on function public.break_scan(timestamptz) from public, anon, authenticated;
+-- the phone: these two go to their own small function (break-push), every other alert as before
+create or replace function public.fnote_push() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare c record;
+begin
+  select fn_url, secret into c from public.push_cfg where id = 1;
+  if coalesce(c.fn_url,'') <> '' then
+    begin
+      perform net.http_post(url := case when new.data->>'k' in ('brs','bre') then regexp_replace(c.fn_url, '[^/]+$', 'break-push') else c.fn_url end, body := jsonb_build_object('path', new.path),
+                            headers := jsonb_build_object('Content-Type','application/json','x-push-secret', c.secret));
+    exception when others then null;   -- a notification that cannot be pushed never blocks the save
+    end;
+  end if;
+  return new;
+end $$;
 do $$ begin
   if exists(select 1 from pg_extension where extname = 'pg_cron') then
     perform cron.unschedule(jobid) from cron.job where jobname = 'asalat-break-scan';
