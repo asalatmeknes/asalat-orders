@@ -1,0 +1,23 @@
+/* 29/12 (his choices on the model «التطبيق في آيفون ديو»): iPhone Duo keeps one side of the screen for the camera, the clock and the signal (84 of 466). The page moves away from
+   that side, and the side becomes a green strip with the alerts, the search and the account under the clock. html.duo is set by 27b-side.js only when ONE side is taken:
+   an ordinary iPhone, upright or lying down, never has it. --sr / --sl: what is taken on the right / on the left */
+#duobar{display:none}
+html.duo #duobar{display:flex;flex-direction:column;align-items:center;gap:16px;position:fixed;top:0;bottom:0;right:0;width:var(--sr);z-index:5;background:#0A4040;padding:calc(166px + env(safe-area-inset-top)) 0 calc(20px + env(safe-area-inset-bottom))}
+html.duo.duol #duobar{right:auto;left:0;width:var(--sl)}
+#duobar button{position:relative;width:50px;height:50px;padding:0;flex:none;border-radius:50%;border:1.5px solid rgba(209,175,130,.55);background:transparent;color:#D1AF82;display:grid;place-items:center;cursor:pointer}
+#duobar button svg{width:24px;height:24px}#duobar button[aria-pressed=true]{background:#D1AF82;color:#0A4040}
+#duobar button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+body.gate #duobar button,.wm #duobar button{display:none}
+html.duo body{padding-right:var(--sr);padding-left:var(--sl)}
+html.duo .hero.hmid .hside{display:none}html.duo .hero.hmid .top{justify-content:center}
+/* bars and small things fixed to the edges */
+html.duo :is(.tabbar,.wnav,.ptr){right:var(--sr);left:var(--sl)}
+html.duo :is(.toast,.cncundo){right:calc(16px + var(--sr));left:calc(16px + var(--sl))}
+html.duo :is(#lvbar,#lvpick){right:calc(10px + var(--sr));left:calc(10px + var(--sl))}
+html.duo :is(#vofab,.syncb,.cidzx){margin-right:var(--sr);margin-left:var(--sl)}
+/* windows over the whole screen: their dark back covers the side too, what is in them stays clear of it */
+html.duo :is(#v6dlg,.sheet-bg,.mzoom,.ssheet,.tbsheet,.cidzoom,#annpop,#wxpop,#dlg,#dlg2){border:0 solid transparent;border-right-width:var(--sr);border-left-width:var(--sl);background-clip:border-box}
+/* pages over the whole screen: the side stays green behind the clock */
+html.duo :is(.chatfs,.pdfv,#s3d,#vdraft,#lkscr){border:0 solid #0A4040;border-right-width:var(--sr);border-left-width:var(--sl)}
+html.duo :is(#srvdg,#supdg){width:calc(100% - var(--sr) - var(--sl));margin-right:max(var(--sr),calc((100% - 520px + var(--sr) - var(--sl))/2));margin-left:auto}
+@media print{#duobar{display:none!important}html.duo body{padding:0}}
