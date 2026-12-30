@@ -44,7 +44,7 @@ create or replace function public.visit_clean(p jsonb) returns boolean language 
   select not exists(select 1 from jsonb_path_query(p,'strict $.**') v where jsonb_typeof(v) = 'string' and v#>>'{}' ~ '[<>"`]')
      and not exists(select 1 from jsonb_path_query(p,'strict $.**') v, lateral jsonb_object_keys(case when jsonb_typeof(v) = 'object' then v else '{}'::jsonb end) k where k !~ '^[A-Za-z0-9_:.-]{1,40}$') $$;
 create or replace function public.visit_strip(v jsonb) returns jsonb language sql immutable as $$
-  select (v - array['name','ph','ad','map','items','ch','note','wk']) || jsonb_build_object('n', case when jsonb_typeof(v->'items') = 'array' then jsonb_array_length(v->'items') else 0 end) $$;
+  select (v - array['name','ph','ad','map','items','ch','note','wk','adx','adOld']) || jsonb_build_object('n', case when jsonb_typeof(v->'items') = 'array' then jsonb_array_length(v->'items') else 0 end) $$;
 
 -- the manager: make or change an appointment
 create or replace function public.visit_save(p jsonb, p_eid text) returns jsonb
@@ -54,7 +54,7 @@ begin
   if not public.is_manager() then raise exception 'forbidden'; end if;
   if coalesce(i,'') !~ '^[A-Za-z0-9_-]{6,40}$' or coalesce(p->>'oid','') !~ '^[A-Za-z0-9_-]{2,60}$' then raise exception 'bad_id'; end if;
   if not public.att_once(p_eid) then return jsonb_build_object('ok', true, 'visit', (select data from public.docs where path = 'visits/' || i)); end if;
-  if btrim(coalesce(p->>'name','')) = '' or btrim(coalesce(p->>'ph','')) = '' or btrim(coalesce(p->>'ad','')) = '' then raise exception 'fields'; end if;
+  if btrim(coalesce(p->>'name','')) = '' or btrim(coalesce(p->>'ph','')) = '' or (btrim(coalesce(p->>'ad','')) = '' and not public.wa_page(p->>'ph')) then raise exception 'fields'; end if;   -- 30/12: the client writes his address himself, on his page (wa_visit.sql)
   if coalesce(p->>'t','') !~ '^([01]\d|2[0-3]):[0-5]\d$' or p->>'d' is null then raise exception 'dates'; end if;
   f := public.deal_num(coalesce(nullif(p->>'fee',''),'0'), 100000);
   if coalesce(p->>'lv','') not in ('m','f') then raise exception 'fields'; end if;

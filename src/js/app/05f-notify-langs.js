@@ -82,6 +82,7 @@ atadd:['ሥራ አስኪያጁ ሰዓት ወይም እረፍት መዝግቦል�
 atdel:['ሥራ አስኪያጁ አንድ የሰዓት መዝገብህን ሰርዟል', 'المدير لغا تسجيل فالساعات ديالك', 'المدير لغى تسجيل من ساعاتك', 'The manager cancelled one of your records', 'Le gérant a annulé un de vos relevés'],
 atask:['መልስህን የሚጠብቅ ውሳኔ', 'قرار كيتسنى الجواب ديالك', 'قرار مستني ردك', 'A decision is waiting for your answer', 'Une décision attend votre réponse'],
 test:['የሙከራ ማሳወቂያ', 'إشعار تجريبي', 'إشعار تجريبي', 'Test notification', 'Notification de test'],
+vcad:['ደንበኛው አድራሻውን ጽፏል', 'الكليان كتب العنوان ديالو', 'الزبون كتب عنوانه', 'The client wrote his address', 'Le client a écrit son adresse'],
 vcok:['ደንበኛው ቀጠሮውን አረጋግጧል', 'الكليان أكّد الموعد', 'الزبون أكّد المعاد', 'The client confirmed the appointment', 'Le client a confirmé le rendez-vous'],
 vcask:['ደንበኛው ሌላ ጊዜ ይጠይቃል', 'الكليان بغا وقت آخر', 'الزبون عايز معاد تاني', 'The client suggests another time', 'Le client propose un autre horaire'],
 vcx:['ደንበኛው ቀጠሮውን መሰረዝ ይፈልጋል', 'الكليان بغا يلغي الموعد', 'الزبون عايز يلغي المعاد', 'The client asks to cancel the appointment', 'Le client demande l’annulation du rendez-vous'],

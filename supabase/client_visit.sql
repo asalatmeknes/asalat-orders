@@ -16,7 +16,8 @@ begin
   if v->>'st' in ('sent','ok') then return '{"st":"done"}'::jsonb; end if;
   select x->>'name' into w from public.docs d, jsonb_array_elements(coalesce(d.data->'workers','[]'::jsonb)) x where d.path = 'meta/staff' and x->>'id' = v->>'who';
   return jsonb_strip_nulls(jsonb_build_object('st','new','d',v->>'d','t',v->>'t','ad',v->>'ad','fee',(v->>'fee')::numeric,'paid',coalesce(v->>'feeAt','') in ('agent','mgr','bank'),
-    'wk',v->'wk','cf',coalesce(v->>'cf',''),'ask',v->'ask','no',v->'no','w',case when v->>'cf' = 'ok' then w end,'today',(now() at time zone 'Asia/Dubai')::date::text,'hi',(v->'wa'->>'pg')::boolean));   -- hi: his page begins with this card (wa_visit.sql)
+    'wk',v->'wk','cf',coalesce(v->>'cf',''),'ask',v->'ask','no',v->'no','w',case when v->>'cf' = 'ok' then w end,'today',(now() at time zone 'Asia/Dubai')::date::text,'hi',(v->'wa'->>'pg')::boolean,
+    'adr',case when v->>'cf' = 'ok' and (v->'wa'->>'pg')::boolean then public.visit_addr(v) end,'adk',case when v->>'adBy' = 'client' then true end));   -- hi: his page begins with this card (wa_visit.sql)
 end $$;
 
 create or replace function public.client_visit(p_token text, p_act text, p jsonb) returns jsonb
