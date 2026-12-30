@@ -62,7 +62,8 @@ select 'X28 four places: the workshop, two deliveries, Dubai on the way', :x=4 a
 insert into net._http_response(id,status_code,content) select req,200,pg_temp.fc('2027-01-11',case when e='دبي' then '{"rain":3,"heat":47}'::jsonb else '{}'::jsonb end) from public.wx_run;
 select public.wx_scan('2027-01-10 21:09+04') as x \gset
 select 'X29 rain on the way: who drives there and the manager, not the others; no heat', (select count(*) from public.docs where col='fnotes')=2 and (select count(*) from public.docs where col='fnotes' and data->>'to' like '2222%')=1;
-select 'X30 the words', data->>'title'='مطر غداً في الطريق إلى أبوظبي (دبي) من 08:00 إلى 10:00. غطّوا الحمولة' and data->'tr'->>'en'='Rain tomorrow on the road to Abu Dhabi (Dubai), 08:00 to 10:00. Cover the load' from public.docs where col='fnotes' and data->>'to'='mgr';
+select 'X30 the words', data->>'title'='مطر غداً في الطريق إلى أبوظبي (دبي) من 08:00 إلى 10:00. غطّوا الحمولة' and data->'tr'->>'en'='Rain tomorrow on the road to Abu Dhabi (Dubai), 08:00 to 10:00. Cover the load' from public.docs where col='fnotes' and data->>'to' like '2222%';
+select 'X49 the manager: without the advice; the worker: with it', (select data->>'title' from public.docs where col='fnotes' and data->>'to'='mgr')='مطر غداً في الطريق إلى أبوظبي (دبي) من 08:00 إلى 10:00.' and (select data->>'title' like '%غطّوا الحمولة%' from public.docs where col='fnotes' and data->>'to' like '2222%');
 select 'X31 the page: the workshop first, by its name; the road last', data->'p'->0->>'e'='الذيد' and data->'p'->0->'fc'='true' and data->'p'->3->'rd'='["أبوظبي"]' and data->'p'->3->'u'='["w2"]' from public.docs where path='wx/2027-01-11';
 select 'X32 in the morning the road again', public.wx_scan('2027-01-11 06:04+04')=1;
 insert into net._http_response(id,status_code,content) select req,200,pg_temp.fc('2027-01-11','{"rain":3}'::jsonb) from public.wx_run where k='m';

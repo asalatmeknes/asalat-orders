@@ -169,7 +169,8 @@ begin
     if q ? 'err' then bad := bad + 1; continue; end if;
     for a in select * from jsonb_array_elements(q->'al') loop
       n := n + 1; ky := p_d || p_k || (q->>'e') || (a->>'k');
-      perform public.wx_note('mgr', public.wx_say(a, q->>'e', c->'T', m, 'ar', q->'rd'), public.wx_tr(a, q->>'e', c->'T', m, q->'rd'), ky, t, coalesce((a->>'l')::int,1), public.wx_end(p_d, (a->>'b')::int));
+      -- 30/12 (asked): the manager is told what, where and when, without the advice, which is for the workers
+      perform public.wx_note('mgr', btrim(public.wx_say(a, q->>'e', '{}'::jsonb, m, 'ar', q->'rd')), public.wx_tr(a, q->>'e', '{}'::jsonb, m, q->'rd'), ky, t, coalesce((a->>'l')::int,1), public.wx_end(p_d, (a->>'b')::int));
       for r in select uid, worker_id from public.profiles where role = 'worker' and status = 'active' loop
         if (q->>'fc')::boolean or c->>'to' = 'all' or q->'u' ? '*' or q->'u' ? coalesce(r.worker_id,'-') then
           perform public.wx_note(r.uid::text, public.wx_say(a, q->>'e', c->'T', m, 'ar', q->'rd'), public.wx_tr(a, q->>'e', c->'T', m, q->'rd'), ky, t, coalesce((a->>'l')::int,1), public.wx_end(p_d, (a->>'b')::int)); end if;
