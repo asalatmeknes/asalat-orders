@@ -1593,3 +1593,6 @@ html.duo :is(#srvdg,#supdg){width:calc(100% - var(--sr) - var(--sl));margin-righ
 @media print{#duobar{display:none!important}html.duo body{padding:0}}
 
 .vswa{font-weight:700;color:var(--ink)}.vswa.bad{color:var(--bad)}
+.vsna{color:var(--draft)}
+
+.vsad{margin-top:14px;border:1.5px solid var(--line);border-radius:14px;padding:2px 14px}.vsad summary{min-height:48px;display:flex;align-items:center;font-weight:700;cursor:pointer}.vsad[open]{padding-bottom:14px}
