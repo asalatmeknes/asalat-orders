@@ -31,7 +31,7 @@
 <script>(function(){var i=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1),l=document.createElement("link");l.rel="manifest";l.href=i?"ios.webmanifest":"app.webmanifest";document.head.appendChild(l);window.ASL_IOS=i;addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.ASL_BIP=e;dispatchEvent(new Event("asl-bip"))})})()</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../css/salon3d.css?v=20261230174203">
+<link rel="stylesheet" href="../css/salon3d.css?v=20261230184810">
 <!-- Asalat Orders — the client's tracking page (decision of 13/12). Public, no account: it reads ONE order
      through client_view(token) (supabase/client_link.sql). What it shows is decided in that function. -->
 <style>
@@ -181,12 +181,12 @@ input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;displa
       : `${v.no ? '<div class="note" style="margin:12px 0 0">نعتذر، الوقت الآخر غير متاح لنا. هل يناسبك هذا الموعد؟</div>' : ''}${er}${v.adr ? '' : `<button type="button" class="db pr" data-va="ok"${dis}>أؤكد الموعد</button>`}<button type="button" class="db" data-vf="1"${dis}>أريد وقتاً آخر</button><button type="button" class="db rd" data-va="xr"${dis}>إلغاء الموعد</button>`}${pv ? '<p class="dn">معاينة: الأزرار تعمل عند الزبون فقط.</p>' : ''}</section>${v.adr && !past && (VF.form || v.cf !== 'ask') ? adHtml(v) : ''}`; gmMini(); };
   /* 30/12 (agreed): from the card's page nothing is confirmed, and no other time asked, before his name, his address and his house on the map are there.
      What is known already is shown, he completes only what is missing (visit_addr_put, wa_visit.sql). The button at the end is the one that confirms. */
-  const AF = { f: null, k: [], ed: false, msg: '', busy: false }, AEM = ['أبوظبي', 'دبي', 'الشارقة', 'عجمان', 'أم القيوين', 'رأس الخيمة', 'الفجيرة'], ALB = { name: 'الاسم الكامل', em: 'الإمارة', area: 'المنطقة والشارع', house: 'رقم البيت', map: 'الموقع على الخريطة', note: 'ملاحظة' };
+  const AF = { f: null, k: [], ed: false, msg: '', busy: false }, AEM = ['أبوظبي', 'دبي', 'الشارقة', 'عجمان', 'أم القيوين', 'رأس الخيمة', 'الفجيرة'], ALB = { name: 'الاسم الكامل', em: 'الإمارة', area: 'العنوان', house: 'رقم البيت', map: 'الموقع على الخريطة', note: 'ملاحظة' };
   const atx = x => String(x || '').replace(/[<>"`]/g, ' ').replace(/\s+/g, ' ').trim();
   const adOne = f => !!(j.visit.adr && j.visit.adr.one) && atx(f.area) === j.visit.adr.area && !atx(f.house);
-  const adLeft = f => [atx(f.name).length < 3 && 'name', !AEM.includes(f.em) && 'em', atx(f.area).length < 3 && 'area', !atx(f.house) && !adOne(f) && 'house', !f.map && 'map'].filter(Boolean);
+  const adLeft = f => [atx(f.name).length < 3 && 'name', !AEM.includes(f.em) && 'em', !atx(f.house) && !adOne(f) && 'house', !f.map && 'map'].filter(Boolean);
   const adTxt = f => { const l = adLeft(f); return l.length ? 'باقي: ' + l.map(k => ALB[k]).join('، ') : ''; };
-  const adNew = a => { const f = { name: a.name || '', em: a.em || '', area: a.area || '', house: a.house || '', note: a.note || '', map: a.lat != null ? { lat: +a.lat, lng: +a.lng } : a.map ? { had: 1 } : null }, l = adLeft(f); AF.f = f; AF.miss = 0; AF.k = AF.ed ? [] : ['name', 'em', 'area', 'house', 'note'].filter(k => atx(f[k]) && !l.includes(k)); return f; };
+  const adNew = a => { const f = { name: a.name || '', em: a.em || '', area: AF.ed ? '' : a.area || '', house: a.house || '', note: a.note || '', map: a.lat != null ? { lat: +a.lat, lng: +a.lng } : a.map ? { had: 1 } : null }, l = adLeft(f); AF.f = f; AF.miss = 0; AF.k = AF.ed ? [] : ['name', 'em', 'area', 'house', 'note'].filter(k => atx(f[k]) && !l.includes(k)); return f; };
   const adP = () => { const f = AF.f, m = f.map || {}; return { name: atx(f.name), em: f.em, area: atx(f.area), house: atx(f.house), note: atx(f.note), ...(m.link ? { link: m.link } : m.lat != null ? { lat: m.lat, lng: m.lng } : {}) }; };
   const adDone = () => { const n = j.visit && j.visit.adr && j.visit.adr.name, h = document.querySelector('.hi'); AF.f = null; AF.ed = false; if (n && h && h.firstChild) h.firstChild.nodeValue = 'مرحباً ' + n; };
   function mapBox(f) { const d = pv ? ' disabled' : ''; return f.map ? `<div class="kn"><b>✓ موقع البيت</b>${f.map.lat != null ? '<div id="gmini" class="gmi" hidden></div>' : ''}<button type="button" class="db" data-ad="map"${d}>تغيير الموقع</button></div>` : `<button type="button" class="db" data-ad="map"${d}>حدّد بيتك على الخريطة</button>`; }
@@ -194,13 +194,14 @@ input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;displa
     if (act === 'save' && v.adk && !AF.ed) { const f = adNew(a); return `<section class="cd"><h2>عنوانك <span class="chip done">وصلنا</span></h2><p style="margin:0;font-weight:700">${esc(v.ad || '')}</p>${mapBox(f)}<button type="button" class="db" data-ad="ed"${dis}>تعديل العنوان</button></section>`; }
     const f = AF.f || adNew(a), K = AF.k, l = adLeft(f), w = (k, t, ph, x) => K.includes(k) ? '' : `<label class="la" for="ad_${k}">${t}</label><input id="ad_${k}" class="fi" data-adf="${k}" maxlength="${{ name: 80, area: 200, house: 60, note: 200 }[k]}" value="${esc(f[k])}" placeholder="${ph}" ${x || 'autocomplete="off"'}>`;
     return `<section class="cd" id="adf"><h2>${AF.ed ? 'عنوانك' : !K.length ? 'اكتب معلوماتك لتأكيد الموعد' : AF.miss || (AF.miss = l.length) ? 'أكمل الناقص فقط' : 'هل هذا عنوانك؟'}</h2>${K.length ? `<div class="kn">${K.map(k => `<div class="ln"><span>${ALB[k]}</span><span style="text-align:end;font-weight:700">${esc(f[k])}</span></div>`).join('')}<button type="button" class="db" data-ad="ed"${dis}>تصحيح المكتوب</button></div>` : '<p class="dn" style="margin-top:0">يحتاج أقل من دقيقة.</p>'}
-      ${w('name', 'الاسم الكامل', 'مثلاً: سعيد محمد', 'autocomplete="name"')}${K.includes('em') ? '' : `<label class="la" for="ad_em">الإمارة</label><select id="ad_em" class="fi" data-adf="em"><option value="">اختر</option>${AEM.map(x => `<option${x === f.em ? ' selected' : ''}>${x}</option>`).join('')}</select>`}${w('area', 'المنطقة والشارع', 'مثلاً: الرحمانية 3، شارع 12')}${K.includes('area') && adOne(f) ? '' : w('house', 'رقم البيت أو الشقة', 'مثلاً: فيلا 45')}
+      ${w('name', 'الاسم الكامل', 'مثلاً: سعيد محمد', 'autocomplete="name"')}${K.includes('em') ? '' : `<label class="la" for="ad_em">الإمارة</label><select id="ad_em" class="fi" data-adf="em"><option value="">اختر</option>${AEM.map(x => `<option${x === f.em ? ' selected' : ''}>${x}</option>`).join('')}</select>`}${K.includes('area') && adOne(f) ? '' : w('house', 'رقم البيت أو الشقة', 'مثلاً: فيلا 45')}
       ${mapBox(f)}${w('note', 'ملاحظة (اختياري)', 'مثلاً: البوابة الخلفية')}
       <p class="er" aria-live="polite">${esc(AF.msg)}</p><button type="button" class="db pr" id="ad_go" ${act === 'save' ? 'data-ad="save"' : `data-va="${act}"`}${busy || pv || l.length ? ' disabled' : ''}>${busy ? 'جارٍ الإرسال…' : { ok: 'أؤكد الموعد', ask: 'إرسال الاقتراح', save: 'حفظ العنوان' }[act]}</button><p class="dn" id="ad_left" aria-live="polite" style="text-align:center">${adTxt(f)}</p></section>`; }
   const adGo = () => { const g = document.getElementById('ad_go'), t = document.getElementById('ad_left'); if (!AF.f || !g) return; g.disabled = AF.busy || VF.busy || pv || adLeft(AF.f).length > 0; if (t) t.textContent = adTxt(AF.f); };
   document.addEventListener('input', e => { const k = e.target.dataset && e.target.dataset.adf; if (!k || !AF.f) return; AF.f[k] = e.target.value; adGo(); });
   document.addEventListener('click', async e => { const b = e.target.closest('[data-ad]'); if (!b || AF.busy || VF.busy || pv) return; const k = b.dataset.ad;
-    if (k === 'ed') { AF.ed = true; if (AF.f && AF.k.length) AF.k = []; else AF.f = null; if (j.visit.cf === 'ok' && !VF.form) AF.f = null; vDraw(); const x = document.getElementById('adf'); if (x) x.scrollIntoView({ block: 'start' }); return; }
+    if (k === 'ed') { AF.ed = true; if (AF.f && AF.k.length) { AF.k = []; AF.f.area = ''; }   /* 30/12 (asked): no field for the street, the map says it; an old written address is shown, and goes when he corrects */
+      else AF.f = null; if (j.visit.cf === 'ok' && !VF.form) AF.f = null; vDraw(); const x = document.getElementById('adf'); if (x) x.scrollIntoView({ block: 'start' }); return; }
     if (k === 'map') { gmOpen(b); return; }
     if (k === 'save') adSave(); });
   async function adSave() { if (!AF.f || adLeft(AF.f).length) return; const p = adP(); AF.busy = true; AF.msg = ''; vDraw();
@@ -260,7 +261,7 @@ input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;displa
     ${[...(+q.fee || +q.tax || +q.disc || +q.ship ? [['المجموع', q.sub]] : []), ...(+q.ship ? [['التوصيل' + (q.em ? ' · ' + q.em : ''), q.ship]] : []), ...(+q.disc && +q.ship ? [['قبل الخصم', Math.round((+q.sub + +q.ship) * 100) / 100]] : []), ...(+q.disc ? [['الخصم', q.disc, 1]] : [])].map(([t, n, m]) => `<div class="ln"><span>${esc(t)}</span><b>${m ? '\u200e-' : ''}${f2(n)}</b></div>`).join('')}${+q.tax ? `<div class="ln"><span>ضريبة القيمة المضافة 5%<small>الرقم الضريبي ${esc(q.trn)}</small></span><b>${f2(q.tax)}</b></div>` : ''}${+q.fee ? `<div class="ln"><span>رسوم الزيارة المدفوعة</span><b>- ${f2(q.fee)}</b></div>` : ''}<div class="ln tt"><span>الإجمالي</span><b>${f2(q.total)} درهم</b></div>${q.note ? `<p class="dn" style="color:var(--ink);white-space:pre-wrap">${esc(q.note)}</p>` : ''}`;
   /* 26/12 (asked): what he chose is not shown here any more; the 3D is, under the offer. «تحميل PDF» = the same paper as the manager's (docs/js/offerpdf.js, made by build.py) */
   const offT = (q, x) => `<h2 class="oth">عرض السعر<button type="button" class="opd nop" data-dpdf>${D.pdf ? 'جارٍ التحضير…' : 'تحميل PDF'}</button></h2>${x || ''}<p class="er" id="dpe" aria-live="polite">${esc(D.pdfE || '')}</p>`;
-  const pdfJs = () => window.OFFERPDF ? Promise.resolve() : new Promise((ok, no) => { const x = document.createElement('script'); x.src = '../js/offerpdf.js?v=20261230174203'; x.onload = ok; x.onerror = () => { x.remove(); no(new Error('load')); }; document.head.append(x); });
+  const pdfJs = () => window.OFFERPDF ? Promise.resolve() : new Promise((ok, no) => { const x = document.createElement('script'); x.src = '../js/offerpdf.js?v=20261230184810'; x.onload = ok; x.onerror = () => { x.remove(); no(new Error('load')); }; document.head.append(x); });
   const pdfGo = async () => { if (D.pdf) return; D.pdf = 1; D.pdfE = ''; dDraw();
     try { await pdfJs(); const r = await OFFERPDF.make(j.deal.offer, { name: first, ono: no ? '#' + no : '', logo: 'logo.png' }), f = new File([r.bytes], r.filename, { type: 'application/pdf' }); window.ASL_PDF = r.bytes;
       let done = false; if (ios && navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f] }); done = true; } catch (e) { done = e && e.name === 'AbortError'; } }
@@ -599,7 +600,7 @@ input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;displa
   }
   const gs = j.stage === 'done' ? [] : (j.items || []).filter(it => it.g);
   if (gs.length) {
-    const js = document.createElement('script'); js.src = '../js/salon3d.js?v=20261230174203';
+    const js = document.createElement('script'); js.src = '../js/salon3d.js?v=20261230184810';
     js.onload = () => setTimeout(async () => { for (let n = 0; n < gs.length; n++) {
       if (SALON3D.miss && SALON3D.miss(gs[n].g)) continue;  /* 21/12: shown always, so a salon with missing measurements is left out */
       const it = gs[n], ph = g => SALON3D.photos(g, id => rpc('client_photo', { p_token: tk, p_id: id }, 20000).catch(() => null)), im = await ph(it.g);

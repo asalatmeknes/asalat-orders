@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20261230174203 from src/js/app (95 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20261230184810 from src/js/app (95 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -4348,9 +4348,9 @@ const vsIn=(k,l,v,a='')=>`<label class="lbl" for="vsn_${k}">${l}</label><input i
 const vsAdL=x=>[x.em&&!String(x.area||'').includes(x.em)?x.em:'',x.area,x.house].filter(Boolean).join('، ');
 function vsAdF(f,c,ad){const x=c.adx&&vsAdL(c.adx)===ad?c.adx:null;f.nm=c.name||'';f.em=(x&&x.em)||c.emirate||'';f.ad=x?x.area:ad||'';f.hs=x?x.house||'':'';f.one=x&&!x.one?'':f.ad}
 const vsAdx=f=>({name:String(f.nm||'').trim(),em:f.em||'',area:f.ad.trim(),house:String(f.hs||'').trim(),...(f.one&&f.ad.trim()===f.one&&!String(f.hs||'').trim()?{one:true}:{})});
-function vsAdH(f,inp,pg){const h=`${inp('nm','الاسم الكامل (اختياري)')}<label class="lbl" for="vs_em">الإمارة</label>${emSelect('data-vsf="em" id="vs_em"',f.em)}${inp('ad','المنطقة والشارع')}${inp('hs','رقم البيت أو الشقة')}`;
+function vsAdH(f,inp,pg){const h=`${inp('nm','الاسم الكامل (اختياري)')}<label class="lbl" for="vs_em">الإمارة</label>${emSelect('data-vsf="em" id="vs_em"',f.em)}${pg&&!f.ad?'':inp('ad',pg?'العنوان المسجّل':'المنطقة والشارع')}${inp('hs','رقم البيت أو الشقة')}`;
  if(!pg)return h+inp('map','رابط الموقع من واتساب أو Google Maps (اختياري)','dir="ltr" inputmode="url" autocomplete="off" placeholder="https://"');
- const k=[f.ad&&'العنوان',f.map&&'الموقع'].filter(Boolean).join(' و');return `<details class="vsad" data-vsad${f.op?' open':''}><summary>${k?'تعديل العنوان':'إضافة العنوان بنفسي (اختياري)'}</summary><p class="note">اكتب ما تعرفه فقط. يجده الزبون مكتوباً في صفحته، ويكمل الناقص.</p>${h}</details>${k?`<p class="note">${k} عندنا: <span translate="no">${esc(f.ad?vsAdL({em:f.em,area:f.ad,house:f.hs}):'على الخريطة')}</span></p>`:''}`}
+ const k=[(f.ad||f.hs)&&'العنوان',f.map&&'الموقع'].filter(Boolean).join(' و');return `<details class="vsad" data-vsad${f.op?' open':''}><summary>${k?'تعديل العنوان':'إضافة العنوان بنفسي (اختياري)'}</summary><p class="note">اكتب ما تعرفه فقط. يجده الزبون مكتوباً في صفحته، ويكمل الناقص.</p>${h}</details>${k?`<p class="note">${k} عندنا: <span translate="no">${esc(f.ad||f.hs?vsAdL({em:f.em,area:f.ad,house:f.hs}):'على الخريطة')}</span></p>`:''}`}
 document.addEventListener('toggle',e=>{if(e.target.dataset&&e.target.dataset.vsad!=null&&VSV.f)VSV.f.op=e.target.open?1:0},true);
 function vsCliPick(){const n=VSQ.n;return `<h3>الزبون</h3><label class="lbl" for="vscs">ابحث عن زبون (الاسم، الهاتف، رقم الزبون)</label><input id="vscs" data-vscs placeholder="ابحث…" autocomplete="off" value="${esc(VSQ.q)}"><div id="vscp">${vsFound(VSQ.q)}</div>
  ${n?`<div class="side" style="margin-top:12px"><h3>زبون جديد</h3>${vsIn('nick','اللقب',n.nick)}${vsIn('phone','الهاتف (واتساب)',n.phone,VS_TEL)}<p class="crerr" aria-live="polite">${esc(VSV.err)}</p><div class="row"><button class="btn main" data-vsnsave>إضافة واختيار</button><button class="btn" data-vsnx>إلغاء</button></div></div>`
@@ -4447,7 +4447,7 @@ async function vsSave(){const f=VSV.f,was=f.edit&&VISITS.find(x=>x.id===f.id),pd
   if(o2){const fr=vsFree(was),a=await vsAsk({title:'الرقم مسجّل لزبون آخر',msg:`${dn(o2)} مسجّل بهذا الرقم. هل تقصده؟`,opts:[...(fr?[['use','نعم، الموعد له','main']]:[]),['keep','لا، الرقم مشترك بينهما']]});if(!a)return;if(a==='use'){f.fix=null;f.cid=o2.id;f.moved=1;f.oc='';VSV.err='';render(true);toast('تغيّر الزبون. راجع الموعد ثم احفظه');return}}}
  if(x)f.nm=String(x.name||'').trim();if(vsSave.on)return;vsSave.on=1;
  try{if(c){const n=JSON.parse(JSON.stringify(c));let ch=0;if(x){n.nick=String(x.nick||'').trim();n.name=String(x.name||'').trim();n.phone=x.phone.trim();ch=1}else if(!digits(n.phone)){n.phone=f.ph.trim();ch=1}
-   const ax=vsAdx(f),al=vsAdL(ax);if(!x&&ax.name&&ax.name!==n.name){n.name=ax.name;ch=1}if(ax.em&&ax.em!==n.emirate){n.emirate=ax.em;ch=1}if(ax.area&&al!==n.address){n.address=al;if(ax.house)n.adx=ax;else delete n.adx;ch=1}if(!n.map&&f.map.trim()){n.map=f.map.trim();ch=1}
+   const ax=vsAdx(f),al=vsAdL(ax);if(!x&&ax.name&&ax.name!==n.name){n.name=ax.name;ch=1}if(ax.em&&ax.em!==n.emirate){n.emirate=ax.em;ch=1}if((ax.area||ax.house)&&al!==n.address){n.address=al;if(ax.house)n.adx=ax;else delete n.adx;ch=1}if(!n.map&&f.map.trim()){n.map=f.map.trim();ch=1}
    if(ch){persistClient(n,true);if(JSON.stringify(snap(n))!==JSON.stringify(snap(c))){syncOrdersFromClient(n);orders.filter(o=>o.clientId===n.id).forEach(o=>writeDoc('orders',o,true))}c=n}}
   /* the order: the one of the appointment, his open one, or a new draft */
   const o0=was&&orders.find(y=>y.id===was.oid);let o=was&&!f.moved?o0:f.oc&&f.oc!=='new'?orders.find(y=>y.id===f.oc):f.oc!=='new'&&L.length===1?L[0]:null,mk=was&&!f.moved?!!(VSN[was.id]||{}).mk:!!f.mk;
@@ -4457,7 +4457,7 @@ async function vsSave(){const f=VSV.f,was=f.edit&&VISITS.find(x=>x.id===f.id),pd
   if(was&&was.who!==f.who){/* another person = another appointment; a fee already paid stays with the first one, and still counts */
    if(vsLive(was)&&!(await vsRpc('visit_act',{p_id:was.id,p_act:'x',p:{why:'swap'}}))){render(true);return}
    if(pd){fe=0;if(was.oid!==o.id){try{await flushWrites()}catch(_){}await vsRpc('visit_act',{p_id:was.id,p_act:'move',p:{to:o.id}})}}id=f.nid=f.nid||vsNew()}
-  const p={id,oid:o.id,ono:o.no||null,name:nm,ph:String(ph).trim(),cid:c?c.id:'',mk,ad:f.ad.trim()?vsAdL(vsAdx(f)):'',adx:vsAdx(f),map:f.map.trim(),wk:f.wk,d:f.d,t:f.t,fee:String(fe),who:f.who,lv:f.who==='mgr'?'f':f.lv};
+  const p={id,oid:o.id,ono:o.no||null,name:nm,ph:String(ph).trim(),cid:c?c.id:'',mk,ad:f.ad.trim()||String(f.hs||'').trim()?vsAdL(vsAdx(f)):'',adx:vsAdx(f),map:f.map.trim(),wk:f.wk,d:f.d,t:f.t,fee:String(fe),who:f.who,lv:f.who==='mgr'?'f':f.lv};
   const pr=vsRpc('visit_save',{p});render(true);const r=await pr;if(!r){render(true);return}
   if(was&&f.moved&&o0&&o0.id!==o.id&&vsEmpty(o0)&&(VSN[was.id]||{}).mk)arcSet(o0.id,true);
   VSN[p.id]={...(VSN[p.id]||{}),id:p.id,name:p.name,ph:p.ph,ad:p.ad,map:p.map,wk:p.wk,cid:p.cid,mk};store('asalat-vsn',VSN);

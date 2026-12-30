@@ -203,7 +203,7 @@ begin
   foreach k in array array['name','em','area','house','note'] loop x := x || jsonb_build_object(k, btrim(regexp_replace(coalesce(p->>k,''), '\s+', ' ', 'g'))); end loop;
   if not public.visit_clean(x) then raise exception 'chars'; end if;
   one := (was->>'one')::boolean and x->>'area' = was->>'area' and x->>'house' = '';
-  if length(x->>'name') not between 3 and 80 or length(x->>'area') not between 3 and 200 or length(x->>'house') > 60 or length(x->>'note') > 200 or (x->>'house' = '' and not one)
+  if length(x->>'name') not between 3 and 80 or length(x->>'area') > 200 or length(x->>'house') > 60 or length(x->>'note') > 200 or (x->>'house' = '' and not one)
     or not (x->>'em' = any(array['أبوظبي','دبي','الشارقة','عجمان','أم القيوين','رأس الخيمة','الفجيرة'])) then raise exception 'fields'; end if;
   if one then x := x || '{"one":true}'::jsonb; end if;
   if p ? 'link' then
