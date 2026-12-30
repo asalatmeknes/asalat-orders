@@ -77,7 +77,7 @@ begin
     if v is null then perform public.visit_note(n, 'vsnew', n->>'who');
     elsif (v->>'d', v->>'t', v->>'ad', v->>'lv', v->>'ph', (v->>'fee')::numeric) is distinct from (n->>'d', n->>'t', n->>'ad', n->>'lv', n->>'ph', f) then perform public.visit_note(n, 'vsch', n->>'who'); end if;
   end if;
-  return jsonb_build_object('ok', true, 'visit', n);
+  return jsonb_build_object('ok', true, 'visit', (select data from public.docs where path = 'visits/' || i));   -- 30/12: as kept (wa_visit.sql adds the card)
 end $$;
 
 -- the worker: the measurements (and the choices); again as often as he wants until the manager approves
@@ -176,7 +176,7 @@ begin
     v := public.visit_strip(v) || jsonb_build_object('st','ok','okAt',public.fnow());
   else raise exception 'bad'; end if;
   perform public.fput('visits/' || p_id, v);
-  return jsonb_build_object('ok', true, 'visit', v, 'order', o);
+  return jsonb_build_object('ok', true, 'visit', (select data from public.docs where path = 'visits/' || p_id), 'order', o);
 end $$;
 -- the visit's fee already paid for an order (a cancelled visit too: the fee is kept): taken off its price
 create or replace function public.visit_paid(p_order text) returns numeric language sql stable security definer set search_path = public as $$
