@@ -1591,3 +1591,5 @@ html.duo :is(#v6dlg,.sheet-bg,.mzoom,.ssheet,.tbsheet,.cidzoom,#annpop,#wxpop,#d
 html.duo :is(.chatfs,.pdfv,#s3d,#vdraft,#lkscr){border:0 solid #0A4040;border-right-width:var(--sr);border-left-width:var(--sl)}
 html.duo :is(#srvdg,#supdg){width:calc(100% - var(--sr) - var(--sl));margin-right:max(var(--sr),calc((100% - 520px + var(--sr) - var(--sl))/2));margin-left:auto}
 @media print{#duobar{display:none!important}html.duo body{padding:0}}
+
+.vswa{font-weight:700;color:var(--ink)}.vswa.bad{color:var(--bad)}
