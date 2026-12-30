@@ -111,25 +111,40 @@ create or replace function public.wx_nm(e text, lg text) returns text language s
     case e when 'أبوظبي' then 'አቡ ዳቢ' when 'دبي' then 'ዱባይ' when 'الشارقة' then 'ሻርጃ' when 'عجمان' then 'አጅማን' when 'أم القيوين' then 'ኡም አል ቁዋይን' when 'رأس الخيمة' then 'ራስ አል ኸይማ' when 'الفجيرة' then 'ፉጃይራ' when 'الذيد' then 'አል ዳይድ' end am,
     case e when 'أبوظبي' then 'Abu Dhabi' when 'دبي' then 'Dubai' when 'الشارقة' then 'Sharjah' when 'عجمان' then 'Ajman' when 'أم القيوين' then 'Umm Al Quwain' when 'رأس الخيمة' then 'Ras Al Khaimah' when 'الفجيرة' then 'Fujairah' when 'الذيد' then 'Al Dhaid' end en) z $$;
 
--- one warning in the three languages written here (the others read the Arabic or the English); rd = on the way to these places
+-- 30/12: the ready sentences in Darija and Egyptian (the same as WX_SAY in 24j-weather.js); a sentence the manager wrote himself stays as he wrote it
+create or replace function public.wx_ready(k text, ar text, lg text) returns text language sql immutable as $$
+  select coalesce((select case lg when 'ar-MA' then v.ma when 'ar-EG' then v.eg end from (values
+    ('rain','أدخلوا الأغراض إلى المحل وغطّوا الخشب.','دخلو الحوايج للمحل وغطيو الخشب.','دخّلوا الحاجة المحل وغطّوا الخشب.'),
+    ('wind','ثبّتوا الأغراض وأدخلوا ما في الخارج.','تبتو الحوايج ودخلو اللي برا.','ثبّتوا الحاجة ودخّلوا اللي برّه.'),
+    ('fog','انطلقوا متأخرين وقودوا بهدوء.','خرجو معطلين وسوقو بشوية.','اتحركوا متأخر وسوقوا بالراحة.'),
+    ('road','غطّوا الحمولة وقودوا بهدوء.','غطيو السلعة وسوقو بشوية.','غطّوا الحمولة وسوقوا بالراحة.'),
+    ('heat','اشربوا الماء وخذوا راحة في الظل.','شربو الما ورتاحو فالضل.','اشربوا مية وارتاحوا في الضل.')) v(k,ar,ma,eg) where v.k = wx_ready.k and v.ar = wx_ready.ar), ar) $$;
+
+-- one warning in the five languages written here (the others read the Arabic or the English); rd = on the way to these places
 drop function if exists public.wx_say(jsonb,text,jsonb,boolean,text);
 create or replace function public.wx_say(a jsonb, e text, T jsonb, m boolean, lg text, rd jsonb) returns text language sql immutable as $$
   select case lg
     when 'am' then format('%s %s፦ %s፣ ከ%s እስከ %s ሰዓት (24 ሰዓት አቆጣጠር)። %s', case when m then 'ዛሬ' else 'ነገ' end, case when w.t is null then w.n else format('ወደ %s በሚወስደው መንገድ (%s)', w.t, w.n) end, (array['ዝናብ','ኃይለኛ ነፋስ','ጭጋግ','ከፍተኛ ሙቀት','ከባድ ዝናብ','አደገኛ ነፋስ','ጥቅጥቅ ያለ ጭጋግ','አደገኛ ሙቀት'])[i.n], h.a, h.b, x.t)
     when 'en' then format('%s %s %s, %s to %s. %s', (array['Rain','Strong wind','Fog','Strong heat','Heavy rain','Dangerous wind','Dense fog','Dangerous heat'])[i.n], case when m then 'today' else 'tomorrow' end, case when w.t is null then 'in ' || w.n else format('on the road to %s (%s)', w.t, w.n) end, h.a, h.b, x.t)
+    when 'ar-MA' then format('%s %s %s من %s حتى %s. %s', (array['شتا','ريح قاصح','ضبابة','سخونية بزاف','شتا قوية','ريح خطيرة','ضبابة قاصحة','سخونية خطيرة'])[i.n], case when m then 'اليوم' else 'غدا' end, case when w.t is null then 'ف' || w.n else format('فالطريق ل%s (%s)', w.t, w.n) end, h.a, h.b, x.t)
+    when 'ar-EG' then format('%s %s %s من %s إلى %s. %s', (array['مطر','هوا جامد','شبورة','حر جامد','مطر شديد','هوا خطير','شبورة تقيلة','حر خطير'])[i.n], case when m then 'النهارده' else 'بكرة' end, case when w.t is null then 'في ' || w.n else format('في الطريق إلى %s (%s)', w.t, w.n) end, h.a, h.b, x.t)
     else format('%s %s %s من %s إلى %s. %s', (array['مطر','ريح قوية','ضباب','حر شديد','مطر غزير','ريح خطيرة','ضباب كثيف','حر خطير'])[i.n], case when m then 'اليوم' else 'غداً' end, case when w.t is null then 'في ' || w.n else format('في الطريق إلى %s (%s)', w.t, w.n) end, h.a, h.b, x.t) end
   from (select array_position(array['rain','wind','fog','heat'], a->>'k') + case when a->>'l' = '2' then 4 else 0 end n) i, (select lpad(a->>'a',2,'0') || ':00' a, lpad(a->>'b',2,'0') || ':00' b) h,
-    (select case when rd is not null and T ? 'road' then 'road' else a->>'k' end k) g, lateral (select coalesce(nullif(T->g.k->>lg,''), T->g.k->>'ar', '') t) x,
-    (select public.wx_nm(e, lg) n, (select string_agg(public.wx_nm(v, lg), case lg when 'ar' then ' و' else ', ' end) from jsonb_array_elements_text(rd) v) t) w $$;
+    (select case when rd is not null and T ? 'road' then 'road' else a->>'k' end k) g, lateral (select coalesce(nullif(T->g.k->>lg,''), public.wx_ready(g.k, T->g.k->>'ar', lg), '') t) x,
+    (select public.wx_nm(e, lg) n, (select string_agg(public.wx_nm(v, lg), case when lg like 'ar%' then ' و' else ', ' end) from jsonb_array_elements_text(rd) v) t) w $$;
 
 drop function if exists public.wx_note(text,text,text,text,text,bigint);
 drop function if exists public.wx_note(text,text,text,text,text,bigint,int);
+drop function if exists public.wx_note(text,text,text,text,text,bigint,int,bigint);
 -- 26/12: the notification has its end (ex): it leaves the bell by itself when the hours of the warning are over
 create or replace function public.wx_end(p_d date, p_h int) returns bigint language sql immutable as $$
   select (extract(epoch from (p_d + make_interval(hours => p_h)) at time zone 'Asia/Dubai') * 1000)::bigint $$;
-create or replace function public.wx_note(p_to text, p_ar text, p_am text, p_en text, p_key text, p_t bigint, p_l int, p_x bigint) returns void
+create or replace function public.wx_note(p_to text, p_ar text, p_tr jsonb, p_key text, p_t bigint, p_l int, p_x bigint) returns void
 language plpgsql security definer set search_path = public as $$
-begin perform public.fput('fnotes/n' || md5('wx' || p_key || p_to), jsonb_strip_nulls(jsonb_build_object('k','wx','to',p_to,'title',p_ar,'tr',case when p_en is not null then jsonb_build_object('am',p_am,'en',p_en) end,'from','','at',p_t,'lv',p_l,'ex',p_x))); end $$;
+begin perform public.fput('fnotes/n' || md5('wx' || p_key || p_to), jsonb_strip_nulls(jsonb_build_object('k','wx','to',p_to,'title',p_ar,'tr',p_tr,'from','','at',p_t,'lv',p_l,'ex',p_x))); end $$;
+-- 30/12: the languages other than the Arabic one, as the phones ask for them (push-send reads tr[language])
+create or replace function public.wx_tr(a jsonb, e text, T jsonb, m boolean, rd jsonb) returns jsonb language sql immutable as $$
+  select jsonb_object_agg(l, public.wx_say(a, e, T, m, l, rd)) from unnest(array['am','en','ar-MA','ar-EG']) l $$;
 
 -- on the road the heat is no warning
 create or replace function public.wx_road(res jsonb, x jsonb) returns jsonb language sql immutable as $$
@@ -154,17 +169,17 @@ begin
     if q ? 'err' then bad := bad + 1; continue; end if;
     for a in select * from jsonb_array_elements(q->'al') loop
       n := n + 1; ky := p_d || p_k || (q->>'e') || (a->>'k');
-      perform public.wx_note('mgr', public.wx_say(a, q->>'e', c->'T', m, 'ar', q->'rd'), public.wx_say(a, q->>'e', c->'T', m, 'am', q->'rd'), public.wx_say(a, q->>'e', c->'T', m, 'en', q->'rd'), ky, t, coalesce((a->>'l')::int,1), public.wx_end(p_d, (a->>'b')::int));
+      perform public.wx_note('mgr', public.wx_say(a, q->>'e', c->'T', m, 'ar', q->'rd'), public.wx_tr(a, q->>'e', c->'T', m, q->'rd'), ky, t, coalesce((a->>'l')::int,1), public.wx_end(p_d, (a->>'b')::int));
       for r in select uid, worker_id from public.profiles where role = 'worker' and status = 'active' loop
         if (q->>'fc')::boolean or c->>'to' = 'all' or q->'u' ? '*' or q->'u' ? coalesce(r.worker_id,'-') then
-          perform public.wx_note(r.uid::text, public.wx_say(a, q->>'e', c->'T', m, 'ar', q->'rd'), public.wx_say(a, q->>'e', c->'T', m, 'am', q->'rd'), public.wx_say(a, q->>'e', c->'T', m, 'en', q->'rd'), ky, t, coalesce((a->>'l')::int,1), public.wx_end(p_d, (a->>'b')::int)); end if;
+          perform public.wx_note(r.uid::text, public.wx_say(a, q->>'e', c->'T', m, 'ar', q->'rd'), public.wx_tr(a, q->>'e', c->'T', m, q->'rd'), ky, t, coalesce((a->>'l')::int,1), public.wx_end(p_d, (a->>'b')::int)); end if;
       end loop;
     end loop;
   end loop;
   -- no answer is never «normal weather»: the manager is told
-  if bad > 0 then perform public.wx_note('mgr', 'تعذّر جلب طقس الغد. تحقق منه بنفسك هذه الليلة.', 'የነገን የአየር ሁኔታ ማግኘት አልተቻለም።', 'Tomorrow''s weather could not be fetched. Please check it yourself tonight.', p_d || p_k || 'err', t, null, public.wx_end(p_d, coalesce((c->>'hh')::int,21)));
+  if bad > 0 then perform public.wx_note('mgr', 'تعذّر جلب طقس الغد. تحقق منه بنفسك هذه الليلة.', '{"am":"የነገን የአየር ሁኔታ ማግኘት አልተቻለም።","en":"Tomorrow''s weather could not be fetched. Please check it yourself tonight.","ar-MA":"ما قدرناش نجيبو الطقس ديال غدا. شوفو بنفسك هاد الليلة.","ar-EG":"ما قدرناش نجيب طقس بكرة. اتأكد منه بنفسك الليلة."}'::jsonb, p_d || p_k || 'err', t, null, public.wx_end(p_d, coalesce((c->>'hh')::int,21)));
   elsif n = 0 and not m and coalesce((c->>'ok')::boolean,false) then
-    for r in select 'mgr' x union all select uid::text from public.profiles where role = 'worker' and status = 'active' loop perform public.wx_note(r.x, 'طقس الغد عادي.', 'የነገ የአየር ሁኔታ መደበኛ ነው።', 'Normal weather tomorrow.', p_d || 'ok', t, null, public.wx_end(p_d, coalesce((c->>'hh')::int,21))); end loop;
+    for r in select 'mgr' x union all select uid::text from public.profiles where role = 'worker' and status = 'active' loop perform public.wx_note(r.x, 'طقس الغد عادي.', '{"am":"የነገ የአየር ሁኔታ መደበኛ ነው።","en":"Normal weather tomorrow.","ar-MA":"الطقس ديال غدا عادي.","ar-EG":"الجو بكرة عادي."}'::jsonb, p_d || 'ok', t, null, public.wx_end(p_d, coalesce((c->>'hh')::int,21))); end loop;
   end if;
 end $$;
 
@@ -240,7 +255,7 @@ begin
 end $$;
 
 revoke all on function public.wx_lim(jsonb,text,int), public.wx_seen(text,jsonb), public.wx_place(text), public.wx_oe(jsonb), public.wx_out(date), public.wx_places(date,jsonb), public.wx_road(jsonb,jsonb), public.wx_nm(text,text), public.wx_get(date,text,text), public.wx_read(jsonb,date,jsonb), public.wx_say(jsonb,text,jsonb,boolean,text,jsonb),
-  public.wx_note(text,text,text,text,text,bigint,int,bigint), public.wx_end(date,int), public.wx_done(date,text,jsonb), public.wx_scan(timestamptz), public.wx_save(jsonb) from public, anon, authenticated;
+  public.wx_note(text,text,jsonb,text,bigint,int,bigint), public.wx_tr(jsonb,text,jsonb,boolean,jsonb), public.wx_ready(text,text,text), public.wx_end(date,int), public.wx_done(date,text,jsonb), public.wx_scan(timestamptz), public.wx_save(jsonb) from public, anon, authenticated;
 grant execute on function public.wx_save(jsonb), public.wx_seen(text,jsonb) to authenticated;
 do $$ begin
   if exists(select 1 from pg_extension where extname = 'pg_cron') then
