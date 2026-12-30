@@ -1,4 +1,6 @@
 /* ---------- other sections ---------- */
+/* 30/12 (his remark: the appointment comes before the order): the empty draft made with an appointment is not shown and has no number until something is measured in it */
+function oWait(o){return !!(o&&o.vw&&!o.noFinal&&o.status!=='saved'&&o.status!=='canceled'&&!(o.items||[]).length)}
 const isDraft=o=>o.status!=='saved'&&o.status!=='canceled';
 const oNo=o=>o.no&&o.noFinal?'\u2066'+(o.noFmt?o.noFmt.p:'#')+String(o.no).padStart(o.noFmt?o.noFmt.d:3,'0')+'\u2069':'';
 const fmtTs=o=>{const t=o.ts;if(!t)return String(o.updated||'').replace(/(\d{1,2}:\d{2}):\d{2}/,'$1');const d=new Date(t),z=n=>String(n).padStart(2,'0');return `${z(d.getDate())}/${z(d.getMonth()+1)}/${d.getFullYear()} · ${z(d.getHours())}:${z(d.getMinutes())}`};
@@ -19,7 +21,7 @@ let curOrder=null;
 function fitPages(){document.querySelectorAll('.pv').forEach(w=>{const pg=w.firstElementChild;if(pg)pg.style.zoom=Math.min(1,w.clientWidth/794)})}
 function trashLink(k){const n=trash[k].length;return n?`<button class="btn" data-view="trash" style="margin-top:14px;width:100%"><i data-lucide="trash-2"></i>سلة المحذوفات (${n})</button>`:''}
 const CF=[['nick','اللقب (يظهر افتراضياً)','text'],['name','الاسم الكامل','text'],['phone','الهاتف (واتساب)','tel'],['email','البريد الإلكتروني','email'],['emirate','الإمارة','emirate'],['city','المدينة','text'],['address','العنوان التفصيلي','text'],['map','رابط الموقع (خرائط Google)','url'],['note','ملاحظات','area']];
-const ordersOf=id=>orders.filter(o=>o.clientId===id);
+const ordersOf=id=>orders.filter(o=>o.clientId===id&&!oWait(o));
 function staffEditor(){const dsel=v=>`<option value="">بدون قسم</option>${staff.depts.map(d=>`<option value="${esc(d.id)}" ${v===d.id?'selected':''}>${esc(d.name||'قسم بدون اسم')}</option>`).join('')}`;
  return `<h3 style="margin-top:18px">الأقسام والعمال</h3><p class="note">تُستعمل لتخصيص التسجيلات وأوراق التصنيع، وتُحفظ في قاعدة البيانات. زر <i data-lucide="file-text" style="width:16px;height:16px;vertical-align:-3px"></i> يحدد محتوى ورقة التصنيع لكل قسم.</p>
  <b style="display:block;margin-top:8px">الأقسام</b>${staff.depts.map((d,i)=>`<div class="srow" style="margin-top:6px;flex-wrap:nowrap"><input data-stf="depts:${i}:name" value="${esc(d.name)}" placeholder="اسم القسم"><button class="kebab" data-tpl="${i}" aria-label="محتوى ورقة التصنيع لقسم ${esc(d.name)}" title="محتوى ورقة التصنيع"><i data-lucide="file-text"></i></button><button class="kebab" data-stci="${i}" aria-expanded="${STCI===i}" aria-label="معلومات الزبون لقسم ${esc(d.name)}" title="معلومات الزبون"><i data-lucide="contact"></i></button><button class="kebab" data-stdel="depts:${i}" aria-label="حذف القسم"><i data-lucide="trash-2"></i></button></div>${STCI===i?stCiHtml(d,i):''}`).join('')}<button class="btn" data-stadd="depts" style="margin-top:6px"><i data-lucide="plus"></i>قسم</button>

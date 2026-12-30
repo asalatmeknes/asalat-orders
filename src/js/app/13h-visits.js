@@ -29,7 +29,7 @@ const vsMeas=()=>staff.workers.filter(w=>w.meas&&w.name);
 const vsName=v=>v.name||(VSN[v.id]||{}).name||(()=>{const o=orders.find(x=>x.id===v.oid);return o?dn(o.client):'زبون'})();
 const vsCid=v=>(VSN[v.id]||{}).cid||(orders.find(x=>x.id===v.oid)||{}).clientId||'';
 /* the client's orders an appointment may join: not archived, not cancelled, not delivered */
-const vsOrds=cid=>orders.filter(o=>o.clientId===cid&&!oArc(o)&&o.status!=='canceled'&&!(o.status==='saved'&&stageOf(o)==='done'));
+const vsOrds=cid=>orders.filter(o=>o.clientId===cid&&!oArc(o)&&!oWait(o)&&o.status!=='canceled'&&!(o.status==='saved'&&stageOf(o)==='done'));
 const vsEmpty=o=>!!o&&isDraft(o)&&!(o.items||[]).length&&!DEALS[o.id];
 /* the fee of a cancelled appointment, paid and not used yet: it follows the client to his next order */
 const vsCred=(cid,oid)=>cid?VISITS.filter(v=>v.st==='x'&&+v.fee&&vsPaid(v)&&v.oid!==oid&&vsCid(v)===cid&&!DEALS[v.oid]&&!(orders.find(o=>o.id===v.oid)||{items:[]}).items.length):[];
@@ -124,8 +124,8 @@ function vsCliCard(){const f=VSV.f,c=clients.find(x=>x.id===f.cid),v=f.edit&&VIS
  ${f.edit&&!x?`<div class="vsb vsol"><button class="btn" data-vsfix><i data-lucide="pencil"></i>تصحيح البيانات</button>${vsFree(v)?'<button class="btn" data-vsunc><i data-lucide="users"></i>تغيير الزبون</button>':''}</div>`:''}
  ${x?`<div class="side" style="margin-top:12px"><h3>تصحيح بيانات الزبون</h3>${c?vsIn('nick','اللقب',x.nick):''}${vsIn('name','الاسم الكامل',x.name)}${vsIn('phone','الهاتف (واتساب)',x.phone,VS_TEL)}<p class="note">يُحفظ التصحيح مع الموعد في ملف الزبون وطلبياته، ويظهر للمندوب.</p><button class="btn" data-vsfixx>إلغاء التصحيح</button></div>`:c&&!digits(c.phone)?`<label class="lbl" for="vs_ph">الهاتف (واتساب)</label><input id="vs_ph" data-vsf="ph" value="${esc(f.ph)}" ${VS_TEL} autocomplete="off">`:''}`}
 /* the order it joins: his open one; the choice only when he has several */
-function vsOrdPick(){const f=VSV.f;if(f.edit&&!f.moved)return'';const L=vsOrds(f.cid);if(!L.length)return'';const o=L.length===1?L[0]:L.find(x=>x.id===f.oc),nm=x=>`${oNo(x)||'مسودة'} · ${esc(prodKinds(x)||'بدون منتجات')}`,busy=o&&VISITS.some(v=>vsLive(v)&&v.oid===o.id&&v.id!==f.id);
- return (L.length===1?`<p class="note">يرتبط الموعد بطلبيته المفتوحة: <b>${nm(L[0])}</b></p>`:`<span class="lbl">لأي طلبية؟</span><div class="vsol" role="group">${L.map(x=>`<button class="btn" data-vsoc="${esc(x.id)}" aria-pressed="${f.oc===x.id}">${nm(x)}</button>`).join('')}<button class="btn" data-vsoc="new" aria-pressed="${f.oc==='new'}">طلبية جديدة</button></div>`)
+function vsOrdPick(){const f=VSV.f;if(f.edit&&!f.moved)return'';const L=vsOrds(f.cid);if(!L.length)return'';const o=f.oc==='new'?null:L.find(x=>x.id===f.oc)||(!f.oc&&L.length===1?L[0]:null),nm=x=>`${oNo(x)||'مسودة'} · ${esc(prodKinds(x)||'بدون منتجات')}`,busy=o&&VISITS.some(v=>vsLive(v)&&v.oid===o.id&&v.id!==f.id);
+ return (`<span class="lbl">الموعد لأي طلبية؟</span><div class="vsol" role="group">${L.map(x=>`<button class="btn" data-vsoc="${esc(x.id)}" aria-pressed="${!!o&&o.id===x.id}">${nm(x)}</button>`).join('')}<button class="btn" data-vsoc="new" aria-pressed="${f.oc==='new'}">طلب جديد</button></div>`)
  +(busy?'<p class="note">لهذه الطلبية موعد آخر لم ينتهِ.</p>':'')+(o&&o.status==='saved'?'<p class="note">هذه الطلبية معتمدة. المقاسات الجديدة لا تستبدل القديمة إلا بقرارك.</p>':'')}
 /* 30/12: for a phone that gets the page card the address may stay empty: the client writes it himself (client_addr) */
 const VSPG={},vsPgPh=f=>{const c=clients.find(x=>x.id===f.cid);return String(f.fix?f.fix.phone:(c&&c.phone)||f.ph||'')};
@@ -177,7 +177,7 @@ function vsItems(o,open){return (o.items||[]).map((it,i)=>`<div class="item icar
 const vsBtns=v=>`${clients.some(c=>c.id===vsCid(v))?'<button class="btn dlwide" data-vsagain><i data-lucide="calendar-plus"></i>موعد جديد لنفس الزبون</button>':''}<button class="btn dlwide vsx" data-vsdel><i data-lucide="trash-2"></i>حذف من القائمة</button>`;
 function vsClosed(v,o){const x=v.who!=='mgr'&&v.d>=atToday()?REACH.filter(r=>!r.u&&r.vid===v.id&&r.k==='vsx').sort((a,b)=>b.at-a.at)[0]:null;
  return vsInfo(v,`${v.who!=='mgr'?`<div class="frow"><span>كان مع</span><b translate="no">${vsWho(v)}</b></div>`:''}${x?`<div class="frow"><span>إشعار الإلغاء</span>${rcChip(x)}</div>`:''}`)
-  +(v.feeAt==='agent'&&v.who!=='mgr'?vsFee(v):'')+(o&&!(vsEmpty(o)&&oArc(o))?`<button class="btn dlwide" data-vsord="${esc(o.id)}"><i data-lucide="clipboard-list"></i>فتح الطلبية</button>`:'')+vsBtns(v)}
+  +(v.feeAt==='agent'&&v.who!=='mgr'?vsFee(v):'')+(o&&!oWait(o)&&!(vsEmpty(o)&&oArc(o))?`<button class="btn dlwide" data-vsord="${esc(o.id)}"><i data-lucide="clipboard-list"></i>فتح الطلبية</button>`:'')+vsBtns(v)}
 function vVisit(){if(VSV.f)return vsForm();const v=VISITS.find(x=>x.id===VSV.id),M=CANW(),head=`<div class="srow"><button class="nav prev" data-vsback><i data-lucide="chevron-right"></i>المواعيد</button></div>`;
  if(!v||(!M&&!vsLive(v)))return head+'<div class="empty">أُغلقت هذه الزيارة.</div>';const o=orders.find(x=>x.id===v.oid),live=vsLive(v);
  if(M){if(v.st==='x')return head+vsClosed(v,o);return head+vsInfo(v,`<div class="frow"><span>من يذهب</span><b><span translate="no">${vsWho(v)}</span>${v.who!=='mgr'?` · ${v.lv==='m'?'المقاسات فقط':'المقاسات والاختيارات'}`:''}</b></div>`)
@@ -186,7 +186,7 @@ function vVisit(){if(VSV.f)return vsForm();const v=VISITS.find(x=>x.id===VSV.id)
   +(live&&v.who==='mgr'?`<section class="card dlc"><h3>المقاسات</h3><button class="btn main dlwide" data-vsmy ${o?'':'disabled'}><i data-lucide="ruler"></i>${o&&o.items.length?'متابعة المقاسات':'بدء المقاسات'}</button>${o&&o.items.length?`<button class="btn dlwide" data-vsok><i data-lucide="check"></i>انتهت الزيارة</button>`:''}</section>`:'')
   +(v.st==='new'&&v.who!=='mgr'?'<p class="note" style="margin-top:12px">يصلك إشعار عندما يرسل المقاسات.</p>':'')
   +(v.st==='sent'?`<section class="card dlc"><h3>ما أرسله <span translate="no">${vsWho(v)}</span></h3><p class="note">${dlAt(v.sentAt)}</p>${vsItems(v)}${v.note?`<p class="atwhy"><span>ملاحظة: </span><b translate="no">${esc(v.note)}</b></p>`:''}${mediaView(v)||''}${v.lv==='f'?`<h4>اختيارات الزبون</h4>${chForm(v,1)}`:''}${vsMapHtml(v,o)}<p class="crerr" aria-live="polite">${esc(VSV.err)}</p><p class="note">بعد الاعتماد تُقفل المقاسات عنده، ويختفي الزبون من حسابه. يمكنك أنت تعديلها في الطلبية.</p><button class="btn main dlwide" data-vsok ${VSV.busy?'disabled':''}><i data-lucide="check"></i>اعتماد المقاسات</button></section>`:'')
-  +vsFee(v)+(o?`<button class="btn dlwide" data-vsord="${esc(o.id)}"><i data-lucide="clipboard-list"></i>فتح الطلبية${v.st==='ok'?' وإكمال التفاصيل':''}</button>`:'')+(live?v.cf==='xr'&&v.st==='new'?'':'<button class="btn dlwide vsx" data-vscancel><i data-lucide="ban"></i>إلغاء الموعد</button>':vsBtns(v))}
+  +vsFee(v)+(o&&!oWait(o)?`<button class="btn dlwide" data-vsord="${esc(o.id)}"><i data-lucide="clipboard-list"></i>فتح الطلبية${v.st==='ok'?' وإكمال التفاصيل':''}</button>`:'')+(live?v.cf==='xr'&&v.st==='new'?'':'<button class="btn dlwide vsx" data-vscancel><i data-lucide="ban"></i>إلغاء الموعد</button>':vsBtns(v))}
  const L=vsLocal(v),up=allMedia(L).filter(m=>!mDone(m)).length,ph=String(v.ph||'').replace(/[^\d+]/g,'');
  return head+vsInfo(v)+`<div class="grid2 vsb"><a class="btn" href="tel:${esc(ph)}"><i data-lucide="phone"></i>اتصال</a><a class="btn" target="_blank" rel="noopener" href="${esc(v.map||'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(v.ad||''))}"><i data-lucide="map-pin"></i>الطريق</a></div>
  <div class="atwarn" style="margin-top:12px"><i data-lucide="message-circle"></i><span>إذا سألك الزبون عن السعر: المدير سيتواصل معك.</span></div>
@@ -198,7 +198,7 @@ function vVisit(){if(VSV.f)return vsForm();const v=VISITS.find(x=>x.id===VSV.id)
 /* ---------- saving ---------- */
 const vsErr=e=>{const m=(e&&e.message)||'';return /^offline$|fetch|network/i.test(m)?'يحتاج اتصالاً بالإنترنت':/who/.test(m)?'هذا العامل غير مفوّض بأخذ المقاسات':/dates/.test(m)?'اليوم أو الساعة غير صحيح':/fields/.test(m)?'اكتب الاسم والهاتف والعنوان':/paid/.test(m)?'الرسوم مدفوعة، ولا يتغير مبلغها':/not_found/.test(m)?'لم تصل الطلبية إلى الخادم بعد. حاول بعد لحظات':/held/.test(m)?'سجّل أولاً أن المندوب سلّمك الرسوم':/closed|step/.test(m)?'أُغلقت هذه الزيارة':/chars|items/.test(m)?'المقاسات غير مكتملة أو فيها رمز غير مقبول':'تعذّر الحفظ. حاول مرة أخرى'};
 async function vsRpc(fn,a){if(VSV.busy)return null;VSV.busy=true;VSV.err='';const k=fn+JSON.stringify(a);if(vsRpc.k!==k){vsRpc.k=k;vsRpc.e='v'+Date.now().toString(36)+rid(10)}
- try{const r=await crRpc(fn,{...a,p_eid:vsRpc.e});vsRpc.k=null;if(r.visit)vsPut(r.visit);if(r.order&&CANW()){const c=r.order;if(!isDirty('orders',c.id))setTimeout(()=>{mergeCol('orders',[c],true);render(true)},0)}return r}catch(e){console.warn(e);VSV.err=vsErr(e);toast(VSV.err);return null}finally{VSV.busy=false}}
+ try{const r=await crRpc(fn,{...a,p_eid:vsRpc.e});vsRpc.k=null;if(r.visit)vsPut(r.visit);if(r.order&&CANW()){const c=r.order;if(!isDirty('orders',c.id))setTimeout(()=>{mergeCol('orders',[c],true);render(true);if(!c.noFinal)setTimeout(assignNos,600)},0)}return r}catch(e){console.warn(e);VSV.err=vsErr(e);toast(VSV.err);return null}finally{VSV.busy=false}}
 const vsNew=()=>'v'+Date.now().toString(36)+rid(8);
 async function vsSave(){const f=VSV.f,was=f.edit&&VISITS.find(x=>x.id===f.id),pd=was&&vsPaid(was),fee=pd?+was.fee:f.paid?dlN(f.fee):0,x=f.fix;let c=clients.find(y=>y.id===f.cid);const L=!f.edit||f.moved?vsOrds(f.cid):[];
  const nm=x?String(x.name||x.nick||'').trim():c?String(f.nm||c.name||c.nick||'').trim():f.name,ph=x?x.phone:(c&&c.phone)||f.ph;
@@ -213,7 +213,7 @@ async function vsSave(){const f=VSV.f,was=f.edit&&VISITS.find(x=>x.id===f.id),pd
   /* the order: the one of the appointment, his open one, or a new draft */
   const o0=was&&orders.find(y=>y.id===was.oid);let o=was&&!f.moved?o0:f.oc&&f.oc!=='new'?orders.find(y=>y.id===f.oc):f.oc!=='new'&&L.length===1?L[0]:null,mk=was&&!f.moved?!!(VSN[was.id]||{}).mk:!!f.mk;
   if(!o&&was&&!f.moved)o={id:was.oid,no:was.ono};
-  if(!o){if(was&&vsEmpty(o0)&&(VSN[was.id]||{}).mk){o=JSON.parse(JSON.stringify(o0));o.clientId=c.id;o.client=snap(c);o.ts=Date.now()}else{o={...blank(),clientId:c.id,client:snap(c)};o.ts=Date.now()}persist(o,true);mk=true;f.oc=o.id;f.mk=true;if(!f.edit)store('asalat-vsf',f)}
+  if(!o){if(was&&vsEmpty(o0)&&(VSN[was.id]||{}).mk){o=JSON.parse(JSON.stringify(o0));o.clientId=c.id;o.client=snap(c);o.ts=Date.now()}else{o={...blank(),clientId:c.id,client:snap(c),vw:1};o.ts=Date.now()}persist(o,true);mk=true;f.oc=o.id;f.mk=true;if(!f.edit)store('asalat-vsf',f)}
   let id=f.id,fe=fee;const phCh=was&&digits(was.ph)!==digits(ph);
   if(was&&was.who!==f.who){/* another person = another appointment; a fee already paid stays with the first one, and still counts */
    if(vsLive(was)&&!(await vsRpc('visit_act',{p_id:was.id,p_act:'x',p:{why:'swap'}}))){render(true);return}
@@ -231,11 +231,20 @@ function vsEditForm(v,later){const c=clients.find(x=>x.id===vsCid(v));VSV.f={edi
 async function vsCancel(v){const o=orders.find(x=>x.id===v.oid),fr=n=>dlDh(n).replace(/<[^>]*>/g,'');
  const a=await vsAsk({title:'لماذا تلغي الموعد؟',msg:[v.st==='sent'?'المقاسات التي أرسلها المندوب لم تُعتمد بعد، وتُحذف مع الإلغاء.':'',vsPaid(v)?`الرسوم المدفوعة (${fr(v.fee)}) تبقى مسجّلة، وتُخصم إذا رجع الزبون.`:''].filter(Boolean).join('\n'),opts:[['later','الزبون أجّل: اختيار يوم آخر','main'],['client','الزبون ألغى'],['noans','الزبون لا يرد'],['other','سبب آخر']]});
  if(!a)return;if(a==='later'){vsEditForm(v,1);return}let txt='';if(a==='other'){txt=await askDlg({title:'سبب الإلغاء',input:'text',ok:'إلغاء الموعد',cancel:'رجوع',danger:true});if(txt==null)return}
- if(v.st==='sent'&&!(await askDlg({title:'حذف المقاسات المرسلة؟',msg:'أرسل المندوب مقاسات لم تعتمدها. الإلغاء يحذفها نهائياً.',ok:'حذف وإلغاء الموعد',cancel:'رجوع',danger:true})))return;
- if(+v.fee&&!vsPaid(v)&&v.feeAt!=='no'){const y=await vsAsk({title:'هل دفع الزبون الرسوم؟',msg:`رسوم الزيارة ${fr(v.fee)}، ولم تُسجَّل بعد.`,opts:[['no','لا، لم تُدفع','main'],['mgr','استلمتها أنا'],...(v.who!=='mgr'?[['agent','مع المندوب نقداً']]:[]),['bank','حُوّلت إلى الحساب']]});if(!y)return;if(!(await vsRpc('visit_act',{p_id:v.id,p_act:'fee',p:{to:y}}))){render(true);return}}
- if(!(await vsRpc('visit_act',{p_id:v.id,p_act:'x',p:{why:a,txt}}))){render(true);return}
- if(txt)VSN[v.id]={...(VSN[v.id]||{id:v.id}),why:txt};
- if((VSN[v.id]||{}).mk&&vsEmpty(o)&&!oArc(o)&&!VISITS.some(x=>vsLive(x)&&x.oid===o.id)){arcSet(o.id,true);toast('أُلغي الموعد، وأُرشفت طلبيته الفارغة')}else toast('أُلغي الموعد');render(true)}
+ if(!(await vsCancelGo(v,a,txt)))return;
+ if((VSN[v.id]||{}).mk&&vsEmpty(o)&&!oArc(o)&&!VISITS.some(x=>vsLive(x)&&x.oid===o.id)){const w=oWait(o);arcSet(o.id,true);toast(w?'أُلغي الموعد':'أُلغي الموعد، وأُرشفت طلبيته الفارغة')}else toast('أُلغي الموعد');render(true)}
+/* the cancelling itself: sent measurements and the fee are asked about first; true when it is done */
+async function vsCancelGo(v,a,txt){const fr=n=>dlDh(n).replace(/<[^>]*>/g,'');
+ if(v.st==='sent'&&!(await askDlg({title:'حذف المقاسات المرسلة؟',msg:'أرسل المندوب مقاسات لم تعتمدها. الإلغاء يحذفها نهائياً.',ok:'حذف وإلغاء الموعد',cancel:'رجوع',danger:true})))return false;
+ if(+v.fee&&!vsPaid(v)&&v.feeAt!=='no'){const y=await vsAsk({title:'هل دفع الزبون الرسوم؟',msg:`رسوم الزيارة ${fr(v.fee)}، ولم تُسجَّل بعد.`,opts:[['no','لا، لم تُدفع','main'],['mgr','استلمتها أنا'],...(v.who!=='mgr'?[['agent','مع المندوب نقداً']]:[]),['bank','حُوّلت إلى الحساب']]});if(!y)return false;if(!(await vsRpc('visit_act',{p_id:v.id,p_act:'fee',p:{to:y}}))){render(true);return false}}
+ if(!(await vsRpc('visit_act',{p_id:v.id,p_act:'x',p:{why:a,txt}}))){render(true);return false}
+ if(txt)VSN[v.id]={...(VSN[v.id]||{id:v.id}),why:txt};return true}
+/* 30/12: an order whose appointment is still to come is deleted only together with it; true = the order may go */
+const vsOf=oid=>CANW()?VISITS.filter(v=>vsLive(v)&&v.oid===oid):[];
+async function vsDelGate(oid){for(const v of vsOf(oid)){const pd=vsPaid(v);
+  if(!(await vsAsk({title:'لهذه الطلبية موعد قياس',msg:`${vsName(v)} · ${vsDay(v.d).replace(/<[^>]*>/g,'')} · ${v.t}\nهل تلغيه أيضاً؟${pd?`\nالرسوم المدفوعة (${dlDh(v.fee).replace(/<[^>]*>/g,'')}) تبقى مسجّلة.`:''}`,opts:[['y','إلغاء الموعد وحذف الطلبية','main']]})))return false;
+  if(!navigator.onLine){toast('يحتاج اتصالاً بالإنترنت');return false}if(!(await vsCancelGo(v,'other','')))return false}return true}
+async function vsDelGo2(oid){if(!(await vsDelGate(oid)))return;trashIt('o',oid);if(view==='order'&&curOrder===oid)view='orders';render(true);toast('نُقلت الطلبية إلى سلة المحذوفات')}
 /* out of the list: 4 seconds to change one's mind; a paid fee stays counted in the order */
 async function vsDel(id){const v=VISITS.find(x=>x.id===id);if(!v||vsLive(v)||VS_PEND.has(id))return;
  if(v.feeAt==='agent'&&v.who!=='mgr'){if(await askDlg({title:'الرسوم ما زالت عند المندوب',msg:'سجّل أولاً أنه سلّمها لك، ثم احذف الموعد.',ok:'فتح الموعد',cancel:'رجوع'}))vsGo(id);else render(true);return}

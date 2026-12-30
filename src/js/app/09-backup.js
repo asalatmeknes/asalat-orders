@@ -68,11 +68,11 @@ function measure(list,st,rg){const R={orders:list.length,salons:0,salonCm:0,curt
   else if(it.type==='curtain'){ensureC(it);R.curtains+=q;R.curtainCm+=q*(cTotal(it)||0);cnt(R.cShapes,CSH[cshape(it)]);const n=Math.min(3,+it.layers||1);it.fabrics.slice(0,n).forEach(f=>cnt(R.fabrics,String(f||'').trim()));cnt(R.hw,hwName(it));cnt(R.mount,it.mount==='rod'?'عمود':'سكة')}
   else if(it.type==='tbig'||(it.type==='table'&&it.size!=='small'))R.bigTables+=q;else if(it.type==='tsmall'||it.type==='table')R.smallTables+=q;else if(it.type==='box')R.boxes+=q;else if(it.type==='arm')R.arms+=q;
   else cnt(R.others,(it.name||it.type||'منتج')+(it.unit?` (${it.unit})`:''),q)})});R.clients=R.clientIds.size;return R}
-function statsData(){const rg=perRange(SS.per,SS.from,SS.to),live=orders.filter(o=>inRange(o,rg)),dele=trash.o.filter(o=>inRange(o,rg)),first=new Map();
+function statsData(){const rg=perRange(SS.per,SS.from,SS.to),all=orders.filter(o=>!oWait(o)),live=all.filter(o=>inRange(o,rg)),dele=trash.o.filter(o=>inRange(o,rg)),first=new Map();
  [...orders,...trash.o].forEach(o=>{const k=o.clientId||(dn(o.client)+digits(o.client.phone)),c=oCreated(o);if(!first.has(k)||first.get(k)>c)first.set(k,c)});
  const ov={total:live.length,complete:live.filter(o=>o.status==='saved').length,drafts:live.filter(isDraft).length,deleted:dele.length,clients:new Set(live.map(o=>o.clientId||(dn(o.client)+digits(o.client.phone)))).size,newClients:[...first.entries()].filter(([k,c])=>c>=rg[0]&&c<=rg[1]&&live.some(o=>(o.clientId||(dn(o.client)+digits(o.client.phone)))===k)).length};
- const pool=SS.st==='deleted'?dele:orders,rep=pool.filter(o=>repMatch(o,SS.st)&&inRangeSt(o,rg,SS.st)),R=measure(rep,SS.st,rg);let prev=null;
- if(isFinite(rg[0])&&isFinite(rg[1])){const len=rg[1]-rg[0]+1,pr=[rg[0]-len,rg[0]-1];prev=measure((SS.st==='deleted'?trash.o:orders).filter(o=>inRangeSt(o,pr,SS.st)&&repMatch(o,SS.st)),SS.st,pr);prev.range=pr}
+ const pool=SS.st==='deleted'?dele:all,rep=pool.filter(o=>repMatch(o,SS.st)&&inRangeSt(o,rg,SS.st)),R=measure(rep,SS.st,rg);let prev=null;
+ if(isFinite(rg[0])&&isFinite(rg[1])){const len=rg[1]-rg[0]+1,pr=[rg[0]-len,rg[0]-1];prev=measure((SS.st==='deleted'?trash.o:all).filter(o=>inRangeSt(o,pr,SS.st)&&repMatch(o,SS.st)),SS.st,pr);prev.range=pr}
  return{rg,ov,R,rep,prev,live,dele}}
 const m2=cm=>Math.round(cm)/100;
 const topE=o=>Object.entries(o).filter(([k])=>k).sort((a,b)=>b[1]-a[1]);
