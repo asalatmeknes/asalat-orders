@@ -42,8 +42,12 @@ end $$;
 create or replace function public.wa_name(p_kind text) returns text language sql stable security definer set search_path = public as $$
   select case when p_kind = 'today' then 'asalat_visit_today' when p_kind = 'eve' or not coalesce((select page from public.wa_cfg where id = 1), false) then 'asalat_visit'
     when p_kind = 'again' then 'asalat_visit_wait' when p_kind = 'ok' then 'asalat_visit_confirmed' else 'asalat_visit_page' end $$;
+-- the name on a card: the full name only, as on his page (client_view); never the nickname, it is the workshop's own label (his choice, 30/12)
+create or replace function public.wa_who(p_order text) returns text language sql stable security definer set search_path = public as $$
+  select coalesce(nullif(left(btrim(regexp_replace(coalesce((select c.data->>'name' from public.docs o join public.docs c on c.path = 'clients/' || (o.data->>'clientId') where o.path = 'orders/' || p_order),''),'\s+',' ','g')),60),''),
+    nullif(left(btrim(regexp_replace(coalesce((select data->'client'->>'name' from public.docs where path = 'orders/' || p_order),''),'\s+',' ','g')),60),''), 'زبوننا العزيز') $$;
 create or replace function public.wa_visit_card(v jsonb, p_kind text) returns jsonb language plpgsql security definer set search_path = public as $$
-declare i uuid; p_name text := public.wa_name(p_kind); tel text := public.wa_tel(v->>'ph'); nm text := left(btrim(regexp_replace(coalesce(v->>'name',''),'\s+',' ','g')),60);
+declare i uuid; p_name text := public.wa_name(p_kind); tel text := public.wa_tel(v->>'ph'); nm text := public.wa_who(v->>'oid');
 begin
   update public.wa_out set st = 'old' where vid = v->>'id' and st in ('new','wait');
   insert into public.wa_out(name, order_id, test, to_tel, vid, vfor, vars, token) values (p_name, v->>'oid', (select mode <> 'live' from public.wa_cfg where id = 1), tel, v->>'id', (v->>'d') || ' ' || (v->>'t'),
@@ -171,7 +175,7 @@ exception when others then return null;
 end $$;
 drop trigger if exists wa_open on public.client_links;
 create trigger wa_open after update of opens on public.client_links for each row when (new.opens > old.opens) execute function public.wa_open();
-revoke all on function public.wa_open(), public.wa_name(text), public.wa_on(text,text), public.wa_token(text), public.wa_go(uuid), public.wa_visit_card(jsonb,text), public.wa_visit(), public.wa_take(uuid), public.wa_state(uuid,text,text,jsonb,text), public.wa_dstate(text,text,text), public.wa_press(text,text,text), public.wa_scan(timestamptz), public.wa_again(text) from public, anon, authenticated;
+revoke all on function public.wa_open(), public.wa_name(text), public.wa_who(text), public.wa_on(text,text), public.wa_token(text), public.wa_go(uuid), public.wa_visit_card(jsonb,text), public.wa_visit(), public.wa_take(uuid), public.wa_state(uuid,text,text,jsonb,text), public.wa_dstate(text,text,text), public.wa_press(text,text,text), public.wa_scan(timestamptz), public.wa_again(text) from public, anon, authenticated;
 grant execute on function public.wa_take(uuid), public.wa_state(uuid,text,text,jsonb,text), public.wa_dstate(text,text,text), public.wa_press(text,text,text) to service_role;
 grant execute on function public.wa_again(text) to authenticated;
 do $$ begin
