@@ -100,13 +100,21 @@ function vVisits(){const M=CANW(),L=vsMine(),T=atToday(),old=M?VISITS.filter(v=>
  ${now.length?`<h3 class="ath">اليوم</h3>${now.map(vsRow).join('')}`:''}${M&&nx.length?`<h3 class="ath">القادمة</h3>`:''}<div${M&&nx.length?'':' style="margin-top:12px"'}>${nx.map(vsRow).join('')||(now.length?'':'<div class="empty">لا توجد مواعيد قادمة.</div>')}</div>
  ${old.length?`<h3 class="ath">السابقة</h3><p class="note vshelp">اسحب الموعد لليسار لحذفه. الموعد الملغى يُحذف وحده بعد 30 يوماً، إلا إذا دُفعت رسومه.</p>${old.map(vsOldRow).join('')}`:''}`}
 function vsGo(id){if(VSV.id!==id)VSV.map={};VSV.id=id;VSV.f=null;VSV.err='';view='visit';render();window.scrollTo(0,0)}
-function vsFormNew(){const s=load('asalat-vsf',null);return s&&!s.name?s:{id:'v'+Date.now().toString(36)+rid(8),cid:'',ph:'',oc:'',ad:'',map:'',wk:['صالون'],d:atAdd(atToday(),1),t:'17:00',paid:false,fee:'',who:'mgr',lv:'m'}}
+function vsFormNew(){const s=load('asalat-vsf',null);return s&&!s.name?s:{id:'v'+Date.now().toString(36)+rid(8),cid:'',ph:'',oc:'',ad:'',one:'',nm:'',em:'',hs:'',map:'',wk:[],d:atAdd(atToday(),1),t:'17:00',paid:false,fee:'',who:'mgr',lv:'m'}}
 /* the client: the same way as in a new order (search, last clients, «زبون جديد») */
 const VSQ={q:'',n:null};
 const vsFound=q=>{q=q.trim();if(!q)return'';const qd=digits(q);return clients.filter(c=>!c.mergedInto&&(cMatch(c,q)||(qd&&c.cno&&String(c.cno)===String(+qd)))).slice(0,8).map(c=>cliRow(c,`data-vspk="${esc(c.id)}"`)).join('')||'<p class="note">لا يوجد زبون بهذا البحث.</p>'};
 const vsIn=(k,l,v,a='')=>`<label class="lbl" for="vsn_${k}">${l}</label><input id="vsn_${k}" data-vsn="${k}" value="${esc(v||'')}" autocomplete="off" ${a}>`,VS_TEL='inputmode="tel" lang="en" dir="ltr"';
+/* 30/12 (his words): no map link, no kind of work; the address only when he knows it, and in its parts: the client completes what is missing on his page */
+const vsAdL=x=>[x.em&&!String(x.area||'').includes(x.em)?x.em:'',x.area,x.house].filter(Boolean).join('، ');
+function vsAdF(f,c,ad){const x=c.adx&&vsAdL(c.adx)===ad?c.adx:null;f.nm=c.name||'';f.em=(x&&x.em)||c.emirate||'';f.ad=x?x.area:ad||'';f.hs=x?x.house||'':'';f.one=x&&!x.one?'':f.ad}
+const vsAdx=f=>({name:String(f.nm||'').trim(),em:f.em||'',area:f.ad.trim(),house:String(f.hs||'').trim(),...(f.one&&f.ad.trim()===f.one&&!String(f.hs||'').trim()?{one:true}:{})});
+function vsAdH(f,inp,pg){const h=`${inp('nm','الاسم الكامل (اختياري)')}<label class="lbl" for="vs_em">الإمارة</label>${emSelect('data-vsf="em" id="vs_em"',f.em)}${inp('ad','المنطقة والشارع')}${inp('hs','رقم البيت أو الشقة')}`;
+ if(!pg)return h+inp('map','رابط الموقع من واتساب أو Google Maps (اختياري)','dir="ltr" inputmode="url" autocomplete="off" placeholder="https://"');
+ const k=[f.ad&&'العنوان',f.map&&'الموقع'].filter(Boolean).join(' و');return `<details class="vsad" data-vsad${f.op?' open':''}><summary>${k?'تعديل العنوان':'إضافة العنوان بنفسي (اختياري)'}</summary><p class="note">اكتب ما تعرفه فقط. يجده الزبون مكتوباً في صفحته، ويكمل الناقص.</p>${h}</details>${k?`<p class="note">${k} عندنا: <span translate="no">${esc(f.ad?vsAdL({em:f.em,area:f.ad,house:f.hs}):'على الخريطة')}</span></p>`:''}`}
+document.addEventListener('toggle',e=>{if(e.target.dataset&&e.target.dataset.vsad!=null&&VSV.f)VSV.f.op=e.target.open?1:0},true);
 function vsCliPick(){const n=VSQ.n;return `<h3>الزبون</h3><label class="lbl" for="vscs">ابحث عن زبون (الاسم، الهاتف، رقم الزبون)</label><input id="vscs" data-vscs placeholder="ابحث…" autocomplete="off" value="${esc(VSQ.q)}"><div id="vscp">${vsFound(VSQ.q)}</div>
- ${n?`<div class="side" style="margin-top:12px"><h3>زبون جديد</h3>${vsIn('nick','اللقب',n.nick)}${vsIn('name','الاسم الكامل (اختياري)',n.name)}${vsIn('phone','الهاتف (واتساب)',n.phone,VS_TEL)}<label class="lbl" for="vsn_em">الإمارة</label>${emSelect('data-vsn="emirate" id="vsn_em"',n.emirate)}<p class="note">الاسم الكامل مطلوب فقط عند العقد.</p><p class="crerr" aria-live="polite">${esc(VSV.err)}</p><div class="row"><button class="btn main" data-vsnsave>إضافة واختيار</button><button class="btn" data-vsnx>إلغاء</button></div></div>`
+ ${n?`<div class="side" style="margin-top:12px"><h3>زبون جديد</h3>${vsIn('nick','اللقب',n.nick)}${vsIn('phone','الهاتف (واتساب)',n.phone,VS_TEL)}<p class="crerr" aria-live="polite">${esc(VSV.err)}</p><div class="row"><button class="btn main" data-vsnsave>إضافة واختيار</button><button class="btn" data-vsnx>إلغاء</button></div></div>`
  :`<div class="row"><button class="btn" data-vsnnew><i data-lucide="user-plus"></i>زبون جديد</button></div>`}
  ${recentClients().length?`<span class="lbl">آخر الزبائن</span>${recentClients().map(x=>cliRow(x,`data-vspk="${esc(x.id)}"`)).join('')}`:''}`}
 /* before any measurement the appointment may go to another client */
@@ -123,18 +131,17 @@ function vsOrdPick(){const f=VSV.f;if(f.edit&&!f.moved)return'';const L=vsOrds(f
 const VSPG={},vsPgPh=f=>{const c=clients.find(x=>x.id===f.cid);return String(f.fix?f.fix.phone:(c&&c.phone)||f.ph||'')};
 function vsPg(f){const p=vsPgPh(f),k=digits(p);if(k.length<8)return false;if(VSPG[k]===undefined||(VSPG[k]===false&&Date.now()-(VSPG['t'+k]||0)>60000)){VSPG[k]=false;VSPG['t'+k]=Date.now();crRpc('wa_page',{p_ph:p}).then(r=>{if(r===true){VSPG[k]=true;if(view==='visit'&&VSV.f){const el=document.activeElement;if(!el||!el.matches('input,textarea,select'))render(true)}}}).catch(()=>{delete VSPG[k]})}return VSPG[k]}
 /* what the client wrote goes into his file and his orders, once */
-function vsAdr(){if(!CANW()||!cliReady||!dbReady)return;for(const v of VISITS){if(!v.adx||v.adBy!=='client'||!v.adAt)continue;const id=vsCid(v),c=clients.find(x=>x.id===id);if(!c||(+c.adAt||0)>=+v.adAt||conflicts['clients/'+c.id])continue;const n=JSON.parse(JSON.stringify(c));n.name=v.adx.name||n.name;n.emirate=v.adx.em||n.emirate;n.address=v.ad||n.address;if(v.map)n.map=v.map;n.adAt=v.adAt;persistClient(n,true);syncOrdersFromClient(n)}}
+function vsAdr(){if(!CANW()||!cliReady||!dbReady)return;for(const v of VISITS){if(!v.adx||v.adBy!=='client'||!v.adAt)continue;const id=vsCid(v),c=clients.find(x=>x.id===id);if(!c||(+c.adAt||0)>=+v.adAt||conflicts['clients/'+c.id])continue;const n=JSON.parse(JSON.stringify(c));n.name=v.adx.name||n.name;n.emirate=v.adx.em||n.emirate;n.address=v.ad||n.address;if(v.ad)n.adx={name:v.adx.name,em:v.adx.em,area:v.adx.area,house:v.adx.house,...(v.adx.one?{one:true}:{})};if(v.map)n.map=v.map;n.adAt=v.adAt;persistClient(n,true);syncOrdersFromClient(n)}}
 function vsForm(){const f=VSV.f,M=vsMeas(),ed=!!f.edit,pd=ed&&vsPaid(VISITS.find(x=>x.id===f.id)||{});const inp=(k,l,a='')=>`<label class="lbl" for="vs_${k}">${l}</label><input id="vs_${k}" data-vsf="${k}" value="${esc(f[k])}" ${a||'autocomplete="off"'}>`;
  const head=`<div class="srow"><button class="nav prev" data-vsback><i data-lucide="chevron-right"></i>${ed?'الموعد':'المواعيد'}</button></div><h2 class="dlh">${f.later?'تأجيل الموعد':ed?'تعديل الموعد':'موعد جديد'}</h2><section class="card dlc">`;
  if(f.pick||(!ed&&!f.cid))return head+vsCliPick()+`<button class="btn dlwide" data-vscx>إلغاء</button></section>`;
  return head+`${vsCliCard()}${vsOrdPick()}
- ${inp('ad',vsPg(f)?'العنوان (اختياري)':'العنوان',vsPg(f)?'autocomplete="off" placeholder="اتركه فارغاً، ويكتبه الزبون من صفحته"':'')}${inp('map','رابط الموقع من واتساب أو Google Maps (اختياري)','dir="ltr" inputmode="url" autocomplete="off" placeholder="https://"')}
- <span class="lbl">نوع العمل</span><div class="segc" role="group">${['صالون','ستائر','غير ذلك'].map(w=>`<button data-vswk="${w}" aria-pressed="${f.wk.includes(w)}">${w}</button>`).join('')}</div>
+ ${vsPg(f)?'':vsAdH(f,inp,false)}
  <div class="grid2"><div>${inp('d','اليوم',`type="date" min="${atToday()}"`)}</div><div>${inp('t','الساعة','type="time"')}</div></div>
  <span class="lbl">رسوم الزيارة</span>${pd?`<p class="note">${dlDh(f.fee)} مدفوعة. لا يتغير مبلغها.</p>`:`<div class="segc" role="group"><button data-vspd="0" aria-pressed="${!f.paid}">مجانية</button><button data-vspd="1" aria-pressed="${!!f.paid}">برسوم</button></div>${f.paid?inp('fee','المبلغ (درهم)',DL_NUM)+'<p class="note">لا تُرد إذا لم يتم الاتفاق، وتُخصم من ثمن الطلبية.</p>':''}`}
  <span class="lbl">من يذهب؟</span><div class="segc vsw" role="group"><button data-vswho="mgr" aria-pressed="${f.who==='mgr'}">أنا</button>${M.map(w=>`<button data-vswho="${esc(w.id)}" aria-pressed="${f.who===w.id}" translate="no">${esc(w.name)}</button>`).join('')}</div>${M.length?'':'<p class="note">لتفويض عامل: المزيد ← العمال والصلاحيات ← العامل ← «يأخذ المقاسات».</p>'}
  ${f.who!=='mgr'?`<span class="lbl">التفويض لهذه الزيارة</span><div class="segc" role="group"><button data-vslv="m" aria-pressed="${f.lv==='m'}">المقاسات فقط</button><button data-vslv="f" aria-pressed="${f.lv==='f'}">المقاسات والاختيارات</button></div>`:''}
- <p class="crerr" aria-live="polite">${esc(VSV.err)}</p><button class="btn main dlwide" data-vssave ${VSV.busy?'disabled':''}><i data-lucide="check"></i>حفظ الموعد</button><button class="btn dlwide" data-vscx>إلغاء</button></section>`}
+ ${vsPg(f)?vsAdH(f,inp,true):''}<p class="crerr" aria-live="polite">${esc(VSV.err)}</p><button class="btn main dlwide" data-vssave ${VSV.busy?'disabled':''}><i data-lucide="check"></i>حفظ الموعد</button><button class="btn dlwide" data-vscx>إلغاء</button></section>`}
 /* what the worker measured, next to what the order already has: the manager says, product by product, what becomes of it */
 const vsOldOf=(o,it)=>(o.items||[]).map((x,i)=>[x,i]).filter(([x])=>x.type===it.type&&itStage(o,x)!=='canceled');
 const vsTo=(o,it)=>VSV.map[it.uid]||(o.status!=='saved'&&!vsOldOf(o,it).length?'add':'');
@@ -194,14 +201,14 @@ async function vsRpc(fn,a){if(VSV.busy)return null;VSV.busy=true;VSV.err='';cons
  try{const r=await crRpc(fn,{...a,p_eid:vsRpc.e});vsRpc.k=null;if(r.visit)vsPut(r.visit);if(r.order&&CANW()){const c=r.order;if(!isDirty('orders',c.id))setTimeout(()=>{mergeCol('orders',[c],true);render(true)},0)}return r}catch(e){console.warn(e);VSV.err=vsErr(e);toast(VSV.err);return null}finally{VSV.busy=false}}
 const vsNew=()=>'v'+Date.now().toString(36)+rid(8);
 async function vsSave(){const f=VSV.f,was=f.edit&&VISITS.find(x=>x.id===f.id),pd=was&&vsPaid(was),fee=pd?+was.fee:f.paid?dlN(f.fee):0,x=f.fix;let c=clients.find(y=>y.id===f.cid);const L=!f.edit||f.moved?vsOrds(f.cid):[];
- const nm=x?String(x.name||x.nick||'').trim():c?String(c.name||c.nick||'').trim():f.name,ph=x?x.phone:(c&&c.phone)||f.ph;
- const e=!nm?'اكتب لقب الزبون أو اسمه':digits(ph).length<8?'رقم الهاتف غير صحيح':L.length>1&&!f.oc?'اختر الطلبية':!f.ad.trim()&&!vsPg(f)?'اكتب العنوان':!f.wk.length?'اختر نوع العمل':!f.d||(f.d<atToday()&&!(was&&was.d===f.d&&!f.later))?'اليوم غير صحيح':f.later&&was&&was.d===f.d&&was.t===f.t?'اختر اليوم الجديد':!f.t?'اكتب الساعة':f.paid&&!(fee>0)?'اكتب مبلغ الرسوم':f.map.trim()&&!/^https:\/\//.test(f.map.trim())?'رابط الموقع يبدأ بـ https://':'';
+ const nm=x?String(x.name||x.nick||'').trim():c?String(f.nm||c.name||c.nick||'').trim():f.name,ph=x?x.phone:(c&&c.phone)||f.ph;
+ const e=!nm?'اكتب لقب الزبون أو اسمه':digits(ph).length<8?'رقم الهاتف غير صحيح':L.length>1&&!f.oc?'اختر الطلبية':!f.ad.trim()&&!vsPg(f)?'اكتب المنطقة والشارع':!f.d||(f.d<atToday()&&!(was&&was.d===f.d&&!f.later))?'اليوم غير صحيح':f.later&&was&&was.d===f.d&&was.t===f.t?'اختر اليوم الجديد':!f.t?'اكتب الساعة':f.paid&&!(fee>0)?'اكتب مبلغ الرسوم':f.map.trim()&&!/^https:\/\//.test(f.map.trim())?'رابط الموقع يبدأ بـ https://':'';
  if(e){VSV.err=e;render(true);toast(e);return}if(!navigator.onLine){VSV.err='يحتاج اتصالاً بالإنترنت';render(true);return}
  if(x){const pd8=digits(x.phone),o2=pd8!==digits(c?c.phone:f.ph)&&clients.find(y=>y.id!==f.cid&&!y.mergedInto&&digits(y.phone)===pd8);
   if(o2){const fr=vsFree(was),a=await vsAsk({title:'الرقم مسجّل لزبون آخر',msg:`${dn(o2)} مسجّل بهذا الرقم. هل تقصده؟`,opts:[...(fr?[['use','نعم، الموعد له','main']]:[]),['keep','لا، الرقم مشترك بينهما']]});if(!a)return;if(a==='use'){f.fix=null;f.cid=o2.id;f.moved=1;f.oc='';VSV.err='';render(true);toast('تغيّر الزبون. راجع الموعد ثم احفظه');return}}}
- if(vsSave.on)return;vsSave.on=1;
+ if(x)f.nm=String(x.name||'').trim();if(vsSave.on)return;vsSave.on=1;
  try{if(c){const n=JSON.parse(JSON.stringify(c));let ch=0;if(x){n.nick=String(x.nick||'').trim();n.name=String(x.name||'').trim();n.phone=x.phone.trim();ch=1}else if(!digits(n.phone)){n.phone=f.ph.trim();ch=1}
-   if(!n.address&&f.ad.trim()){n.address=f.ad.trim();ch=1}if(!n.map&&f.map.trim()){n.map=f.map.trim();ch=1}
+   const ax=vsAdx(f),al=vsAdL(ax);if(!x&&ax.name&&ax.name!==n.name){n.name=ax.name;ch=1}if(ax.em&&ax.em!==n.emirate){n.emirate=ax.em;ch=1}if(ax.area&&al!==n.address){n.address=al;if(ax.house)n.adx=ax;else delete n.adx;ch=1}if(!n.map&&f.map.trim()){n.map=f.map.trim();ch=1}
    if(ch){persistClient(n,true);if(JSON.stringify(snap(n))!==JSON.stringify(snap(c))){syncOrdersFromClient(n);orders.filter(o=>o.clientId===n.id).forEach(o=>writeDoc('orders',o,true))}c=n}}
   /* the order: the one of the appointment, his open one, or a new draft */
   const o0=was&&orders.find(y=>y.id===was.oid);let o=was&&!f.moved?o0:f.oc&&f.oc!=='new'?orders.find(y=>y.id===f.oc):f.oc!=='new'&&L.length===1?L[0]:null,mk=was&&!f.moved?!!(VSN[was.id]||{}).mk:!!f.mk;
@@ -211,16 +218,16 @@ async function vsSave(){const f=VSV.f,was=f.edit&&VISITS.find(x=>x.id===f.id),pd
   if(was&&was.who!==f.who){/* another person = another appointment; a fee already paid stays with the first one, and still counts */
    if(vsLive(was)&&!(await vsRpc('visit_act',{p_id:was.id,p_act:'x',p:{why:'swap'}}))){render(true);return}
    if(pd){fe=0;if(was.oid!==o.id){try{await flushWrites()}catch(_){}await vsRpc('visit_act',{p_id:was.id,p_act:'move',p:{to:o.id}})}}id=f.nid=f.nid||vsNew()}
-  const p={id,oid:o.id,ono:o.no||null,name:nm,ph:String(ph).trim(),cid:c?c.id:'',mk,ad:f.ad.trim(),map:f.map.trim(),wk:f.wk,d:f.d,t:f.t,fee:String(fe),who:f.who,lv:f.who==='mgr'?'f':f.lv};
+  const p={id,oid:o.id,ono:o.no||null,name:nm,ph:String(ph).trim(),cid:c?c.id:'',mk,ad:f.ad.trim()?vsAdL(vsAdx(f)):'',adx:vsAdx(f),map:f.map.trim(),wk:f.wk,d:f.d,t:f.t,fee:String(fe),who:f.who,lv:f.who==='mgr'?'f':f.lv};
   const pr=vsRpc('visit_save',{p});render(true);const r=await pr;if(!r){render(true);return}
   if(was&&f.moved&&o0&&o0.id!==o.id&&vsEmpty(o0)&&(VSN[was.id]||{}).mk)arcSet(o0.id,true);
   VSN[p.id]={...(VSN[p.id]||{}),id:p.id,name:p.name,ph:p.ph,ad:p.ad,map:p.map,wk:p.wk,cid:p.cid,mk};store('asalat-vsn',VSN);
   if(!f.edit)localStorage.removeItem('asalat-vsf');VSV.f=null;VSV.id=p.id;VSV.re=phCh?p.id:'';view='visit';render();window.scrollTo(0,0);toast(p.who==='mgr'?'حُفظ الموعد':'حُفظ الموعد، ووصل إشعار إلى '+wName(p.who));if(c&&(!was||f.moved))await vsClaim(orders.find(y=>y.id===o.id))}finally{vsSave.on=0}}
 /* leaving an edit that was not saved; go() is the way out */
-const vsDirty=()=>view==='visit'&&!!VSV.f&&!!VSV.f.edit&&JSON.stringify(VSV.f)!==VSV.orig;
+const vsDirty=()=>view==='visit'&&!!VSV.f&&!!VSV.f.edit&&JSON.stringify({...VSV.f,op:undefined})!==VSV.orig;
 async function vsOut(go){const a=await vsAsk({title:'لم تحفظ التعديل',msg:'هل تحفظه قبل الخروج؟',opts:[['save','حفظ التعديل','main'],['drop','خروج دون حفظ']]});if(!a)return;if(a==='save'){await vsSave();if(VSV.f)return}VSV.f=null;VSV.err='';go()}
 window.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-view]');if(!b||!vsDirty())return;e.stopImmediatePropagation();e.preventDefault();const w=b.dataset.view;vsOut(()=>{const x=document.querySelector(`#tabbar [data-view="${w}"]`);if(x)x.click();else{view=w;render()}})},true);
-function vsEditForm(v,later){const c=clients.find(x=>x.id===vsCid(v));VSV.f={edit:1,id:v.id,cid:c?c.id:'',name:vsName(v),ph:v.ph||'',oc:'',ad:v.ad||'',map:v.map||'',wk:v.wk||[],d:v.d,t:v.t,paid:+v.fee>0,fee:+v.fee?String(v.fee):'',who:v.who,lv:v.who==='mgr'?'m':v.lv};VSV.orig=JSON.stringify(VSV.f);if(later)VSV.f.later=1;VSV.err='';VSQ.q='';VSQ.n=null;view='visit';render();window.scrollTo(0,0);if(later){const x=$('#vs_d');if(x)x.scrollIntoView({block:'center'});toast('اختر اليوم الجديد ثم احفظ')}}
+function vsEditForm(v,later){const c=clients.find(x=>x.id===vsCid(v));VSV.f={edit:1,id:v.id,cid:c?c.id:'',name:vsName(v),ph:v.ph||'',oc:'',ad:v.ad||'',one:'',nm:'',em:'',hs:'',map:v.map||'',wk:v.wk||[],d:v.d,t:v.t,paid:+v.fee>0,fee:+v.fee?String(v.fee):'',who:v.who,lv:v.who==='mgr'?'m':v.lv};{const f=VSV.f,x=v.adx;vsAdF(f,c||{name:f.name},f.ad);if(x){f.nm=x.name||f.nm;f.em=x.em||f.em;f.ad=x.area||'';f.hs=x.house||'';f.one=x.one?f.ad:''}}VSV.orig=JSON.stringify(VSV.f);if(later)VSV.f.later=1;VSV.err='';VSQ.q='';VSQ.n=null;view='visit';render();window.scrollTo(0,0);if(later){const x=$('#vs_d');if(x)x.scrollIntoView({block:'center'});toast('اختر اليوم الجديد ثم احفظ')}}
 async function vsCancel(v){const o=orders.find(x=>x.id===v.oid),fr=n=>dlDh(n).replace(/<[^>]*>/g,'');
  const a=await vsAsk({title:'لماذا تلغي الموعد؟',msg:[v.st==='sent'?'المقاسات التي أرسلها المندوب لم تُعتمد بعد، وتُحذف مع الإلغاء.':'',vsPaid(v)?`الرسوم المدفوعة (${fr(v.fee)}) تبقى مسجّلة، وتُخصم إذا رجع الزبون.`:''].filter(Boolean).join('\n'),opts:[['later','الزبون أجّل: اختيار يوم آخر','main'],['client','الزبون ألغى'],['noans','الزبون لا يرد'],['other','سبب آخر']]});
  if(!a)return;if(a==='later'){vsEditForm(v,1);return}let txt='';if(a==='other'){txt=await askDlg({title:'سبب الإلغاء',input:'text',ok:'إلغاء الموعد',cancel:'رجوع',danger:true});if(txt==null)return}
@@ -262,16 +269,16 @@ window.addEventListener('click',async e=>{const b=e.target.closest&&e.target.clo
  if(!CANW())return;
  if(d.vswk){f.wk=f.wk.includes(d.vswk)?f.wk.filter(x=>x!==d.vswk):[...f.wk,d.vswk];keep();return}
  if(d.vspd!=null){f.paid=d.vspd==='1';keep();return}if(d.vswho){f.who=d.vswho;keep();return}if(d.vslv){f.lv=d.vslv;keep();return}
- const take=c=>{const old=clients.find(x=>x.id===(f.cid||f.cid0))||{};if(!f.ad||f.ad===old.address)f.ad=c.address||(f.edit?f.ad:'');if(!f.map||f.map===old.map)f.map=c.map||(f.edit&&!c.address?f.map:'');if(f.edit&&c.id!==f.cid0)f.moved=1;f.cid=c.id;f.pick=0;f.oc='';f.mk=false;f.fix=null;f.ph='';VSQ.q='';VSQ.n=null;keep();window.scrollTo(0,0)};
+ const take=c=>{const old=clients.find(x=>x.id===(f.cid||f.cid0))||{};const l0=vsAdL({em:f.em,area:f.ad,house:f.hs});if(!f.ad||f.ad===old.address||l0===old.address||c.address)vsAdF(f,c,c.address||(f.edit?f.ad:''));else{f.nm=c.name||'';f.em=f.em||c.emirate||''}if(!f.map||f.map===old.map)f.map=c.map||(f.edit&&!c.address?f.map:'');if(f.edit&&c.id!==f.cid0)f.moved=1;f.cid=c.id;f.pick=0;f.oc='';f.mk=false;f.fix=null;f.ph='';VSQ.q='';VSQ.n=null;keep();window.scrollTo(0,0)};
  if(d.vspk){const c=clients.find(x=>x.id===d.vspk);if(c)take(c);return}
  if(d.vsunc!=null){f.cid0=f.cid0||f.cid;if(f.edit){f.pick=1;f.fix=null}else f.cid='';VSQ.q='';VSQ.n=null;keep();window.scrollTo(0,0);return}
  if(d.vsnnew!=null){VSQ.n={nick:'',name:'',phone:'',emirate:''};VSV.err='';render(true);const x=$('#vsn_nick');if(x)x.focus();return}if(d.vsnx!=null){VSQ.n=null;VSV.err='';render(true);return}
- if(d.vsnsave!=null){const n=VSQ.n,ph=digits(n.phone);VSV.err=!(n.nick.trim()||n.name.trim())?'اكتب اللقب أو الاسم':ph.length<8?'رقم الهاتف غير صحيح':'';if(VSV.err){render(true);toast(VSV.err);return}
+ if(d.vsnsave!=null){const n=VSQ.n,ph=digits(n.phone);VSV.err=!(n.nick.trim()||n.name.trim())?'اكتب اللقب':ph.length<8?'رقم الهاتف غير صحيح':'';if(VSV.err){render(true);toast(VSV.err);return}
   const dup=clients.find(c=>!c.mergedInto&&digits(c.phone)===ph);if(dup){if(await askDlg({title:'زبون موجود بنفس الهاتف',msg:`${dn(dup)} مسجّل بالرقم نفسه. استعماله بدل إنشاء زبون مكرر؟`,ok:'استعمال الزبون الموجود',cancel:'إلغاء'}))take(dup);return}
   const c=newClient({nick:n.nick.trim(),name:n.name.trim(),phone:n.phone.trim(),emirate:n.emirate});assignCno(c);persistClient(c,true);take(c);return}
  if(d.vsfix!=null){const c=clients.find(x=>x.id===f.cid);f.fix=c?{nick:c.nick||'',name:c.name||'',phone:c.phone||''}:{nick:'',name:f.name,phone:f.ph};render(true);return}if(d.vsfixx!=null){delete f.fix;VSV.err='';render(true);return}
  if(d.vsoc){f.oc=d.vsoc;keep();return}
- if(d.vsagain!=null){const c=clients.find(x=>x.id===vsCid(v)),n=VSN[v.id]||{};localStorage.removeItem('asalat-vsf');VSV.f={...vsFormNew(),cid:c.id,ad:n.ad||c.address||'',map:n.map||c.map||'',wk:n.wk&&n.wk.length?n.wk:['صالون']};VSV.err='';render();window.scrollTo(0,0);return}
+ if(d.vsagain!=null){const c=clients.find(x=>x.id===vsCid(v)),n=VSN[v.id]||{};localStorage.removeItem('asalat-vsf');VSV.f={...vsFormNew(),cid:c.id,map:n.map||c.map||''};vsAdF(VSV.f,c,n.ad||c.address||'');VSV.err='';render();window.scrollTo(0,0);return}
  if(d.vsdel!=null){vsDel(v.id);return}
  if(d.vsundo){clearTimeout(VS_PEND.get(d.vsundo));VS_PEND.delete(d.vsundo);render(true);return}
  if(d.vssave!=null){vsSave();return}
@@ -291,3 +298,11 @@ document.addEventListener('input',e=>{const t=e.target,d=t.dataset||{};if(d.chv)
 document.addEventListener('change',e=>{const t=e.target,d=t.dataset||{};if(d.vsmap)VSV.map[d.vsmap]=t.value;else if(d.vsn){const x=VSQ.n||(VSV.f&&VSV.f.fix);if(x)x[d.vsn]=t.value}});
 /* a text still waiting is saved before the next press is handled */
 document.addEventListener('focusout',e=>{if(e.target.dataset&&e.target.dataset.chv&&chSet.p){clearTimeout(chSet.t);chSet.p();if(view==='deal')setTimeout(()=>{if(!(document.activeElement&&document.activeElement.matches('input,textarea,select')))render(true)},250)}});
+/* ---------- 30/12: the key of Google's map (the client picks his house on it). Kept by the server, never shown again here ---------- */
+const MAPK={has:null,err:'',busy:false};
+async function mapkLoad(){if(MAPK.on)return;MAPK.on=1;try{MAPK.has=!!(await crRpc('map_key_has',{}))}catch(e){MAPK.err=/offline/.test(String(e.message))?'يحتاج اتصالاً بالإنترنت':'غير متاح الآن'}if(view==='settings')render(true)}
+function mapSetHtml(){if(MAPK.has==null&&!MAPK.err)setTimeout(mapkLoad,0);
+ return `<p class="note">بها يحدد الزبون بيته على الخريطة عند تأكيد موعد القياس. بدون مفتاح يرسل موقعه أو رابطاً.</p><div class="item"><span class="grow"><b>المفتاح</b><small>${MAPK.has==null?MAPK.err||'…':MAPK.has?'<span class="okc">محفوظ ✓</span>':'غير مضاف'}</small></span>${MAPK.has?'<button class="btn" data-mapk="del">حذف</button>':''}</div>
+ <label class="lbl" for="mapk">${MAPK.has?'مفتاح جديد':'ألصق المفتاح هنا'}</label><input id="mapk" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false" data-ffree><button class="btn main dlwide" data-mapk="save"><i data-lucide="check"></i>حفظ المفتاح</button>`}
+document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-mapk]');if(!b||MAPK.busy)return;const del=b.dataset.mapk==='del',k=del?'':(($('#mapk')||{}).value||'').trim();if(!del&&!/^[A-Za-z0-9_-]{20,100}$/.test(k)){toast('المفتاح غير صحيح. انسخه كاملاً من Google');return}
+ if(del&&!(await askDlg({title:'حذف مفتاح الخريطة؟',msg:'لن تفتح الخريطة عند الزبائن حتى تضيف مفتاحاً آخر.',ok:'حذف',danger:true})))return;MAPK.busy=true;try{MAPK.has=!!(await crRpc('map_key_set',{p_key:k}));MAPK.err='';toast(del?'حُذف المفتاح':'حُفظ المفتاح')}catch(x){toast(/offline/.test(String(x.message))?'يحتاج اتصالاً بالإنترنت':'تعذّر الحفظ. حاول مرة أخرى')}MAPK.busy=false;render(true)});

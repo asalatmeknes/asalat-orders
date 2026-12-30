@@ -11,6 +11,7 @@ alter table public.wa_cfg drop constraint if exists wa_cfg_mode_check;
 alter table public.wa_cfg add constraint wa_cfg_mode_check check (mode in ('off','test','live'));
 alter table public.wa_cfg add column if not exists live text[] not null default '{}';
 alter table public.wa_cfg add column if not exists page boolean not null default false;
+alter table public.wa_cfg add column if not exists map_key text;   -- the key of Google's map (it is seen in the page: it must be limited to this site in Google's console); written by the manager in the settings
 alter table public.wa_out drop constraint if exists wa_out_st_check;
 alter table public.wa_out add constraint wa_out_st_check check (st in ('new','go','sent','failed','wait','done','old'));
 alter table public.wa_out add column if not exists vid text, add column if not exists vfor text, add column if not exists vars jsonb not null default '[]', add column if not exists token text;
@@ -138,7 +139,7 @@ begin
   select data into v from public.docs where path = 'visits/' || p_id for update;
   if v is null or v->>'st' <> 'new' or coalesce(v->>'cf','') <> '' or ((v->>'d') || ' ' || (v->>'t'))::timestamp <= (now() at time zone 'Asia/Dubai') then raise exception 'step'; end if;
   if v->'wa'->>'day' = td::text and v->'wa'->>'s' <> 'failed' then raise exception 'today'; end if;
-  n := case when (v->>'d')::date = td then 'today' else 'again' end;
+  n := case when (v->>'d')::date = td and not coalesce((select page from public.wa_cfg where id = 1), false) then 'today' else 'again' end;
   if not public.wa_on(public.wa_name(n), public.wa_tel(v->>'ph')) then raise exception 'off'; end if;
   v := v || jsonb_build_object('wa', public.wa_visit_card(v, n)); perform public.fput('visits/' || p_id, v);
   return jsonb_build_object('ok', true, 'visit', v);
@@ -151,7 +152,7 @@ begin
   for r in select path, data from public.docs where col = 'visits' and data->>'st' = 'new' and data ? 'wa' and (data->>'d')::date between w::date and w::date + 1 and coalesce(data->>'cf','') in ('','ok') for update loop
     v := r.data; early := v->>'t' < '11:00'; due := case when early then (v->>'d')::date - 1 + time '22:00' else (v->>'d')::date + time '09:00' end;
     if w < due or w >= due + interval '1 hour' or (to_timestamp((v->'wa'->>'at')::bigint/1000.0) at time zone 'Asia/Dubai') > due - interval '3 hours' or v->>'here' is not null then continue; end if;
-    nm := case when early then 'eve' else 'today' end;
+    nm := case when coalesce(v->>'cf','') = '' and coalesce((select page from public.wa_cfg where id = 1), false) then 'again' when early then 'eve' else 'today' end;   -- not confirmed yet: his page, where his address is asked; never a press
     if not public.wa_on(public.wa_name(nm), public.wa_tel(v->>'ph')) or not public.att_once('waday|' || (v->>'id') || '|' || (v->>'d') || (v->>'t')) then continue; end if;
     perform public.fput(r.path, v || jsonb_build_object('wa', public.wa_visit_card(v, nm))); n := n + 1;
   end loop;
@@ -170,42 +171,75 @@ end $$;
 -- his address, written by himself once he has confirmed (agreed 30/12): adx {name, em, area, house, note}, ad the same in one line, map, adBy 'client', adAt, adOld what was there before
 create or replace function public.wa_page(p_ph text) returns boolean language sql stable security definer set search_path = public as $$
   select coalesce((select page from public.wa_cfg where id = 1), false) and public.wa_on('asalat_visit_page', public.wa_tel(p_ph)) $$;
-create or replace function public.visit_addr(v jsonb) returns jsonb language plpgsql stable security definer set search_path = public as $$
-declare o jsonb; c jsonb;
+create or replace function public.map_key() returns text language sql stable security definer set search_path = public as $$ select nullif(map_key,'') from public.wa_cfg where id = 1 $$;
+create or replace function public.map_key_set(p_key text) returns boolean language plpgsql security definer set search_path = public as $$
 begin
-  if v ? 'adx' then return (v->'adx') || jsonb_build_object('map', coalesce(v->>'map','') <> ''); end if;
+  if not public.is_manager() then raise exception 'forbidden'; end if;
+  if btrim(coalesce(p_key,'')) !~ '^([A-Za-z0-9_-]{20,100})?$' then raise exception 'key'; end if;
+  update public.wa_cfg set map_key = nullif(btrim(p_key),'') where id = 1; return public.map_key() is not null;
+end $$;
+create or replace function public.map_key_has() returns boolean language sql stable security definer set search_path = public as $$ select public.is_manager() and public.map_key() is not null $$;
+create or replace function public.addr_line(x jsonb) returns text language sql immutable as $$
+  select left(concat_ws('، ', case when position(coalesce(x->>'em','') in coalesce(x->>'area','')) = 0 then nullif(x->>'em','') end, nullif(x->>'area',''), nullif(x->>'house','')), 300) $$;
+-- what is known of his address: {name, em, area, house, note, one: the address is one old line, map, lat, lng}
+create or replace function public.visit_addr(v jsonb) returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare o jsonb; c jsonb; x jsonb; m text[];
+begin
   select data into o from public.docs where path = 'orders/' || (v->>'oid');
   select data into c from public.docs where path = 'clients/' || coalesce(o->>'clientId','-');
-  return jsonb_build_object('name', coalesce(nullif(btrim(c->>'name'),''), btrim(o->'client'->>'name'), ''), 'em', coalesce(nullif(c->>'emirate',''), o->'client'->>'emirate', ''), 'area', coalesce(v->>'ad',''), 'house', '', 'note', '', 'map', coalesce(v->>'map','') <> '', 'one', coalesce(v->>'ad','') <> '');
+  if v ? 'adx' then x := v->'adx';
+  elsif jsonb_typeof(c->'adx') = 'object' and public.addr_line(c->'adx') = v->>'ad' then x := c->'adx';
+  else x := jsonb_build_object('area', coalesce(v->>'ad','')) || case when coalesce(v->>'ad','') <> '' then '{"one":true}'::jsonb else '{}'::jsonb end; end if;
+  m := regexp_match(coalesce(v->>'map',''), '[?&](?:q|query)=(-?\d{1,3}\.\d+),(-?\d{1,3}\.\d+)');
+  return jsonb_build_object('name', coalesce(nullif(x->>'name',''), nullif(btrim(c->>'name'),''), btrim(o->'client'->>'name'), ''), 'em', coalesce(nullif(x->>'em',''), nullif(c->>'emirate',''), o->'client'->>'emirate', ''),
+    'area', coalesce(x->>'area',''), 'house', coalesce(x->>'house',''), 'note', coalesce(x->>'note',''), 'one', coalesce((x->>'one')::boolean,false), 'map', coalesce(v->>'map','') <> '')
+    || case when m is not null then jsonb_build_object('lat', m[1]::numeric, 'lng', m[2]::numeric) else '{}'::jsonb end;
 end $$;
-create or replace function public.client_addr(p_token text, p jsonb) returns jsonb language plpgsql security definer set search_path = public as $$
-declare v_oid text; v jsonb; x jsonb; ad text; k text; old text; n int;
+-- his name, address and house, checked and written into the appointment (the caller saves v)
+create or replace function public.visit_addr_put(v jsonb, p jsonb) returns jsonb language plpgsql security definer set search_path = public as $$
+declare x jsonb := '{}'; k text; ad text; old text := coalesce(v->>'ad',''); was jsonb := public.visit_addr(v); one boolean; n int := coalesce((v->>'adn')::int,0) + 1;
 begin
-  if p_token is null or length(p_token) < 10 or p is null or pg_column_size(p) > 4000 then raise exception 'bad_link'; end if;
+  if p is null or jsonb_typeof(p) <> 'object' or pg_column_size(p) > 4000 then raise exception 'fields'; end if;
+  foreach k in array array['name','em','area','house','note'] loop x := x || jsonb_build_object(k, btrim(regexp_replace(coalesce(p->>k,''), '\s+', ' ', 'g'))); end loop;
+  if not public.visit_clean(x) then raise exception 'chars'; end if;
+  one := (was->>'one')::boolean and x->>'area' = was->>'area' and x->>'house' = '';
+  if length(x->>'name') not between 3 and 80 or length(x->>'area') not between 3 and 200 or length(x->>'house') > 60 or length(x->>'note') > 200 or (x->>'house' = '' and not one)
+    or not (x->>'em' = any(array['أبوظبي','دبي','الشارقة','عجمان','أم القيوين','رأس الخيمة','الفجيرة'])) then raise exception 'fields'; end if;
+  if one then x := x || '{"one":true}'::jsonb; end if;
+  if p ? 'link' then
+    if length(p->>'link') > 500 or p->>'link' !~ '^https://(maps\.app\.goo\.gl/|goo\.gl/maps/|maps\.google\.[a-z.]{2,6}/|(www\.)?google\.[a-z.]{2,6}/maps)[^\s"''<>`]*$' then raise exception 'map'; end if;
+    v := v || jsonb_build_object('map', p->>'link');
+  elsif jsonb_typeof(p->'lat') = 'number' and jsonb_typeof(p->'lng') = 'number' and ((p->>'lat')::numeric is distinct from (was->>'lat')::numeric or (p->>'lng')::numeric is distinct from (was->>'lng')::numeric) then
+    if (p->>'lat')::numeric not between 22.4 and 26.4 or (p->>'lng')::numeric not between 51 and 56.7 then raise exception 'map'; end if;   -- the Emirates
+    v := v || jsonb_build_object('map', 'https://www.google.com/maps?q=' || round((p->>'lat')::numeric,6) || ',' || round((p->>'lng')::numeric,6));
+  end if;
+  if coalesce(v->>'map','') = '' then raise exception 'map'; end if;
+  ad := public.addr_line(x);
+  v := (v - 'adOld') || jsonb_build_object('adx', x, 'ad', ad, 'name', x->>'name', 'adBy', 'client', 'adAt', public.fnow(), 'adn', n) || case when old <> '' and old <> ad and position(old in ad) = 0 then jsonb_build_object('adOld', old) else '{}'::jsonb end;
+  update public.docs set data = data || jsonb_build_object('name', v->>'name', 'ad', ad, 'map', v->>'map') where path = 'visitn/' || (v->>'id');
+  return v;
+end $$;
+-- he corrects it after having confirmed
+create or replace function public.client_addr(p_token text, p jsonb) returns jsonb language plpgsql security definer set search_path = public as $$
+declare v_oid text; v jsonb; o jsonb;
+begin
+  if p_token is null or length(p_token) < 10 then raise exception 'bad_link'; end if;
   select order_id into v_oid from public.client_links where token = p_token;
   if v_oid is null then raise exception 'bad_link'; end if;
   if not exists(select 1 from public.docs where path = 'orders/' || v_oid and not data ? 'deleted' and data->>'status' in ('saved','draft')) then raise exception 'bad_link'; end if;
-  select data into v from public.docs where col = 'visits' and data->>'oid' = v_oid and data->>'st' = 'new' order by (data->>'at')::bigint desc limit 1 for update;
-  if v is null or (v->>'d')::date < (now() at time zone 'Asia/Dubai')::date or v->>'cf' is distinct from 'ok' or v->'wa'->>'pg' is distinct from 'true' then raise exception 'changed'; end if;
-  n := coalesce((v->>'adn')::int,0) + 1; if n > 20 then raise exception 'many'; end if;
-  x := '{}'::jsonb;
-  foreach k in array array['name','em','area','house','note'] loop x := x || jsonb_build_object(k, btrim(regexp_replace(coalesce(p->>k,''), '\s+', ' ', 'g'))); end loop;
-  if not public.visit_clean(x) then raise exception 'chars'; end if;
-  if length(x->>'name') not between 3 and 80 or length(x->>'area') not between 3 and 200 or length(x->>'house') > 60 or length(x->>'note') > 200 or (x->>'house' = '' and coalesce(v->>'ad','') = '')
-    or not (x->>'em' = any(array['أبوظبي','دبي','الشارقة','عجمان','أم القيوين','رأس الخيمة','الفجيرة'])) then raise exception 'fields'; end if;
-  ad := left(concat_ws('، ', case when position(x->>'em' in x->>'area') = 0 then x->>'em' end, x->>'area', nullif(x->>'house','')), 300);
-  old := coalesce(v->>'ad','');
-  if jsonb_typeof(p->'lat') = 'number' and jsonb_typeof(p->'lng') = 'number' and (p->>'lat')::numeric between -90 and 90 and (p->>'lng')::numeric between -180 and 180 then
-    v := v || jsonb_build_object('map', 'https://www.google.com/maps?q=' || round((p->>'lat')::numeric,6) || ',' || round((p->>'lng')::numeric,6)); end if;
-  v := (v - 'adOld') || jsonb_build_object('adx', x, 'ad', ad, 'name', x->>'name', 'adBy', 'client', 'adAt', public.fnow(), 'adn', n) || case when old <> '' and old <> ad then jsonb_build_object('adOld', old) else '{}'::jsonb end;
+  select data into o from public.docs where col = 'visits' and data->>'oid' = v_oid and data->>'st' = 'new' order by (data->>'at')::bigint desc limit 1 for update;
+  if o is null or (o->>'d')::date < (now() at time zone 'Asia/Dubai')::date or o->>'cf' is distinct from 'ok' or o->'wa'->>'pg' is distinct from 'true' then raise exception 'changed'; end if;
+  if coalesce((o->>'adn')::int,0) >= 20 then raise exception 'many'; end if;
+  v := public.visit_addr_put(o, p);
   perform public.fput('visits/' || (v->>'id'), v);
-  update public.docs set data = data || jsonb_build_object('name', v->>'name', 'ad', ad, 'map', coalesce(v->>'map','')) where path = 'visitn/' || (v->>'id');
-  if old <> ad then
+  if (o->>'ad', o->>'map') is distinct from (v->>'ad', v->>'map') then
     perform public.fput('fnotes/n' || replace(gen_random_uuid()::text,'-',''), jsonb_build_object('k','vcad','to','mgr','vid',v->>'id','title',v->>'name','from',v->>'name','at',public.fnow(),'d',v->>'d','t',v->>'t'));
     if v->>'who' <> 'mgr' then perform public.visit_note(v, 'vsch', v->>'who'); end if;
   end if;
   return jsonb_build_object('ok', true, 'visit', public.visit_client(v_oid));
 end $$;
+revoke all on function public.map_key(), public.map_key_set(text), public.map_key_has(), public.addr_line(jsonb), public.visit_addr_put(jsonb,jsonb) from public, anon, authenticated;
+grant execute on function public.map_key_set(text), public.map_key_has() to authenticated;
 revoke all on function public.wa_page(text), public.visit_addr(jsonb), public.client_addr(text,jsonb) from public, anon, authenticated;
 grant execute on function public.wa_page(text) to authenticated; grant execute on function public.client_addr(text,jsonb) to anon, authenticated;
 -- he opened his page (never the manager's own look: client_view does not count it)

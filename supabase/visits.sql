@@ -49,7 +49,7 @@ create or replace function public.visit_strip(v jsonb) returns jsonb language sq
 -- the manager: make or change an appointment
 create or replace function public.visit_save(p jsonb, p_eid text) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare v jsonb; n jsonb; i text := p->>'id'; f numeric; td date := (now() at time zone 'Asia/Dubai')::date;
+declare v jsonb; n jsonb; x jsonb; i text := p->>'id'; f numeric; td date := (now() at time zone 'Asia/Dubai')::date;
 begin
   if not public.is_manager() then raise exception 'forbidden'; end if;
   if coalesce(i,'') !~ '^[A-Za-z0-9_-]{6,40}$' or coalesce(p->>'oid','') !~ '^[A-Za-z0-9_-]{2,60}$' then raise exception 'bad_id'; end if;
@@ -70,6 +70,12 @@ begin
   n := coalesce(v, jsonb_build_object('id', i, 'st', 'new', 'feeAt', '', 'at', public.fnow())) || jsonb_build_object('oid', p->>'oid', 'ono', p->'ono', 'name', left(btrim(p->>'name'),120), 'ph', left(btrim(p->>'ph'),40), 'ad', left(btrim(p->>'ad'),300),
     'map', case when length(p->>'map') <= 500 and p->>'map' ~ '^https://[^\s"''<>`]+$' then p->>'map' else '' end, 'wk', coalesce(p->'wk','[]'::jsonb), 'd', (p->>'d')::date::text, 't', p->>'t', 'fee', f, 'who', p->>'who', 'lv', p->>'lv');
   if v is not null and (v->>'d', v->>'t') is distinct from (n->>'d', n->>'t') then n := n - array['cf','cfBy','cfAt','ask','no']; end if;   -- another time: the client confirms again
+  -- 30/12: the parts of the address he wrote himself, so that the client completes only what is missing (visit_addr); what the client wrote stays his while it is not changed
+  if jsonb_typeof(p->'adx') = 'object' then
+    x := jsonb_strip_nulls(jsonb_build_object('name', left(btrim(translate(coalesce(p->'adx'->>'name',''),'<>"`','    ')),80), 'em', left(btrim(translate(coalesce(p->'adx'->>'em',''),'<>"`','    ')),20), 'area', left(btrim(translate(coalesce(p->'adx'->>'area',''),'<>"`','    ')),200), 'house', left(btrim(translate(coalesce(p->'adx'->>'house',''),'<>"`','    ')),60), 'one', case when p->'adx'->>'one' = 'true' then true end));
+    n := n || jsonb_build_object('ad', case when x->>'area' = '' and x->>'house' = '' then '' else public.addr_line(x) end);
+    if not coalesce(v->>'adBy' = 'client' and (v->'adx') - array['note','one'] = x - 'one', false) then n := (n - array['adBy','adOld']) || jsonb_build_object('adx', x, 'adBy', 'mgr'); end if;
+  end if;
   perform public.fput('visits/' || i, n);
   perform public.fput('visitn/' || i, coalesce((select data from public.docs where path = 'visitn/' || i), '{}'::jsonb) || jsonb_build_object('id', i, 'name', n->>'name', 'ph', n->>'ph', 'ad', n->>'ad', 'map', n->>'map', 'wk', n->'wk',
     'cid', left(coalesce(p->>'cid',''),60), 'mk', coalesce((p->>'mk')::boolean,false)));

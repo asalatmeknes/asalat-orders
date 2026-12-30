@@ -17,12 +17,12 @@ begin
   select x->>'name' into w from public.docs d, jsonb_array_elements(coalesce(d.data->'workers','[]'::jsonb)) x where d.path = 'meta/staff' and x->>'id' = v->>'who';
   return jsonb_strip_nulls(jsonb_build_object('st','new','d',v->>'d','t',v->>'t','ad',v->>'ad','fee',(v->>'fee')::numeric,'paid',coalesce(v->>'feeAt','') in ('agent','mgr','bank'),
     'wk',v->'wk','cf',coalesce(v->>'cf',''),'ask',v->'ask','no',v->'no','w',case when v->>'cf' = 'ok' then w end,'today',(now() at time zone 'Asia/Dubai')::date::text,'hi',(v->'wa'->>'pg')::boolean,
-    'adr',case when v->>'cf' = 'ok' and (v->'wa'->>'pg')::boolean then public.visit_addr(v) end,'adk',case when v->>'adBy' = 'client' then true end));   -- hi: his page begins with this card (wa_visit.sql)
+    'adr',case when (v->'wa'->>'pg')::boolean then public.visit_addr(v) end,'mk',case when (v->'wa'->>'pg')::boolean then public.map_key() end,'adk',case when v->>'adBy' = 'client' then true end));   -- hi: his page begins with this card (wa_visit.sql)
 end $$;
 
 create or replace function public.client_visit(p_token text, p_act text, p jsonb) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare v_oid text; v jsonb; o jsonb; td date := (now() at time zone 'Asia/Dubai')::date; k text; ask jsonb; t text;
+declare v_oid text; v jsonb; o jsonb; td date := (now() at time zone 'Asia/Dubai')::date; k text; ask jsonb; t text; ad0 text;
 begin
   if p_token is null or length(p_token) < 10 then raise exception 'bad_link'; end if;
   select order_id into v_oid from public.client_links where token = p_token;
@@ -32,6 +32,9 @@ begin
   select data into v from public.docs where col = 'visits' and data->>'oid' = v_oid and data->>'st' = 'new' order by (data->>'at')::bigint desc limit 1 for update;
   if v is null or (v->>'d')::date < td or p->>'d0' is distinct from v->>'d' or p->>'t0' is distinct from v->>'t' then raise exception 'changed'; end if;   -- he answers the time he read
   if coalesce((v->>'cfn')::int,0) >= 20 then raise exception 'many'; end if;
+  ad0 := v->>'ad';
+  -- 30/12 (his rule): from the card's page nothing is confirmed, and no other time asked, before his name, his address and his house on the map are there
+  if v->'wa'->>'pg' = 'true' and p_act in ('ok','ask') and v->>'cf' is distinct from 'ok' then v := public.visit_addr_put(v, coalesce(p->'adr', public.visit_addr(v))); end if;
   if p_act = 'ok' then
     if v->>'cf' = 'ok' then return jsonb_build_object('ok', true, 'visit', public.visit_client(v_oid)); end if;
     v := (v - 'ask' - 'no') || '{"cf":"ok"}'::jsonb; k := 'vcok';
@@ -46,6 +49,7 @@ begin
   else raise exception 'bad'; end if;
   v := v || jsonb_build_object('cfBy','client','cfAt',public.fnow(),'cfn',coalesce((v->>'cfn')::int,0) + 1);
   perform public.fput('visits/' || (v->>'id'), v);
+  if p_act = 'ok' and v->>'who' <> 'mgr' and v->>'ad' is distinct from ad0 then perform public.visit_note(v, 'vsch', v->>'who'); end if;   -- who goes learns the address
   t := coalesce(nullif(v->>'name',''), '');
   perform public.fput('fnotes/n' || replace(gen_random_uuid()::text,'-',''), jsonb_build_object('k',k,'to','mgr','vid',v->>'id','title',t,'from',t,'at',public.fnow(),'d',coalesce(ask->>'d',v->>'d'),'t',coalesce(ask->>'t',v->>'t')));
   return jsonb_build_object('ok', true, 'visit', public.visit_client(v_oid));
