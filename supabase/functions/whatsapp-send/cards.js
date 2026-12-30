@@ -4,6 +4,7 @@ const L = "wa-logo.jpg", S = "wa-salon.jpg", T = "https://asalatmeknes.github.io
 export const CARDS = {
   asalat_welcome: null,   // sent by hand from YCloud, not from here
   asalat_visit: { n: 3, h: L, b: ["visit_ok", "u"] }, asalat_visit_today: { n: 2, h: L, b: ["visit_here", "u"] },
+  asalat_visit_page: { n: 3, h: L, b: ["u"] }, asalat_visit_wait: { n: 3, h: L, b: ["u"] }, asalat_visit_confirmed: { n: 3, h: L, b: ["u"] },   // waiting for Meta since 30/12
   asalat_design_ready: { n: 1, h: S, b: ["u"] }, asalat_design_changed: { n: 1, h: S, b: ["u"] }, asalat_design_confirm: { n: 2, h: S, b: ["design_ok"] },
   asalat_offer_ready_2: { n: 1, h: L, b: ["u"] }, asalat_offer_reminder_2: { n: 1, h: L, b: ["u"] }, asalat_offer_confirm: { n: 3, h: L, b: ["offer_ok"] },
   asalat_contract_info: { n: 2, h: L, b: ["u"] }, asalat_contract_info_fix: { n: 2, h: L, b: ["u"] }, asalat_contract_ready: { n: 3, h: L, b: ["u"] },

@@ -2,12 +2,15 @@
 -- Asalat Orders - the measuring appointment through WhatsApp (chosen 30/12/2026: the card leaves by itself when the appointment is saved)
 -- Run AFTER wa.sql, visits.sql, client_link.sql, client_visit.sql (re-runnable; changes no existing appointment).
 --   wa_cfg.mode : 'off'  nothing leaves | 'test' only the appointments whose phone is test_to | 'live' every client, and only the cards named in wa_cfg.live
---   visits/<id> gains wa {k the time and phone it was sent for, id the card, n its name, s 'go'|'sent'|'delivered'|'read'|'failed', at, day}, here = he said this morning that he is there
+--   visits/<id> gains wa {k the time and phone it was sent for, id the card, n its name, s 'go'|'sent'|'delivered'|'read'|'failed', at, day, pg}, here = he said this morning that he is there, op = he opened his page
+--   wa_cfg.page (agreed 30/12): false = the first cards, confirmed by a press. true = the card opens his page and he confirms there (asalat_visit_page),
+--     one reminder the next day at 10:00 (asalat_visit_wait), a card when the manager accepts his other time (asalat_visit_confirmed); the day's card stays a press.
 --   A press counts only for the time written on its card. Another time = another card, and the old one is dead.
 -- =====================================================================
 alter table public.wa_cfg drop constraint if exists wa_cfg_mode_check;
 alter table public.wa_cfg add constraint wa_cfg_mode_check check (mode in ('off','test','live'));
 alter table public.wa_cfg add column if not exists live text[] not null default '{}';
+alter table public.wa_cfg add column if not exists page boolean not null default false;
 alter table public.wa_out drop constraint if exists wa_out_st_check;
 alter table public.wa_out add constraint wa_out_st_check check (st in ('new','go','sent','failed','wait','done','old'));
 alter table public.wa_out add column if not exists vid text, add column if not exists vfor text, add column if not exists vars jsonb not null default '[]', add column if not exists token text;
@@ -36,17 +39,21 @@ begin
 exception when others then null;   -- wa_scan sends it again
 end $$;
 -- the card of an appointment; gives what is written in the appointment
-create or replace function public.wa_visit_card(v jsonb, p_name text) returns jsonb language plpgsql security definer set search_path = public as $$
-declare i uuid; tel text := public.wa_tel(v->>'ph'); nm text := left(btrim(regexp_replace(coalesce(v->>'name',''),'\s+',' ','g')),60);
+create or replace function public.wa_name(p_kind text) returns text language sql stable security definer set search_path = public as $$
+  select case when p_kind = 'today' then 'asalat_visit_today' when p_kind = 'eve' or not coalesce((select page from public.wa_cfg where id = 1), false) then 'asalat_visit'
+    when p_kind = 'again' then 'asalat_visit_wait' when p_kind = 'ok' then 'asalat_visit_confirmed' else 'asalat_visit_page' end $$;
+create or replace function public.wa_visit_card(v jsonb, p_kind text) returns jsonb language plpgsql security definer set search_path = public as $$
+declare i uuid; p_name text := public.wa_name(p_kind); tel text := public.wa_tel(v->>'ph'); nm text := left(btrim(regexp_replace(coalesce(v->>'name',''),'\s+',' ','g')),60);
 begin
   update public.wa_out set st = 'old' where vid = v->>'id' and st in ('new','wait');
   insert into public.wa_out(name, order_id, test, to_tel, vid, vfor, vars, token) values (p_name, v->>'oid', (select mode <> 'live' from public.wa_cfg where id = 1), tel, v->>'id', (v->>'d') || ' ' || (v->>'t'),
     case when p_name = 'asalat_visit_today' then jsonb_build_array(nm, v->>'t') else jsonb_build_array(nm, public.wa_day((v->>'d')::date), v->>'t') end, public.wa_token(v->>'oid')) returning id into i;
   perform public.wa_go(i);
-  return jsonb_build_object('id', i, 'n', p_name, 's', 'go', 'at', public.fnow(), 'day', (now() at time zone 'Asia/Dubai')::date::text, 'k', (v->>'d') || ' ' || (v->>'t') || ' ' || tel || case when (v->>'no')::boolean then ' no' else '' end);
+  return jsonb_build_object('id', i, 'n', p_name, 's', 'go', 'at', public.fnow(), 'day', (now() at time zone 'Asia/Dubai')::date::text, 'k', (v->>'d') || ' ' || (v->>'t') || ' ' || tel || case when (v->>'no')::boolean then ' no' else '' end)
+    || case when (select page from public.wa_cfg where id = 1) then '{"pg":true}'::jsonb else '{}'::jsonb end;
 end $$;
 create or replace function public.wa_visit() returns trigger language plpgsql security definer set search_path = public as $$
-declare v jsonb := new.data; o jsonb; k text;
+declare v jsonb := new.data; o jsonb; k text; kd text;
 begin
   if tg_op = 'UPDATE' then o := old.data;
   elsif exists(select 1 from public.docs where path = new.path) then return new; end if;   -- fput(): the insert that becomes an update passes here first
@@ -55,14 +62,15 @@ begin
     return new;
   end if;
   k := (v->>'d') || ' ' || (v->>'t') || ' ' || public.wa_tel(v->>'ph') || case when (v->>'no')::boolean then ' no' else '' end;
-  if o->>'st' = 'new' and (o->>'d', o->>'t') is distinct from (v->>'d', v->>'t') then update public.wa_out set st = 'old' where vid = v->>'id' and st in ('new','wait'); v := v - 'here'; new.data := v; end if;
+  if o->>'st' = 'new' and (o->>'d', o->>'t') is distinct from (v->>'d', v->>'t') then update public.wa_out set st = 'old' where vid = v->>'id' and st in ('new','wait'); v := v - 'here' - 'op'; new.data := v; end if;
   if v->'wa'->>'k' = k then return new; end if;
   -- only a new appointment, another time, another phone, or «not possible»: nothing leaves for a change of the address, or for appointments made before
   if o->>'st' = 'new' and (o->>'d', o->>'t', public.wa_tel(o->>'ph'), coalesce(o->>'no','')) is not distinct from (v->>'d', v->>'t', public.wa_tel(v->>'ph'), coalesce(v->>'no','')) then return new; end if;
   if v->>'cf' = 'ask' or v->>'cf' = 'xr' or ((v->>'d') || ' ' || (v->>'t'))::timestamp <= (now() at time zone 'Asia/Dubai') then return new; end if;
   if o->>'no' = 'true' and v->>'no' is null and (o->>'d', o->>'t', o->>'ph') is not distinct from (v->>'d', v->>'t', v->>'ph') then return new; end if;   -- he confirmed after «not possible»
-  if not public.wa_on('asalat_visit', public.wa_tel(v->>'ph')) then new.data := v - 'wa'; return new; end if;
-  new.data := v || jsonb_build_object('wa', public.wa_visit_card(v, 'asalat_visit'));
+  kd := case when v->>'cf' = 'ok' and o->>'cf' = 'ask' then 'ok' when (v->>'no')::boolean then 'again' else 'visit' end;
+  if not public.wa_on(public.wa_name(kd), public.wa_tel(v->>'ph')) then new.data := v - 'wa'; return new; end if;
+  new.data := v || jsonb_build_object('wa', public.wa_visit_card(v, kd));
   return new;
 exception when others then new.data := coalesce(new.data, v) - 'wa'; return new;   -- WhatsApp never stops the saving; he sends it by hand
 end $$;
@@ -125,8 +133,8 @@ begin
   select data into v from public.docs where path = 'visits/' || p_id for update;
   if v is null or v->>'st' <> 'new' or coalesce(v->>'cf','') <> '' or ((v->>'d') || ' ' || (v->>'t'))::timestamp <= (now() at time zone 'Asia/Dubai') then raise exception 'step'; end if;
   if v->'wa'->>'day' = td::text and v->'wa'->>'s' <> 'failed' then raise exception 'today'; end if;
-  n := case when (v->>'d')::date = td then 'asalat_visit_today' else 'asalat_visit' end;
-  if not public.wa_on(n, public.wa_tel(v->>'ph')) then raise exception 'off'; end if;
+  n := case when (v->>'d')::date = td then 'today' else 'again' end;
+  if not public.wa_on(public.wa_name(n), public.wa_tel(v->>'ph')) then raise exception 'off'; end if;
   v := v || jsonb_build_object('wa', public.wa_visit_card(v, n)); perform public.fput('visits/' || p_id, v);
   return jsonb_build_object('ok', true, 'visit', v);
 end $$;
@@ -138,15 +146,32 @@ begin
   for r in select path, data from public.docs where col = 'visits' and data->>'st' = 'new' and data ? 'wa' and (data->>'d')::date between w::date and w::date + 1 and coalesce(data->>'cf','') in ('','ok') for update loop
     v := r.data; early := v->>'t' < '11:00'; due := case when early then (v->>'d')::date - 1 + time '22:00' else (v->>'d')::date + time '09:00' end;
     if w < due or w >= due + interval '1 hour' or (to_timestamp((v->'wa'->>'at')::bigint/1000.0) at time zone 'Asia/Dubai') > due - interval '3 hours' or v->>'here' is not null then continue; end if;
-    nm := case when early then 'asalat_visit' else 'asalat_visit_today' end;
-    if not public.wa_on(nm, public.wa_tel(v->>'ph')) or not public.att_once('waday|' || (v->>'id') || '|' || (v->>'d') || (v->>'t')) then continue; end if;
+    nm := case when early then 'eve' else 'today' end;
+    if not public.wa_on(public.wa_name(nm), public.wa_tel(v->>'ph')) or not public.att_once('waday|' || (v->>'id') || '|' || (v->>'d') || (v->>'t')) then continue; end if;
     perform public.fput(r.path, v || jsonb_build_object('wa', public.wa_visit_card(v, nm))); n := n + 1;
   end loop;
+  -- his page: not confirmed since yesterday, one reminder at 10:00; not when the appointment is today or tomorrow (the day's card is enough)
+  if (select page from public.wa_cfg where id = 1) and w::time >= '10:00' and w::time < '11:00' then
+    for r in select path, data from public.docs where col = 'visits' and data->>'st' = 'new' and coalesce(data->>'cf','') = '' and data->'wa'->>'n' = 'asalat_visit_page' and data->'wa'->>'s' <> 'failed' and data->'wa'->>'day' < w::date::text and (data->>'d')::date > w::date + 1 for update loop
+      v := r.data;
+      if not public.wa_on('asalat_visit_wait', public.wa_tel(v->>'ph')) or not public.att_once('wawait|' || (v->>'id') || '|' || (v->>'d') || (v->>'t')) then continue; end if;
+      perform public.fput(r.path, v || jsonb_build_object('wa', public.wa_visit_card(v, 'again'))); n := n + 1;
+    end loop;
+  end if;
   for r in select id from public.wa_out where st = 'new' and at between now() - interval '30 minutes' and now() - interval '2 minutes' loop perform public.wa_go(r.id); end loop;
   for r in select id from public.wa_out where st = 'new' and at < now() - interval '30 minutes' loop update public.wa_out set st = 'go' where id = r.id; perform public.wa_state(r.id, 'failed', null, null, 'not sent'); end loop;
   return n;
 end $$;
-revoke all on function public.wa_on(text,text), public.wa_token(text), public.wa_go(uuid), public.wa_visit_card(jsonb,text), public.wa_visit(), public.wa_take(uuid), public.wa_state(uuid,text,text,jsonb,text), public.wa_dstate(text,text,text), public.wa_press(text,text,text), public.wa_scan(timestamptz), public.wa_again(text) from public, anon, authenticated;
+-- he opened his page (never the manager's own look: client_view does not count it)
+create or replace function public.wa_open() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  update public.docs set data = data || jsonb_build_object('op', public.fnow()) where col = 'visits' and data->>'oid' = new.order_id and data->>'st' = 'new' and data->'wa'->>'pg' = 'true' and not data ? 'op';
+  return null;
+exception when others then return null;
+end $$;
+drop trigger if exists wa_open on public.client_links;
+create trigger wa_open after update of opens on public.client_links for each row when (new.opens > old.opens) execute function public.wa_open();
+revoke all on function public.wa_open(), public.wa_name(text), public.wa_on(text,text), public.wa_token(text), public.wa_go(uuid), public.wa_visit_card(jsonb,text), public.wa_visit(), public.wa_take(uuid), public.wa_state(uuid,text,text,jsonb,text), public.wa_dstate(text,text,text), public.wa_press(text,text,text), public.wa_scan(timestamptz), public.wa_again(text) from public, anon, authenticated;
 grant execute on function public.wa_take(uuid), public.wa_state(uuid,text,text,jsonb,text), public.wa_dstate(text,text,text), public.wa_press(text,text,text) to service_role;
 grant execute on function public.wa_again(text) to authenticated;
 do $$ begin
