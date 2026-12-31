@@ -25,7 +25,7 @@ ts = open(SRC + '/t/sw.js', encoding='utf-8').read().replace('__BUILD__', build)
 # (so the two can never differ); the build stops if one of them is renamed
 NEED = '''esc num f1 rc SHAPES CORNERS cjoin GDEF isLF sW sF syncR fxSync fxAdd eW LET pN sidesOf cornersOf endsOf eKind eDecor ENDS SIDEC CUSH_MIN CUSH_MAX CUSH_X CUSH_MIN2 backOK hasBack backTk backT
  BACK_OVER BACKC backCut ENDP endCut woodEff triGeom midN midW midNm midParts colIn bkCols calc CD_H CD_HC CD_SA CD_MID CD_FNAME CD_FORD fbHex cdLet cdFN cdToD cdTwo cdUsedIds CD_OLDN CD_SEED cdN cdAll cdGet cdNorm cdParts cdState cdList cdIdOf cdModel cdExtOn cdHasD CD_MAD cdMadOf
- cdMads cdExt CD_EXT cdCF cdCorners tbList tbSh FRONT_H FRONT_GAP ARMSH frames rGeo mkc findRepeat WD_SEED woodAll woodNorm woodFind woodHex SC_Z SC_D SC_M SC_S SC_NM scKind scLookOf scOffOf scMidOf scKeysOf SC_T sdOf sdPos SEW_SEED SEW_K swAll swDef swOf swBl swG swCopy swDesc CD_FCOL CD_NEU'''.split()
+ cdMads cdExt CD_EXT cdCF cdCorners cdCoP tbList tbSh FRONT_H FRONT_GAP ARMSH frames rGeo mkc findRepeat WD_SEED woodAll woodNorm woodFind woodHex SC_Z SC_D SC_M SC_S SC_NM scKind scLookOf scOffOf scMidOf scKeysOf SC_T sdOf sdPos SEW_SEED SEW_K swAll swDef swOf swBl swG swCopy swDesc CD_FCOL CD_NEU'''.split()
 def top_level(src):
     out, cur = [], []
     for line in src.split('\n'):

@@ -76,7 +76,9 @@ const cdSVG=(d,o={})=>`<svg class="cdsvg" viewBox="0 0 140 90" width="${o.w||140
 /* ---- an order's cushions ---- */
 const cdState=it=>{const s=it.cdes=it.cdes&&typeof it.cdes==='object'?it.cdes:{};s.ov=s.ov&&typeof s.ov==='object'?s.ov:{};s.lib=s.lib&&typeof s.lib==='object'?s.lib:{};s.ext=s.ext&&typeof s.ext==='object'?s.ext:{};s.mad=s.mad&&typeof s.mad==='object'?s.mad:{};s.cf=s.cf&&typeof s.cf==='object'?s.cf:{};return s};
 function cdList(it,c){const L=[];sidesOf(it).forEach(k=>{const o=c[k];if(!o||!o.wood)return;o.segs.forEach(g=>{if(!g.cn||!g.cs)return;for(let i=0;i<g.cn;i++)L.push({key:g.key+':'+i,seg:g,side:k,i,len:g.cs})})});return L}
-const cdIdOf=(it,key)=>{const s=it.cdes||{};return(s.ov||{})[key]||s.all||''};
+/* 31/12 (asked): the cushions of a corner are apart from its foam: each one has its own fabric and shape, kept in it.cdes.ov under «k@<corner>:<n>»; not chosen yet: whole, in the corner's fabric */
+const cdIdOf=(it,key)=>{const s=it.cdes||{},v=(s.ov||{})[key];if(v)return v;if(String(key).startsWith('k@'))return{A:'m1',B:'m2',D:'m2~D',C:'m3'}[cdCF(it,+String(key).slice(2).split(':')[0])]||'m3';return s.all||''};
+const cdCoP=(it,z,j)=>{const k='k@'+z.i+':'+j,L=z.cush[j].len,own=((it.cdes||{}).ov||{})[k],d=own&&cdModel(it,own);return d?cdParts(d,L):[{f:z.f,net:L,name:'وجه كامل'}]},cdCoK=it=>cdCorners(it).flatMap(z=>z.cush.map((_,j)=>'k@'+z.i+':'+j));
 const cdUsedIds=it=>{const s=it.cdes||{};return[...new Set([s.all,...Object.values(s.ov||{})].filter(Boolean))]};
 const cdModel=(it,id)=>{const s=it.cdes||{};return(s.lib||{})[id]||cdGet(id)};
 function cdKeep(it,id){const s=cdState(it),m=cdGet(id);if(m)s.lib[id]=JSON.parse(JSON.stringify(m));Object.keys(s.lib).forEach(k=>{if(!cdUsedIds(it).includes(k))delete s.lib[k]})}
