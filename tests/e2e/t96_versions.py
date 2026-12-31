@@ -19,7 +19,7 @@ with sync_playwright() as p:
         S.append(title(A))
         if S[-1] == 'مراجعة الصالون': break
         if S[-1] == 'قياس الجدار': [A.fill('[data-wood=%s]' % k, v) for k, v in (('A', '440'), ('B', '300'), ('C', '300'))]; ok('no foam height here', A.locator('#ht').count() == 0 and A.locator('#fh').count() == 1); A.wait_for_timeout(200); A.screenshot(path='/tmp/v1.png')
-        if S[-1] == 'المساند': [(A.click('[data-abp="e:%s"]' % e), A.locator('[data-eshape^="%s:"]' % e).first.click()) for e in ('Cs', 'Be')]
+        if S[-1] == 'المساند': [([(A.click('.abe [data-esel="%s"]' % e_), A.wait_for_timeout(150)) for e_ in (e,)*2 if not A.locator('#abdlg').count()], A.locator('[data-eshape^="%s:"]' % e).first.click()) for e in ('Cs', 'Be')]
         if S[-1] == 'شكل الخشب ولونه': E(A, "(order.items[0].color='جوزي',render(true),1)")
         nxt(A)
     ok('its stages', S == ['شكل الجلسة', 'الظهر', 'نوع كل زاوية', 'قياس الجدار', 'مقاسات الزوايا', 'المساند', 'شكل الخشب ولونه', 'المرفقات والملاحظات', 'مراجعة الصالون'], S)
@@ -46,7 +46,7 @@ with sync_playwright() as p:
     ok('a box and a back', W(A) == [['C', 316, 310, 200], ['A', 440, 440, 260], ['B', 346, 340, 220]], W(A)); A.screenshot(path='/tmp/v5.png', full_page=True)
     A.click('[data-cvc="1:tri"]'); A.wait_for_timeout(150); ok('a corner box: the foam stays', [x[3] for x in W(A)] == [200, 260, 220], W(A)); A.click('[data-cvx]'); A.wait_for_timeout(200); ok('cancelled: foam only again', E(A, "order.items[0].sv+'|'+(order.items[0].fx||'')") == 'f|' and W(A)[0] == ['C', 300, 300, 200])
     A.click('[data-cvgo]'); A.wait_for_timeout(200); A.click('[data-etype="Be:none"]'); A.click('[data-cvok]'); A.wait_for_timeout(300); ok('confirmed: on to the armrests', title(A) == 'المساند', title(A)); ok('the cushions are kept', E(A, "JSON.stringify([order.items[0].cush,order.items[0].cdes])") == cu)
-    A.click('[data-abp="e:Cs"]'); A.locator('[data-eshape^="Cs:"]').first.click(); A.wait_for_timeout(200); w = [E(A, "num(order.items[0].ends.Cs)")]; ok('the shape changes the width: the foam stays', W(A)[0] == ['C', 302+w[0], 300+w[0], 200], [W(A), w]); nxt(A); ok('then the cushions', title(A) == 'الإسفنج والمخدات')
+    [(A.click('.abe [data-esel="%s"]' % e_), A.wait_for_timeout(150)) for e_ in ('Cs',)*2 if not A.locator('#abdlg').count()]; A.locator('[data-eshape^="Cs:"]').first.click(); A.wait_for_timeout(200); w = [E(A, "num(order.items[0].ends.Cs)")]; ok('the shape changes the width: the foam stays', W(A)[0] == ['C', 302+w[0], 300+w[0], 200], [W(A), w]); nxt(A); ok('then the cushions', title(A) == 'الإسفنج والمخدات')
     E(A, "(order.items[0].color='بيج',sstep=4,render(),1)"); A.wait_for_timeout(200); A.fill('[data-wood=A]', '460'); A.wait_for_timeout(200); ok('a wall typed by hand: the foam follows', W(A)[1] == ['A', 460, 460, 280], W(A))
     E(A, "(sstep=SLAST,render(),1)"); ok('a whole salon: its name and its 3D', E(A, "itemTitle(order.items[0])") == 'صالون شكل U' and E(A, 's3dOk(order.items[0])')); t, cv = sheet(A, 'sc'); ok('the whole sheet', 'مقاسات تفصيل الخشب' in t and 'قياسات الإسفنج' in t)
     C = lambda: E(A, "(async()=>{if(!window.SALON3D){const r=await fetch('js/salon3d.js');(0,eval)(await r.text())}return SALON3D.miss(JSON.parse(JSON.stringify(order.items[0])))})()"); ok('the client sees the 3D of the whole salon', C() == 0, C())

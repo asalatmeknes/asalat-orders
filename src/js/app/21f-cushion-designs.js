@@ -34,12 +34,15 @@ const cdGet=id=>{if(!id)return null;const d=String(id).endsWith('~D'),m=cdAll().
 /* the models offered in an order: those shown, plus the ones this order already uses */
 const cdPicks=it=>{const u=new Set(cdUsedIds(it)),L=cdAll();return L.filter(m=>!m.hid||u.has(m.id)).concat(L.filter(m=>cdNorm(m).f.includes('B')).map(cdToD).filter(m=>!m.hid||u.has(m.id)))};
 function cdMat(){if(settings.cdseed&&Array.isArray(settings.cdes))return;settings.cdes=CD_SEED();settings.cdseed=1}
-const cdNorm=d=>{const t=[1,2,3].includes(+d.t)?+d.t:1,f=(Array.isArray(d.f)?d.f:[]).slice(0,t).map(x=>CD_FORD.includes(x)?x:'C');while(f.length<t)f.push('C');return{t,f,mid:t===3?Math.max(1,num(d.mid)||CD_MID):0}};
-const cdSig=d=>{const n=cdNorm(d);return n.t+':'+n.f.join('')+':'+n.mid};
+/* 01/01/2027 (asked): up to five pieces. With four or five, w = the net width of each piece; an empty one shares what is left with the other empty ones */
+const cdNorm=d=>{const t=[1,2,3,4,5].includes(+d.t)?+d.t:1,f=(Array.isArray(d.f)?d.f:[]).slice(0,t).map(x=>CD_FORD.includes(x)?x:'C');while(f.length<t)f.push('C');return{t,f,mid:t===3?Math.max(1,num(d.mid)||CD_MID):0,...(t>3?{w:f.map((_,i)=>Math.max(0,num((d.w||[])[i])||0))}:{})}};
+const cdSig=d=>{const n=cdNorm(d);return n.t+':'+n.f.join('')+':'+(n.w?n.w.join(','):n.mid)};
 /* face pieces of one cushion, left to right as seen from the front: {f, net, name} */
 function cdParts(d,L){const n=cdNorm(d),f=n.f;
  if(n.t===1)return[{f:f[0],net:L,name:'وجه كامل'}];
  if(n.t===2)return f.map(x=>({f:x,net:L/2,name:'نصف '+CD_FNAME[x]}));
+ /* never less than 5 cm for a piece without a width: on a short cushion the written widths shrink together */
+ if(n.t>3){const fx=n.w.reduce((a,b)=>a+b,0),z=n.w.filter(x=>!x).length,r=z?Math.max((L-fx)/z,Math.min(5,L/n.t)):0,k=fx?(L-r*z)/fx:1;return f.map((x,i)=>({f:x,net:n.w[i]?n.w[i]*k:r,name:i===0||i===n.t-1?'وجه طرف':'وجه داخلي'}))}
  const e=(L-n.mid)/2;return[{f:f[0],net:e,name:'وجه طرف'},{f:f[1],net:n.mid,name:'وجه وسط'},{f:f[2],net:e,name:'وجه طرف'}]}
 /* ---- drawing: a cushion with soft bulging edges; each piece is the outline clipped to its band (no clip paths: the PDF draws polygons) ---- */
 const CD_OUT=(()=>{const S=[[12,14,70,4,128,14],[128,14,136,44,128,74],[128,74,70,84,12,74],[12,74,4,44,12,14]],P=[];
@@ -169,7 +172,7 @@ const cdGrp=m=>{const f=cdNorm(m).f;return f.includes('D')?'D':f.includes('B')?'
 const cdShort=m=>{const o=CD_SEED().find(x=>x.id===m.id.replace(/~D$/,'')),n=cdNorm(m);if(!o||cdSig(o).replace(/B/g,m.id.endsWith('~D')?'D':'B').split(':').slice(0,2).join()!==cdSig(m).split(':').slice(0,2).join()||cdN(m)!==cdN(m.id.endsWith('~D')?cdToD(o):o))return cdN(m);return n.t===1?'كامل':n.t===3?'في الوسط':n.f[0]==='C'?'نصف يمين':'نصف يسار'};
 const cdShapes=(it,g,id)=>{const L=cdPicks(it).filter(m=>cdGrp(m)===g),m=id&&cdModel(it,id);return m&&cdGrp(m)===g&&!L.some(x=>x.id===id)?L.concat([m]):L};
 /* another fabric keeps the shape when that fabric has it, else its first shape */
-function cdSwap(it,id,g){const L=cdShapes(it,g),m=id&&cdModel(it,id);if(!m)return L[0];const sg=x=>{const n=cdNorm(x);return n.t+':'+n.f.map(y=>y==='C'?'C':'x').join('')+':'+n.mid};return L.find(x=>sg(x)===sg(m))||L[0]}
+function cdSwap(it,id,g){const L=cdShapes(it,g),m=id&&cdModel(it,id);if(!m)return L[0];const sg=x=>{const n=cdNorm(x);return n.t+':'+n.f.map(y=>y==='C'?'C':'x').join('')+':'+(n.w?n.w.join(','):n.mid)};return L.find(x=>sg(x)===sg(m))||L[0]}
 const cdMissing=it=>{const c=calc(it);return c?cdList(it,c).filter(q=>!cdIdOf(it,q.key)).map(q=>q.key):[]};
 /* the salon on top of the stage (17/12): the foam plan, and each cushion drawn OUTSIDE the salon, on the wall side, facing its place
    on the foam (its top towards the wall, so «يمين / يسار» read as seen from inside the room); empty = dashed with «+»; a tap opens its designs */
@@ -261,36 +264,39 @@ window.addEventListener('click',e=>{const b=e.target.closest('[data-cdcu],[data-
  CDSH=null;CDSEL=null;CDSEG=null;CDCOR=null;render(true)},true);
 
 /* ---- Settings → المقاسات الافتراضية → «تصاميم المخدات» (held: saved with «حفظ التغييرات») ---- */
-let CDED=null,CDERR='';
+let CDED=null,CDERR='';const CD_TN={1:'قطعة واحدة',2:'2 قطع',3:'3 قطع',4:'4 قطع',5:'5 قطع'};
 function cdEditor(dis){const L=cdAll();
- if(CDED!=null&&L[CDED]){const i=CDED,m=L[i],n=cdNorm(m),names=n.t===1?['الوجه']:n.t===2?['النصف الأيسر','النصف الأيمن']:['الطرف الأيسر','الوسط','الطرف الأيمن'];
+ if(CDED!=null&&L[CDED]){const i=CDED,m=L[i],n=cdNorm(m),names=n.t===1?['الوجه']:n.t===2?['النصف الأيسر','النصف الأيمن']:n.t===3?['الطرف الأيسر','الوسط','الطرف الأيمن']:n.f.map((_,p)=>p===0?'الطرف الأيسر':p===n.t-1?'الطرف الأيمن':n.t===5&&p===2?'الوسط':'القطعة '+(p+1));
   return `<div class="srow"><button class="nav prev" data-cdback><i data-lucide="chevron-right"></i>تصاميم المخدات</button></div>
   <div class="side"><div class="cdprev">${cdSVG(m,{w:220,lbl:true})}<span class="cdc">${esc(m.c)}</span></div>
   <label class="lbl" for="cdn">اسم الموديل</label><input id="cdn" data-cdn="${i}" value="${esc(cdN(m))}" placeholder="وردة في الوسط" ${dis}>
   <p class="note cderr" id="cderr" ${CDERR?'':'hidden'} style="color:var(--bad)">${esc(CDERR)}</p>
-  <span class="lbl">عدد قطع الوجه</span><div class="segc">${[[1,'قطعة واحدة'],[2,'نصف ونصف'],[3,'3 قطع']].map(([v,nm])=>`<button data-cdt="${i}:${v}" aria-pressed="${n.t===v}" ${dis}>${nm}</button>`).join('')}</div>
+  <div class="dfrow cdnr"><label for="cdtn">عدد قطع الوجه</label><select id="cdtn" data-cdtn="${i}" ${dis}>${[1,2,3,4,5].map(v=>`<option value="${v}"${n.t===v?' selected':''}>${CD_TN[v]}</option>`).join('')}</select></div>
   <span class="lbl">قماش كل قطعة</span>${names.map((nm,p)=>`<div class="dfrow"><span>${nm}</span><div class="segc cdfseg">${['A','B','C'].map(F=>`<button data-cdf="${i}:${p}:${F}" aria-pressed="${n.f[p]===F}" aria-label="${nm} ${F}" ${dis}><span class="cdsw" style="background:${CD_FCOL[F]}">${F}</span></button>`).join('')}</div></div>`).join('')}
   ${n.t===3?`<div class="dfrow"><label for="cdmid">عرض قطعة الوسط (صافي)</label><div class="unit dfin"><input id="cdmid" data-cdmid="${i}" inputmode="decimal" lang="en" dir="ltr" value="${esc(m.mid||CD_MID)}" ${dis}><span>cm</span></div></div><p class="note" style="margin:4px 0 0">القص = الصافي + 2 (1 سم من كل جهة).</p>`:''}
+  ${n.t>3?`<span class="lbl">عرض كل قطعة (صافي)</span><div class="cdws">${names.map((nm,p)=>`<label><small>${nm}</small><input data-cdw="${i}:${p}" inputmode="decimal" lang="en" dir="ltr" placeholder="تلقائي" value="${esc((m.w||[])[p]||'')}" ${dis}></label>`).join('')}</div><p class="note" style="margin:6px 0 0">الخانة الفارغة تأخذ حصتها من الباقي بالتساوي. القص = الصافي + 2 (1 سم من كل جهة).</p>`:''}
   <div class="dfrow"><span>يظهر في الطلبيات</span><button class="lksw" role="switch" aria-checked="${!m.hid}" aria-label="يظهر في الطلبيات" data-cdhid="${i}" ${dis}></button></div></div>
   <div class="row"><button class="btn pri" data-cdok ${dis}><i data-lucide="check"></i>تم</button>${m.own?`<button class="btn" data-cddel="${i}" style="color:var(--bad)" ${dis}><i data-lucide="trash-2"></i>حذف الموديل</button>`:''}</div>
   <p class="note">تعديل موديل هنا لا يغيّر الطلبيات المسجلة سابقاً. الموديل الموقوف لا يظهر في الطلبيات الجديدة.</p>`}
  CDED=null;CDERR='';
  return `<div class="srow"><button class="nav prev" data-dft="home"><i data-lucide="chevron-right"></i>الخياطة والمخدات</button></div><h3 class="dfh">تصاميم المخدات</h3>
- <div class="side dfl">${L.map((m,i)=>{const n=cdNorm(m);return `<button class="tmrow cdrow" data-cded="${i}" ${m.hid?'style="opacity:.55"':''}>${cdSVG(m,{w:76})}<span class="grow"><b><span class="cdc">${esc(m.c)}</span> ${esc(cdN(m)||'موديل بدون اسم')}</b>${m.hid?' <small class="tmhid">موقوف</small>':''}<small>${n.t===1?'قطعة واحدة':n.t===2?'قطعتان — نصف ونصف':'3 قطع — الوسط '+cdR(n.mid)}</small></span><i data-lucide="chevron-left"></i></button>`}).join('')}</div>
+ <div class="side dfl">${L.map((m,i)=>{const n=cdNorm(m);return `<button class="tmrow cdrow" data-cded="${i}" ${m.hid?'style="opacity:.55"':''}>${cdSVG(m,{w:76})}<span class="grow"><b><span class="cdc">${esc(m.c)}</span> ${esc(cdN(m)||'موديل بدون اسم')}</b>${m.hid?' <small class="tmhid">موقوف</small>':''}<small>${n.t===1?'قطعة واحدة':n.t===2?'2 قطع — نصف ونصف':n.t===3?'3 قطع — الوسط '+cdR(n.mid):CD_TN[n.t]}</small></span><i data-lucide="chevron-left"></i></button>`}).join('')}</div>
  <div class="row"><button class="btn" data-cdadd ${dis}><i data-lucide="plus"></i>موديل جديد</button></div>
  <p class="note">الارتفاع ${CD_H} صافي / ${CD_HC} قص لكل المخدات، وهامش 1 سم لكل حافة تلتقي بقطعة أخرى.</p>`}
-function cdCheck(i){const L=cdAll(),m=L[i];if(!m)return'';if(!String(cdN(m)).trim())return 'اكتب اسماً للموديل';const sg=cdSig(m);if(L.some((x,j)=>j!==i&&cdSig(x)===sg))return 'هذا التركيب موجود في موديل آخر';return''}
-window.addEventListener('click',async e=>{const b=e.target.closest('[data-cded],[data-cdback],[data-cdok],[data-cdadd],[data-cdt],[data-cdf],[data-cdhid],[data-cddel]');if(!b||!b.closest('#app'))return;e.stopPropagation();const d=b.dataset;
+function cdCheck(i){const L=cdAll(),m=L[i];if(!m)return'';if(!String(cdN(m)).trim())return 'اكتب اسماً للموديل';const sg=cdSig(m);if(L.some((x,j)=>j!==i&&cdSig(x)===sg))return 'هذا التركيب موجود في موديل آخر';const n=cdNorm(m);if(n.w&&n.w.every(x=>x))return 'اترك قطعة واحدة على الأقل بدون عرض، لتأخذ الباقي حسب طول المخدة';if(n.w&&n.w.reduce((a,b)=>a+b,0)+5*n.w.filter(x=>!x).length>75)return 'مجموع العروض كبير: أصغر مخدة طولها 75';return''}
+window.addEventListener('click',async e=>{const b=e.target.closest('[data-cded],[data-cdback],[data-cdok],[data-cdadd],[data-cdf],[data-cdhid],[data-cddel]');if(!b||!b.closest('#app'))return;e.stopPropagation();const d=b.dataset;
  if(d.cded!=null){CDED=+d.cded;CDERR='';render(true);scrollTo(0,0);return}
  if(d.cdback!=null||d.cdok!=null){if(CDED!=null&&CANW()){const er=cdCheck(CDED);if(er){CDERR=er;render(true);return}}CDED=null;CDERR='';render(true);scrollTo(0,0);return}
  if(!CANW()||b.disabled)return;cdMat();const L=settings.cdes;
  if(d.cdadd!=null){const k=Math.max(0,...L.map(m=>+String(m.c||'').replace(/\D/g,'')||0))+1;L.push({id:'cd'+rid(8),c:'م'+k,n:'',t:3,f:['C','A','C'],mid:CD_MID,own:1});CDED=L.length-1;CDERR='';render(true);scrollTo(0,0);return}
- if(d.cdt){const[i,v]=d.cdt.split(':'),m=L[+i];if(!m)return;m.t=+v;const f=m.f||[];m.f=+v===1?[f.find(x=>x!=='C')||f[0]||'A']:+v===2?[f[0]||'C',f.find(x=>x!=='C')||'A']:['C',f.find(x=>x!=='C')||'A','C'];if(+v===3)m.mid=m.mid||CD_MID;else delete m.mid}
- else if(d.cdf){const[i,p,F]=d.cdf.split(':'),m=L[+i];if(!m)return;m.f=cdNorm(m).f;m.f[+p]=F}
+ if(d.cdf){const[i,p,F]=d.cdf.split(':'),m=L[+i];if(!m)return;m.f=cdNorm(m).f;m.f[+p]=F}
  else if(d.cdhid!=null){const m=L[+d.cdhid];if(!m)return;if(m.hid)delete m.hid;else m.hid=1}
  else if(d.cddel!=null){const m=L[+d.cddel];if(!m||!m.own)return;if(!(await askDlg({title:'حذف الموديل؟',msg:'الطلبيات المسجلة سابقاً تحتفظ بتصميمها.',ok:'حذف',danger:1})))return;L.splice(+d.cddel,1);CDED=null}
  CDERR='';saveCompany();render(true)},true);
-document.addEventListener('input',e=>{const t=e.target,d=t.dataset||{};if((d.cdn==null&&d.cdmid==null)||!CANW())return;cdMat();const m=settings.cdes[+(d.cdn!=null?d.cdn:d.cdmid)];if(!m)return;
+/* the number of pieces, from the list: the design and the plain take turns */
+document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||t.dataset.cdtn==null||!CANW())return;cdMat();const m=settings.cdes[+t.dataset.cdtn],v=+t.value;if(!m||!CD_TN[v])return;const f=m.f||[],X=f.find(x=>x!=='C')||'A';m.t=v;m.f=v===1?[X]:v===2?[f[0]||'C',X]:Array.from({length:v},(_,i)=>i%2?X:'C');if(v===2&&m.f[0]!=='C')m.f[1]='C';if(v===3)m.mid=m.mid||CD_MID;else delete m.mid;delete m.w;CDERR='';saveCompany();render(true)});
+document.addEventListener('input',e=>{const t=e.target,d=t.dataset||{};if(d.cdw!=null&&CANW()){cdMat();const[i,p]=d.cdw.split(':'),m=settings.cdes[+i];if(!m)return;m.w=Array.from({length:+m.t},(_,k)=>(m.w||[])[k]||'');m.w[+p]=t.value.trim();if(!m.w.some(x=>num(x)))delete m.w;const pv=document.querySelector('.cdprev svg');if(pv)pv.innerHTML=cdDraw(m,{lbl:true});return}
+ if((d.cdn==null&&d.cdmid==null)||!CANW())return;cdMat();const m=settings.cdes[+(d.cdn!=null?d.cdn:d.cdmid)];if(!m)return;
  if(d.cdn!=null){m.n=t.value;const r=document.getElementById('cderr');if(r)r.hidden=true;CDERR=''}else{m.mid=t.value;const v=num(t.value);if(v>0){const pv=document.querySelector('.cdprev svg');if(pv)pv.innerHTML=cdDraw(m,{lbl:true})}}});
 
 /* ---- the sheet: «تفصيل المخدات» (approved 16/12) ---- */
@@ -308,6 +314,7 @@ function cdSizeSVG(d,len,n,two){const W=300,H=CD_SZH,cw=58,x0=14,x1=W-cw-14,y0=1
  g+=`<rect x="${W-cw}" y="0" width="${cw}" height="${H}" fill="#111111"/><text x="${W-cw/2}" y="${H/2-16}" font-size="13" font-weight="700" text-anchor="middle" fill="#FFFFFF">العدد</text><text x="${W-cw/2}" y="${H/2+20}" font-size="34" font-weight="700" text-anchor="middle" fill="#FFFFFF" direction="ltr">${n}</text>`;
  P.forEach((p,k)=>{const w=(x1-x0)*p.net/tot,t=cdR(p.net+2*CD_SA)+' × '+CD_HC,fs=Math.min(17,(w-6)/(t.length*.62)),ns=Math.max(7,Math.min(12,fs*.8));
   g+=`<rect x="${x.toFixed(1)}" y="${y0}" width="${w.toFixed(1)}" height="${bh}" fill="${CD_FCOL[p.f]}" stroke="#3E5C55" stroke-width="1.4"/>`;
+  if(P.length>3){/* narrow pieces: the width large, the height under it */const X=(x+w/2).toFixed(1),q=cdR(p.net+2*CD_SA),z=Math.min(19,(w-4)/(q.length*.6)),nm=cdFN(p.f,two),zn=Math.max(6.5,Math.min(11,(w-3)/(nm.length*.55)));tx+=`<text x="${X}" y="${y0+25}" font-size="${z.toFixed(1)}" font-weight="700" text-anchor="middle" fill="#111111" direction="ltr">${q}</text><text x="${X}" y="${y0+41}" font-size="${Math.min(12,(w-4)/2.7).toFixed(1)}" font-weight="700" text-anchor="middle" fill="#111111" direction="ltr">×\u00a0${CD_HC}</text><text x="${X}" y="${y0+57}" font-size="${zn.toFixed(1)}" font-weight="700" text-anchor="middle" fill="#111111">${nm}</text>`;x+=w;return}
   tx+=`<text x="${(x+w/2).toFixed(1)}" y="${y0+bh/2+fs*.1}" font-size="${fs.toFixed(1)}" font-weight="700" text-anchor="middle" fill="#111111" direction="ltr">${t.replace(/ /g,'\u00a0')}</text><text x="${(x+w/2).toFixed(1)}" y="${y0+bh/2+fs*.1+ns+4}" font-size="${ns.toFixed(1)}" font-weight="700" text-anchor="middle" fill="#111111">${cdFN(p.f,two)}</text>`;x+=w});
  return g+tx+'</svg>'}
 function cdCardSVG(d,sizes){const W=300,top=112,H=cdCardH(sizes);

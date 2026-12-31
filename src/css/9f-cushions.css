@@ -35,3 +35,6 @@
 .cdkey{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 16px;margin-top:8px;padding-top:8px;border-top:1px solid var(--line);font-size:.85rem}.cdkey>span{display:flex;align-items:center}
 .cdgrid.four{grid-template-columns:repeat(4,minmax(0,1fr))}
 .cdgrid.off{opacity:.4}.cdextb:disabled{opacity:.45}.cdwait{margin:6px 0 0;color:#a8641a}
+/* 01/01/2027: the number of the pieces of the face, from a list */
+.cdnr{margin-top:12px}.cdnr label{font-weight:700;white-space:nowrap}.cdnr select{appearance:none;-webkit-appearance:none;min-height:50px;min-width:0;flex:0 1 165px;width:165px;padding:0 14px 0 42px;border:1.5px solid var(--pri);border-radius:14px;color:var(--ink);font:inherit;font-weight:700;background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 9l7 7 7-7'/%3E%3C/svg%3E") no-repeat left 12px center/22px}
+.cdws{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px}.cdws small{display:block;margin-bottom:3px}.cdws input{width:100%;min-width:0;text-align:center}
