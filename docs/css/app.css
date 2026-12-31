@@ -1112,6 +1112,13 @@ body.s3open{overflow:hidden}
 
 #s3d .voff>.pc{opacity:.3!important;filter:grayscale(1)}#s3d .voff>em{opacity:.5}#s3d .pvar span{position:relative}#s3d .vok{position:absolute;inset-inline-end:-4px;top:-4px;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#0A4040;color:#fff;font-size:12px;pointer-events:none}
 #s3d:has(.pvar:not([hidden])) .s3tag{margin-inline:auto 80px;max-width:calc(100% - 175px);inset-inline:0 0;font-size:14px}
+/* 31/12 (asked): one screen: the fabric, the wood and the accessories on the left, the round buttons on the right; the kept looks in a row at the top, in the middle */
+#s3d .pcol{inset-inline-start:auto!important;inset-inline-end:2px!important;padding-top:58px}
+#s3d .pcol button{opacity:.85}
+#s3d .pvar{flex-direction:row;justify-content:center;bottom:auto;inset-inline:84px;padding-top:8px;gap:2px}
+#s3d .pvar .vx{inset-inline-start:-15px;top:-5px;width:30px;height:30px;min-height:0}
+#s3d:has(.pvar:not([hidden])) .s3tag{margin:auto;top:78px;inset-inline:84px;max-width:none}
+#s3d.s3full .pt,#s3d.s3full .pvar,#s3d.s3full .shs{display:none!important}
 
 /* fabric library, sets and the final fabrics (20/12) */
 .fbd{display:block;flex:none;width:40px;height:40px;border-radius:50%;border:1px solid #0003}.fbd.none{border:1.5px dashed #8d948f}
