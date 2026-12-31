@@ -112,12 +112,12 @@ function cdCorners(it){if(it.shape==='X')return ODX.cor(it);const d=num(it.depth
   if(cn.type==='tri'){const g=triGeom(a,d);if(g.ok)O.push({i,p,n,type:'tri',a,g,f:cdCF(it,i),cush:[{len:Math.round(g.diag),wall:''}]})}
   else if(cn.type==='cushion'){const g=triGeom(a,d);if(g.ok&&a>10)O.push({i,p,n,type:'cushion',a,g,f:cdCF(it,i),cush:[{len:a-10,wall:p},{len:a-10,wall:n}]})}});return O}
 /* 01/01 (his rules): the cover of a seat foam, plain or not = pieces sewn side by side, never one cloth over another. Every piece is 120 across the
-   fabric, its length along the roll (+ the seam): what «مضمة» and the extensions leave of the foam is cut between them. Then, always plain:
+   fabric, + the seam; plain ones lie along the roll, a design keeps its head to the back like the cushion above it (his answer), so its length lies across: what «مضمة» and the extensions leave of the foam is cut between them. Then, always plain:
    one back (foam length × foam height, + the seam) and two ends (foam width × foam height, + the seam). A curved piece is not a rectangle: its cut is not known yet */
 const CD_SEAT=120;
-function cdSeat(it,c){const O=[],IN=cdMads(it,c).map(m=>[m.key,m.a,m.b]).concat(cdExt(it,c).map(x=>[x.key.slice(0,x.key.lastIndexOf(':')),x.a,x.b]));if(it.shape==='R')return O;
- sidesOf(it).forEach(k=>{const o=c[k];if(!o||!o.wood)return;o.segs.forEach(g=>{if(g.b<=g.a)return;const f=cdSF(it,g.key),M=IN.filter(m=>m[0]===g.key).sort((a,b)=>a[1]-b[1]),len=g.len||g.b-g.a,R=[];
-  if(!M.length)R.push(len);else{let x=g.a;M.concat([[0,g.b,g.b]]).forEach(([,a,b])=>{if(a-x>.5)R.push(a-x);x=Math.max(x,b)})}O.push({f,key:g.key,len,R})})});return O}
+function cdSeat(it,c){const O=[],IN=cdMads(it,c).map(m=>[m.key,m.a,m.b,m.f,'مضمة']).concat(cdExt(it,c).map(x=>[x.key.slice(0,x.key.lastIndexOf(':')),x.a,x.b,x.f,'امتداد']));if(it.shape==='R')return O;
+ sidesOf(it).forEach(k=>{const o=c[k];if(!o||!o.wood)return;o.segs.forEach(g=>{if(g.b<=g.a)return;const f=cdSF(it,g.key),M=IN.filter(m=>m[0]===g.key).sort((a,b)=>a[1]-b[1]),len=g.len||g.b-g.a,R=[],Z=[];
+  if(!M.length){R.push(len);Z.push({l:len,f,n:''})}else{let x=g.a;M.concat([[0,g.b,g.b]]).forEach(([,a,b,mf,n])=>{if(a-x>.5){R.push(a-x);Z.push({l:a-x,f,n:''})}if(n)Z.push({l:b-a,f:mf,n});x=Math.max(x,b)})}O.push({f,key:g.key,len,R,Z})})});return O}
 function cdPieces(it,c){const P=[];cdList(it,c).forEach(q=>{const id=cdIdOf(it,q.key),d=id&&cdModel(it,id);if(!d)return;cdParts(d,q.len).forEach(p=>P.push({f:p.f,name:p.name,cut:p.net+2*CD_SA,h:CD_HC}));P.push({f:'C',name:'ظهر',cut:q.len+2*CD_SA,h:CD_HC},...swGus(it))});
  cdExt(it,c).forEach(x=>P.push({f:x.f,name:'امتداد على الإسفنج',cut:x.cut,h:CD_SEAT}));
  if(cdGroups(it,c).length)cdCorners(it).forEach(z=>z.cush.forEach((q,j)=>{cdCoP(it,z,j).forEach(p=>P.push({f:p.f,name:'وجه مخدة زاوية',cut:p.net+2*CD_SA,h:CD_HC}));P.push({f:'C',name:'ظهر',cut:q.len+2*CD_SA,h:CD_HC},...swGus(it))}));cdMads(it,c).forEach(x=>P.push({f:x.f,name:'مضمة',cut:x.cut,h:CD_SEAT}));
@@ -138,7 +138,7 @@ function cdPack(list,W){let fr=[{x:0,y:0,w:1e6,h:W}];const out=[];
    if(r.y>f.y)nf.push({x:f.x,y:f.y,w:f.w,h:r.y-f.y});if(r.y+r.b<f.y+f.h)nf.push({x:f.x,y:r.y+r.b,w:f.w,h:f.y+f.h-r.y-r.b})}
   fr=nf.filter((a,i)=>!nf.some((c,j)=>j!==i&&a.x>=c.x-1e-6&&a.y>=c.y-1e-6&&a.x+a.w<=c.x+c.w+1e-6&&a.y+a.h<=c.y+c.h+1e-6&&(j<i||a.x!==c.x||a.y!==c.y||a.w!==c.w||a.h!==c.h)))}
  return{p:out,len:out.length?Math.max(...out.map(r=>r.x+r.a)):0}}
-function cdLanes(cuts,W){W=W||CD_FW;const all=cuts.map(x=>typeof x==='number'?{cut:x,name:''}:Object.assign({},x));all.forEach(o=>{o.back=/^(ظهر|جنب)/.test(String(o.name));o.roll=/^(إسفنج الجلسة|مضمة|امتداد على الإسفنج)$/.test(o.name)});
+function cdLanes(cuts,W){W=W||CD_FW;const all=cuts.map(x=>typeof x==='number'?{cut:x,name:''}:Object.assign({},x));all.forEach(o=>{o.back=/^(ظهر|جنب)/.test(String(o.name));o.roll=/^(إسفنج الجلسة|مضمة|امتداد على الإسفنج)$/.test(o.name)&&(o.f==='C'||o.cut>W)});
  const ar=o=>o.cut*(o.h||CD_HC);let best=null;const tryO=L=>{const r=cdPack(L,W);if(r&&(!best||r.len<best.len-1e-6))best=r};
  tryO(all.slice().sort((a,b)=>(b.h||CD_HC)-(a.h||CD_HC)||b.cut-a.cut));tryO(all.slice().sort((a,b)=>b.cut-a.cut));tryO(all.slice().sort((a,b)=>ar(b)-ar(a)));
  tryO(all.slice().sort((a,b)=>(a.back-b.back)||(b.h||CD_HC)-(a.h||CD_HC)||b.cut-a.cut));
@@ -313,6 +313,35 @@ function cdSizeSVG(d,len,n,two){const W=300,H=CD_SZH,cw=58,x0=14,x1=W-cw-14,y0=1
 function cdCardSVG(d,sizes){const W=300,top=112,H=cdCardH(sizes);
  return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><g transform="translate(66,2) scale(1.2)">${cdDraw(d,{lbl:true})}</g>`+
   sizes.map(([l,n],j)=>{const y=top+22+j*34;return `<line x1="14" y1="${y+10}" x2="${W-14}" y2="${y+10}" stroke="#cfcfcf" stroke-width="1" stroke-dasharray="3 3"/><text x="${W-18}" y="${y}" font-size="23" font-weight="700" text-anchor="end" fill="#111111" direction="ltr">${cdR(l)} × ${CD_H}</text><text x="18" y="${y}" font-size="23" font-weight="700" text-anchor="start" fill="#3E5C55" direction="ltr">× ${n}</text>`}).join('')+'</svg>'}
+/* 01/01 (asked): one picture per seat for the worker — the seat with its seams, then every piece to scale with its cut sizes. The hatches are those of the sheet;
+   one flower on each design piece shows where its head goes. Seats that are alike share a card, with their count */
+const cdFlw=(x,y,k,rot)=>`<g transform="translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${rot?-90:0}) scale(${k.toFixed(2)})"><path d="M0 -1 L0 11" stroke="#111111" stroke-width="1.8" fill="none"/><path d="M0 9 C-6 8 -7 4 -7 2 C-3 3 0 5 0 9 M0 7 C5 6 7 3 7 0 C3 1 0 3 0 7" fill="#111111"/><path d="M-6 -10 L-3 -6 L0 -11 L3 -6 L6 -10 C7 -3 4 0 0 0 C-4 0 -7 -3 -6 -10 Z" fill="#111111"/></g>`;
+function cdSeatCards(it,c){const G=new Map();cdSeat(it,c).forEach(x=>{const k=x.Z.map(z=>z.f+z.n+cdR(z.l)).join('|');G.has(k)?G.get(k).n++:G.set(k,{...x,n:1})});return[...G.values()]}
+const CD_SCH=430;
+function cdSeatSVG(it,x,two){const W=700,D=num(it.depth)||75,H=num(it.height)||27,ink='#111111',F=v=>v.toFixed(1),FC={C:'#ffffff'},ln=(a,b,p,q,w,o='')=>`<line x1="${F(a)}" y1="${F(b)}" x2="${F(p)}" y2="${F(q)}" stroke="${ink}" stroke-width="${w}" ${o}/>`,
+  tx=(X,Y,t,z,o='')=>`<text x="${F(X)}" y="${F(Y)}" font-size="${F(z)}" font-weight="700" text-anchor="middle" fill="${ink}" ${o}>${t}</text>`,
+  poly=(P,f)=>`<polygon points="${P.map(p=>F(p[0])+','+F(p[1])).join(' ')}" fill="${f}" stroke="${ink}" stroke-width="1.4"/>`,
+  /* the hatch of a fabric on a w × h face, through the map M */
+  hat=(f,w,h,M,st)=>{let g='';const seg=(a,b,p,q)=>{const u=M(a,b),v=M(p,q);g+=`<line x1="${F(u[0])}" y1="${F(u[1])}" x2="${F(v[0])}" y2="${F(v[1])}" stroke="#8a8a8a" stroke-width=".8"/>`};
+   if(f==='D')for(let t=st;t<h-.1;t+=st)seg(0,t,w,t);else if(f!=='C')for(let t=st;t<w+h-.1;t+=st){seg(Math.max(0,t-h),Math.min(t,h),Math.min(t,w),Math.max(0,t-w));if(f==='B')seg(Math.max(0,t-h),h-Math.min(t,h),Math.min(t,w),h-Math.max(0,t-w))}return g},
+  hd=(a,b,y,t,z=15)=>ln(a,y,b,y,1.1)+ln(a,y-4,a,y+4,1.1)+ln(b,y-4,b,y+4,1.1)+tx((a+b)/2,y-5,t,Math.min(z,Math.max(9,(b-a)/(String(t).length*.62)))),vd=(X,a,b,t,z=15)=>ln(X,a,X,b,1.1)+ln(X-4,a,X+4,a,1.1)+ln(X-4,b,X+4,b,1.1)+`<text x="${F(X-5)}" y="${F((a+b)/2)}" font-size="${z}" font-weight="700" text-anchor="middle" fill="${ink}" transform="rotate(-90 ${F(X-5)} ${F((a+b)/2)})">${t}</text>`;
+ let g=`<rect x="0" y="0" width="${W}" height="${CD_SCH}" fill="#fefefe" stroke="${ink}" stroke-width="1.6"/><rect x="0" y="0" width="${W}" height="36" fill="${ink}"/><text x="${W-150}" y="25" font-size="19" font-weight="700" text-anchor="middle" fill="#fefefe">سداري ${cdR(x.len)} × ${cdR(D)} × ${cdR(H)}</text><text x="70" y="25" font-size="19" font-weight="700" text-anchor="middle" fill="#fefefe">العدد ${x.n}</text>`;
+ /* the seat */
+ {const L=x.len,k=Math.min(290/(L+D*.32),.95),q=.5,sh=.32,X0=372+D*sh*k,Y0=56,T=(a,v)=>[X0+(a-v*sh)*k,Y0+v*q*k],xf=X0-D*sh*k,yf=Y0+D*q*k;let a=0;
+  x.Z.forEach(z=>{const b=a+z.l,w=z.l;g+=poly([T(a,0),T(b,0),T(b,D),T(a,D)],z.f==='C'?'#ffffff':'#f4f4f4')+poly([[xf+a*k,yf],[xf+b*k,yf],[xf+b*k,yf+H*k],[xf+a*k,yf+H*k]],z.f==='C'?'#ffffff':'#f4f4f4');const a0=a;
+   g+=hat(z.f,w,D,(u,v)=>T(a0+u,v),13)+hat(z.f,w,H,(u,v)=>[xf+(a0+u)*k,yf+v*k],13);if(x.Z.length>1&&w*k>14)g+=hd(xf+a*k,xf+b*k,yf+H*k+22,cdR(w),13);a=b});
+  g+=poly([T(L,0),T(L,D),[T(L,D)[0],yf+H*k],[T(L,0)[0],Y0+H*k]],'#dddddd')+hd(xf,xf+L*k,yf+H*k+(x.Z.length>1?46:22),cdR(L),15)}
+ /* the plain back and the two ends */
+ {const w=x.len+2*CD_SA,e=D+2*CD_SA,h=H+2*CD_SA,k=Math.min(280/w,280/(e*2+22),1.25),X=44;let y=80;const N=cdFN('C',two);
+  g+=tx(X+140,y-22,'الظهر · '+N+' · 1',14)+hd(X,X+w*k,y,cdR(w))+`<rect x="${X}" y="${y+7}" width="${F(w*k)}" height="${F(h*k)}" fill="#ffffff" stroke="${ink}" stroke-width="1.4"/>`+vd(X-10,y+7,y+7+h*k,cdR(h),13);
+  y+=h*k+54;g+=tx(X+140,y-22,'الجناب · '+N+' · 2',14);const g2=22;[0,1].forEach(i=>{const xx=X+i*(e*k+g2);g+=hd(xx,xx+e*k,y,cdR(e),14)+`<rect x="${F(xx)}" y="${y+7}" width="${F(e*k)}" height="${F(h*k)}" fill="#ffffff" stroke="${ink}" stroke-width="1.4"/>`});g+=vd(X-10,y+7,y+7+h*k,cdR(h),13)}
+ /* the pieces of the top and the front, in the order they are sewn */
+ {const n=x.Z.length,gp=n>7?6:14,sm=x.Z.reduce((t,z)=>t+z.l+2*CD_SA,0),k=Math.min((W-70-gp*(n-1))/sm,1.12),y=CD_SCH-12-CD_SEAT*k;let X=44+(W-70-(sm*k+gp*(n-1)))/2;g+=ln(14,y-46,W-14,y-46,.6)+tx(W/2,y-30,'قطع الفوق والقدّام بالترتيب، من اليسار إلى اليمين',14)+vd(X-10,y,y+CD_SEAT*k,CD_SEAT);
+  x.Z.forEach(z=>{const w=(z.l+2*CD_SA)*k,h=CD_SEAT*k,x0=X,ds=z.f!=='C',tn=ds&&z.l+2*CD_SA>cdFW(it,z.f),nm=[z.n,cdFN(z.f,two)].filter(Boolean),zz=Math.min(15,(w-5)/(Math.max(...nm.map(t=>t.length))*.66)),bh=nm.length*(zz+3)+6,cy=y+h*(ds?.66:.5);
+   g+=hd(x0,x0+w,y-7,cdR(z.l+2*CD_SA),16)+`<rect x="${F(x0)}" y="${F(y)}" width="${F(w)}" height="${F(h)}" fill="#ffffff" stroke="${ink}" stroke-width="1.6"/>`+hat(z.f,w,h,(u,v)=>[x0+u,y+v],13);
+   if(ds){const fk=Math.min(1.7,w/26);g+=`<rect x="${F(x0+w/2-12*fk)}" y="${F(y+h*.3-13*fk)}" width="${F(24*fk)}" height="${F(27*fk)}" fill="#fefefe"/>`+cdFlw(x0+w/2,y+h*.3,fk,tn)}
+   if(zz>=6){const bw=Math.max(...nm.map(t=>t.length))*zz*.6+6;g+=`<rect x="${F(x0+Math.max(1,(w-bw)/2))}" y="${F(cy-bh/2)}" width="${F(Math.min(w-2,bw))}" height="${F(bh)}" fill="${ds?'#fefefe':'#ffffff'}"/>`;nm.forEach((t,i)=>g+=tx(x0+w/2,cy-bh/2+(i+1)*(zz+3)-1,t,zz))}X+=w+gp})}
+ return`<svg viewBox="0 0 ${W} ${CD_SCH}" width="${W}" height="${CD_SCH}">${g}</svg>`}
 /* the fabric: lanes along the roll, the rest of the width kept */
 /* the fabric: lanes along the roll, the rest of the width kept — drawn to real scale (17/12): one scale for the length and the width */
 const cdLaneS=pl=>Math.min(680/Math.max(...pl.parts.map(p=>p.len),60),440/pl.W),cdLaneH=pl=>Math.round(8+pl.W*cdLaneS(pl)+34);
@@ -357,6 +386,7 @@ function cdSheet(it,c,T,B){const G=cdGroups(it,c);if(!G.length)return false;cons
  {const sv=cdPlanSVG(it,c,true),m=/height="(\d+)"/.exec(sv),h=Math.min(560,m?+m[1]:400);B.push(bDiag([{cap:'مكان المخدات على الصالون',w:700,h,mk:()=>planStrEl(sv,'cush')}],1),bGap(6));
   /* 17/12: the same plan again, with the cut size written on each piece laid on the foam (extensions, مضمة) */
   if(cdExt(it,c).length||cdMads(it,c).length||Object.values((it.cdes||{}).sf||{}).length){const sv2=cdPlanSVG(it,c,true,true);B.push(bDiag([{cap:'مقاسات القطع على الإسفنج (القياس الصافي، والسامبل بالرمادي)',w:700,h,mk:()=>planStrEl(sv2,'cush')}],1),bGap(6))}}
+ {const K=cdSeatCards(it,c);if(K.length){B.push({brk:true},bHead('تفصيل السداري'),bGap(4),...bPara('كل قطعة بقياس القص، ومعها الخياطة. رأس الوردة جهة الظهر، مثل المخدة.',{size:PFS.body,b:true}),bGap(4));K.forEach(x=>B.push(bDiag([{w:700,h:CD_SCH,mk:()=>strSvgEl(cdSeatSVG(it,x,two))}],1),bGap(8)))}}
  B.push(...bPara('الخياطة: '+swOf(it).n+' · '+swDesc(swOf(it)),{size:PFS.body,b:swBl(it)}),bGap(4));
  if(!sF(it)&&!fsOk(it)&&!fsOld(it))B.push(...bPara(it.shape==='X'?'القماش غير محدد: لا يُقص أي قماش قبل كتابة رقمه في الطلبية.':'القماش غير معتمد: لا يُقص أي قماش قبل اعتماده في صفحة 3D.',{size:PFS.body+2,b:true}),bGap(4));
  /* 26/12: the order no longer asks for the designs, so a sheet with some of them missing says it */
@@ -393,7 +423,7 @@ function cdSheet(it,c,T,B){const G=cdGroups(it,c);if(!G.length)return false;cons
    rows.forEach(r=>items.push({h:RH,draw:(P,pg,y)=>{const nmx=r.name==='امتداد على الإسفنج'?'امتداد':r.name==='وجه مخدة زاوية'?'وجه زاوية':r.name;pText(P,pg,nmx,xN,y-20,{size:FS,bold:true,align:'r'});pText(P,pg,cdR(r.cut),xC,y-21,{size:FS+3,bold:true,align:'c',rtl:false});pText(P,pg,String(r.h),xH,y-20,{size:FS,align:'c',rtl:false});pRect(pg,xQ-17,y-RH+4,34,RH-8,{fill:'#111111',r:3});pText(P,pg,String(r.n),xQ,y-21,{size:FS+2,bold:true,color:'#ffffff',align:'c',rtl:false});pRect(pg,xB-9,y-RH+6,18,18,{stroke:'#111111',lw:1.4});pLine(pg,PMG,y-RH,XR,y-RH,'#999999',.6)}}));
    B.push(rows.length<=22?{group:true,items}:items,bGap(12));if(Array.isArray(B[B.length-2]))B.splice(B.length-2,1,...B[B.length-2])})}
  /* 18/12: every fabric on its own page under a black head (square, letter, name); the parts of one fabric stay together */
- const tot=[];used.forEach((f,q)=>{const pl=cdLanes(P.filter(p=>p.f===f).map(p=>({cut:p.cut,name:p.name,h:p.h})),cdFW(it,f)),m=(pl.len/100).toFixed(2),N=pl.parts.length;tot.push([{t:cdLet(f),swatch:CD_FCOL[f],hatch:f},fab[f]||cdFN(f,two),m+' م',Math.round(pl.waste*100)+'%']);
+ const tot=[];used.forEach((f,q)=>{const pl=cdLanes(P.filter(p=>p.f===f).map(p=>({cut:p.cut,name:p.name,h:p.h,f})),cdFW(it,f)),m=(pl.len/100).toFixed(2),N=pl.parts.length;tot.push([{t:cdLet(f),swatch:CD_FCOL[f],hatch:f},fab[f]||cdFN(f,two),m+' م',Math.round(pl.waste*100)+'%']);
   const h=cdLaneBH(pl),fh={h:42,keep:true,draw:(Pp,pg,y)=>{pRect(pg,PMG,y-38,PCW,36,{fill:'#111111'});sq(pg,XR-34,y-34,28,f,true);pText(Pp,pg,cdLet(f)+' · '+cdFN(f,two)+(fab[f]?' · '+fab[f]:''),XR-44,y-26,{size:18,bold:true,color:'#ffffff',align:'r'})}};
   B.push({brk:true});
   pl.parts.forEach((pt,i)=>{const dg=bDiag([Object.assign({w:700,h,mk:()=>strSvgEl(cdLaneBW(f,pl,i))},N>1?{cap:`الجزء ${i+1} من ${N}`}:{})],1);B.push(!i?{group:true,items:[bHead('مخطط القص على الثوب'),bGap(4),fh,dg]}:dg,bGap(6))});
