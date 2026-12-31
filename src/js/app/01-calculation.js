@@ -71,6 +71,10 @@ function triSVG(S,d,W=340,H=300,full,flip,nolab){const g=triGeom(S,d);if(!g.ok)r
  ${full?'':`<polygon points="${pt(0,0)} ${pt(g.c,0)} ${pt(0,g.c)}" fill="#6b4a2b"/>`}<polygon points="${hex.map(p=>pt(...p)).join(' ')}" fill="#5a6fd6" fill-opacity=".85"/>
  ${full?lab(0,0,S,0,fU(S),0,-14)+lab(0,S,0,0,fU(S),-24,0):lab(g.c,0,S,0,fU(g.back),0,-14)+lab(0,S,0,g.c,fU(g.back),-24,0)+lab(0,g.c,g.c,0,fU(g.diag),14,14)+(nolab?'':`<text x="${X(g.c/3)}" y="${Y(g.c/3)+4}" text-anchor="middle" font-size="11" fill="#ffffff">بوكس مثلث</text>`)}${lab(S,0,S,d,fU(g.side),24,0)}${lab(S,d,d,S,fU(g.chamfer),18,18)}${lab(d,S,0,S,fU(g.side),0,16)}
  <text x="${W/2}" y="${Y(S)+38}" text-anchor="middle" font-size="14" fill="#5d6680">الزاوية ${fU(S)}</text></svg>`}
+/* 31/12 (asked): what stands in the middle of a side: a box as before; m.t 'dec' = a decoration piece (w = its length) with an armrest or a box beside it (sd: '' | 's' | 'e' | 'b', ar, aw);
+   m.t 'col' = a box in front of a column of the wall: as wide as the column (w), as deep as the seat less what the column comes out (out). The foam stops on both sides of each */
+const midN=m=>m.t==='dec'?(m.sd==='b'?2:m.sd?1:0):0,midW=m=>(num(m.w)||(m.t==='dec'?60:40))+midN(m)*(num(m.aw)||(m.ar==='box'?40:10)),midNm=m=>m.t==='dec'?'ديكور وسط':m.t==='col'?'بوكس السارية':'بوكس وسط';
+const midParts=(m,p)=>{const w=midW(m);if(m.t!=='dec')return[{k:m.t==='col'?'col':'box',a:p,b:p+w}];const a=num(m.aw)||(m.ar==='box'?40:10),k=m.ar==='box'?'box':'arm',s=m.sd==='s'||m.sd==='b',e=m.sd==='e'||m.sd==='b';return[...(s?[{k,a:p,b:p+a,z:'s'}]:[]),{k:'dec',a:p+(s?a:0),b:p+w-(e?a:0)},...(e?[{k,a:p+w-a,b:p+w,z:'e'}]:[])]};
 function calc(it){if(it.shape==='X')return ODX.calc(it);syncR(it);const sh=SHAPES[it.shape];if(!sh)return null;const d=num(it.depth)||75,out={};
  sidesOf(it).forEach(k=>{out[k]={wood:woodEff(it,k),s:0,e:0,ded:[]}});
  const ded=(k,pos,v,lab)=>{out[k][pos]+=v;if(v)out[k].ded.push(`${f1(v)} (${lab})`)};
@@ -79,7 +83,7 @@ function calc(it){if(it.shape==='X')return ODX.calc(it);syncR(it);const sh=SHAPE
   else{ded(p,'e',num(c.a),'زاوية');ded(n,'s',num(c.b),'زاوية')}});
  (endsOf(it)||[]).forEach(([k,p])=>{const e=k+p,t=eKind(it,e);ded(k,p,eDecor(it,e),'قطعة ديكور');if(t!=='none')ded(k,p,num(it.ends[e]),t==='box'?'بوكس':'مسند')});
  sidesOf(it).forEach(k=>{const o=out[k],A=o.s,B=Math.max(A,o.wood-o.e);let segs=[[A,B]];o.boxes=[];
-  ((it.mids||{})[k]||[]).forEach(m=>{const w=num(m.w)||40,p0=m.pos===''||m.pos==null?A+(B-A-w)/2:num(m.pos);o.boxes.push([p0,p0+w]);o.ded.push(`${f1(w)} (بوكس وسط)`);
+  ((it.mids||{})[k]||[]).forEach(m=>{const w=midW(m),p0=m.pos===''||m.pos==null?A+(B-A-w)/2:num(m.pos);o.boxes.push([p0,p0+w]);o.ded.push(`${f1(w)} (${midNm(m)})`);
    segs=segs.flatMap(([x,y])=>p0+w<=x||p0>=y?[[x,y]]:[[x,Math.min(p0,y)],[Math.max(p0+w,x),y]].filter(([u,v])=>v-u>0.5))});
   /* decision of 11/12: a 28 cm side cushion may lie across the foam at an open end (armrest, box, none) or next to a middle box — never at a corner */
   const eS=(endsOf(it)||[]).some(([q,p])=>q===k&&p==='s'),eE=(endsOf(it)||[]).some(([q,p])=>q===k&&p==='e');
