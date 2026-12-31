@@ -75,8 +75,8 @@ function triSVG(S,d,W=340,H=300,full,flip,nolab){const g=triGeom(S,d);if(!g.ok)r
    m.t 'col' = a box in front of a column of the wall: as wide as the column (w), as deep as the seat less what the column comes out (out). The foam stops on both sides of each */
 const midN=m=>m.t==='dec'?(m.sd==='b'?2:m.sd?1:0):0,midW=m=>(num(m.w)||(m.t==='dec'?60:40))+midN(m)*(num(m.aw)||(m.ar==='box'?40:10)),midNm=m=>m.t==='dec'?'ديكور وسط':m.t==='col'?'بوكس السارية':'بوكس وسط';
 /* 31/12 (asked): a back never covers a column of the wall: it stops on both sides of it. colIn = how far the column comes over the seat (its
-   projection less the back in front of the wall); bkCols = the stretch a–b of a side without its columns */
-const colIn=(it,k,m)=>Math.max(0,Math.min((num(it.depth)||75)-10,(num(m.out)||20)-(hasBack(it,k)?backTk(it,k):0)));
+   projection less the back in front of the wall; below 0 = the back is thicker than the column: the box, and the wood under it, run back to the column); bkCols = the stretch a–b of a side without its columns */
+const colIn=(it,k,m)=>Math.min((num(it.depth)||75)-10,(num(m.out)||20)-(hasBack(it,k)?backTk(it,k):0));
 const bkCols=(it,c,k,a,b)=>{let R=[[a,b]];((c[k]||{}).boxes||[]).forEach(([p,q],j)=>{const m=((it.mids||{})[k]||[])[j]||{};if(m.t!=='col'||(num(m.out)||20)<=0)return;R=R.flatMap(([x,y])=>q<=x||p>=y?[[x,y]]:[[x,p],[q,y]].filter(([u,v])=>v-u>.5))});return R};
 const midParts=(m,p)=>{const w=midW(m);if(m.t!=='dec')return[{k:m.t==='col'?'col':'box',a:p,b:p+w}];const a=num(m.aw)||(m.ar==='box'?40:10),k=m.ar==='box'?'box':'arm',s=m.sd==='s'||m.sd==='b',e=m.sd==='e'||m.sd==='b';return[...(s?[{k,a:p,b:p+a,z:'s'}]:[]),{k:'dec',a:p+(s?a:0),b:p+w-(e?a:0)},...(e?[{k,a:p+w-a,b:p+w,z:'e'}]:[])]};
 function calc(it){if(it.shape==='X')return ODX.calc(it);syncR(it);const sh=SHAPES[it.shape];if(!sh)return null;const d=num(it.depth)||75,out={};

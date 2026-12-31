@@ -250,7 +250,7 @@ function build(){
    for(const p of['s','e'])if(cl[p]){const x=p==='s'?-X:w+X,m=p==='s'?ms:me,N=FR[k].u.map(v=>p==='s'?-v:v);loaf('wood',sq(k,...(p==='s'?[x,.2]:[w-.2,x]),0,D),GP,HT,.05,.05);if(p==='s')front(at(k,x,0),at(k,x,D),N,GP+.2,HT,1,0,m,-l/2-D);else front(at(k,x,D),at(k,x,0),N,GP+.2,HT,1,m,0,l/2);EF.push({e:k+p,len:D+1.6,out:(p==='s'?-x:x-w)+1.6,m})}const m=at(k,(fa+fb)/2,D),f=FR[k],pk={t:'fr',key:'f',o:[m[0],(GP+HT)/2,m[1]],ax:[[f.u[0],0,f.u[1]],[0,1,0],[f.n[0],0,f.n[1]]],h:[(fb-fa)/2,(HT-GP)/2+1.5,3]};if(!oF)PK.push(pk);if(isSel(pk))loaf('sel',sq(k,fa,fb,D-1,D+2.6),HT-.2,HT+1,.4,.4)}}
   o.boxes.forEach(([p],j)=>{const m=((it.mids||{})[k]||[])[j]||{};midParts(m,p).forEach(z=>{const[kk,sh]=near(k,(z.a+z.b)/2),x=z.a-sh,y=z.b-sh,h=num(m.h);
    if(z.k==='box')chest(kk,x,y,h||hOf(m.style,BH));else if(z.k==='arm')arm(kk,x,y,armKind(m.style),h||hOf(m.style,AH));
-   else if(z.k==='col'){const t=colIn(it,k,m);loaf('colm',sq(kk,x,y,-bk(k)-.2,t),0,WH,.1,.1);chest(kk,x,y,h||45,t)}
+   else if(z.k==='col'){const t=colIn(it,k,m);loaf('colm',sq(kk,x,y,-bk(k)-.2,t),0,WH,.1,.1);if(t<0)loaf('wood',sq(kk,x,y,t,0),GP,HT,.05,.05);chest(kk,x,y,h||45,t)}
    else{const c0=at(kk,(x+y)/2,D/2),q={key:'dc:'+k+'m'+j,kind:'dc',x:c0[0],z:c0[1],y:H,r:Math.min((y-x)/2,D/2)*.9,a:Math.atan2(FR[kk].n[0],FR[kk].n[1]),n:FR[kk].n};AC.push(q);acPk(q)}})});
   if(S.lay>0&&!GN)o.segs.forEach(g=>{foam(k,g.a,g.b,ME.filter(m=>m.side===k&&m.a<g.b&&m.b>g.a));const m=at(k,(g.a+g.b)/2,D/2),f=FR[k],pk={t:'fo',key:g.key,o:[m[0],(H+SY)/2,m[1]],ax:[[f.u[0],0,f.u[1]],[0,1,0],[f.n[0],0,f.n[1]]],h:[(g.b-g.a)/2,F/2,D/2]};PK.push(pk);if(isSel(pk))loaf('sel',sq(k,g.a-.5,g.b+.5,0,D+2.5),H-1.5,H+1,.5,.5)});
  });
