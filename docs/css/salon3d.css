@@ -226,3 +226,46 @@ body.s3open{overflow:hidden}
 #s3d .pvar .vx{inset-inline-start:-15px;top:-5px;width:30px;height:30px;min-height:0}
 #s3d:has(.pvar:not([hidden])) .s3tag{margin:auto;top:78px;inset-inline:84px;max-width:none}
 #s3d.s3full .pt,#s3d.s3full .pvar,#s3d.s3full .shs{display:none!important}
+
+/* 31/12: the buttons of «⋯» */
+#s3d .mo button{background:none;border:0;padding:0;min-height:0;height:auto;box-shadow:none!important;color:#12302f;font-family:inherit}
+#s3d .mo i{display:grid;place-items:center;width:var(--ms);height:var(--ms);border-radius:50%;background:#ffffffd9;border:1.5px solid #0a404033;flex:none}#s3d .mo svg{width:52%;height:52%;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#s3d .mo{--ms:46px;--mf:13px}#s3d .mo.sz-s{--ms:38px;--mf:12px}#s3d .mo.sz-l{--ms:56px;--mf:15px}#s3d .mo span{font-size:var(--mf);line-height:1.25;font-weight:600}
+#s3d .mo.sh-r i{border-radius:28%}#s3d .mo.tn-g i{background:#e1ebe8;border-color:#e1ebe8}#s3d .mo.tn-d i{background:#f4ead3;border-color:#e4d2a5;color:#6d5215}
+#s3d .mo button[aria-pressed=true] i{background:#0a4040;border-color:#0a4040;color:#fff}#s3d .mo.tn-d button[aria-pressed=true] i{background:#b8954a;border-color:#b8954a;color:#1b1405}
+#s3d .mo-row{display:flex;gap:6px;overflow-x:auto;padding:4px 2px;scrollbar-width:none;touch-action:pan-x}#s3d .mo-row::-webkit-scrollbar{display:none}#s3d .mo-row button{display:grid;justify-items:center;align-content:start;gap:4px;flex:none;width:calc(var(--ms) + 26px)}#s3d .mo-row span{text-align:center;text-shadow:0 0 5px #fff,0 0 3px #fff}
+#s3d .mos{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;background:#fffffff2;border-radius:20px;padding:12px;box-shadow:0 6px 26px #0a404026;max-height:52vh;overflow:auto}
+#s3d .mo-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 4px}#s3d .mo-grid.sz-l{grid-template-columns:repeat(3,minmax(0,1fr))}#s3d .mo-grid button{display:grid;justify-items:center;align-content:start;gap:5px;white-space:normal}#s3d .mo-grid span{text-align:center}
+#s3d .mo-list{display:grid}#s3d .mo-list button{display:flex;align-items:center;gap:12px;padding:5px 2px!important;border-bottom:1px solid #eee9dd!important;border-radius:0!important;text-align:start}#s3d .mo-list button:last-child{border:0!important}#s3d .mo-list span{flex:1;font-size:calc(var(--mf) + 2px)}#s3d .mo-list i{--ms:36px}#s3d .mo-list.sz-s i{--ms:30px}#s3d .mo-list.sz-l i{--ms:44px}#s3d .mo-list small{font-size:14px;color:#566866}
+#s3d .mo.sh-p button{border:1.5px solid #0a404033!important;border-radius:99px!important;background:#ffffffe6;padding:0 14px!important;display:flex;align-items:center;gap:7px;width:auto;min-height:calc(var(--ms) - 2px);justify-content:center}#s3d .mo.sh-p i{width:20px;height:20px;background:none!important;border:0;color:inherit!important}#s3d .mo.sh-p svg{width:100%;height:100%}#s3d .mo.sh-p span{white-space:nowrap}
+#s3d .mo-grid.sh-p{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#s3d .mo-list.sh-p{gap:7px}#s3d .mo-list.sh-p button{justify-content:flex-start}
+#s3d .mo.sh-p.tn-g button{background:#e1ebe8;border-color:#e1ebe8!important}#s3d .mo.sh-p.tn-d button{background:#f4ead3;border-color:#e4d2a5!important}#s3d .mo.sh-p button[aria-pressed=true]{background:#0a4040;border-color:#0a4040!important;color:#fff}#s3d .mo.sh-p button[aria-pressed=true] :is(span,small){color:#fff;text-shadow:none}#s3d .mo.sh-p.tn-d button[aria-pressed=true]{background:#b8954a;border-color:#b8954a!important}
+#s3d .pbot .mch,#s3d .pbot .s3up{min-height:38px;padding:0 13px;border:1.5px solid #0a404033;border-radius:99px;background:#ffffffe6;font:inherit;font-size:14px!important;font-weight:600;color:#12302f;display:inline-flex;align-items:center;box-shadow:none;margin:0}#s3d .pbot .mch[aria-pressed=true]{background:#0a4040;color:#fff;border-color:#0a4040;box-shadow:none}
+#s3d .pbot .mon{margin:0;text-align:center;font-size:14px;font-weight:600;color:#12302f;text-shadow:0 0 5px #fff,0 0 3px #fff}
+#s3d .pbot .prow:has(>.mch),#s3d .pbot .prow:has(>.stp){justify-content:center}#s3d .pbot .prow:has(>.mch,>.s3up){gap:7px;justify-content:safe center}
+#s3d .pbot:has(.mo) .stp{gap:5px}#s3d .pbot:has(.mos) .stp{gap:5px}
+#s3d .pbot:has(.mo,.mos) .stp{flex:1;flex-wrap:wrap;justify-content:center;gap:2px 6px}#s3d .pbot:has(.mo,.mos) .stp>span{width:100%;text-align:center;font-weight:700}#s3d .pbot:has(.mo,.mos) .stp>b{min-width:64px;text-align:center}
+
+/* 31/12: the three views in one button; the full screen at the bottom */
+.s3vw{display:flex;gap:10px;width:46px}.s3vw button{flex:none;position:relative}.s3vw:not(.on) button[aria-pressed=false],.s3vw:not(.on) button:not([aria-pressed]){display:none!important}.s3vw em{display:none}
+.s3vw.on{width:max-content;gap:16px;background:#ffffffe0;border-radius:27px;padding:4px 10px 24px;margin:-4px -4px 0 0;box-shadow:0 2px 14px #0002}.s3vw.on em{display:block;position:absolute;top:100%;inset-inline:-10px;margin-top:3px;font-style:normal;font-size:12px;font-weight:700;line-height:1.2;text-align:center;color:#12302f;white-space:nowrap}
+.s3fsc{position:absolute;bottom:var(--fb,calc(18px + env(safe-area-inset-bottom,0px)));inset-inline:0;display:flex;justify-content:center;z-index:5;pointer-events:none}.s3fsc button{pointer-events:auto;width:48px;height:48px;min-height:0;border-radius:50%;border:0;padding:0;display:grid;place-items:center;background:#ffffffd9;box-shadow:0 2px 10px #0003,inset 0 0 0 1px #fff8;color:#16302b}.s3fsc button[aria-pressed=true]{background:#0d4a43;color:#fff!important}.s3fsc button .s3ic{color:inherit}.s3pn .s3fsc{display:none}
+
+/* the accessories: the kinds in the middle, the choices without names */
+#s3d .ack{display:flex;justify-content:center;gap:8px}#s3d .ack button{background:none;border:0;padding:0;min-height:0;height:auto;box-shadow:none!important;display:grid;justify-items:center;gap:4px;flex:1 1 0;max-width:84px;color:#12302f;font:inherit}#s3d .ack i{display:grid;place-items:center;width:52px;height:52px;border-radius:16px;background:#ffffffe0;border:1.5px solid #0a404033}#s3d .ack svg{width:32px;height:32px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}#s3d .ack span{font-size:13px;font-weight:600;line-height:1.2;text-align:center;text-shadow:0 0 5px #fff,0 0 3px #fff}#s3d .ack [aria-pressed=true] i{background:#0a4040;border-color:#0a4040;color:#fff}#s3d .ack .no{opacity:.38}
+#s3d .acn .pc{width:58px!important;height:58px!important;opacity:.9!important}#s3d .acn .prow{gap:9px}
+#s3d .s3cams [data-s3=shot] .s3ic{width:30px;height:30px;stroke-width:1.6}/* 31/12 (asked): the camera a little bigger */
+/* 31/12 (asked): the round buttons of the two sides: one size, one line across, the same distance from the edge */
+.s3cams{gap:26px}.s3vw.on{margin:-4px -4px -24px 0;padding-inline-start:4px}
+#s3d .pcol{gap:0!important;padding-top:58px!important;inset-inline-end:2px!important}#s3d .pcol button{width:62px!important;min-width:62px!important;height:72px!important;min-height:72px!important;padding:0!important;margin:0!important;display:grid!important;justify-items:center;align-content:start;gap:3px!important;grid-template-rows:46px auto;opacity:1}
+#s3d .pcol .pc{width:46px!important;height:46px!important;margin:0!important;box-sizing:border-box}
+body.vp3 #s3d .s3cams{margin-top:56px}
+.s3full .s3fsc{--fb:calc(18px + env(safe-area-inset-bottom,0px))!important}
+/* 31/12 (asked): the round buttons a little transparent, the salon is seen behind them; full while pressed */
+#s3d .s3cams button,#s3d .s3fsc button{background:#ffffff80!important;box-shadow:0 1px 6px #0000001f,inset 0 0 0 1px #0a404026;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+#s3d .s3cams button[aria-pressed=true],#s3d .s3fsc button[aria-pressed=true]{background:#0d4a43b8!important}
+#s3d .s3vw.on{background:#ffffffa6;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+#s3d .pcol .pc{opacity:.72}#s3d .pcol [aria-pressed=true] .pc,#s3d .pcol button:active .pc{opacity:.95}#s3d .pcol em{opacity:1;text-shadow:0 0 5px #fff,0 0 3px #fff}
+#s3d .mo-row:not(.sh-p) button[aria-pressed=false] i,#s3d .mo-row:not(.sh-p) button:not([aria-pressed]) i{background:#ffffff80}#s3d .mo-row:not(.sh-p).tn-g button[aria-pressed=false] i{background:#e1ebe8a6}#s3d .mo-row:not(.sh-p).tn-d button[aria-pressed=false] i{background:#f4ead3a6}#s3d .mo-row:not(.sh-p):not(.tn-d) button[aria-pressed=true] i{background:#0a4040c7}
+
+#s3d .pqr{display:flex;gap:8px;align-items:center}#s3d .pqr .pin{flex:1;min-width:0;background:#fffffff2}#s3d .pqr button{width:44px;min-width:44px;height:44px;border-radius:50%;padding:0;font-size:24px!important;background:#ffffffe0}#s3d .pq0{margin:0;text-align:center;font-weight:600}#s3d .prow [hidden]{display:none!important}
