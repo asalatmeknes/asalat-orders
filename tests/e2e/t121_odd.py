@@ -24,7 +24,7 @@ with sync_playwright() as p:
         h = T('#app h2').split('\n')[0]; seen.append(h); shot(f's{k}')
         if E(A, 'sstep') == 6:
             for e in A.query_selector_all('.earm .armpic'): pass
-            for i in range(2): A.query_selector_all('.earm')[i].query_selector('.armpic').click(); W(150)
+            for i in range(2): A.query_selector_all('.earm')[i].query_selector('.abp').click(); W(150); A.click('#abdlg .armpic'); W(150)
         if E(A, 'sstep') == 7:
             for cid in [e.get_attribute('id') for e in A.query_selector_all('.cseg')]:
                 q = A.query_selector('#%s .cops button' % cid)

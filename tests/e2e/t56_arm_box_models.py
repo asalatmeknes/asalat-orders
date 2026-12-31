@@ -39,12 +39,13 @@ with sync_playwright() as p:
     A.screenshot(path='/tmp/ab_set.png', full_page=True)
     print('— the order step reads them')
     E(A, ARMS); A.wait_for_timeout(400)
+    e1 = E(A, "endsOf(order.items[0]).map(x=>x.join(''))")[0]; A.click('[data-abp="e:%s"]' % e1); A.wait_for_timeout(200)
     names = [x.get_attribute('aria-label') for x in A.query_selector_all('[data-eshape]')]
-    ok('armrest pictures = the models in use (hidden one left out, new one in)', 'مسند ملكي' in ' '.join(names) and 'مدرّج' not in ' '.join(names) and len(names) == 2*4, names)
+    ok('armrest pictures = the models in use (hidden one left out, new one in)', 'مسند ملكي' in ' '.join(names) and 'مدرّج' not in ' '.join(names) and len(names) == 4, names)
     e1 = E(A, "endsOf(order.items[0]).map(x=>x.join(''))")[0]
     A.click('[data-eshape="%s:straight"]' % e1); A.wait_for_timeout(200)
     ok('choosing a shape writes its width', E(A, "order.items[0].ends['%s']" % e1) == '12')
-    A.click('[data-eshape="%s:%s"]' % (e1, E(A, "settings.tmodels[%d].id" % n))); A.wait_for_timeout(200)
+    A.click('[data-abp="e:%s"]' % e1); A.click('[data-eshape="%s:%s"]' % (e1, E(A, "settings.tmodels[%d].id" % n))); A.wait_for_timeout(200)
     ok('a new shape too (15)', E(A, "order.items[0].ends['%s']" % e1) == '15' and 'مسند ملكي' in E(A, "armName(order.items[0],'%s')" % e1))
     A.click('[data-etype="%s:box"]' % e1); A.wait_for_timeout(200)
     bl = [x.get_attribute('aria-label') for x in A.query_selector_all('[data-bstyle^="%s:"]' % e1)]
@@ -52,7 +53,7 @@ with sync_playwright() as p:
     A.click('[data-bstyle="%s:%s"]' % (e1, E(A, "settings.tmodels[%d].id" % bx))); A.wait_for_timeout(200)
     ok('box width from the model; sheet text «بدرج»', E(A, "order.items[0].ends['%s']" % e1) == '55' and E(A, "abDr(order.items[0].bstyle['%s'])" % e1) == ' · بدرج')
     A.screenshot(path='/tmp/ab_order.png', full_page=True)
-    E(A, "(()=>{order.items[0].bstyle['%s']='closed';render(true);return 1})()" % e1); A.wait_for_timeout(200)
+    E(A, "(()=>{order.items[0].bstyle['%s']='closed';render(true);return 1})()" % e1); A.wait_for_timeout(200); A.click('[data-abp="e:%s"]' % e1); A.wait_for_timeout(200)
     ok('an order with the deleted kind still shows it, chosen', A.query_selector('[data-bstyle="%s:closed"][aria-pressed=true] img' % e1) is not None and E(A, "abDr('closed')") == ' · بدون درج')
     r = A.evaluate('c=>__ev(c)', "(async()=>{const r=await makeSheet(order,0,'all');return r.bytes.length})()")
     ok('sheet builds with model pictures', r > 1000)

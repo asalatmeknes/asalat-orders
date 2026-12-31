@@ -7,7 +7,7 @@ with sync_playwright() as p:
     b = launch(p)
     ca, A = device(b, fs); register(A, 'المدير', '0501111111', 'secret1'); ok('in', home(A), A.errs)
     print('— Settings → تصاميم المخدات')
-    E(A, "(()=>{view='settings';SET_SEC='models';DFT='home';acUI.work=true;render();return 1})()"); A.wait_for_timeout(300)
+    E(A, "(()=>{view='settings';SET_SEC='sewm';DFT='home';acUI.work=true;render();return 1})()"); A.wait_for_timeout(300)
     ok('section listed in the defaults', A.query_selector('[data-dft="cush"]') is not None)
     A.click('[data-dft="cush"]'); A.wait_for_timeout(300)
     ok('nine models م1–م9 drawn', len(A.query_selector_all('.cdrow svg')) == 9 and 'م9' in A.inner_text('#app'))

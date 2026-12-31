@@ -12,7 +12,7 @@ with sync_playwright() as p:
     A = dev(UA, True); V = lambda: E(A, 'view'); S = lambda: E(A, 'JSON.stringify(ASL_BACK())'); BK = lambda: (A.evaluate('history.back()'), A.wait_for_timeout(500))
     oid = E(A, MK); wait(A, "window.__ev('!Object.keys(dirty).length')", 10000); A.click('#tabbar [data-view=home]'); A.wait_for_timeout(300)
     n0 = A.evaluate('history.length'); ok('home: nothing added', E(A, 'ASL_BACK().n') == 0, S())
-    A.click('#tabbar [data-view=more]'); A.wait_for_timeout(250); A.click('.macc'); A.wait_for_timeout(250); ok('two pages in: two steps', V() == 'account' and E(A, 'ASL_BACK().n') == 2, S())
+    A.click('#tabbar [data-view=more]'); A.wait_for_timeout(250); A.click('.mtile[data-view=settings]'); A.wait_for_timeout(250); ok('two pages in: two steps', V() == 'settings' and E(A, 'ASL_BACK().n') == 2, S())
     BK(); ok('back: «المزيد»', V() == 'more', S()); BK(); ok('back: home, nothing left over', V() == 'home' and E(A, 'ASL_BACK().n') == 0, S())
     A.click('[data-open]'); A.wait_for_timeout(400); ok('an order', V() == 'order'); A.click('[data-dtmenu]'); A.wait_for_timeout(200); A.click('[data-dtdel]'); A.wait_for_timeout(400); had = A.locator('#v6dlg').is_visible(); ok('a question is open', had, S())
     BK(); ok('back closes the question only', V() == 'order' and A.locator('#v6dlg').is_hidden() and E(A, "orders.some(o=>o.id===%r&&!o.deleted)" % oid), S()); BK(); ok('then the order', V() == 'home', S())
