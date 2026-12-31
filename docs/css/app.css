@@ -1483,7 +1483,7 @@ body.ro.wfab .tabbar [data-view="new"]{display:flex!important}body.ro.wfab .tabb
 #srv .em button,#srvdg .em button{border:1.5px solid var(--b);border-radius:22px;background:#fff;padding:0 14px;font-size:15px}
 #srv .em [aria-pressed=true],#srvdg .em [aria-pressed=true]{background:var(--g);border-color:var(--g);color:#fff}
 #srv .er,#srvdg .er{color:#9b2c1f;font-weight:700;margin:10px 0 0;font-size:15px}
-#srv .sv,#srvdg .sv{margin-top:16px}
+#srv .sv,#srvdg .sv{margin-top:16px;width:100%;min-height:52px;border:0;border-radius:15px;background:var(--g);color:#fff;font-size:18px;font-weight:700}
 #srv .dl,#srvdg .dl{width:100%;border:0;background:none;color:#9b2c1f;font-weight:700;margin-top:6px}
 #srv .t .ed svg,#srvdg .t .ed svg{width:22px;height:22px}
 #srv .bk,#srvdg .bk{border:0;background:none;font-weight:700;color:var(--g);padding:0;display:inline-flex;align-items:center;gap:5px;margin-top:8px}
