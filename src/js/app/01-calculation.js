@@ -43,7 +43,7 @@ function backExt(it){const d=num(it.depth)||75,t=backT(it),IW=innerWood(it,true)
 function backPieces(it){const out=[];if(!backT(it))return out;if(it.shape==='X'){const B=ODX.backs(it);sidesOf(it).forEach(k=>{if(!B[k])return;const w=backFit([Math.round(B[k].len)])[0],n=Math.ceil(w/SHEET);for(let r=0;r<n;r++)out.push({k,place:n>1?k+'-'+(r+1):k,len:Math.round(w/n),t:backTk(it,k)})});return out}if(it.shape==='P'){sidesOf(it).forEach(k=>{const w=Math.round(num(it.wood[k]));if(!hasBack(it,k)||!w)return;const n=Math.ceil(w/SHEET);for(let r=0;r<n;r++)out.push({k,place:n>1?k+'-'+(r+1):k,len:Math.round(w/n),t:backTk(it,k)})});return out}const{IW,ext,cp}=backExt(it);
  /* decision of 10/12: pieces split over 244 get their own numbers along the side (D-1, D-2 …), never the same name twice */
 sidesOf(it).forEach(k=>{if(!hasBack(it,k)||!num(it.wood[k]))return;let seq=0;const pc=IW[k]||[],corner=v=>{if(v)out.push({k,place:'زاوية '+k,len:Math.round(v),corner:true,t:backTk(it,k)})};corner(cp[k].s);
-  const L=pc.map((q,j)=>Math.round(q.len+(j===0?ext[k].s:0)+(j===pc.length-1?ext[k].e:0)));backFit(L);
+  const co=((it.mids||{})[k]||[]).some(m=>m.t==='col')&&pc.length,L=co?bkCols(it,calc(it),k,pc[0].a-ext[k].s,pc[pc.length-1].b+ext[k].e).map(([x,y])=>Math.round(y-x)):pc.map((q,j)=>Math.round(q.len+(j===0?ext[k].s:0)+(j===pc.length-1?ext[k].e:0)));if(!co)backFit(L);
   L.forEach(len=>{const n=Math.ceil(len/SHEET);for(let r=0;r<n;r++)out.push({k,place:`${k}-${++seq}`,len:Math.round(len/n),t:backTk(it,k)})});corner(cp[k].e)});return out}
 /* decision of 14/12: an end piece up to 30 cm over the sheet is cut to the sheet; its extra goes into the next piece on the wall
    (corner or not) when that one stays within the sheet; a wall of one piece is just cut to the sheet. Otherwise: equal parts. */
@@ -74,6 +74,10 @@ function triSVG(S,d,W=340,H=300,full,flip,nolab){const g=triGeom(S,d);if(!g.ok)r
 /* 31/12 (asked): what stands in the middle of a side: a box as before; m.t 'dec' = a decoration piece (w = its length) with an armrest or a box beside it (sd: '' | 's' | 'e' | 'b', ar, aw);
    m.t 'col' = a box in front of a column of the wall: as wide as the column (w), as deep as the seat less what the column comes out (out). The foam stops on both sides of each */
 const midN=m=>m.t==='dec'?(m.sd==='b'?2:m.sd?1:0):0,midW=m=>(num(m.w)||(m.t==='dec'?60:40))+midN(m)*(num(m.aw)||(m.ar==='box'?40:10)),midNm=m=>m.t==='dec'?'ديكور وسط':m.t==='col'?'بوكس السارية':'بوكس وسط';
+/* 31/12 (asked): a back never covers a column of the wall: it stops on both sides of it. colIn = how far the column comes over the seat (its
+   projection less the back in front of the wall); bkCols = the stretch a–b of a side without its columns */
+const colIn=(it,k,m)=>Math.max(0,Math.min((num(it.depth)||75)-10,(num(m.out)||20)-(hasBack(it,k)?backTk(it,k):0)));
+const bkCols=(it,c,k,a,b)=>{let R=[[a,b]];((c[k]||{}).boxes||[]).forEach(([p,q],j)=>{const m=((it.mids||{})[k]||[])[j]||{};if(m.t!=='col'||(num(m.out)||20)<=0)return;R=R.flatMap(([x,y])=>q<=x||p>=y?[[x,y]]:[[x,p],[q,y]].filter(([u,v])=>v-u>.5))});return R};
 const midParts=(m,p)=>{const w=midW(m);if(m.t!=='dec')return[{k:m.t==='col'?'col':'box',a:p,b:p+w}];const a=num(m.aw)||(m.ar==='box'?40:10),k=m.ar==='box'?'box':'arm',s=m.sd==='s'||m.sd==='b',e=m.sd==='e'||m.sd==='b';return[...(s?[{k,a:p,b:p+a,z:'s'}]:[]),{k:'dec',a:p+(s?a:0),b:p+w-(e?a:0)},...(e?[{k,a:p+w-a,b:p+w,z:'e'}]:[])]};
 function calc(it){if(it.shape==='X')return ODX.calc(it);syncR(it);const sh=SHAPES[it.shape];if(!sh)return null;const d=num(it.depth)||75,out={};
  sidesOf(it).forEach(k=>{out[k]={wood:woodEff(it,k),s:0,e:0,ded:[]}});
