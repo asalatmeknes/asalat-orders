@@ -27,10 +27,10 @@ function oqSeat(it){const w=sidesOf(it).map(k=>num((it.wood||{})[k])).filter(x=>
 /* the pieces of a product: k, quantity, n = a word the client sees too, m = for the manager only */
 function oqPcs(it){const L=[],add=(k,q,n,m)=>{if(q>0||k==='seat'||k==='f1')L.push({k,q,n:n||'',m:m||''})};
  if(it.type==='salon'){const[s,how]=oqSeat(it);add('seat',s,'',how);
-  add('back',oqM(Object.values(backPanels(it)).reduce((t,x)=>t+x.len,0)+backExtra(it).reduce((t,x)=>t+num(x.len),0)),'','حسب المخطط');
+  add('back',oqM((BC=>Object.entries(backPanels(it)).reduce((t,[k,x])=>t+(midCol(it,k)?bkCols(it,BC,k,x.a,x.b).reduce((s,[a,b])=>s+b-a,0):x.len),0))(calc(it))+backExtra(it).reduce((t,x)=>t+num(x.len),0)),'','حسب المخطط');
   const cs=cornersOf(it)||[],ct=t=>cs.filter((_,i)=>((it.corners||[])[i]||{}).type===t).length;if(!sF(it)){add('tri',ct('tri'))}add('sq',ct('table'));
-  const E=sF(it)?[]:(endsOf(it)||[]).map(([a,b])=>a+b),en=k=>E.filter(e=>eKind(it,e)===k).length;add('arm',en('arm'));add('box',en('box'));
-  if(!sF(it))add('mid',sidesOf(it).reduce((t,k)=>t+((it.mids||{})[k]||[]).length,0));
+  const E=sF(it)?[]:(endsOf(it)||[]).map(([a,b])=>a+b),en=k=>E.filter(e=>eKind(it,e)===k).length;const MI=sF(it)?[]:midItems(it),mn=k=>MI.filter(z=>z.m.t==='dec'&&z.k===k).length;add('arm',en('arm')+mn('arm'));add('box',en('box')+mn('box'));
+  if(!sF(it))add('mid',MI.filter(z=>z.m.t!=='dec').length);
   if(!it.sv){const T=tbList(it),n=ty=>T.filter(t=>t.type===ty).reduce((s,t)=>s+(+t.qty||1),0),[gb,gs]=oqGl(T);add('tb',n('tbig'));add('gb',gb);add('ts',n('tsmall'));add('gs',gs)}return L}
  if(it.type==='curtain'){const w=oqM(cTotal(it)),n=Math.min(3,+it.layers||1),how=`العرض ${oqF(w)}${n>1?' × '+(n===2?'طبقتان':n+' طبقات'):''}`;
   for(let i=0;i<n;i++)add('f1',dlR(w*OQ_FAB),[n>1?'الطبقة '+(i+1):'',String((it.fabrics||[])[i]||'').trim()].filter(Boolean).join(': '));add('sew',dlR(w*n),'',how);add('rail',dlR(w*n),'',how);add('tie',2,'','2 لكل ستارة');add('inst',1);return L}

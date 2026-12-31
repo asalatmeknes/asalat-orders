@@ -179,7 +179,7 @@ function cdPlanSVG(it,c,pdf,dims){const{d,F}=frames(it),sides=sidesOf(it),P=[],X
    /* decision of 18/12 (sheet): the side cushion 28 is drawn as a cushion like the others, lying across the foam next to the armrest, in the fabric of the piece beside it */
    if(s.cn&&s.cs){const sq=(x,end)=>{if(!pdf){sq2+=poly(quad(k,x+2,x+SIDEC-2,3,d*.85),'fill="#e0643a" fill-opacity=".85"');return}const Q=cdList(it,c).filter(q=>q.seg===s),nb=Q[end?Q.length-1:0],id=nb&&cdIdOf(it,nb.key),md=id&&cdModel(it,id),pp=md?cdParts(md,nb.len):[],f=pp.length?pp[end?pp.length-1:0].f:'C',c0=at(k,x+SIDEC/2,d/2),n0=at(k,x+SIDEC/2,0),n1=at(k,x+SIDEC/2,1),ang=Math.atan2(n1[1]-n0[1],n1[0]-n0[0])*180/Math.PI;
      sq2+=`<g transform="translate(${c0[0].toFixed(1)},${c0[1].toFixed(1)}) rotate(${ang.toFixed(1)})">${cdPlanCu({t:1,f:[f]},d*.84,SIDEC-6)}</g>`};if(s.sdS)sq(s.a,0);if(s.sdE)sq(s.b-SIDEC,1)}});
-  (o.boxes||[]).forEach(([x,y])=>{g+=poly(quad(k,x,y,0,d),'fill="#6b4a2b"')});
+  (o.boxes||[]).forEach(([x],j)=>{const m=((it.mids||{})[k]||[])[j]||{};midParts(m,x).forEach(z=>{const q=z.k==='col'?colIn(it,k,m):0;if(q>0)g+=poly(quad(k,z.a,z.b,0,q),'fill="#cfcfca" stroke="#555555" stroke-width="1"');g+=poly(quad(k,z.a,z.b,Math.max(0,q),d),z.k==='dec'?'fill="#fbf7ee" stroke="#b39b76" stroke-width="1.2"':'fill="#6b4a2b"')})});
   });
  /* 17/12: the corners as on the foam plan (corner foam «إسفنج زاوية» / «فرماجة» in C, triangle box, wood box) */
  (cornersOf(it)||[]).forEach(([p,n],i)=>{const cn=it.corners[i]||{};if(!F[p]||!F[n]||F[p].arc)return;const C=at(n,0,0),up=F[p].u,un=F[n].u,a=num(cn.a)||d,b=num(cn.b)||d,L2=(u,v)=>{const q=[C[0]+un[0]*u-up[0]*v,C[1]+un[1]*u-up[1]*v];add(q);return q};

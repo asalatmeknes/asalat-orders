@@ -14,7 +14,7 @@ const sstN=(it,i)=>i===4&&sF(it)?'قياس الإسفنج':i===7&&sF(it)?'الم
 const ctN=(it,k)=>sW(it)&&k==='cushion'?'خشب الزاوية':(CTYPE[k]||{}).n||'',ctD=(it,k)=>sW(it)?({cushion:'قطعة خشب كاملة',tri:'بوكس مثلث + خشب مقصوص',pass:'ضلع يمر حتى الجدار'}[k]||CTYPE[k].d):sF(it)&&k==='tri'?'إسفنج مقصوص، بدون البوكس':(CTYPE[k]||{}).d||'';
 const svTri=(it,s)=>sF(it)?s.replace(/fill="#6b4a2b"/g,'fill="#ffffff"').replace(/<text[^>]*>بوكس مثلث<\/text>/,''):s;
 /* what comes on top of the foam on one side: armrests, boxes, decoration, front panels, the backs that meet it */
-function fxAdd(it,k){const c=backCut(it,k),f=endCut(it,k);let v=c.s+c.e+f.s+f.e;(endsOf(it)||[]).forEach(([q,p])=>{if(q===k)v+=eDecor(it,k+p)+eW(it,k+p)});((it.mids||{})[k]||[]).forEach(m=>{v+=num(m.w)||40});return v}
+function fxAdd(it,k){const c=backCut(it,k),f=endCut(it,k);let v=c.s+c.e+f.s+f.e;(endsOf(it)||[]).forEach(([q,p])=>{if(q===k)v+=eDecor(it,k+p)+eW(it,k+p)});((it.mids||{})[k]||[]).forEach(m=>{v+=midW(m)});return v}
 function fxSync(it){if(!it.fx)return;sidesOf(it).forEach(k=>{const b=num(it.fx[k]);if(!b)return;const v=String(Math.round((b+fxAdd(it,k))*100)/100);it.wood[k]=v;if(it.shape==='R')it.ra=v})}
 /* a wall typed by hand after the change: the foam becomes what is left of it */
 const fxBack=(it,k,v)=>{if(it.fx)it.fx[k]=Math.max(0,num(v)-fxAdd(it,k))};
