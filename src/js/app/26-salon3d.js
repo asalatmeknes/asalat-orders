@@ -170,13 +170,13 @@ function arm(k,a,b,kind,hh=AH){const f=FR[k],W=D-2,y0=H-.3,Y=h=>y0+h*hh,P=ARMP[k
  const c=cen(P);P.forEach((p,i)=>{const q=P[(i+1)%n],l=Math.hypot(q[0]-p[0],q[1]-p[1])||1;let N=[(q[1]-p[1])/l,-(q[0]-p[0])/l];if(N[0]*(p[0]-c[0])+N[1]*(p[1]-c[1])<0)N=[-N[0],-N[1]];const M=[f.n[0]*N[0],N[1],f.n[1]*N[0]];quad('wood',V(a,p,M),V(b,p,M),V(b,q,M),V(a,q,M))});
  if(kind==='steps'){const R=Math.max(1.5,Math.min(4.2,(b-a)/2-.2));[[.93,.5],[.785,.73],[.64,.96]].forEach(([q,h])=>{const m=at(k,(a+b)/2,q*W+1);loaf('wood',[...Array(16)].map((_,i)=>[m[0]+Math.cos(i*Math.PI/8)*R,m[1]+Math.sin(i*Math.PI/8)*R]),y0,Y(h),.4,.4)})}}
 /* foam piece a..b of side k, covered in C; the pieces of A / B (extensions, مضمة) run over its top and front */
-function foam(k,a,b,L,abs){const f=FR[k],sm=abs!=null&&f.sm,R=4.5,pr=[[0,SY,0,1]];for(let i=0;i<=6;i++){const t=i/6*Math.PI/2;pr.push([D-R+R*Math.sin(t),SY-R+R*Math.cos(t),Math.sin(t),Math.cos(t)])}pr.push([D,H+5,1,0],[D,H,1,0]);
+let fbM='fC';function foam(k,a,b,L,abs){const f=FR[k],sm=abs!=null&&f.sm,R=4.5,pr=[[0,SY,0,1]];for(let i=0;i<=6;i++){const t=i/6*Math.PI/2;pr.push([D-R+R*Math.sin(t),SY-R+R*Math.cos(t),Math.sin(t),Math.cos(t)])}pr.push([D,H+5,1,0],[D,H,1,0]);
  if(!(f.js&&a<.01))a+=.4;if(!(f.je&&b>f.w-.01))b-=.4;const X=[[a,'C'],...L.flatMap(p=>[[Math.max(a,p.a),p.f],[Math.min(b,p.b),'C']]),[b,'C']].sort((p,q)=>p[0]-q[0]);
  const seg=(x,y,m,mid,o0,o1)=>{let s=0;for(let i=0;i<pr.length-1;i++){const p=pr[i],q=pr[i+1],s1=s+Math.hypot(q[0]-p[0],q[1]-p[1]),V=(al,r,sv,o)=>{const c=at(k,al,r[0]);return[c[0],r[1],c[1],f.n[0]*r[2],r[3],f.n[1]*r[2],ca(f,al,r[0])-mid,sv,o*(r[1]<=H?.6:1)]};quad(m,V(x,p,s,o0),V(y,p,s,o1),V(y,q,s1,o1),V(x,q,s1,o0));s=s1}};
- const cov=[];let c0=a;L.slice().sort((p,q)=>p.a-q.a).forEach(p=>{const x=Math.max(a,p.a),y=Math.min(b,p.b);if(y<=x)return;if(x>c0+.01)cov.push([c0,x,'fC']);cov.push([x,y,'f'+p.f]);c0=Math.max(c0,y)});if(b>c0+.01)cov.push([c0,b,'fC']);
+ const cov=[];let c0=a;L.slice().sort((p,q)=>p.a-q.a).forEach(p=>{const x=Math.max(a,p.a),y=Math.min(b,p.b);if(y<=x)return;if(x>c0+.01)cov.push([c0,x,fbM]);cov.push([x,y,'f'+p.f]);c0=Math.max(c0,y)});if(b>c0+.01)cov.push([c0,b,fbM]);
  cov.forEach(([x,y,m])=>{const e=Math.min(1.2,(y-x)/3),mid=sm?-abs:(x+y)/2;if(sm){seg(x,y,m,mid,1,1);return}seg(x,x+e,m,mid,.5,1);seg(x+e,y-e,m,mid,1,1);seg(y-e,y,m,mid,1,.5)});
- {/* its back, seen from outside a closed salon */const V=(al,y)=>{const c=at(k,al,0);return[c[0],y,c[1],-f.n[0],0,-f.n[1],al,y,.8]};quad('fC',V(a,H),V(b,H),V(b,SY),V(a,SY))}
- for(const[al,sg]of[[a,-1],[b,1]]){if(sg<0?f.js&&a<.01:f.je&&b>f.w-.01)continue;const n=[f.u[0]*sg,0,f.u[1]*sg],c=at(k,al,D/2),V=r=>{const p=at(k,al,r[0]);return[p[0],r[1],p[1],...n,r[0],r[1],.8]},o=[c[0],(SY+H)/2,c[1],...n,0,0,.8],q=[...pr,[0,H,0,0],pr[0]];for(let i=0;i<q.length-1;i++)put('fC',o,V(q[i]),V(q[i+1]))}}
+ {/* its back, seen from outside a closed salon */const V=(al,y)=>{const c=at(k,al,0);return[c[0],y,c[1],-f.n[0],0,-f.n[1],al,y,.8]};quad(fbM,V(a,H),V(b,H),V(b,SY),V(a,SY))}
+ for(const[al,sg]of[[a,-1],[b,1]]){if(sg<0?f.js&&a<.01:f.je&&b>f.w-.01)continue;const n=[f.u[0]*sg,0,f.u[1]*sg],c=at(k,al,D/2),V=r=>{const p=at(k,al,r[0]);return[p[0],r[1],p[1],...n,r[0],r[1],.8]},o=[c[0],(SY+H)/2,c[1],...n,0,0,.8],q=[...pr,[0,H,0,0],pr[0]];for(let i=0;i<q.length-1;i++)put(fbM,o,V(q[i]),V(q[i+1]))}}
 /* a box standing on the main wood, its front towards the room */
 function chest(k,a,b,hh=BH,q0=0){loaf('wood',sq(k,a+.3,b-.3,q0,D-1.5),H-.3,H+hh,.8,.8);front(at(k,a+1,D-1.5),at(k,b-1,D-1.5),[FR[k].n[0],FR[k].n[1]],Math.max(HT,H)+1,H+hh-1)}
 /* the piece of a round salon under the point a (a straight, uncut frame of its own), and how far its own zero is from the side's */
@@ -231,7 +231,7 @@ function oddX(X3,c,ME,CC,EN){const bh=num((it.back||{}).h)||78;X3.back.forEach(r
  let u0=0;X3.fr.forEach((L,j)=>{L.forEach((s,i)=>{let{p,q,ms,me}=s;const en=(z,sg)=>[z[0]+s.u[0]*1.6*sg,z[1]-s.u[1]*1.6*sg];if(s.s&&ends[EN[2*j][0]+'s']){p=en(p,1);ms=1}if(s.e&&ends[EN[2*j+1][0]+'e']){q=en(q,-1);me=1}front(p,q,s.n,GP+.2,HT,1,ms,me,u0);u0+=s.l;
    const m=[(p[0]+q[0])/2,(p[1]+q[1])/2],u=[s.u[0],-s.u[1]],pk={t:'fr',key:'f',o:[m[0],(GP+HT)/2,m[1]],ax:[[u[0],0,u[1]],[0,1,0],[s.n[0],0,s.n[1]]],h:[s.l/2,(HT-GP)/2+1.5,3]};if(!oF)PK.push(pk);if(isSel(pk))loaf('sel',[[p,-1],[q,-1],[q,2.6],[p,2.6]].map(([z,d])=>[z[0]+s.n[0]*d,z[1]+s.n[1]*d]),HT-.2,HT+1,.04,.4)})});
  X3.P.forEach(p=>{if(p.k==='f')wd(p.r);else if(p.k==='w'){wd(p.r);loafX('wood',p.r,H-.3,SY-1,.4,.4)}else wd(p.r);
-  if(p.k!=='f'||!S.lay)return;const z=CC.find(z=>z.q&&ODX.inR(X3.mv(z.q),p.r));loafX('f'+(z?z.f:'C'),p.r,H,SY,4,4);if(z){const pk={t:'co',key:z.i,o:[p.c[0],(H+SY)/2,p.c[1]],ax:[[1,0,0],[0,1,0],[0,0,1]],h:[p.a*.4,F/2,p.b*.4]};PK.push(pk);if(isSel(pk))loafX('sel',p.r,H-1.5,H+1,.5,.5)}});
+  if(p.k!=='f'||!S.lay)return;const z=CC.find(z=>z.q&&ODX.inR(X3.mv(z.q),p.r));{let v='C';if(z)v=z.f;else for(const k of Object.keys(FR)){const g=c[k]&&c[k].segs.find(g=>[.5,.25,.75].some(t=>ODX.inR(at(k,g.a+(g.b-g.a)*t,D/2),p.r)));if(g){v=cdSF(it,g.key);break}}loafX('f'+v,p.r,H,SY,4,4)}if(z){const pk={t:'co',key:z.i,o:[p.c[0],(H+SY)/2,p.c[1]],ax:[[1,0,0],[0,1,0],[0,0,1]],h:[p.a*.4,F/2,p.b*.4]};PK.push(pk);if(isSel(pk))loafX('sel',p.r,H-1.5,H+1,.5,.5)}});
  if(!S.lay)return;Object.keys(FR).forEach(k=>c[k]&&c[k].segs.forEach(g=>{const f=FR[k],m=at(k,(g.a+g.b)/2,D/2),pk={t:'fo',key:g.key,o:[m[0],(H+SY)/2,m[1]],ax:[[f.u[0],0,f.u[1]],[0,1,0],[f.n[0],0,f.n[1]]],h:[(g.b-g.a)/2,F/2,D/2]};PK.push(pk);if(isSel(pk))loaf('sel',sq(k,g.a,g.b,0,D+2.5),H-1.5,H+1,.05,.5);
   /* a design that runs on over the foam: a cover on it, where the seat is as deep as usual */
   const L=ME.filter(q=>q.side===k&&q.a<g.b&&q.b>g.a);L.forEach(q=>{const a=Math.max(q.a,g.a),b=Math.min(q.b,g.b),ok=[a+3,b-3].every(x=>X3.P.some(p=>p.k==='f'&&ODX.inR(at(k,x,D-4),p.r))&&!X3.P.some(p=>ODX.inR(at(k,x,D+4),p.r)));if(!ok)return;D+=.3;SY+=.3;foam(k,a,b,[{...q,a,b}]);D-=.3;SY-=.3})}))}
@@ -243,7 +243,7 @@ function sideG(k,a,b,w,cl,pass,c,ME){const f=FR[k],X=ENDP-1.6,run=(key,x,y,s,e,u
   fo=(key,x,y,L,gk,abs)=>{foam(key,x,y,L,abs);const g=FR[key],m=at(key,(x+y)/2,D/2),pk={t:'fo',key:gk,o:[m[0],(H+SY)/2,m[1]],ax:[[g.u[0],0,g.u[1]],[0,1,0],[g.n[0],0,g.n[1]]],h:[(y-x)/2,F/2,D/2]};PK.push(pk);if(isSel(pk))loaf('sel',sq(key,x,y,0,D+2.5),H-1.5,H+1,.04,.5)};
  if(!f.arc){wood(sq(k,a,b,0,D));const fa=pass[k+'s']&&a<1?D:a,fb=pass[k+'e']&&b>w-1?w-D:b;f.u0=BBX.u||0;BBX.u=f.u0+run(k,fa,fb,cl.s&&fa<1,cl.e&&fb>w-1,f.u0)}
  else{let u0=0;f.ws.forEach((q,i)=>{const g=FR[q],z=g.w/g.len;wood(sq(q,0,g.w,0,D));u0+=run(q,0,g.w,cl.s&&!i,cl.e&&i===f.ws.length-1,u0,g.sm)})}
- if(S.lay>0)c[k].segs.forEach(sg=>{const L=ME.filter(m=>m.side===k&&m.a<sg.b&&m.b>sg.a);if(!f.arc){fo(k,sg.a,sg.b,L,sg.key);return}
+ if(S.lay>0)c[k].segs.forEach(sg=>{fbM='f'+cdSF(it,sg.key);const L=ME.filter(m=>m.side===k&&m.a<sg.b&&m.b>sg.a);if(!f.arc){fo(k,sg.a,sg.b,L,sg.key);return}
   f.fs.forEach(q=>{const g=FR[q],z=g.w/g.len,x=Math.max(sg.a,g.s0),y=Math.min(sg.b,g.s0+g.len);if(y-x<.5)return;const v=t=>(t-g.s0)*z;fo(q,v(x),v(y),L.filter(m=>m.a<y&&m.b>x).map(m=>({...m,a:v(Math.max(m.a,x)),b:v(Math.min(m.b,y))})),sg.key,g.s0)})})}
 const isSel=p=>!!sel&&sel.t===p.t&&sel.key===p.key;
 let Q={},PK=[],EP=[],EF=[];
@@ -271,7 +271,7 @@ function build(){
    if(z.k==='box'){chest(kk,x,y,h||hOf(m.style,BH));if(!oW&&!oF)acBox('m'+k+j+(z.z||''),k,z.a,z.b,H+(h||hOf(m.style,BH)))}else if(z.k==='arm')arm(kk,x,y,armKind(m.style),h||hOf(m.style,AH));
    else if(z.k==='col'){const t=colIn(it,k,m);loaf('colm',sq(kk,x,y,-bk(k)-.2,t),0,WH,.1,.1);if(t<0)loaf('wood',sq(kk,x,y,t,0),GP,HT,.05,.05);chest(kk,x,y,h||45,t);if(!oW&&!oF)acBox('m'+k+j,k,z.a,z.b,H+(h||45),Math.max(0,t))}
    else{const c0=at(kk,(x+y)/2,D/2),q={key:'dc:'+k+'m'+j,kind:'dc',x:c0[0],z:c0[1],y:H,r:Math.min((y-x)/2,D/2)*.9,a:Math.atan2(FR[kk].n[0],FR[kk].n[1]),n:FR[kk].n};AC.push(q);acPk(q)}})});
-  if(S.lay>0&&!GN)o.segs.forEach(g=>{foam(k,g.a,g.b,ME.filter(m=>m.side===k&&m.a<g.b&&m.b>g.a));const m=at(k,(g.a+g.b)/2,D/2),f=FR[k],pk={t:'fo',key:g.key,o:[m[0],(H+SY)/2,m[1]],ax:[[f.u[0],0,f.u[1]],[0,1,0],[f.n[0],0,f.n[1]]],h:[(g.b-g.a)/2,F/2,D/2]};PK.push(pk);if(isSel(pk))loaf('sel',sq(k,g.a-.5,g.b+.5,0,D+2.5),H-1.5,H+1,.5,.5)});
+  if(S.lay>0&&!GN)o.segs.forEach(g=>{fbM='f'+cdSF(it,g.key);foam(k,g.a,g.b,ME.filter(m=>m.side===k&&m.a<g.b&&m.b>g.a));const m=at(k,(g.a+g.b)/2,D/2),f=FR[k],pk={t:'fo',key:g.key,o:[m[0],(H+SY)/2,m[1]],ax:[[f.u[0],0,f.u[1]],[0,1,0],[f.n[0],0,f.n[1]]],h:[(g.b-g.a)/2,F/2,D/2]};PK.push(pk);if(isSel(pk))loaf('sel',sq(k,g.a-.5,g.b+.5,0,D+2.5),H-1.5,H+1,.5,.5)});
  });
  DY=SY+CH+Math.max(9,...CQ.map(z=>({tri:TB.up,table:TQ.up}[z.type]||0)+6));
  const T=19,le=.17,off=T/2+9.5,v3=q=>[q[0],0,q[1]],neg=q=>[-q[0],-q[1]];

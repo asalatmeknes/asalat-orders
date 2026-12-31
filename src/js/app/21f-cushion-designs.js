@@ -17,7 +17,9 @@ const CD_FCOL={A:'#E3CFA7',B:'#A8C3B7',D:'#B9A3C5',C:'#F4F7F6'},CD_FNAME={A:'و�
    with the id «<model>~D» (so the models of Settings serve both). One accessory per cushion. «اكسسوار» is called «اكسسوار 1» only in an order that uses the second. */
 const CD_NEU='#D6D2C8',CD_FORD=['A','B','D','C'],cdLet=f=>f==='D'?'B2':f,cdFN=(f,two)=>f==='B'&&two?'اكسسوار 1':CD_FNAME[f];
 const cdToD=m=>({...m,id:m.id+'~D',c:(m.c||'')+'-2',n:cdN(m).replace(/اكسسوار(?! 2)/g,'اكسسوار 2'),f:cdNorm(m).f.map(x=>x==='B'?'D':x)});
-const cdTwo=it=>{const s=it.cdes||{};return cdUsedIds(it).some(id=>{const m=cdModel(it,id);return m&&cdNorm(m).f.includes('D')})||Object.values(s.mad||{}).includes('D')||Object.values(s.cf||{}).includes('D')};
+const cdTwo=it=>{const s=it.cdes||{};return cdUsedIds(it).some(id=>{const m=cdModel(it,id);return m&&cdNorm(m).f.includes('D')})||Object.values(s.mad||{}).includes('D')||Object.values(s.cf||{}).includes('D')||Object.values(s.sf||{}).includes('D')};
+/* 31/12 (asked): a whole foam piece in another fabric than the plain one: it.cdes.sf[<foam key>] = A, B or D */
+const cdSF=(it,key)=>{const v=((it.cdes||{}).sf||{})[key];return v==='A'||v==='B'||v==='D'?v:'C'};
 /* 17/12: the fabrics are called وردة (A), اكسسوار (B) and سامبل (C); the nine models are named after them.
    Models stored or copied into orders with the first names are shown with the new ones (by id, while the name was not changed by hand). */
 const CD_OLDN={m1:'ديزاين كامل A',m2:'ديزاين كامل B',m3:'سادة كامل',m4:'ديزاين A في الوسط',m5:'ديزاين B في الوسط',m6:'نصف A يمين',m7:'نصف A يسار',m8:'نصف B يمين',m9:'نصف B يسار'};

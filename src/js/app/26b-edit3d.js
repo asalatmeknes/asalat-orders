@@ -40,6 +40,7 @@ function cMo(R,hd){const Q=MOQ(),K=Q.ord.filter(k=>MOI[k]&&!Q.hid.includes(k)&&(
   :m==='lay'?R([1,2,0]/* «كامل» in the middle (asked) */.map(v=>chip('lay:'+v,LN[v],S.lay===v)).join('')):'';
  const sw={small:'stg',dim:'dim',wal:'wal'},btn=k=>`<button ${sw[k]?`data-s3="${sw[k]}"`:`data-pt="mm:${k}"`} aria-pressed="${sw[k]?on[k]:m===k}"><i>${MOG(MOI[k][1])}</i><span>${MOI[k][0]}</span>${Q.lay==='list'?`<small>${val[k]}</small>`:''}</button>`,box=`<div class="mo mo-${Q.lay} sh-${Q.sh} sz-${Q.sz} tn-${Q.tn}">${K.map(btn).join('')}</div>`;
  if(Q.lay==='row')return pn+box;return `<div class="mos">${m?`<div class="phd"><b>${MOI[m][0]}</b>${pb('mm:'+m,'رجوع')}</div>${pn}`:`<div class="phd"><b>${esc(Q.nm)}</b>${pb('up','إغلاق')}</div>${box}`}</div>`}
+const cdSegK=()=>sidesOf(it).flatMap(k=>((Cc[k]||{}).segs||[]).map(g=>g.key)),sfPut=(K,v)=>{const x=cdState(it);x.sf=x.sf||{};K.forEach(k=>{if(v==='C')delete x.sf[k];else{x.sf[k]=v;if(x.mad[k]===v)delete x.mad[k]}});if(!Object.keys(x.sf).length)delete x.sf};
 /* 31/12 (asked): a catalogue found by its number or name */
 const qN=t=>String(t||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[\s\-_.]/g,'').toLowerCase(),qOk=n=>!qN(P.q)||qN(n).includes(qN(P.q)),qHas=()=>PSETS.some(z=>qOk(z.n));
 function cBody(){const q=NOWQ,k=P.sec,R=(...r)=>r.map(h=>`<div class="prow">${h}</div>`).join(''),hd=(t,x='')=>`<div class="phd"><b>${t}</b>${x}${pb('up','إغلاق')}</div>`;
@@ -58,7 +59,7 @@ function cBody(){const q=NOWQ,k=P.sec,R=(...r)=>r.map(h=>`<div class="prow">${h}
  const rs=()=>{const n=scBack().length;return n?pb('scb',P.one||k==='co'?'رجّع الصغيرة'+(n>1?` (${n})`:''):'رجّع كل الصغيرة'+(n>1?` (${n})`:''),null,'class="scb"'):''};
  /* the choices of the page before: the band on the foam, the corner, a small cushion */
  const c3=(c,v,t,on,x)=>cc(c,v,t,on,x).replace('data-pt=','data-s3='),L={A:'A',B:'B',D:'C',C:'أوني'},xs=cdState(it),K=pKeys(q);
- if(k==='fo'){const v=xs.mad[sel.key]||'';return hd('المضمة في هذه القطعة')+R(c3('mad:',GL('f3'),'بدون',!v)+K.filter(z=>z!=='C').map(z=>c3('mad:'+z,pbg(q,z),'مضمة '+L[z],v===z)).join(''))}
+ if(k==='fo'){const v=xs.mad[sel.key]||'';const b=cdSF(it,sel.key);return hd('الإسفنج',cdSegK().length>1?pb('foa','نفس الثوب لكل القطع',null,'class="scb"'):'')+R(K.map(z=>cc('fob:'+z,pbg(q,z),z==='C'?'أوني':'القطعة '+L[z],b===z)).join(''))+R(c3('mad:',GL('f3'),'بدون',!v)+K.filter(z=>z!=='C'&&z!==b).map(z=>c3('mad:'+z,pbg(q,z),'مضمة '+L[z],v===z)).join(''))}
  if(k==='sd'){const all=!sel||sel.t!=='sd',ps=all?sdPos(Cc)[0]:sel.key,z=sdOf(it,ps||'');return hd('المساحة 28',!all&&sdPos(Cc).length>1?pb('sda','للجوج',null,'class="scb"'):'')+R(cc('dk:z',GL('ly'),'مخدة ناعسة',z.k==='z')+cc('dk:s',GL('m'),'2 صغار',z.k==='s'),...(z.k==='z'?[K.map(y=>cc('df:'+y,pbg(q,y),L[y],z.f===y)).join('')]:[]))}
  if(k==='co'){const v=cdCF(it,sel.key);return hd('إسفنج الزاوية',pb('cfa','نفس الثوب للمخدات',null,'class="scb"')+rs())+R(K.map(z=>c3('cf:'+z,pbg(q,z),L[z],v===z)).join(''))}
  if(k==='sc'){const l=scLook(sel.key),fs=l.s==='p'?'':K.map(z=>c3('sf:'+z,pbg(q,z),L[z],l.f===z)).join('');
@@ -178,6 +179,7 @@ el.addEventListener('click',async e=>{const b=e.target.closest('[data-pt]');if(!
  else if(c==='set'){P.cat=P.wd='';pickSet(PSETS[+v])}else if(c==='cat'){P.cat=v;P.wd='l'}else if(c==='new'){P.nw={n:'',c:'',s:{}};P.edit=1;P.slot='';P.lib=0;P.cat=P.wd=''}else if(c==='drop'){P.nw=null;P.edit=0;P.wd=P.cat=''}
  else if(c==='slot'){P.slot=P.slot===v?'':v;P.lib=0}else if(c==='lib')P.lib=1;else if(c==='lp'){const z=PSETS[+v];P.nw.s[P.slot]={lib:z[P.slot],nm:`${z.n}-${z.k}`};P.slot='';P.lib=0}
  else if(c==='fsl')P.fs=v;
+ else if(c==='fob'){if(sel)sfPut([sel.key],v)}else if(c==='foa'){if(sel)sfPut(cdSegK(),cdSF(it,sel.key))}
  else if(c==='cats'){P.qs=P.qs?0:1;P.q=''}
  else if(c==='back'){pal=false;edk='';sel=null;if(P.sec!=='mo')P.sec=''}
  else if(c==='one')P.one=+v;
