@@ -5,7 +5,7 @@
    The answers are the page's own buttons, read from the screen, so what is added to the page later is understood here too.
    ===================================================================== */
 let V3=null;const v3Q=s=>[...document.querySelectorAll('#s3d '+s)].filter(x=>x.getClientRects().length),v3B=c=>v3Q('[data-pt="'+c+'"]')[0],v3On=(c)=>{const b=v3B(c);return !!b&&b.getAttribute('aria-pressed')==='true'},v3Hit=b=>{if(b){V3.own=1;b.click();V3.own=0}},v3T=b=>{const e=b.querySelector('em'),t=(e?e.textContent:'').trim();return t||(b.getAttribute('aria-label')||b.textContent||'').replace(/^الكتالوج /,'').trim()};
-const v3Sec=(s,w,p)=>{if(!v3On('sec:'+s))v3Hit(v3B('sec:'+s));if(w&&!v3Q(`[data-pt^="${p}:"]`).length)v3Hit(v3B('wt:'+w))};
+const v3Sec=(s,w,p)=>{if(s==='acc'){if(!v3Q('.mo').length&&!v3Q('.mos').length)v3Hit(v3B('more'));if(!v3Q('[data-pt^="at:"]').length)v3Hit(v3B('mm:acc'));return}if(!v3On('sec:'+s))v3Hit(v3B('sec:'+s));if(w&&!v3Q(`[data-pt^="${p}:"]`).length)v3Hit(v3B('wt:'+w))};
 /* one step: k its name, q the question, p the buttons of its answers, go opens the place of them */
 const V3S=[
  {k:'cat',q:'شنو الكتالوج ديال الثوب؟',p:'cat',go:()=>v3Sec('fab','k','cat')},
@@ -53,7 +53,7 @@ const v3X=()=>{const s=v3St();return s&&s.each?s.each()[V3.i]:null};
 function v3Nx(d=1){const s=v3St(),L=s.each();V3.f='';if(V3.i+d<0||V3.i+d>=L.length){v3Go(v3I()+d,d);return}V3.i+=d;s.pick(L[V3.i]);v3Say1()}
 /* go to a step; a step without answers on this salon is passed over */
 function v3Go(k,d=1){let i=typeof k==='number'?k:V3S.findIndex(s=>s.k===k);for(;i>=0&&i<V3S.length;i+=d){const s=V3S[i];if(s.on&&!s.on())continue;V3.k=s.k;V3.f='';if(s.each){V3.i=d<0?s.each().length-1:0;s.pick(v3X());break}if(S3D&&S3D.vk&&S3D.vk())S3D.pick('');if(s.go)s.go();if(s.yn||s.ops||v3L().length)break}
- if(i<0)return v3Go(0);if(i>=V3S.length)V3.k='save';if(V3.k==='save'||V3.k==='acc'){const o=v3Q('[data-pt^="sec:"][aria-pressed=true]')[0];if(o)v3Hit(o);else if(v3B('up'))v3Hit(v3B('up'))}v3Say1()}
+ if(i<0)return v3Go(0);if(i>=V3S.length)V3.k='save';if(V3.k==='save'||V3.k==='acc'){const o=v3Q('[data-pt^="sec:"][aria-pressed=true]')[0];if(o)v3Hit(o);else if(v3Q('.mo').length||v3Q('.mos').length)v3Hit(v3B('more'));else if(v3B('up'))v3Hit(v3B('up'))}v3Say1()}
 const v3I=()=>V3S.findIndex(s=>s.k===V3.k);
 function v3Say1(e){V3.msg=e||'';V3.qt=Date.now();const q=v3Now();VPG.say=(e?e+' ':'')+(q?q.q:V3&&V3.end||'');vpBar();document.querySelectorAll('.vpq').forEach(x=>x.classList.remove('vpq'));const mk=()=>{const L=v3L();if(L[0]&&L[0].closest('.prow'))L[0].closest('.prow').classList.add('vpq')};mk();[80,400,1200].forEach(t=>setTimeout(mk,t));if(VPG.cb)VPG.cb()}
 /* the order is recorded: on its page, with the question about 3D */
