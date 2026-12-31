@@ -142,7 +142,7 @@ with sync_playwright() as p:
     ok('packer: shorter than the old layout (11.61 m) for the same pieces', r['len'] < 1100, r['len'])
     ok('packer: parts cut only where no piece crosses', len(r['parts']) >= 2 and not r['cross'], r['parts'])
     ok('packer: waste worked out', 0 <= r['waste'] < .2, r['waste'])
-    r2 = E(A, CHK % "[{cut:34,name:'امتداد على الإسفنج',h:120},{cut:34,name:'امتداد على الإسفنج',h:120},...Array(4).fill(0).map(()=>({cut:34,name:'وجه وسط'}))]")
+    r2 = E(A, CHK % "[{cut:34,name:'وجه',h:120},{cut:34,name:'وجه',h:120},...Array(4).fill(0).map(()=>({cut:34,name:'وجه وسط'}))]")
     ok('packer: 60-high pieces fill the space beside the 120 pieces', abs(r2['len'] - 120) < 1e-6 and r2['nap'], r2)
     r3 = E(A, CHK % "[{cut:150,name:'وجه زاوية'},{cut:40,name:'وجه وسط'}]")
     ok('piece longer than the width: marked', r3['warn'] == 1 and not r3['ov'], r3)

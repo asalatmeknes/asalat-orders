@@ -102,7 +102,6 @@ function cdMads(it,c){const O=[],d=num(it.depth)||75,X={};(cornersOf(it)||[]).fo
 function cdExt(it,c){const O=[],MD=cdMads(it,c);cdList(it,c).forEach(q=>{if(!cdExtOn(it,q.key))return;const id=cdIdOf(it,q.key),d=id&&cdModel(it,id);if(!cdHasD(d))return;const g=q.seg,a0=g.a+SIDEC*(g.sdS||0)+q.i*g.cs,P=cdParts(d,q.len);let acc=0;
   P.forEach((p,j)=>{let a=a0+acc,b=a0+acc+p.net;acc+=p.net;if(p.f==='C'||p.f===cdSF(it,g.key))return;if(j===0&&q.i===0&&g.sdS)a-=SIDEC;if(j===P.length-1&&q.i===g.cn-1&&g.sdE)b+=SIDEC;let R=[[a,b]];MD.filter(m=>m.key===g.key).forEach(m=>{const n=[];R.forEach(([x,y])=>{if(m.b<=x||m.a>=y){n.push([x,y]);return}if(m.a>x)n.push([x,m.a]);if(m.b<y)n.push([m.b,y])});R=n});
    R.filter(([x,y])=>y-x>.5).forEach(([x,y])=>O.push({f:p.f,key:q.key,side:q.side,a:x,b:y,cut:y-x+2*CD_SA}))})});return O}
-const CD_EXT=120;/* the extension of a cushion only: kept as decided on 17/12 */
 /* 17/12: corner cushions follow the corner's fabric (A by default; A, B or C, chosen by a tap on the corner):
    «فرماجة» (triangle box) = one slanted cushion as long as the box's slanted side; «إسفنج زاوية» = two cushions, one on each wall,
    each the corner size − 10. Height 58 net / 60 cut like the others; the back in C. */
@@ -112,15 +111,17 @@ function cdCorners(it){if(it.shape==='X')return ODX.cor(it);const d=num(it.depth
   if(cn.type==='pass'){const k=cn.over===n?p:n,o=calc(it)[k];if(!o||!o.wood||d<=10)return;const len=d-10,a0=k===p?o.wood-d:10;O.push({i,p,n,type:'pass',k,a0,f:cdCF(it,i),cush:[{len,wall:k}]});return}
   if(cn.type==='tri'){const g=triGeom(a,d);if(g.ok)O.push({i,p,n,type:'tri',a,g,f:cdCF(it,i),cush:[{len:Math.round(g.diag),wall:''}]})}
   else if(cn.type==='cushion'){const g=triGeom(a,d);if(g.ok&&a>10)O.push({i,p,n,type:'cushion',a,g,f:cdCF(it,i),cush:[{len:a-10,wall:p},{len:a-10,wall:n}]})}});return O}
-/* 01/01 (his rule): whatever covers the seat foam takes the whole width of its fabric (never a fixed 120), its length along the roll (+ the seam).
-   «مضمة» is always sewn between its neighbours, never laid over another cloth: a foam piece in A, B or D is cut into the parts left on its two sides;
-   the two ends of the seat stay plain: foam width + seam, by foam height + seam. A curved piece is not a rectangle: its cut is not known yet */
-function cdSFs(it,c){const O=[],MD=cdMads(it,c);sidesOf(it).forEach(k=>{const o=c[k];if(!o||!o.wood||it.shape==='R')return;o.segs.forEach(g=>{const f=cdSF(it,g.key);if(f==='C'||g.b<=g.a)return;const M=MD.filter(m=>m.key===g.key);if(!M.length){O.push({f,key:g.key,side:k,a:g.a,b:g.b,cut:(g.len||g.b-g.a)+2*CD_SA});return}
-  let x=g.a;M.concat([{a:g.b,b:g.b}]).forEach(m=>{if(m.a-x>.5)O.push({f,key:g.key,side:k,a:x,b:m.a,cut:m.a-x+2*CD_SA});x=m.b})})});return O}
+/* 01/01 (his rules): the cover of a seat foam, plain or not = pieces sewn side by side, never one cloth over another. Every piece is 120 across the
+   fabric, its length along the roll (+ the seam): what «مضمة» and the extensions leave of the foam is cut between them. Then, always plain:
+   one back (foam length × foam height, + the seam) and two ends (foam width × foam height, + the seam). A curved piece is not a rectangle: its cut is not known yet */
+const CD_SEAT=120;
+function cdSeat(it,c){const O=[],IN=cdMads(it,c).map(m=>[m.key,m.a,m.b]).concat(cdExt(it,c).map(x=>[x.key.slice(0,x.key.lastIndexOf(':')),x.a,x.b]));if(it.shape==='R')return O;
+ sidesOf(it).forEach(k=>{const o=c[k];if(!o||!o.wood)return;o.segs.forEach(g=>{if(g.b<=g.a)return;const f=cdSF(it,g.key),M=IN.filter(m=>m[0]===g.key).sort((a,b)=>a[1]-b[1]),len=g.len||g.b-g.a,R=[];
+  if(!M.length)R.push(len);else{let x=g.a;M.concat([[0,g.b,g.b]]).forEach(([,a,b])=>{if(a-x>.5)R.push(a-x);x=Math.max(x,b)})}O.push({f,key:g.key,len,R})})});return O}
 function cdPieces(it,c){const P=[];cdList(it,c).forEach(q=>{const id=cdIdOf(it,q.key),d=id&&cdModel(it,id);if(!d)return;cdParts(d,q.len).forEach(p=>P.push({f:p.f,name:p.name,cut:p.net+2*CD_SA,h:CD_HC}));P.push({f:'C',name:'ظهر',cut:q.len+2*CD_SA,h:CD_HC},...swGus(it))});
- cdExt(it,c).forEach(x=>P.push({f:x.f,name:'امتداد على الإسفنج',cut:x.cut,h:CD_EXT}));
- if(cdGroups(it,c).length)cdCorners(it).forEach(z=>z.cush.forEach((q,j)=>{cdCoP(it,z,j).forEach(p=>P.push({f:p.f,name:'وجه مخدة زاوية',cut:p.net+2*CD_SA,h:CD_HC}));P.push({f:'C',name:'ظهر',cut:q.len+2*CD_SA,h:CD_HC},...swGus(it))}));cdMads(it,c).forEach(x=>P.push({f:x.f,name:'مضمة',cut:x.cut,h:cdFW(it,x.f)}));
- const ends=new Set();cdSFs(it,c).forEach(x=>{P.push({f:x.f,name:'إسفنج الجلسة',cut:x.cut,h:cdFW(it,x.f)});if(ends.has(x.key))return;ends.add(x.key);const e={f:'C',name:'جنب السداري',cut:(num(it.depth)||75)+2*CD_SA,h:(num(it.height)||27)+2*CD_SA};P.push(e,{...e})});return P}
+ cdExt(it,c).forEach(x=>P.push({f:x.f,name:'امتداد على الإسفنج',cut:x.cut,h:CD_SEAT}));
+ if(cdGroups(it,c).length)cdCorners(it).forEach(z=>z.cush.forEach((q,j)=>{cdCoP(it,z,j).forEach(p=>P.push({f:p.f,name:'وجه مخدة زاوية',cut:p.net+2*CD_SA,h:CD_HC}));P.push({f:'C',name:'ظهر',cut:q.len+2*CD_SA,h:CD_HC},...swGus(it))}));cdMads(it,c).forEach(x=>P.push({f:x.f,name:'مضمة',cut:x.cut,h:CD_SEAT}));
+ if(P.length){const h=(num(it.height)||27)+2*CD_SA,w=(num(it.depth)||75)+2*CD_SA;cdSeat(it,c).forEach(x=>{x.R.forEach(l=>P.push({f:x.f,name:'إسفنج الجلسة',cut:l+2*CD_SA,h:CD_SEAT}));P.push({f:'C',name:'ظهر السداري',cut:x.len+2*CD_SA,h},{f:'C',name:'جنب السداري',cut:w,h},{f:'C',name:'جنب السداري',cut:w,h})})}return P}
 /* lanes along the roll: floor(width / 60) lanes, longest pieces first, each into the shortest lane */
 /* lanes along the roll: floor(width / 60) lanes, longest pieces first, each into the shortest lane; a piece = a length or {cut, name} */
 /* 17/12: the nap runs along the roll. Every piece with a nap (faces, extensions, مضمة, corner faces) lies with its height along the roll
@@ -137,7 +138,7 @@ function cdPack(list,W){let fr=[{x:0,y:0,w:1e6,h:W}];const out=[];
    if(r.y>f.y)nf.push({x:f.x,y:f.y,w:f.w,h:r.y-f.y});if(r.y+r.b<f.y+f.h)nf.push({x:f.x,y:r.y+r.b,w:f.w,h:f.y+f.h-r.y-r.b})}
   fr=nf.filter((a,i)=>!nf.some((c,j)=>j!==i&&a.x>=c.x-1e-6&&a.y>=c.y-1e-6&&a.x+a.w<=c.x+c.w+1e-6&&a.y+a.h<=c.y+c.h+1e-6&&(j<i||a.x!==c.x||a.y!==c.y||a.w!==c.w||a.h!==c.h)))}
  return{p:out,len:out.length?Math.max(...out.map(r=>r.x+r.a)):0}}
-function cdLanes(cuts,W){W=W||CD_FW;const all=cuts.map(x=>typeof x==='number'?{cut:x,name:''}:Object.assign({},x));all.forEach(o=>{o.back=/^(ظهر|جنب)/.test(String(o.name));o.roll=/^(إسفنج الجلسة|مضمة)$/.test(o.name)});
+function cdLanes(cuts,W){W=W||CD_FW;const all=cuts.map(x=>typeof x==='number'?{cut:x,name:''}:Object.assign({},x));all.forEach(o=>{o.back=/^(ظهر|جنب)/.test(String(o.name));o.roll=/^(إسفنج الجلسة|مضمة|امتداد على الإسفنج)$/.test(o.name)});
  const ar=o=>o.cut*(o.h||CD_HC);let best=null;const tryO=L=>{const r=cdPack(L,W);if(r&&(!best||r.len<best.len-1e-6))best=r};
  tryO(all.slice().sort((a,b)=>(b.h||CD_HC)-(a.h||CD_HC)||b.cut-a.cut));tryO(all.slice().sort((a,b)=>b.cut-a.cut));tryO(all.slice().sort((a,b)=>ar(b)-ar(a)));
  tryO(all.slice().sort((a,b)=>(a.back-b.back)||(b.h||CD_HC)-(a.h||CD_HC)||b.cut-a.cut));
@@ -231,7 +232,7 @@ function sCush(it){const c=calc(it),L=cdList(it,c),two=cdTwo(it);
  const G=cdGroups(it,c),miss=L.filter(q=>!cdIdOf(it,q.key)).length;
  h+=`<div class="cdsum"><b>ملخص المخدات</b>${G.length?G.map(g=>`<div><span class="cdc">${esc(g.d.c)}</span> ${esc(cdN(g.d))} <span class="grow"></span>${g.sizes.map(([l,n])=>`<bdi dir="ltr">${cdR(l)}</bdi> × ${n}`).join(' · ')}</div>`).join(''):'<div style="color:var(--mut)">لم تختر أي تصميم بعد</div>'}${miss?`<div class="cdmiss">باقي ${miss} ${miss===1?'مخدة':'مخدات'} بدون تصميم</div>`:''}</div>`;
  if(CDSEG){const sg=L.map(q=>q.seg).find(g=>g.key===CDSEG);if(!sg)CDSEG=null;else{const mf=cdMadOf(it,sg.key);h+=`<div class="tbsheet" data-cdx><div class="tbsb" role="dialog" aria-modal="true" aria-label="المضمة"><h3>قطعة الإسفنج · <bdi dir="ltr">${cdR(sg.len)} cm</bdi></h3>
-  <p class="note" style="margin:0 0 8px">مضمة طولها ${CD_MAD} في وسط الإسفنج، على عرض القماش كامل، مخيطة مع القطع اللي بجنبها</p>${cdFabBtns(mf,'cdmf','mad')}
+  <p class="note" style="margin:0 0 8px">مضمة طولها ${CD_MAD} في وسط الإسفنج، مخيطة مع القطع التي بجنبها</p>${cdFabBtns(mf,'cdmf','mad')}
   <div class="row" style="margin-top:10px"><button class="btn pri cdok" data-cdx>تم</button></div></div></div>`}}
  if(CDCOR!=null){const z=cdCorners(it).find(x=>x.i===CDCOR);if(!z)CDCOR=null;else h+=`<div class="tbsheet" data-cdx><div class="tbsb" role="dialog" aria-modal="true" aria-label="قماش الزاوية"><h3>الزاوية ${z.i+1} · ${z.type==='tri'?'فرماجة ببوكس':z.type==='pass'?'تداخل':'إسفنج زاوية'}</h3><p class="note" style="margin:0 0 8px">قماش الزاوية ومخداتها (${z.type==='pass'?'مخدة التداخل '+z.cush[0].len:z.cush.length===1?'مخدة مائلة '+z.cush[0].len:'مخدتان × '+z.cush[0].len})</p>
   ${cdFabBtns(z.f,'cdcf','')}
@@ -341,7 +342,7 @@ function cdLaneBW(f,pl,pi){const W=700,s=cdLaneS(pl),FW=pl.W*s,top=34,H=cdLaneBH
   g+=`<rect x="${F(x)}" y="${F(y)}" width="${F(w)}" height="${F(h)}" fill="${r.rot?'#9A9A9A':'#FFFFFF'}" stroke="${ink}" stroke-width="1.2"/>`;
   if(!o.back&&!r.rot&&!o.roll)g+=`<line x1="${F(x+1.5)}" y1="${F(y)}" x2="${F(x+1.5)}" y2="${F(y+h)}" stroke="${ink}" stroke-width="3.2"/>`;
   const st=Math.max(16,22*s/1.6);for(let ax=x+st/2;ax<x+w-5;ax+=st)for(let ay=y+st/2;ay<y+h-5;ay+=st)g+=`<path d="M${F(ax-4)} ${F(ay)} L${F(ax+4)} ${F(ay)} M${F(ax+1.5)} ${F(ay-2.5)} L${F(ax+4)} ${F(ay)} L${F(ax+1.5)} ${F(ay+2.5)}" stroke="${ink}" stroke-width="0.9" fill="none" opacity="0.2"/>`;
-  const e=Math.min(fs0,w/3.2,h/2.2),nm=o.name==='امتداد على الإسفنج'?'امتداد':o.name==='وجه مخدة زاوية'?'وجه زاوية':o.name||'',nz=Math.min(e*.85,(w-e*1.6)/(Math.max(nm.length,1)*.5));
+  const e=Math.min(fs0,w/3.2,h/(h<fs0*4?3.7:2.2)),nm=o.name==='امتداد على الإسفنج'?'امتداد':o.name==='وجه مخدة زاوية'?'وجه زاوية':o.name||'',nz=Math.min(e*.85,(w-e*1.6)/(Math.max(nm.length,1)*.5));
   if(e>=5.5){g+=`<text x="${F(x+w/2)}" y="${F(y+h-4)}" font-size="${F(e)}" font-weight="700" text-anchor="middle" fill="${ink}">${cdR(r.a)}</text>`;
    g+=`<text x="${F(x+w-4)}" y="${F(y+h/2)}" font-size="${F(e)}" font-weight="700" text-anchor="middle" fill="${ink}" transform="rotate(-90 ${F(x+w-4)} ${F(y+h/2)})">${cdR(r.b)}</text>`}
   if(nm&&nz>=5.5&&h>e*2.4+nz)g+=`<text x="${F(x+w/2-e*.4)}" y="${F(y+(h-e)/2+nz*.35)}" font-size="${F(nz)}" font-weight="700" text-anchor="middle" fill="${ink}">${esc(nm)}</text>`});
@@ -355,7 +356,7 @@ function cdSheet(it,c,T,B){const G=cdGroups(it,c);if(!G.length)return false;cons
  /* 17/12: the salon with its cushions outside, each with its design and code, as in the order */
  {const sv=cdPlanSVG(it,c,true),m=/height="(\d+)"/.exec(sv),h=Math.min(560,m?+m[1]:400);B.push(bDiag([{cap:'مكان المخدات على الصالون',w:700,h,mk:()=>planStrEl(sv,'cush')}],1),bGap(6));
   /* 17/12: the same plan again, with the cut size written on each piece laid on the foam (extensions, مضمة) */
-  if(cdExt(it,c).length||cdMads(it,c).length||cdSFs(it,c).length){const sv2=cdPlanSVG(it,c,true,true);B.push(bDiag([{cap:'مقاسات القطع على الإسفنج (القياس الصافي، والسامبل بالرمادي)',w:700,h,mk:()=>planStrEl(sv2,'cush')}],1),bGap(6))}}
+  if(cdExt(it,c).length||cdMads(it,c).length||Object.values((it.cdes||{}).sf||{}).length){const sv2=cdPlanSVG(it,c,true,true);B.push(bDiag([{cap:'مقاسات القطع على الإسفنج (القياس الصافي، والسامبل بالرمادي)',w:700,h,mk:()=>planStrEl(sv2,'cush')}],1),bGap(6))}}
  B.push(...bPara('الخياطة: '+swOf(it).n+' · '+swDesc(swOf(it)),{size:PFS.body,b:swBl(it)}),bGap(4));
  if(!sF(it)&&!fsOk(it)&&!fsOld(it))B.push(...bPara(it.shape==='X'?'القماش غير محدد: لا يُقص أي قماش قبل كتابة رقمه في الطلبية.':'القماش غير معتمد: لا يُقص أي قماش قبل اعتماده في صفحة 3D.',{size:PFS.body+2,b:true}),bGap(4));
  /* 26/12: the order no longer asks for the designs, so a sheet with some of them missing says it */
@@ -379,7 +380,7 @@ function cdSheet(it,c,T,B){const G=cdGroups(it,c);if(!G.length)return false;cons
   if(Z.size){T('قماش سادة للمخدات الصغيرة',[.24,.34,.14,.14,.14],['اللون','القطعة','القص','الارتفاع','العدد'],[...Z].map(([k,n])=>{const[f,nm,cu,h]=k.split('|');return[scFN(f,two),nm,cu,h,String(n)]}));B.push(bGap(6))}}}
  /* 17/12: no table of the corner cushions (their cards above say it) */
  const R=new Map();P.forEach(p=>{const k=p.f+'|'+p.name+'|'+p.cut+'|'+p.h;R.set(k,(R.get(k)||0)+1)});
- const ord={A:0,B:1,D:1.5,C:2},nm={'وجه كامل':0,'وجه وسط':1,'نصف وردة':2,'نصف اكسسوار':3,'نصف اكسسوار 2':3,'امتداد على الإسفنج':4,'مضمة':4.5,'إسفنج الجلسة':-1,'وجه مخدة زاوية':4.7,'وجه طرف':5,'نصف سامبل':6,'ظهر':7,'جنب':7.5,'جنب السداري':7.7};
+ const ord={A:0,B:1,D:1.5,C:2},nm={'وجه كامل':0,'وجه وسط':1,'نصف وردة':2,'نصف اكسسوار':3,'نصف اكسسوار 2':3,'امتداد على الإسفنج':4,'مضمة':4.5,'إسفنج الجلسة':-1,'وجه مخدة زاوية':4.7,'وجه طرف':5,'نصف سامبل':6,'ظهر':7,'جنب':7.5,'ظهر السداري':7.6,'جنب السداري':7.7};
  /* 17/12: the cut pieces on their own page, in two tables side by side */
  /* 18/12: the cut pieces as a worker's checklist — one section per fabric under a black head (big fabric square, letter, name, total), then a line per piece with a «تم القص» box */
  {const RR=[...R].map(([k,n])=>{const[f,name,cut,h]=k.split('|');return{f,name,cut:+cut,h:+h,n}}).sort((a,b)=>ord[a.f]-ord[b.f]||(nm[a.name]??9)-(nm[b.name]??9)||b.cut-a.cut);
