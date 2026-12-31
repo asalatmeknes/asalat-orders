@@ -57,8 +57,8 @@ function vRegister(){return `<div class="login"><h2>إنشاء حساب</h2><p c
  <div class="row"><button class="btn main" data-acregok>إنشاء الحساب</button><button class="btn" data-acregx>إلغاء</button></div></div>`}
 /* account page: profile, preferences, security, devices, accounts (manager), work settings (manager) */
 let AC_BACK='more';
-window.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-view="account"]'))AC_BACK='more'},true);
-function vAccount(){const u=me(),top=CANW()?(AC_BACK==='settings'?back('settings','الإعدادات'):back('more','المزيد')):acHead();if(!u)return top+'<h2>الحساب</h2>';
+window.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-view="account"]'))AC_BACK=view==='home'?'home':'more'},true);
+function vAccount(){const u=me(),top=CANW()?(AC_BACK==='settings'?back('settings','الإعدادات'):AC_BACK==='home'?back('home','الرئيسية'):back('more','المزيد')):acHead();if(!u)return top+'<h2>الحساب</h2>';
  const mgr=ROLE()==='manager',devs=Object.entries(u.devices||{}).filter(([,d])=>!d.removed);
  return `${top}<h2>الحساب</h2><div class="item acard" style="position:relative"><span class="ic acph">${u.photo?`<img src="${u.photo}" alt="">`:'<i data-lucide="user-round"></i>'}</span><div class="grow"><h3 style="margin:0">${esc(u.name||'—')}</h3><small>${mgr?'مدير':'عامل · قراءة فقط'}</small></div>
  <div class="dd"><button class="kebab" data-acmenu aria-label="خيارات الحساب" aria-haspopup="true" aria-expanded="${!!acUI.menu}"><i data-lucide="ellipsis-vertical"></i></button>${acUI.menu?`<div class="ddm" style="inset-inline-start:auto;inset-inline-end:0"><button data-acedit><i data-lucide="pencil"></i> تعديل البيانات الشخصية</button><button data-acphoto><i data-lucide="camera"></i> الصورة الشخصية</button></div>`:''}</div></div>

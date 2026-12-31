@@ -24,9 +24,10 @@ function render(keep){if(WM)return;vsLeave();window.VSEDIT=!CANW()&&view==='new'
  htBar();document.querySelectorAll('.tabbar button').forEach(b=>{if(b.dataset.view===tabOf(view))b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});fabLabel();if(window.VO_READY)voSync();
  {const fb=document.querySelector('.tabbar [data-view=follows]');if(fb){const late=follows.filter(fLate).length,n=late||fUnseen();let em=fb.querySelector('em');if(!n){em&&em.remove()}else{if(!em){em=document.createElement('em');fb.appendChild(em)}em.textContent=n;em.className=late?'bad':''}}}
  const app=$('#app'),dtOpen=keep&&view==='order'?[...app.querySelectorAll('details.dtc')].map(d=>d.open):null;
- if(view!=='new')app.innerHTML=(['home','orders','order','clients'].includes(view)?'':'')+({home:vHome,orders:vOrders,clients:vClients,client:vClientProfile,order:vOrderView,account:vAccount,trash:vTrash,more:vMore,wtm:vWtm,backup:vBackup,settings:vSettings,staff:vStaff,chat:vChat,chats:vChats,xport:vXport,stats:vStats,follows:vFollows,follow:vFollow,creq:vCreq,deal:vDeal,dos:vDos,visits:vVisits,visit:vVisit,fedit:vFEdit,fpick:vFPick,notes:vNotes,reach:vReach,cnc:vCnc,att:vAtt,wx:vWx,srv:vSrv,sup:vSup})[view]()+(view==='order'&&DT.id===curOrder&&DT.tab==='items'?cncOrderHtml(curOrder):'');
+ if(view!=='new')app.innerHTML=(['home','orders','order','clients'].includes(view)?'':'')+({home:vHome,find:vFind,orders:vOrders,clients:vClients,client:vClientProfile,order:vOrderView,account:vAccount,trash:vTrash,more:vMore,wtm:vWtm,backup:vBackup,settings:vSettings,staff:vStaff,chat:vChat,chats:vChats,xport:vXport,stats:vStats,follows:vFollows,follow:vFollow,creq:vCreq,deal:vDeal,dos:vDos,visits:vVisits,visit:vVisit,fedit:vFEdit,fpick:vFPick,notes:vNotes,reach:vReach,cnc:vCnc,att:vAtt,wx:vWx,srv:vSrv,sup:vSup})[view]()+(view==='order'&&DT.id===curOrder&&DT.tab==='items'?cncOrderHtml(curOrder):'');
  else if(edit!=null){const it=order.items[edit];app.innerHTML=it.type==='salon'?vSalon(it):isSimple(it)?vSimple(it):vCurtain(it)}
  else app.innerHTML=[vClient,vItems,vSummary][step]();
+ if(view==='find'){if(!CANW()){view='home';return render()}if(FQ)homeSearch(FQ)}
  if(dtOpen)app.querySelectorAll('details.dtc').forEach((d,i)=>{if(dtOpen[i])d.open=true});
  if(FIX&&view==='new')fixMark(1);
  document.body.classList.toggle('chatv',view==='chat');if(view==='chat'){const bx=$('#cms');if(bx){bx.scrollTop=bx.scrollHeight;setTimeout(()=>{bx.scrollTop=bx.scrollHeight;hydrateMedia()},60)}}
@@ -54,6 +55,7 @@ function goNext(){if(view==='new'&&step===1&&edit==null&&pickT){const k=pickT;pi
 
 $('#tabbar').addEventListener('click',async e=>{const b=e.target.closest('[data-view]');if(!b)return;if(view==='staff'&&STV.sel&&stDirty()){e.stopImmediatePropagation();const v=b.dataset.view;stLeave(()=>{view=v;render()});return}if(b.dataset.view==='home'&&view==='home'){window.scrollTo({top:0,behavior:'smooth'});return}if(view==='client'&&!leaveClient(b.dataset.view))return;
  if(view==='new'&&b.dataset.view!=='new'&&settings.draftSave==='ask'&&hasContent(order)&&isDraft(order)&&!oWait(order)){const keep=await askDlg({title:'حفظ المسودة؟',msg:'الطلبية غير مكتملة. هل تحتفظ بها في المسودات؟',ok:'الاحتفاظ بالمسودة',cancel:'نقلها إلى سلة المحذوفات'});if(!keep&&await vsDelGate(order.id)){const id=order.id;persist(order,true);trashIt('o',id);order=blank();store('asalat-draft',order);edit=null;step=0;toast('نُقلت المسودة إلى سلة المحذوفات')}else toast('المسودة محفوظة')}view=b.dataset.view;if(view==='new'&&edit==null&&!order.items.length&&!order.client.name)step=0;render()});
+$('#tabbar').addEventListener('click',e=>{if(e.target.closest('[data-view=find]'))fndGo()});
 $('#app').addEventListener('input',e=>{const t=e.target,d=t.dataset;
  if(t.lang==='en'&&/[٠-٩۰-۹٫،]/.test(t.value)){const pos=t.selectionStart;t.value=t.value.replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/[۰-۹]/g,c=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(c)).replace(/[٫،]/g,'.');try{t.setSelectionRange(pos,pos)}catch(err){}}
  if(d.set){settings[d.set]=t.value;store('asalat-settings',settings);queueCompany();return}
@@ -92,7 +94,7 @@ $('#app').addEventListener('click',async e=>{const row=e.target.closest('.crow')
  else if(d.fixskip!=null&&FIX)fixNext(true);
  else if(d.fixx!=null&&FIX)fixEnd(false);
  else if(d.view){if(view==='client'&&!leaveClient(d.view))return;view=d.view;render()}
- else if(d.cprof){const c=clients.find(x=>x.id===d.cprof);if(c){openClient(c);view='client';render()}}
+ else if(d.cprof){const c=clients.find(x=>x.id===d.cprof);if(c){CLF=view==='find'?'find':'clients';openClient(c);view='client';render()}}
  else if(d.pick){const c=clients.find(x=>x.id===d.pick);if(c){order.clientId=c.id;order.client=snap(c);save();render(true)}}
  else if(d.unlink!=null){order.clientId=null;order.client={nick:'',name:'',phone:'',emirate:''};save();render(true)}
  else if(d.addclient!=null){const c=newClient({});cdraft=c;cdirty=false;cedit=true;curClient=c.id;view='client';render();setTimeout(()=>{const el=$('#cfnick');if(el)el.focus()},50)}

@@ -6,3 +6,7 @@
 .hero .ib[aria-pressed=true],.hero .ib[data-hsopen][aria-expanded=true]{background:var(--gold);color:var(--green)}
 .hsearch[hidden]{display:none!important}
 .hero.hmid .hsearch{margin-top:8px}.hero.hmid .hsearch input{min-height:48px}
+
+/* 31/12: the search page */
+.hsearch.find{display:block;margin-top:12px}.hsearch.find input{border:1.5px solid var(--line);box-shadow:none;margin:0;display:block}.hsearch.find .hclear{min-height:36px;min-width:36px;padding:0;top:9px;transform:none}#hres:not(:empty){margin-top:12px}
+.hsearch.find>i{position:absolute}

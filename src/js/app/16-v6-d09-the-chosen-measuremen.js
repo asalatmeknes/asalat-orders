@@ -26,7 +26,7 @@ const fU=n=>uOn()?uFmt(n):f1(n);
 /* ======================================================================
    V6 — events and start-up
    ====================================================================== */
-function goOrder(id){scrollMem[view]=window.scrollY;backView=['home','orders','stats','client'].includes(view)?view:'orders';curOrder=id;view='order';render()}
+function goOrder(id){scrollMem[view]=window.scrollY;backView=['home','orders','stats','client','find'].includes(view)?view:'orders';curOrder=id;view='order';render()}
 function goBack(){view=backView||'orders';render(true);const y=scrollMem[view]||0;requestAnimationFrame(()=>window.scrollTo(0,y));setTimeout(()=>window.scrollTo(0,y),60)}
 async function pickLogo(){if(!(await needAdmin()))return;const i=document.createElement('input');i.type='file';i.accept='image/*';i.style.display='none';document.body.appendChild(i);
  i.onchange=async()=>{const f=i.files&&i.files[0];i.remove();if(!f)return;try{const u=URL.createObjectURL(f),im=new Image();im.src=u;await im.decode();let max=600,data='';

@@ -21,7 +21,7 @@ with sync_playwright() as p:
         if v in('new','more'): A.screenshot(path=OUT+f'/duo-{v}.png')
     E(A,"(view='orders',render(),1)"); A.click('#duobar [data-sd=notes]'); A.wait_for_timeout(300); ok('alerts', E(A,'view')=='notes' and J(A,"document.querySelector('[data-sd=notes]').getAttribute('aria-pressed')")=='true')
     A.click('#duobar [data-sd=account]'); A.wait_for_timeout(300); ok('account', E(A,'view')=='account'); A.click('#duobar [data-sd=account]'); A.wait_for_timeout(300); ok('pressed again: home', E(A,'view')=='home')
-    E(A,"(view='orders',render(),1)"); A.click('#duobar [data-sd=find]'); A.wait_for_timeout(400); ok('search from another page', E(A,'view')=='home' and J(A,"document.querySelector('.hsearch').checkVisibility()&&document.activeElement.matches('[data-hsearch]')"))
+    E(A,"(view='orders',render(),1)"); A.click('#duobar [data-sd=find]'); A.wait_for_timeout(400); ok('search from another page', E(A,'view')=='find' and J(A,"document.querySelector('.hsearch').checkVisibility()&&document.activeElement.matches('[data-hsearch]')"))
     A.click('#duobar [data-sd=find]'); A.wait_for_timeout(300); ok('search closes', not J(A,"document.querySelector('.hsearch').checkVisibility()"))
     E(A,"(askDlg({title:'سؤال',msg:'تجربة',ok:'نعم',cancel:'لا'}),1)"); A.wait_for_timeout(300); o=J(A,OVER); ok('a question stays clear', not o, o); A.screenshot(path=OUT+'/duo-dlg.png'); A.click('#v6dlg [data-v6no]')
     E(A,"(toast('تم الحفظ'),1)"); ok('the message too', J(A,"document.querySelector('#toast').getBoundingClientRect().right")<=382)
