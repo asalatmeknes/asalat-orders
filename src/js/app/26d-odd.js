@@ -298,11 +298,15 @@ function geo(it){const bs=(it.xs||[]).filter(k=>hasBack(it,k)).map(k=>[k,backTk(
   v.l.forEach(x=>{const g=x.g,nB=g.B.length;x.We.forEach((w,i)=>{const k=LX(x.n0+i);v.dL[k]=w.l-x.W[i].l;v.F[k]={o:at(x,g.P[i]),u:dr(g.L[i].u),n:dr(g.L[i].n)};v.L[k]=+w.l});const got={};
    g.cu.forEach((c,i)=>{const B=g.B[i];let w=c.w0;if(w<0||got[w]&&!par(B,g.L[w])){let m=0;x.W.forEach((q,j)=>{if(par(g.L[j],B)&&+q.l>m){m=+q.l;w=j}});if(w<0)w=0}
     const k=LX(x.n0+w);let a=0;if(!got[w]){got[w]=1;v.F[k]={o:at(x,B.p),u:dr(B.u),n:dr(B.n)};v.L[k]=B.l}else a=dot(sub(at(x,B.p),v.F[k].o),v.F[k].u);
-    c.k=k;c.a0=a;if(c.us>=30)v.seg.push({k,a:a+c.tr,b:a+c.tr+c.us,s:i===0,e:i===nB-1})})})}
+    c.k=k;c.a0=a;if(c.us>=30)v.seg.push({k,a:a+c.tr,b:a+c.tr+c.us,s:i===0,e:i===nB-1,r0:i>0&&crs(g.B[i-1].u,B.u)>.3,r1:i<nB-1&&crs(B.u,g.B[i+1].u)>.3})})})}
  MEM={k:key,v};return v}
 const frames=it=>{const v=geo(it),d=num(it.depth)||75;return v.err?{d,W:100,H:100,L:()=>100,F:Object.fromEntries((it.xs||[]).map(k=>[k,{o:[0,0],u:[1,0],n:[0,1]}]))}:{d,W:v.W,H:v.H,L:k=>v.L[k]||0,F:v.F}};
 function calcX(it){const v=geo(it),out={};(it.xs||[]).forEach(k=>{out[k]={wood:num((it.wood||{})[k]),s:0,e:0,ded:[],boxes:[],segs:[],mat:0,ccush:[]}});if(v.err)return out;
  (it.xs||[]).forEach(k=>{const L=v.seg.filter(g=>g.k===k);out[k].segs=L.map((g,j)=>{const key=L.length>1?k+(j+1):k,c=(it.cush||{})[key]||{},len=+(g.b-g.a).toFixed(2),ns=(g.s?1:0)+(g.e?1:0),cn0=Math.round(num(c.n)),chg=cn0&&c.at!=null&&c.at!==''&&Math.abs(num(c.at)-len)>.6?num(c.at):0,cn=chg?0:cn0,sd=Math.min(ns,Math.round(num(c.sd))||0),sdS=sd&&g.s?1:0,sdE=sd-sdS,net=len-SIDEC*sd,cs=cn&&len?(cn===1&&len<CUSH_MIN2?+net.toFixed(1):rc(net/cn)):0;
+  /* 31/12 (asked): the cushion of a step in the wall has a size and a place of its own (it.cush[key].w, .x = its start from the usual one): along its wall only,
+     never into the wall beside it; past a corner that comes into the room, by half its width at most */
+  if(cn===1&&len<CUSH_MIN2&&!g.s&&!g.e){const mw=g.r0&&g.r1?Math.floor(len):100,w=Math.min(mw,Math.max(20,num(c.w)||Math.round(len))),lo=Math.min(g.r0?g.a:g.a-w/2,g.r1?g.b-w:1e9),hi=Math.max(g.r1?g.b-w:g.b-w/2,g.r0?g.a:-1e9),x0=g.r1?g.b-w:g.r0?g.a:(g.a+g.b-w)/2,x=Math.min(hi,Math.max(lo,c.x==null||c.x===''?x0:g.a+(parseFloat(c.x)||0)/* it can be below zero */));
+   return{key,name:key,a:x,b:x+w,len,cn,cs:w,ctot:w,ns:0,sd:0,sdS:0,sdE:0,chg:0,bad:false,st:{a:g.a,lo,hi,mw,own:c.w!=null||c.x!=null}}}
   return{key,name:key,a:g.a,b:g.b,len,cn,cs,ctot:cn*cs,ns,sd,sdS,sdE,chg,bad:!!(cn&&cs&&(cs>CUSH_X||cs<CUSH_MIN2&&cn>1))}});out[k].mat=out[k].segs.reduce((t,g)=>t+g.len,0)});
  cor(it).forEach(z=>{if(z.type==='pass')z.cush.forEach(q=>out[q.k].ccush.push({name:'زاوية '+q.k,a:q.a,b:q.a+q.len,len:q.len}))});
  return out}
