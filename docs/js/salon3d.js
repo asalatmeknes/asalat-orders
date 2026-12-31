@@ -1,4 +1,4 @@
-/* Asalat Orders — the 3D salon for the client page, built 20261230214917 by build.py from src/js/app. Do not edit. */
+/* Asalat Orders — the 3D salon for the client page, built 20261231134013 by build.py from src/js/app. Do not edit. */
 (()=>{
 const settings={},load=(k,d)=>d,store=()=>{},itemUid=()=>"",itemTitle=()=>"",askDlg=async()=>false;let S3D=null;const SV=g=>{if(!g.sv&&(g.etype||{}).sv)g.sv=g.etype.sv;return g};const s3get=async()=>"",s3put=()=>{};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -40,12 +40,12 @@ const FRONT_H=17,FRONT_GAP=3;
 const SIDEC=28,CUSH_MIN=78,CUSH_MAX=90,CUSH_X=100,CUSH_MIN2=75;
 /* 18/12: a count is recorded with the foam length it was chosen for (cush.at); if that length changes, the count is dropped and asked again.
    A cushion under 75 or over 100 cm is refused: red card, listed in the missing items, asked before going on (old orders without «at» keep their count). */
-const backOK=it=>!sF(it)&&['I','L','U','O','P'].includes(it.shape);
+const backOK=it=>!sF(it)&&(['I','L','U','O','P'].includes(it.shape)||it.shape==='X'&&!!it.odd);/* X: 31/12, 26d-odd.js */
 const hasBack=(it,k)=>backOK(it)&&!!(it.back&&Array.isArray(it.back.sides)&&it.back.sides.includes(k)&&sidesOf(it).includes(k));
 /* decision of 17/12: the back may have a different thickness per wall (back.diff + back.ts[k]); an empty value = the default back.t */
 const backTk=(it,k)=>{const b=it.back||{},v=b.diff&&b.ts?num(b.ts[k]):0;return v||num(b.t)||0};
 const backT=it=>backOK(it)&&it.back&&Array.isArray(it.back.sides)&&it.back.sides.some(k=>sidesOf(it).includes(k))?Math.max(0,...it.back.sides.filter(k=>sidesOf(it).includes(k)).map(k=>backTk(it,k))):0;
-function backCut(it,k){const t=backT(it);let s=0,e=0;if(t&&it.shape!=='P')(cornersOf(it)||[]).forEach(([p,n])=>{if(p===k&&hasBack(it,n))e+=backTk(it,n);if(n===k&&hasBack(it,p))s+=backTk(it,p)});return{s,e}}
+function backCut(it,k){if(it.shape==='X')return{s:0,e:backT(it)?ODX.cut(it,k):0};const t=backT(it);let s=0,e=0;if(t&&it.shape!=='P')(cornersOf(it)||[]).forEach(([p,n])=>{if(p===k&&hasBack(it,n))e+=backTk(it,n);if(n===k&&hasBack(it,p))s+=backTk(it,p)});return{s,e}}
 /* front panel (لوح الواجهة) — decision of 10/12: an open end with an armrest or a box has a 2 cm panel on its face; its thickness comes off
    the side (wood, foam, cushions). An end with nothing ("بدون") loses nothing. The panel is not listed as a piece. */
 const ENDP=2;

@@ -16,13 +16,13 @@ function lblPieces(it){const out=[],put=(g,name,sub,reg,n=1)=>{if(it.sv&&(sW(it)
  sidesOf(it).forEach(k=>{if(!c[k]||!c[k].wood)return;c[k].segs.forEach(g=>{if(it.shape!=='X')put('s','إسفنج '+g.name,Math.round(g.len)+'‎ cm',R(k,g.a,g.b));
   const n=+g.cn||0,a0=g.a+SIDEC*(g.sdS||0);if(g.sdS)put('p','مخدة جانبية '+g.name,'28‎ cm',R(k,g.a,g.a+SIDEC,d*.05,d*.95));if(g.sdE)put('p','مخدة جانبية '+g.name,'28‎ cm',R(k,g.b-SIDEC,g.b,d*.05,d*.95));for(let i=0;i<n;i++){const a=a0+i*g.cs;put('p','مخدة '+g.name,`${i+1} من ${n} · ${Math.round(g.cs)}‎ cm`,R(k,a,Math.min(a+g.cs,g.b),d*.05,d*.45))}});
   (c[k].ccush||[]).forEach(g=>put('p','مخدة '+g.name,`1 من 1 · ${Math.round(g.len)}‎ cm`,R(k,g.a,g.b,d*.05,d*.45)))});
- const BP=backPanels(it),bt=Math.max(8,d*.16),pos={};backPieces(it).forEach(q=>{const st=pos[q.k]!=null?pos[q.k]:(BP[q.k]?BP[q.k].a:0);pos[q.k]=st+q.len;put('b',q.corner?q.place:'ظهر '+q.place.replace(/ ÷ \d+$/,''),q.len+'‎ cm',R(q.k,st,st+q.len,-bt,0))});
+ const BP=backPanels(it),bt=Math.max(8,d*.16),pos={};backPieces(it).forEach(q=>{const st=pos[q.k]!=null?pos[q.k]:(BP[q.k]?BP[q.k].a:0);pos[q.k]=st+q.len;put('b',q.corner?q.place:'ظهر '+q.place.replace(/ ÷ \d+$/,''),q.len+'‎ cm',it.shape==='X'?null:R(q.k,st,st+q.len,-bt,0))});
  backExtra(it).forEach((x,j)=>{const len=Math.round(num(x.len)),n=len>SHEET?Math.ceil(len/SHEET):1;put('b','ظهر منفصل · '+(x.note?String(x.note):'قطعة '+(j+1)),len?Math.round(len/n)+'‎ cm':'',null,Math.max(1,Math.round(num(x.n))||1)*n)});
  tbList(it).forEach(t=>put('t',(TBT[t.type]||'طاولة')+(tbModelName(t)?' · '+tbModelName(t):''),'',null,Math.max(1,+t.qty||1)));
  return out}
 /* the small plan: every side in grey, the piece in black */
 function lblPlan(pg,it,reg,bx,by,bw,bh){const{d,L,F}=frames(it),at=(k,p,q)=>{const f=F[k];return[f.o[0]+f.u[0]*p+f.n[0]*q,f.o[1]+f.u[1]*p+f.n[1]*q]},quad=(k,a,b,q0,q1)=>[at(k,a,q0),at(k,b,q0),at(k,b,q1),at(k,a,q1)];
- const sides=sidesOf(it).filter(k=>F[k]&&L(k)),bt=Math.max(8,d*.16),Q=sides.map(k=>quad(k,0,L(k),0,d)),Bk=Object.entries(backPanels(it)).map(([k,p])=>quad(k,p.a,p.b,-bt,0)),H0=reg;
+ const sides=sidesOf(it).filter(k=>F[k]&&L(k)),bt=Math.max(8,d*.16),Q=sides.map(k=>quad(k,0,L(k),0,d)),Bk=it.shape==='X'?(backT(it)?ODX.strips(it,bt).map(b=>b.r):[]):Object.entries(backPanels(it)).map(([k,p])=>quad(k,p.a,p.b,-bt,0)),H0=reg;
  const all=[...Q,...Bk,...H0.map(r=>quad(r.k,r.a,r.b,r.q0,r.q1))].flat(),x0=Math.min(...all.map(p=>p[0])),x1=Math.max(...all.map(p=>p[0])),y0=Math.min(...all.map(p=>p[1])),y1=Math.max(...all.map(p=>p[1])),s=Math.min(bw/((x1-x0)||1),bh/((y1-y0)||1)),
   ox=bx+(bw-(x1-x0)*s)/2,oy=by-(bh-(y1-y0)*s)/2,T=p=>nf(ox+(p[0]-x0)*s)+' '+nf(oy-(p[1]-y0)*s),poly=(q,g)=>pg.ops.push(`q ${g} g ${T(q[0])} m ${q.slice(1).map(p=>T(p)+' l').join(' ')} h f Q\n`);
  const H=H0.map(r=>{let{a,b}=r;const mn=3.5/s;if(b-a<mn){const c=(a+b)/2;a=c-mn/2;b=c+mn/2}let q0=r.q0,q1=r.q1;if(q1-q0<mn){const c=(q0+q1)/2;q0=c-mn/2;q1=c+mn/2}return quad(r.k,a,b,q0,q1)});

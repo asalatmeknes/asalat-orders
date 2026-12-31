@@ -255,7 +255,9 @@ async function shut(){if(CTX&&CTX.was!==snap()&&!U.none&&!await askDlg({title:'�
 function open(it){page();U=newU();H=[];cam={y:null,p:.72,z:1};const d=num(it.depth)||num(settings.depth)||75;if(it.shape==='X'&&it.odd){S=state(it);U.none=0;U.ph=1;put(S.all[0]);S.cur=0;U.q=S.W.length;S.m='draw'}else{S=fresh();S.d=d}
  root.hidden=false;view(0);$('p').scrollTop=0;re();CTX={it,was:snap()}}
 function finish(){if(!ready()||!CTX)return;sync();const it=CTX.it,o=it.shape==='X'&&it.xe?{t:it.etype||{},e:it.ends||{},x:it.xe}:null,n=S.all.reduce((t,p)=>t+p.W.length,0);if(n>26){msg('الأضلاع كثيرة جداً');return}
- const before=o?{cush:it.cush}:null;it.shape='X';it.corners=[];it.mids={};it.back={};it.depth=String(S.d);it.wood={};it.xs=[];const xe=[],et={},en={};let k=0;
+ const before=o?{cush:it.cush}:null;const bk=it.back||{},nw=S.all.map(p=>p.W.length).join(),ow=it.shape==='X'&&it.odd?it.odd.all.map(p=>p.W.length).join():'';
+ /* 31/12: the back stays when the shape is changed — its walls only when the walls are as many as before; the separate pieces always */
+ it.shape='X';it.corners=[];it.mids={};it.back=nw===ow?bk:{...bk,sides:[],ts:{}};it.depth=String(S.d);it.wood={};it.xs=[];const xe=[],et={},en={};let k=0;
  S.all.forEach((p,i)=>{const a=LX(k),z=LX(k+p.W.length-1);p.W.forEach(w=>{const c=LX(k++);it.xs.push(c);it.wood[c]=String(+(+w.l).toFixed(1))});
   /* an armrest that was already chosen there keeps its kind and width */
   [[a,'s'],[z,'e']].forEach(([c,q],j)=>{const ow=o&&o.x[2*i+j],ok=ow&&ow.join(''),was=ok&&o.t[ok]&&o.t[ok]!=='none';xe.push([c,q]);if(!p.arm[j]){et[c+q]='none';en[c+q]='0'}else if(was){et[c+q]=o.t[ok];en[c+q]=o.e[ok]}else{et[c+q]='arm';en[c+q]=String(num(settings.arm)||8)}
@@ -269,12 +271,31 @@ function finish(){if(!ready()||!CTX)return;sync();const it=CTX.it,o=it.shape==='
 function state(it){const o=JSON.parse(J(it.odd)),q={...fresh(),d:num(it.depth)||75,cur:0};q.all=o.all.map((p,i)=>({...pick0(),...p,cu:{},arm:[0,1].map(j=>{const e=(it.xe||[])[2*i+j];if(!e)return 0;const k=e[0]+e[1],f=endCut(it,e[0])[e[1]];return eDecor(it,k)+eW(it,k)+f})}));return q}
 const pick0=()=>{const f=fresh();return Object.fromEntries(PK.map(k=>[k,f[k]]))};
 let MEM={k:'',v:null};
+/* ---------- the back (31/12, asked, model «ظهر الشكل الخاص»): on the walls he chooses, behind the seat. The seat (foam, wood, cushions) moves off
+   the wall by the thickness and keeps its width: geo() works with the walls moved inwards. Two backs in a corner of the room: the longer
+   runs to the end, the other stops at it. At a corner that comes into the room the longer one covers the edge. Behind a triangle or a
+   square box it stops as in every salon (BACK_OVER). ---------- */
+const offP=(L,P,t)=>{const n=L.length,M=L.map((l,i)=>({p:add(l.p,l.n,t[i]),u:l.u}));return P.map((p,i)=>i===0?add(p,L[0].n,t[0]):i===n?add(p,L[n-1].n,t[n-1]):meet(M[i-1],M[i])||add(p,L[i].n,t[i]))};
+/* each back: its wall line o,u (n = into the room), a..b along it, t; z = how much thicker it is drawn (the lengths are taken with z = 1) */
+function bands(it,z=()=>1){const v=geo(it),O={},s0=Math.SQRT2-1;if(v.err)return O;v.l.forEach(x=>{const n=x.W.length,ts=x.ts.map((t,i)=>t*z(t));if(!ts.some(Boolean))return;const L=x.g.L,R=offP(L,x.g.P,ts.map(t=>-t)),l=L.map((q,i)=>dot(sub(R[i+1],R[i]),q.u)),c0=ts.map(()=>0),c1=ts.map(()=>0);
+  for(let i=1;i<n;i++){const p=ts[i-1],q=ts[i],a=L[i-1].u,b=L[i].u,sn=crs(a,b),cs=-dot(a,b),bx=x.g.C.find(c=>c.K&&(c.o==='tr'||c.o==='tb')&&c.w1===i&&c.w2===i+1);
+   if(bx){const e=bx.o==='tr'?bx.S-Math.min(bx.S,S0(it)*s0+BACK_OVER):S0(it)-BACK_OVER;c1[i-1]=q+e;c0[i]=p+e;continue}
+   if(!p||!q){/* one back only: up to the end of its wall */continue}
+   const big=x.W[i-1].l>=x.W[i].l;if(Math.abs(sn)<.86){if(sn>0){const h=Math.tan(Math.atan2(sn,-cs)/2);c1[i-1]=p*h;c0[i]=q*h}continue}
+   if(sn>0){if(big)c0[i]=(p+Math.max(0,q*cs))/sn;else c1[i-1]=(q+Math.max(0,p*cs))/sn}else if(big)c1[i-1]=-q/-sn;else c0[i]=-p/-sn}
+  L.forEach((q,i)=>{if(ts[i])O[LX(x.n0+i)]={o:v.cv(R[i],x.off),u:[q.u[0],-q.u[1]],n:[q.n[0],-q.n[1]],a:c0[i],b:l[i]-c1[i],t:ts[i],l:l[i]}})});return O}
+const S0=it=>num(it.depth)||75;
+const backs=it=>Object.fromEntries(Object.entries(bands(it)).filter(([,b])=>b.b-b.a>.5).map(([k,b])=>[k,{a:b.a,b:b.b,len:b.b-b.a}]));
+/* the strips on a plan, bt = the width the thickest is drawn with */
+const strips=(it,bt)=>{const m=Math.max(1,backT(it));return Object.entries(bands(it,t=>Math.max(bt*.6,bt*t/m)/t)).filter(([,b])=>b.b>b.a).map(([k,b])=>({k,...b,at:(p,q)=>[b.o[0]+b.u[0]*p+b.n[0]*q,b.o[1]+b.u[1]*p+b.n[1]*q]})).map(b=>({...b,r:[b.at(b.a,0),b.at(b.b,0),b.at(b.b,b.t),b.at(b.a,b.t)]}))};
 /* the geometry of the whole order, in the axes of the app's plans (y down, from 0,0) */
-function geo(it){const key=J([it.odd,it.depth,it.etype,it.ends,it.dlen,it.dafter,it.xe,it.sv]);if(MEM.k===key)return MEM.v;const hold=S,hg=G;let v;
- try{S=state(it);let n0=0;const l=S.all.map(p=>{put(p);S.all[S.cur]=pick();const g=geom(),o={g,off:p.off,n0,W:p.W};n0+=p.W.length;return o});if(l.some(x=>x.g.err))v={err:1,l:[],W:100,H:100};else{const a=bb(l.flatMap(world)),x0=a[0],y1=a[3];
+function geo(it){const bs=(it.xs||[]).filter(k=>hasBack(it,k)).map(k=>[k,backTk(it,k)]),key=J([it.odd,it.depth,it.etype,it.ends,it.dlen,it.dafter,it.xe,it.sv,bs]);if(MEM.k===key)return MEM.v;const hold=S,hg=G;let v;
+ try{S=state(it);let n0=0;const l=S.all.map(p=>{put(p);S.all[S.cur]=pick();const ts=p.W.map((_,i)=>(bs.find(b=>b[0]===LX(n0+i))||[0,0])[1]),o={off:p.off,n0,W:p.W,We:p.W,ts};
+   if(ts.some(Boolean)){const{P,L}=path(S.W,S.a0),V=offP(L,P,ts);o.We=S.W=S.W.map((w,i)=>({...w,l:+dot(sub(V[i+1],V[i]),L[i].u).toFixed(4)}));o.off=add(p.off,V[0])}
+   o.g=geom();n0+=p.W.length;return o});if(l.some(x=>x.g.err))v={err:1,l:[],W:100,H:100};else{const a=bb(l.flatMap(world)),x0=a[0],y1=a[3];
   v={l,W:a[2]-a[0],H:a[3]-a[1],cv:(p,off)=>[p[0]+off[0]-x0,y1-p[1]-off[1]]}}}finally{S=hold;G=hg}
- if(!v.err){const at=(x,p)=>v.cv(p,x.off),dr=u=>[u[0],-u[1]];v.F={};v.L={};v.seg=[];
-  v.l.forEach(x=>{const g=x.g,nB=g.B.length;x.W.forEach((w,i)=>{const k=LX(x.n0+i);v.F[k]={o:at(x,g.P[i]),u:dr(g.L[i].u),n:dr(g.L[i].n)};v.L[k]=+w.l});const got={};
+ if(!v.err){const at=(x,p)=>v.cv(p,x.off),dr=u=>[u[0],-u[1]];v.F={};v.L={};v.dL={};v.seg=[];
+  v.l.forEach(x=>{const g=x.g,nB=g.B.length;x.We.forEach((w,i)=>{const k=LX(x.n0+i);v.dL[k]=w.l-x.W[i].l;v.F[k]={o:at(x,g.P[i]),u:dr(g.L[i].u),n:dr(g.L[i].n)};v.L[k]=+w.l});const got={};
    g.cu.forEach((c,i)=>{const B=g.B[i];let w=c.w0;if(w<0||got[w]&&!par(B,g.L[w])){let m=0;x.W.forEach((q,j)=>{if(par(g.L[j],B)&&+q.l>m){m=+q.l;w=j}});if(w<0)w=0}
     const k=LX(x.n0+w);let a=0;if(!got[w]){got[w]=1;v.F[k]={o:at(x,B.p),u:dr(B.u),n:dr(B.n)};v.L[k]=B.l}else a=dot(sub(at(x,B.p),v.F[k].o),v.F[k].u);
     c.k=k;c.a0=a;if(c.us>=30)v.seg.push({k,a:a+c.tr,b:a+c.tr+c.us,s:i===0,e:i===nB-1})})})}
@@ -307,19 +328,24 @@ function plan(it,q){const{mode,mini:mn,TK,P,PL,labels,lines,quad,at,F,L,hi,svg,M
  v.l.forEach(x=>{const r=x.g.ring.map(p=>v.cv(p,x.off));if(!inner)P(r,`fill="${mn?'#c9ccd8':'#8b6b4a'}" fill-opacity="${mn?1:.55}"`)});
  O.forEach(p=>{if(p.k==='f'){if(inner)P(p.r,'fill="#8b6b4a" stroke="#4a3520" stroke-width="1"');else if(!sW(it))P(shr(p.r,mn?0:3),`fill="${MAT}" fill-opacity="${mn?1:.85}"`)}else P(p.r,`fill="${p.k==='b'?BOX:'#8b6b4a'}"${inner?' stroke="#4a3520" stroke-width="1"':''}`)});
  if(mn){(it.xs||[]).forEach(k=>{if(hi===k)c[k].segs.forEach(g=>P(quad(k,g.a,g.b,0,q.d),`fill="${HOT}"`))});return}
- if(!inner&&!sW(it)&&!(svg.dataset&&svg.dataset.noside)&&!bare){(it.xs||[]).forEach(k=>c[k].segs.forEach(g=>{if(!g.cn||!g.cs)return;const sq=x=>PL(quad(k,x+2,x+SIDEC-2,3,q.d*.85),'fill="#e0643a" fill-opacity=".8"');if(g.sdS)sq(g.a);if(g.sdE)sq(g.b-SIDEC);let p=g.a+SIDEC*(g.sdS||0);for(let i=0;i<g.cn&&p<g.b-1;i++){const z=Math.min(p+g.cs,g.b);PL(quad(k,p+3,z-3,3,q.d*.22),'fill="#ffffff" fill-opacity=".85"');p=z}}));
+ if(!inner&&mode!=='back'&&!sW(it)&&!(svg.dataset&&svg.dataset.noside)&&!bare){(it.xs||[]).forEach(k=>c[k].segs.forEach(g=>{if(!g.cn||!g.cs)return;const sq=x=>PL(quad(k,x+2,x+SIDEC-2,3,q.d*.85),'fill="#e0643a" fill-opacity=".8"');if(g.sdS)sq(g.a);if(g.sdE)sq(g.b-SIDEC);let p=g.a+SIDEC*(g.sdS||0);for(let i=0;i<g.cn&&p<g.b-1;i++){const z=Math.min(p+g.cs,g.b);PL(quad(k,p+3,z-3,3,q.d*.22),'fill="#ffffff" fill-opacity=".85"');p=z}}));
   cor(it).forEach(z=>z.cush.forEach(u=>{if(u.k)PL(quad(u.k,u.a+3,u.a+u.len-3,3,q.d*.22),'fill="#ffffff" fill-opacity=".85"')}))}
+ const ds=svg.dataset||{},bw0=ds.bpieces?24:mode==='back'?10:6,SB=inner||!backT(it)?[]:strips(it,bw0);SB.forEach(b=>P(b.r,`fill="${BACKC}" stroke="#6b4a2b" stroke-width="1"`));
+ /* the page of the back: each wall is a button */
+ if(mode==='back'&&!ds.bpieces)v.l.forEach(x=>x.W.map((w,i)=>i).sort((a,b)=>x.W[b].l-x.W[a].l).forEach(i=>{const k=LX(x.n0+i),n=x.g.L[i].n,a=x.g.P[i],b=x.g.P[i+1],D=Math.min(q.d,x.W[i].l*.8);P([add(a,n,-24),add(b,n,-24),add(b,n,D),add(a,n,D)].map(p=>v.cv(p,x.off)),`fill="#000" fill-opacity="0" data-bside="${k}" style="cursor:pointer"`)}));
+ /* the sheet of the back: each piece on its wall; its name and length go outside, where there is room */
+ let PW=null;if(ds.bpieces){const PC=backPieces(it);PW=SB.flatMap(b=>{const me=PC.filter(p=>p.k===b.k),w=(b.b-b.a)/me.length;return me.map((p,j)=>{const x=b.a+j*w,y=x+w;P([b.at(x,0),b.at(y,0),b.at(y,b.t),b.at(x,b.t)],`fill="${BACKC}" stroke="#6b4a2b" stroke-width="1.2"`);const c=b.at((x+y)/2,b.t/2);let g=Math.atan2(b.u[1],b.u[0])*180/Math.PI;if(g>90)g-=180;if(g<=-90)g+=180;labels.push({x:c[0],y:c[1],t:p.place,cls:'bpid',deg:p.place.length>1?g:0});return{k:b.k,l:p.len,t:p.place+' · '+p.len,a:b.at(x,0),b:b.at(y,0),n:[-b.n[0],-b.n[1]]}})})}
  if(bare)return;
  if(inner||mode==='mat')O.forEach(p=>{if(p.k==='f')num1(p.c,p.nm)});if(inner)return;
  /* the length of each wall outside it, each number where there is room */
- if(mode==='mat')return;const bw=svg.clientWidth||600,bh=svg.clientHeight||300,sc=Math.max(.05,Math.min((bw-130)/Math.max(60,v.W),(bh-100)/Math.max(60,v.H))),fs=(TK?11:15)/sc,bx=[],hit=(a,b)=>a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1],R0=v.l.map(x=>x.g.ring.map(p=>v.cv(p,x.off)));
- const wl=v.l.flatMap(x=>x.W.map((w,i)=>({k:LX(x.n0+i),l:+w.l,a:v.cv(x.g.P[i],x.off),b:v.cv(x.g.P[i+1],x.off),n:[-x.g.L[i].n[0],x.g.L[i].n[1]]})));
- wl.slice().sort((a,b)=>b.l-a.l).forEach(w=>{const t=(TK?'':w.k+' ')+f1(w.l)+(TK?'‎ cm':''),W=(t.replace('‎','').length*.6+.4)*fs,H=fs*1.25,m=mid(w.a,w.b);let best=null;for(const d of[1.5,2.4,3.4,4.6,6,7.6,9.4]){for(const s of[0,-1.2,1.2,-2.4,2.4,-4,4]){const e=(d*fs*.8)+Math.abs(w.n[0])*(W/2-fs*.4),C=[m[0]+w.n[0]*e-w.n[1]*s*fs,m[1]+w.n[1]*e+w.n[0]*s*fs],b=[C[0]-W/2,C[1]-H/2,C[0]+W/2,C[1]+H/2];if(bx.some(z=>hit(b,z))||R0.some(r=>[[b[0],b[1]],[b[2],b[1]],[b[0],b[3]],[b[2],b[3]],C].some(p=>inside(p,r))))continue;best={C,b,far:d>1.5||s};break}if(best)break}
+ if(mode==='mat')return;const bw=svg.clientWidth||600,bh=svg.clientHeight||300,sc=Math.max(.05,Math.min((bw-130)/Math.max(60,v.W),(bh-100)/Math.max(60,v.H))),fs=(TK?11:15)/sc,bx=[],hit=(a,b)=>a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1],R0=[...v.l.map(x=>x.g.ring.map(p=>v.cv(p,x.off))),...SB.map(b=>b.r)],zb=t=>t&&Math.max(bw0*.6,bw0*t/Math.max(1,backT(it)));
+ const wl=PW||v.l.flatMap(x=>{const Q=x.ts.some(Boolean)?offP(x.g.L,x.g.P,x.ts.map(t=>-zb(t))):x.g.P;return x.W.map((w,i)=>({k:LX(x.n0+i),l:+w.l,a:v.cv(Q[i],x.off),b:v.cv(Q[i+1],x.off),n:[-x.g.L[i].n[0],x.g.L[i].n[1]]}))});
+ wl.slice().sort((a,b)=>b.l-a.l).forEach(w=>{const t=w.t||(TK?'':w.k+' ')+f1(w.l)+(TK?'‎ cm':''),W=(t.replace('‎','').length*.6+.4)*fs,H=fs*1.25,m=mid(w.a,w.b);let best=null;for(const d of[1.5,2.4,3.4,4.6,6,7.6,9.4]){for(const s of[0,-1.2,1.2,-2.4,2.4,-4,4]){const e=(d*fs*.8)+Math.abs(w.n[0])*(W/2-fs*.4),C=[m[0]+w.n[0]*e-w.n[1]*s*fs,m[1]+w.n[1]*e+w.n[0]*s*fs],b=[C[0]-W/2,C[1]-H/2,C[0]+W/2,C[1]+H/2];if(bx.some(z=>hit(b,z))||R0.some(r=>[[b[0],b[1]],[b[2],b[1]],[b[0],b[3]],[b[2],b[3]],C].some(p=>inside(p,r))))continue;best={C,b,far:d>1.5?2:s?1:0};break}if(best)break}
   if(!best){const C=add(m,w.n,fs*2);best={C,b:[C[0]-W/2,C[1]-H/2,C[0]+W/2,C[1]+H/2]}}bx.push(best.b);pts.push([best.b[0],best.b[1]],[best.b[2],best.b[3]]);
-  const o1=add(w.a,w.n,5/sc),o2=add(w.b,w.n,5/sc);if(best.far)lines.push([mid(o1,o2),add(best.C,w.n,-fs*.7),'t']);lines.push([o1,o2,'w']);labels.push({x:best.C[0],y:best.C[1],t,cls:'dim',deg:0,key:w.k,mid:m,n:w.n,vert:false})});
+  const o1=add(w.a,w.n,5/sc),o2=add(w.b,w.n,5/sc);if(PW?best.far>1:best.far)lines.push([mid(o1,o2),add(best.C,w.n,-fs*.7),'t',1]);if(PW){labels.push({x:best.C[0],y:best.C[1],t,short:t,plen:0,cls:'bplen',deg:0,bp:1});return}if(mode!=='back')lines.push([o1,o2,'w']);labels.push({x:best.C[0],y:best.C[1],t,bp:1,cls:'dim',deg:0,key:w.k,mid:m,n:w.n,vert:false})});
  /* the wooden front, inside the room */
  if(mode==='plan')v.l.forEach(x=>{const V=x.g.V2;for(let i=0;i<V.length-1;i++){const a=v.cv(V[i],x.off),b=v.cv(V[i+1],x.off),l=len(sub(b,a));if(l*sc<(TK?26:34))continue;const u=[(b[0]-a[0])/l,(b[1]-a[1])/l],n=[u[1],-u[0]],t=f1(l)+(TK?'‎ cm':''),W=(String(f1(l)).length*.6+(TK?1.4:.3))*fs,ds=fs*.9+Math.abs(n[0])*(W/2-fs*.4),C=[1,-1].map(q=>add(mid(a,b),n,q*ds)).find(C=>!R0.some(r=>inside(C,r)));if(!C)continue;const b1=[C[0]-W/2,C[1]-fs*.6,C[0]+W/2,C[1]+fs*.6];if(bx.some(z=>hit(b1,z)))continue;bx.push(b1);labels.push({x:C[0],y:C[1],t,cls:'wdim',deg:0})}})}
 const shr=(r,k)=>k?(area(r)>0?shrink(r,k):shrink(r.slice().reverse(),k)):r;
 window.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-oddgo]');if(!b||!b.closest('#app'))return;e.stopPropagation();const it=edit!=null&&order.items[edit];if(it&&it.type==='salon')open(it)});
-return{inR:inside,open,calc:calcX,frames,plan,cor,pcs,wood,pieceSVG,kind,dimT,ok:it=>!geo(it).err,un:it=>it.shape==='X'&&!it.odd,box:p=>[p.a,p.b],get S(){return S},get G(){return G},get U(){return U},re}})();
+return{inR:inside,backs,strips,cut:(it,k)=>{const v=geo(it);return v.err?0:-(v.dL[k]||0)},open,calc:calcX,frames,plan,cor,pcs,wood,pieceSVG,kind,dimT,ok:it=>!geo(it).err,un:it=>it.shape==='X'&&!it.odd,box:p=>[p.a,p.b],get S(){return S},get G(){return G},get U(){return U},re}})();
 
