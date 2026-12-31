@@ -59,8 +59,8 @@ function v3Say1(e){V3.msg=e||'';V3.qt=Date.now();const q=v3Now();VPG.say=(e?e+' 
 /* the order is recorded: on its page, with the question about 3D */
 function v3Rec(){const id=order.id;VD=null;vdKeep();if(oConf(order)){vpBar();approveOrder();return}recordOrder(orderMissing(order));v3After(id)}
 function v3After(id){const o=orders.find(x=>x.id===id),I=(o?o.items:[]).map((x,i)=>i).filter(i=>s3dOk(o.items[i])&&!s3dMiss(o.items[i]));goOrder(id);V3={oid:id,I,n:0,k:'',a:{},h:[],end:I.length?'':'تسجلات الطلبية.'};if(I.length&&VPO.d3===2){v3Open();return}if(VPO.d3===0)V3.end='تسجلات الطلبية.';v3Say1(V3.end?'':'تسجلات.')}
-function v3Open(){V3.wt=1;s3dOpen(V3.oid,V3.I[V3.n]);let n=0;const go=()=>{if(!V3)return;const b=document.querySelector('#s3d .pcol');if(S3D&&b){V3.a={};S3D.re();setTimeout(()=>{if(V3){v3Go(0);V3.wt=0}},250)}else if(++n<60)setTimeout(go,150);else{V3.end='ما تفتحاتش صفحة 3D.';V3.wt=0;v3Say1()}};go()}
-function v3Done(){V3.wt=1;setTimeout(()=>{if(!V3)return;V3.wt=0;const x=document.querySelector('#s3d [data-s3="close"]');if(x)v3Hit(x);if(++V3.n<V3.I.length){V3.k='';v3Say1('تحفظ التصميم. الصالون الثاني:')}else{V3.k='';V3.end='سالينا. الطلبية مسجلة والتصميم محفوظ.';v3Say1()}},900)}
+function v3Open(){V3.wt=1;V3.sv=0;s3dOpen(V3.oid,V3.I[V3.n]);let n=0;const go=()=>{if(!V3)return;const b=document.querySelector('#s3d .pcol');if(S3D&&b){V3.a={};S3D.re();setTimeout(()=>{if(V3){v3Go(0);V3.wt=0}},250)}else if(++n<60)setTimeout(go,150);else{V3.end='ما تفتحاتش صفحة 3D.';V3.wt=0;v3Say1()}};go()}
+function v3Done(){V3.wt=1;setTimeout(()=>{if(!V3)return;V3.wt=0;V3.sv=1;if(S3D&&S3D.re)S3D.re();/* saved: «إغلاق» is back */const x=document.querySelector('#s3d [data-s3="close"]');if(x)v3Hit(x);if(++V3.n<V3.I.length){V3.k='';v3Say1('تحفظ التصميم. الصالون الثاني:')}else{V3.k='';V3.end='سالينا. الطلبية مسجلة والتصميم محفوظ.';v3Say1()}},900)}
 /* what he said */
 function v3Say(t){const n=lvNorm(t),Y=VQ_YES.some(x=>n===x||n.startsWith(x+' ')),N=VQ_NO.some(x=>n===x||n.startsWith(x+' '));VPG.me=t;if(V3.end)return v3Say1();
  if(!V3.k){if(Y)return v3Open();if(N){V3.end='واخا. الطلبية مسجلة، و3D من بعد.';return v3Say1()}return v3Say1('نعم ولا لا؟')}
