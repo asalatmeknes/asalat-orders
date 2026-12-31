@@ -396,13 +396,13 @@ const SC_NM={m:'مستطيلة',f:'مربعة أمامية',b:'مربعة خلف
 const scMidOf=(it,c)=>{const L=cdList(it,c),R=[];L.forEach((q,i)=>{const n=L[i+1],a=q.seg.a+SIDEC*(q.seg.sdS||0)+q.i*q.seg.cs+q.len;if(!n||n.side!==q.side)return;const b=n.seg.a+SIDEC*(n.seg.sdS||0)+n.i*n.seg.cs;if(Math.abs(b-a)<3)R.push({key:'m:'+q.key,side:q.side,x:(a+b)/2})});
  /* 21/12 (asked): also between the corner cushion and the large one beside it (corner without a box: both sides; «تداخل»: the side that stops), never where the two corner cushions meet */
  const ed=(k,x)=>L.some(q=>{const a=q.seg.a+SIDEC*(q.seg.sdS||0)+q.i*q.seg.cs;return q.side===k&&(Math.abs(a-x)<6||Math.abs(a+q.len-x)<6)}),add=(i,k,x)=>{if(ed(k,x))R.push({key:`m:co:${i}:${k}`,side:k,x})};
- cdCorners(it).forEach(z=>{const[p,n]=cornersOf(it)[z.i];if(z.type==='cushion'){add(z.i,p,c[p].wood-10-z.cush[0].len);add(z.i,n,10+z.cush[1].len)}else if(z.type==='pass')add(z.i,z.k,z.k===p?z.a0:z.a0+z.cush[0].len)});return R};
+ cdCorners(it).forEach(z=>{if(it.shape==='X'){if(z.type!=='tri')z.cush.forEach(u=>add(z.i,u.k,u.k===z.p?u.a:u.a+u.len));return}const[p,n]=cornersOf(it)[z.i];if(z.type==='cushion'){add(z.i,p,c[p].wood-10-z.cush[0].len);add(z.i,n,10+z.cush[1].len)}else if(z.type==='pass')add(z.i,z.k,z.k===p?z.a0:z.a0+z.cush[0].len)});return R};
 /* 29/12 (asked, with a photo): the 28 cm beside an armrest is a cushion lying from the back to the front, its fringe falling over the foam (z, the usual one, in A),
    or two small ones like those of the triangular corner (s). Kept in it.s3acc.s28 = {d: for all, o: {place: its own}}; a place = the foam piece + S / E */
 const sdPos=c=>Object.keys(c||{}).flatMap(k=>((c[k]||{}).segs||[]).flatMap(g=>[...(g.sdS?[g.key+'S']:[]),...(g.sdE?[g.key+'E']:[])])),sdOf=(it,p)=>{const q=(it.s3acc||{}).s28||{};return {k:'z',f:'A',...(q.d||{}),...((q.o||{})[p]||{})}};
 /* 30/12 (his choices on the model): turned 12°, the front one 10 cm further out, and still turned in the middle of a seat */
 const SC_T={a:12,far:0,out:10};
-const scKeysOf=(it,c)=>scMidOf(it,c).map(q=>q.key).concat(sdPos(c).filter(p=>sdOf(it,p).k==='s').flatMap(p=>['b','f'].map(z=>`n:${p}:${z}`)),(cornersOf(it)||[]).flatMap((_,i)=>it.corners[i].type==='tri'?['p','n'].flatMap(e=>['f','b'].map(z=>`c:${i}:${e}:${z}`)):[]));
+const scKeysOf=(it,c)=>scMidOf(it,c).map(q=>q.key).concat(sdPos(c).filter(p=>sdOf(it,p).k==='s').flatMap(p=>['b','f'].map(z=>`n:${p}:${z}`)),(it.shape==='X'?cdCorners(it):cornersOf(it)||[]).flatMap((z,i)=>(it.shape==='X'?z:it.corners[i]).type==='tri'?['p','n'].flatMap(e=>['f','b'].map(z=>`c:${i}:${e}:${z}`)):[]));
 /* on the sheet only once chosen in 3D (as the workers see them) */
 const scList=(it,c)=>!it.scu||it.scu.hide?[]:scKeysOf(it,c).filter(k=>!scOffOf(it,k)).map(k=>({key:k,k:scKind(k),L:scLookOf(it,k)}));
 function scPieces(it,c){const P=[],A=2*CD_SA;scList(it,c).forEach(({k,L})=>{const[w,h]=SC_M[k],cut=w+A,nm=' '+SC_NM[k];

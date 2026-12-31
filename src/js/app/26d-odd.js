@@ -345,7 +345,14 @@ function plan(it,q){const{mode,mini:mn,TK,P,PL,labels,lines,quad,at,F,L,hi,svg,M
   const o1=add(w.a,w.n,5/sc),o2=add(w.b,w.n,5/sc);if(PW?best.far>1:best.far)lines.push([mid(o1,o2),add(best.C,w.n,-fs*.7),'t',1]);if(PW){labels.push({x:best.C[0],y:best.C[1],t,short:t,plen:0,cls:'bplen',deg:0,bp:1});return}if(mode!=='back')lines.push([o1,o2,'w']);labels.push({x:best.C[0],y:best.C[1],t,bp:1,cls:'dim',deg:0,key:w.k,mid:m,n:w.n,vert:false})});
  /* the wooden front, inside the room */
  if(mode==='plan')v.l.forEach(x=>{const V=x.g.V2;for(let i=0;i<V.length-1;i++){const a=v.cv(V[i],x.off),b=v.cv(V[i+1],x.off),l=len(sub(b,a));if(l*sc<(TK?26:34))continue;const u=[(b[0]-a[0])/l,(b[1]-a[1])/l],n=[u[1],-u[0]],t=f1(l)+(TK?'‎ cm':''),W=(String(f1(l)).length*.6+(TK?1.4:.3))*fs,ds=fs*.9+Math.abs(n[0])*(W/2-fs*.4),C=[1,-1].map(q=>add(mid(a,b),n,q*ds)).find(C=>!R0.some(r=>inside(C,r)));if(!C)continue;const b1=[C[0]-W/2,C[1]-fs*.6,C[0]+W/2,C[1]+fs*.6];if(bx.some(z=>hit(b1,z)))continue;bx.push(b1);labels.push({x:C[0],y:C[1],t,cls:'wdim',deg:0})}})}
+/* everything the 3D page needs (31/12): the pieces, the line of the front, the corners with their two directions, the walls and the backs */
+function d3x(it){const v=geo(it);if(v.err)return null;const P=pcs(it),fr=[],C=[],WL=[];let i=0;const vt=u=>[u[0],-u[1]];
+ v.l.forEach(x=>{const V=x.g.V2,L=[];for(let j=0;j<V.length-1;j++){const e=sub(V[j+1],V[j]),l=len(e);if(l<1)continue;const u=[e[0]/l,e[1]/l];L.push({p:v.cv(V[j],x.off),q:v.cv(V[j+1],x.off),u,n:vt([-u[1],u[0]]),l})}
+  L.forEach((s,j)=>{const t=(a,b)=>a&&b?-Math.tan(Math.atan2(crs(a.u,b.u),dot(a.u,b.u))/2):0;s.ms=t(L[j-1],s);s.me=t(s,L[j+1]);s.s=!j;s.e=j===L.length-1});fr.push(L);
+  x.g.C.filter(c=>c.K&&['pa','pb','cs','tr','tb'].includes(c.o)).forEach(c=>C.push({i:c.o==='tb'?'t'+c.K:i++,type:c.o==='tr'?'tri':c.o==='cs'?'cushion':c.o==='tb'?'table':'pass',a:c.o==='tb'?S0(it):c.S,b:c.o==='tb'?S0(it):c.S,X:v.cv(c.K0,x.off),U:vt([-c.u1[0],-c.u1[1]]),V:vt(c.u2)}));
+  x.W.forEach((w,j)=>WL.push({k:LX(x.n0+j),a:v.cv(x.g.P[j],x.off),b:v.cv(x.g.P[j+1],x.off),n:vt(x.g.L[j].n),bk:x.ts[j]}))});
+ return{P,fr,C,WL,back:Object.values(bands(it)).filter(b=>b.b>b.a).map(b=>[[b.a,0],[b.b,0],[b.b,b.t],[b.a,b.t]].map(([p,q])=>[b.o[0]+b.u[0]*p+b.n[0]*q,b.o[1]+b.u[1]*p+b.n[1]*q]))}}
 const shr=(r,k)=>k?(area(r)>0?shrink(r,k):shrink(r.slice().reverse(),k)):r;
 window.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-oddgo]');if(!b||!b.closest('#app'))return;e.stopPropagation();const it=edit!=null&&order.items[edit];if(it&&it.type==='salon')open(it)});
-return{inR:inside,backs,strips,cut:(it,k)=>{const v=geo(it);return v.err?0:-(v.dL[k]||0)},open,calc:calcX,frames,plan,cor,pcs,wood,pieceSVG,kind,dimT,ok:it=>!geo(it).err,un:it=>it.shape==='X'&&!it.odd,box:p=>[p.a,p.b],get S(){return S},get G(){return G},get U(){return U},re}})();
+return{inR:inside,d3x,ear,shr,backs,strips,cut:(it,k)=>{const v=geo(it);return v.err?0:-(v.dL[k]||0)},open,calc:calcX,frames,plan,cor,pcs,wood,pieceSVG,kind,dimT,ok:it=>!geo(it).err,un:it=>it.shape==='X'&&!it.odd,box:p=>[p.a,p.b],get S(){return S},get G(){return G},get U(){return U},re}})();
 

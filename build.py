@@ -24,7 +24,7 @@ ts = open(SRC + '/t/sw.js', encoding='utf-8').read().replace('__BUILD__', build)
 # the 3D salon for the client's page: the same measuring functions and the same viewer as the app, copied from the modules by name
 # (so the two can never differ); the build stops if one of them is renamed
 NEED = '''esc num f1 rc SHAPES CORNERS cjoin GDEF isLF sW sF syncR fxSync fxAdd eW LET pN sidesOf cornersOf endsOf eKind eDecor ENDS SIDEC CUSH_MIN CUSH_MAX CUSH_X CUSH_MIN2 backOK hasBack backTk backT
- backCut ENDP endCut woodEff triGeom calc CD_H CD_HC CD_SA CD_MID CD_FNAME CD_FORD fbHex cdLet cdFN cdToD cdTwo cdUsedIds CD_OLDN CD_SEED cdN cdAll cdGet cdNorm cdParts cdState cdList cdIdOf cdModel cdExtOn cdHasD CD_MAD cdMadOf
+ BACK_OVER BACKC backCut ENDP endCut woodEff triGeom calc CD_H CD_HC CD_SA CD_MID CD_FNAME CD_FORD fbHex cdLet cdFN cdToD cdTwo cdUsedIds CD_OLDN CD_SEED cdN cdAll cdGet cdNorm cdParts cdState cdList cdIdOf cdModel cdExtOn cdHasD CD_MAD cdMadOf
  cdMads cdExt CD_EXT cdCF cdCorners tbList tbSh FRONT_H FRONT_GAP ARMSH frames rGeo mkc findRepeat WD_SEED woodAll woodNorm woodFind woodHex SC_Z SC_D SC_M SC_S SC_NM scKind scLookOf scOffOf scMidOf scKeysOf SC_T sdOf sdPos SEW_SEED SEW_K swAll swDef swOf swBl swG swCopy swDesc CD_FCOL CD_NEU'''.split()
 def top_level(src):
     out, cur = [], []
@@ -43,16 +43,18 @@ def copy_named(need, skip, what):
     lost = [n for n in need if n not in got]
     if lost: sys.exit(what + ': not found in the app modules: ' + ' '.join(lost))
     return parts
-parts = copy_named(NEED, ('26-salon3d.js', '26b-edit3d.js'), 'salon3d')
+parts = copy_named(NEED, ('26-salon3d.js', '26b-edit3d.js', '26d-odd.js'), 'salon3d')
 # 26/12: the paper of the price offer for the client's «تحميل PDF»: the app's own drawing (13g5-paper.js) and PDF writer, copied the same way
 PAPER = '''PW PC PFS nf hx0 PCOLOR hx u16 PMIR pdfNew pText pRect pLine pGS b64d PFB ttfParse pfLoad AR LAMALEF isNSM jType bcls MIRR ZW tShape tVis tCache tRun tW tWrap pImg zDeflate pdfBytes XR bGap bPara bCont paginate
  dlN dlR dlF dlD dlWords oqF oqQS oqRows oqVal oqGrp OQC oqMulti oqTb oqPaper n0'''.split()
 open(OUT + '/js/offerpdf.js', 'w', encoding='utf-8').write('/* Asalat Orders — the paper of the price offer for the client page, built ' + build + ' by build.py from src/js/app. Do not edit. */\n(()=>{\nconst prefs={lang:"ar"},pdfLang=()=>"ar",isRTL=()=>true,trText=s=>s,unitText=s=>s,esc=s=>s;\n'
     + '\n'.join(copy_named(PAPER, ('26-salon3d.js', '26b-edit3d.js'), 'offerpdf')) + '\nwindow.OFFERPDF={make:oqPaper};\n})();\n')
+# 31/12: a special shape: its whole module (its editor stays closed there)
+parts.append(open(SRC + '/js/app/26d-odd.js', encoding='utf-8').read())
 v = ''.join(open(SRC + '/js/app/' + f, encoding='utf-8').read() for f in ('26-salon3d.js', '26b-edit3d.js'))
 v = v[v.index('/* opt (the client'):v.index('\nlet S3D=null;')]
 open(OUT + '/js/salon3d.js', 'w', encoding='utf-8').write('/* Asalat Orders — the 3D salon for the client page, built ' + build + ' by build.py from src/js/app. Do not edit. */\n(()=>{\nconst settings={},load=(k,d)=>d,store=()=>{},itemUid=()=>"",itemTitle=()=>"",askDlg=async()=>false;let S3D=null;const SV=g=>{if(!g.sv&&(g.etype||{}).sv)g.sv=g.etype.sv;return g};const s3get=async()=>"",s3put=()=>{};\n'
-    + '\n'.join(parts) + '\n' + v + '\nwindow.SALON3D={miss:g=>{try{SV(g);if(sidesOf(g).some(k=>!(num((g.wood||{})[k])>60)))return 1;const c=calc(g);return sidesOf(g).some(k=>c[k].mat<=0)?1:0}catch(e){console.warn(e);return 0}},open:(g,im,x)=>S3D||(S3D=s3dRun({id:"",items:[g]},0,true,{client:1,im:im||{},...(x||{})})),close:()=>{if(S3D)S3D.kill();S3D=null},shot:(g,w,h,im)=>s3dRun({id:"",items:[g]},0,true,{client:1,shot:[w,h],im:im||{}}),photos:async(g,get)=>{const o={};for(const k in g.s3f||{})try{let u=g.s3f[k].u,w=0,h=0;if(!u&&get){const r=await get(g.s3f[k].id);if(r){u=r.u;w=+r.w||0;h=+r.h||0}}if(!u)continue;const i=new Image();i.src=u;await i.decode();if(w&&h&&(i.naturalWidth!==w||i.naturalHeight!==h)){const c=document.createElement("canvas");c.width=w;c.height=h;c.getContext("2d").drawImage(i,0,0,w,h);o[k]=c}else o[k]=i}catch(e){}return o},_calc:calc,_pieces:it=>[cdList(it,calc(it)),cdExt(it,calc(it)),cdMads(it,calc(it)),cdCorners(it)]}\n})();\n')
+    + '\n'.join(parts) + '\n' + v + '\nwindow.SALON3D={miss:g=>{try{SV(g);if(g.shape==="X"){if(!ODX.ok(g))return 1;const c=calc(g);return sidesOf(g).some(k=>c[k].mat>0)?0:1}if(sidesOf(g).some(k=>!(num((g.wood||{})[k])>60)))return 1;const c=calc(g);return sidesOf(g).some(k=>c[k].mat<=0)?1:0}catch(e){console.warn(e);return 0}},open:(g,im,x)=>S3D||(S3D=s3dRun({id:"",items:[g]},0,true,{client:1,im:im||{},...(x||{})})),close:()=>{if(S3D)S3D.kill();S3D=null},shot:(g,w,h,im)=>s3dRun({id:"",items:[g]},0,true,{client:1,shot:[w,h],im:im||{}}),photos:async(g,get)=>{const o={};for(const k in g.s3f||{})try{let u=g.s3f[k].u,w=0,h=0;if(!u&&get){const r=await get(g.s3f[k].id);if(r){u=r.u;w=+r.w||0;h=+r.h||0}}if(!u)continue;const i=new Image();i.src=u;await i.decode();if(w&&h&&(i.naturalWidth!==w||i.naturalHeight!==h)){const c=document.createElement("canvas");c.width=w;c.height=h;c.getContext("2d").drawImage(i,0,0,w,h);o[k]=c}else o[k]=i}catch(e){}return o},_calc:calc,_pieces:it=>[cdList(it,calc(it)),cdExt(it,calc(it)),cdMads(it,calc(it)),cdCorners(it)]}\n})();\n')
 shutil.copy(SRC + '/css/9l-salon3d.css', OUT + '/css/salon3d.css')
 shutil.copy(SRC + '/manifest.webmanifest', OUT)
 open(OUT + '/sw.js', 'w').write(open(SRC + '/sw.js').read().replace('__BUILD__', build))
