@@ -25,7 +25,7 @@ revoke all on public.client_links from anon, authenticated;
 -- 27/12 (asked): a new salon whose fabric and wood were not chosen in 3D yet (d3w, taken off by the first save in 3D): nothing to show the client
 create or replace function public.order_d3w(o jsonb) returns boolean language sql stable security definer set search_path = public as $$
   select o->>'status' = 'saved' and jsonb_typeof(o->'dz') is distinct from 'object' and jsonb_typeof(o->'conf') is distinct from 'object' and coalesce(o->>'stage','') in ('','new') and public.deal_client(o->>'id') is null
-    and exists(select 1 from jsonb_array_elements(coalesce(o->'items','[]'::jsonb)) i where i ? 'd3w' and i->>'type' = 'salon' and i->>'shape' in ('I','L','U','O','P') and coalesce(i->>'stage','') <> 'canceled') $$;
+    and exists(select 1 from jsonb_array_elements(coalesce(o->'items','[]'::jsonb)) i where i ? 'd3w' and i->>'type' = 'salon' and i->>'shape' in ('I','L','U','O','P','X') and coalesce(i->>'stage','') <> 'canceled') $$;
 revoke all on function public.order_d3w(jsonb) from public, anon, authenticated;
 -- the manager: make (or give back) the order's link; p_new = a fresh token, the old link stops
 create or replace function public.admin_client_link(p_order text, p_new boolean default false) returns jsonb
@@ -140,7 +140,7 @@ revoke all on function public.salon_look(jsonb, int) from public, anon, authenti
 
 -- 27/12: one salon as its 3D view needs it (taken out of client_view: also used for each look)
 create or replace function public.salon_3d(it jsonb) returns jsonb language sql stable security definer set search_path = public as $$
-  select jsonb_strip_nulls(jsonb_build_object('type', 'salon', 'shape', it->'shape', 'pn', it->'pn', 'cjoin', it->'cjoin', 'bstyle', it->'bstyle', 'depth', it->'depth', 'height', it->'height', 'front', it->'front', 'fgap', it->'fgap',
+  select jsonb_strip_nulls(jsonb_build_object('type', 'salon', 'shape', it->'shape', 'odd', it->'odd', 'xs', it->'xs', 'xe', it->'xe', 'pn', it->'pn', 'cjoin', it->'cjoin', 'bstyle', it->'bstyle', 'depth', it->'depth', 'height', it->'height', 'front', it->'front', 'fgap', it->'fgap',
         'wood', it->'wood', 'corners', it->'corners', 'ends', it->'ends', 'etype', it->'etype', 'eshape', it->'eshape', 'dafter', it->'dafter', 'dlen', it->'dlen',
         'mids', it->'mids', 'cush', it->'cush', 'color', it->'color', 'wcol', it->'wcol', 's3c', it->'s3c', 'scu', it->'scu', 'sew', it->'sew', 's3acc', it->'s3acc',
         -- 19/12: the photos of the fabrics (A, B, C; 20/12: D, the second accessory) and of the wooden front (W) and the rug (R), from s3ph/<id>
@@ -187,7 +187,7 @@ begin
     g := null;
     -- 21/12: always shown (the switch is gone)
     -- 21/12: not after delivery (the page then shows «تم التسليم» and the after-sales service only)
-    if not dw and ost not in ('canceled','done') and it->>'type' = 'salon' and it->>'shape' in ('I','L','U','O','P') then
+    if not dw and ost not in ('canceled','done') and it->>'type' = 'salon' and it->>'shape' in ('I','L','U','O','P','X') then
       g := public.salon_3d(it);
       -- 27/12: up to three looks kept for him: each one drawn from the same salon, with its small picture; only while he is still to answer
       lk := null;
