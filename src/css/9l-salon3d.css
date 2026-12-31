@@ -242,6 +242,6 @@ body.s3open{overflow:hidden}
 #s3d .mo.sh-p.tn-g button{background:#e1ebe8;border-color:#e1ebe8!important}#s3d .mo.sh-p.tn-d button{background:#f4ead3;border-color:#e4d2a5!important}#s3d .mo.sh-p button[aria-pressed=true]{background:#0a4040;border-color:#0a4040!important;color:#fff}#s3d .mo.sh-p button[aria-pressed=true] :is(span,small){color:#fff;text-shadow:none}#s3d .mo.sh-p.tn-d button[aria-pressed=true]{background:#b8954a;border-color:#b8954a!important}
 #s3d .pbot .mch,#s3d .pbot .s3up{min-height:38px;padding:0 13px;border:1.5px solid #0a404033;border-radius:99px;background:#ffffffe6;font:inherit;font-size:14px!important;font-weight:600;color:#12302f;display:inline-flex;align-items:center;box-shadow:none;margin:0}#s3d .pbot .mch[aria-pressed=true]{background:#0a4040;color:#fff;border-color:#0a4040;box-shadow:none}
 #s3d .pbot .mon{margin:0;text-align:center;font-size:14px;font-weight:600;color:#12302f;text-shadow:0 0 5px #fff,0 0 3px #fff}
-#s3d .pbot .prow:has(>.mch),#s3d .pbot .prow:has(>.stp){justify-content:center}#s3d .pbot .prow:has(>.mch){gap:7px;justify-content:safe center}
+#s3d .pbot .prow:has(>.mch),#s3d .pbot .prow:has(>.stp){justify-content:center}#s3d .pbot .prow:has(>.mch,>.s3up){gap:7px;justify-content:safe center}
 #s3d .pbot:has(.mo) .stp{gap:5px}#s3d .pbot:has(.mos) .stp{gap:5px}
 #s3d .pbot:has(.mo,.mos) .stp{flex:1;flex-wrap:wrap;justify-content:center;gap:2px 6px}#s3d .pbot:has(.mo,.mos) .stp>span{width:100%;text-align:center;font-weight:700}#s3d .pbot:has(.mo,.mos) .stp>b{min-width:64px;text-align:center}
