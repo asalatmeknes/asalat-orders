@@ -22,7 +22,7 @@ with sync_playwright() as p:
     ok('diameter edit keeps width in step', E(A, "order.items[0].tables[0].dims.w") == '110' and E(A, "tbDimsTxt(order.items[0].tables[0])").startswith('Ø 110'))
     r = E(A, "tableIconSVG(order.items[0].tables[0])")
     ok('sheet drawing: a circle with «القطر»', '<circle' in r and 'القطر' in r)
-    E(A, "(()=>{settings.tbrd=0;settings.tmodels.forEach(m=>delete m.rd);view='settings';SET_SEC='defaults';DFT='home';render();return 1})()"); A.wait_for_timeout(400)
+    E(A, "(()=>{settings.tbrd=0;settings.tmodels.forEach(m=>delete m.rd);view='settings';SET_SEC='models';DFT='home';render();return 1})()"); A.wait_for_timeout(400)
     ok('tables seeded before: set round once from the picture', E(A, "settings.tmodels.filter(m=>m.rd).length") == 2)
     ok('no page errors', not A.errs, A.errs[:2]); b.close()
 summary()

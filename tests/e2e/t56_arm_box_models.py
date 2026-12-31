@@ -6,7 +6,7 @@ def idx(pg, mid): return E(pg, "settings.tmodels.findIndex(m=>m.id==='%s')" % mi
 with sync_playwright() as p:
     b = launch(p); ca, A = device(b, fs); register(A, 'المدير', '0501111111', 'secret1'); home(A)
     print('— the armrest shapes and box kinds become models (15/12)')
-    E(A, "(()=>{view='settings';SET_SEC='defaults';render();return 1})()"); A.wait_for_timeout(400)
+    E(A, "(()=>{view='settings';SET_SEC='models';render();return 1})()"); A.wait_for_timeout(400)
     ok('home lists «البوكسات» beside «المساند»', A.query_selector('[data-dft=box]') is not None and A.query_selector('[data-dft=arm]') is not None)
     ok('the old shapes are seeded with their ids', E(A, "settings.tmodels.filter(m=>m.type==='arm').map(m=>m.id).join()") == 'straight,slant,curve,steps' and E(A, "settings.tmodels.filter(m=>m.type==='box').map(m=>m.id+m.dr).join()") == 'drawer1,closed0')
     A.click('[data-dft=arm]'); A.wait_for_timeout(300)
@@ -56,7 +56,7 @@ with sync_playwright() as p:
     ok('an order with the deleted kind still shows it, chosen', A.query_selector('[data-bstyle="%s:closed"][aria-pressed=true] img' % e1) is not None and E(A, "abDr('closed')") == ' · بدون درج')
     r = A.evaluate('c=>__ev(c)', "(async()=>{const r=await makeSheet(order,0,'all');return r.bytes.length})()")
     ok('sheet builds with model pictures', r > 1000)
-    E(A, "(()=>{settings.abh=0;settings.tmodels.forEach(m=>{if(m.type==='arm'||m.type==='box')delete m.h});view='settings';SET_SEC='defaults';DFT='home';render();return 1})()"); A.wait_for_timeout(400)
+    E(A, "(()=>{settings.abh=0;settings.tmodels.forEach(m=>{if(m.type==='arm'||m.type==='box')delete m.h});view='settings';SET_SEC='models';DFT='home';render();return 1})()"); A.wait_for_timeout(400)
     ok('models seeded before: the default height is filled once', E(A, "settings.tmodels.filter(m=>m.type==='arm').every(m=>m.h==='55')") and E(A, "settings.tmodels.filter(m=>m.type==='box').every(m=>m.h==='40')"))
     ok('no page errors', not A.errs, A.errs[:2]); b.close()
 summary()

@@ -147,7 +147,7 @@ const MC_ICS=['box','package','lamp','frame','shapes','layers','sofa','armchair'
 const mcAll=()=>MC_BASE.concat(Array.isArray(settings.mcats)?settings.mcats.filter(c=>c&&c.id&&c.name):[]);
 const mcGet=id=>mcAll().find(c=>c.id===id)||null;
 let MCNEW={name:'',ic:'box'};
-function mcNewHtml(dis){return `<div class="srow"><button class="nav prev" data-dft="home"><i data-lucide="chevron-right"></i>المقاسات الافتراضية</button></div><h3 class="dfh">قسم جديد</h3>
+function mcNewHtml(dis){return `<div class="srow"><button class="nav prev" data-dft="home"><i data-lucide="chevron-right"></i>الموديلات</button></div><h3 class="dfh">قسم جديد</h3>
  <div class="side"><label class="lbl" for="mcn" style="margin-top:0">اسم القسم</label><input id="mcn" data-mcn value="${esc(MCNEW.name)}" placeholder="البوكسات، المرايا…" ${dis}>
  <span class="lbl">أيقونة القسم</span><div class="mcics">${MC_ICS.map(k=>`<button data-mcic="${k}" aria-pressed="${MCNEW.ic===k}" aria-label="${k}" ${dis}><i data-lucide="${k}"></i></button>`).join('')}</div><p class="note mcerr" id="mcerr" hidden>اكتب اسم القسم أولاً</p></div>
  <div class="row"><button class="btn pri" data-mcadd ${dis}><i data-lucide="plus"></i>إضافة القسم</button><button class="btn" data-dft="home">تراجع</button></div>`}
@@ -179,7 +179,7 @@ function tmEditor(cat){tbSeed();abSeed();cat=cat||'tbig';const C=mcGet(cat)||MC_
   <div class="row"><button class="btn" data-tmdel="${i}" style="color:var(--bad)" ${dis}><i data-lucide="trash-2"></i>حذف الموديل</button></div><p class="note">تعديل موديل هنا لا يغيّر ما سُجّل سابقاً في الطلبيات.</p>`}
  TMED=null;const own=!MC_BASE.some(c=>c.id===cat);
  const rows=L.map((m,i)=>[m,i]).filter(([m])=>(m.type||'tbig')===cat&&!m.del);
- return `<div class="srow"><button class="nav prev" data-dft="home"><i data-lucide="chevron-right"></i>المقاسات الافتراضية</button></div><h3 class="dfh">${esc(C.name)}</h3>
+ return `<div class="srow"><button class="nav prev" data-dft="home"><i data-lucide="chevron-right"></i>الموديلات</button></div><h3 class="dfh">${esc(C.name)}</h3>
  <div class="side dfl">${rows.length?rows.map(([m,i])=>{const src=tbImgSrc(m);return `<button class="tmrow" data-tmed="${i}">${src?`<img src="${src}" alt="">`:'<span class="tbnoimg"><i data-lucide="image-off"></i></span>'}<span class="grow"><b>${esc(m.name||'موديل بدون اسم')}</b>${m.hid?' <small class="tmhid">مخفية</small>':''}<small>${cat==='arm'||cat==='box'?([m.w,m.dp||settings.depth,m.h].some(Boolean)?`<bdi dir="ltr">${(cat==='box'?[m.dp||settings.depth,m.w,m.h]:[m.w,m.dp||settings.depth,m.h]).map(x=>x?esc(fU(+x)):'—').join(' × ')} ${esc(uName())}</bdi>`:'بدون مقاسات')+(cat==='box'?(m.dr?' · بدرج':' · بدون درج'):''):tbN(m)>1?esc(tbSetTxt(m))+tbDimsHtml({...m,dims:m,shape:tmSh(m)}):tmSh(m)==='round'&&(m.l||m.h)?`<bdi dir="ltr">Ø ${m.l?esc(fU(+m.l)):'—'} × ${m.h?esc(fU(+m.h)):'—'} ${esc(uName())}</bdi>`:[m.l,m.w,m.h].some(Boolean)?(m.sh&&TBS[m.sh]?esc(TBS[m.sh])+' · ':'')+`<bdi dir="ltr">${(m.sh==='square'||m.sh==='oct'?[m.w||m.l,m.w||m.l,m.h]:[m.l,m.w,m.h]).map(x=>x?esc(fU(+x)):'—').join(' × ')} ${esc(uName())}</bdi>`:'بدون مقاسات'}</small></span><i data-lucide="chevron-left"></i></button>`}).join(''):'<p class="note" style="margin:4px">لا توجد موديلات بعد.</p>'}</div>
  <div class="row"><button class="btn" data-tmadd="${esc(cat)}" ${dis}><i data-lucide="plus"></i>موديل جديد</button></div>
  ${own&&!dis?`<div class="row"><button class="btn" data-mcdel="${esc(cat)}" style="color:var(--bad)"><i data-lucide="trash-2"></i>حذف القسم</button></div>`:''}`}

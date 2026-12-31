@@ -18,7 +18,7 @@ function ask3({title,msg}){return new Promise(res=>{const el=$('#v6dlg');
 const EDITS=[];
 EDITS.push({dirty:coDirty,save:()=>{CO_EDIT=false;CO_SNAP=null;toast('تم حفظ بيانات الشركة')},discard:()=>{coRestore();CO_EDIT=false;CO_SNAP=null}});
 /* settings sections: changes wait for «حفظ التغييرات»; leaving asks to save or not (13/12) */
-let SET_HOLD=null;const HOLD_SECS=['numbering','drafts','notif','defaults','labels','deal'];
+let SET_HOLD=null;const HOLD_SECS=['numbering','drafts','notif','defaults','models','lib','labels','deal'];
 const holdS=()=>{const o={};Object.keys(settings).forEach(k=>{if(k!=='at'&&k!=='_dirty')o[k]=settings[k]});return JSON.stringify(o)};
 const holdOff=()=>JSON.stringify((typeof me==='function'&&me()||{}).pushOff||[]);
 const holdNow=()=>holdS()+'|'+JSON.stringify(prefs)+'|'+holdOff();
@@ -41,7 +41,7 @@ window.addEventListener('click',async e=>{if(e.target.closest('[data-pref^="lang
   else if(d.cosave!=null){CO_EDIT=false;CO_SNAP=null;toast('تم حفظ بيانات الشركة')}
   else if(d.cocancel!=null){if(coDirty())coRestore();CO_EDIT=false;CO_SNAP=null}
   render(true);return}
- const hb=e.target.closest('[data-hsave],[data-hundo]');if(hb){e.stopPropagation();if(hb.dataset.hsave!=null){if(!setDirty()){toast('لا توجد تغييرات للحفظ');return}await holdSave();SET_SEC=null}else{holdDiscard();holdStart()}render(true);scrollTo(0,0);return}
+ const hb=e.target.closest('[data-hsave],[data-hundo]');if(hb){e.stopPropagation();if(hb.dataset.hsave!=null){if(!setDirty()){toast('لا توجد تغييرات للحفظ');return}await holdSave();if(!['models','lib'].includes(SET_SEC))SET_SEC=null}else{holdDiscard();holdStart()}render(true);scrollTo(0,0);return}
  const ss=e.target.closest('[data-setsec]');if(ss){e.stopPropagation();if(!await leaveOk())return;DFT='home';TMED=null;if(ss.dataset.setsec==='steps'){SET_HOLD=null;SET_SEC=null;spOpen();return}if(ss.dataset.setsec==='look'){SET_HOLD=null;SET_SEC=null;AC_BACK='settings';view='account';render();window.scrollTo(0,0);return}SET_HOLD=null;SET_SEC=ss.dataset.setsec||null;DS_EDIT=false;if(HOLD_SECS.includes(SET_SEC))holdStart();render(true);scrollTo(0,0);return}
  const nav=e.target.closest('[data-view]');if(!nav)return;if(!EDITS.some(x=>x.dirty())){SET_SEC=null;SET_HOLD=null;return}e.preventDefault();e.stopImmediatePropagation();
  if(await leaveOk()){SET_SEC=null;SET_HOLD=null;nav.click()}},true);
@@ -49,23 +49,19 @@ window.addEventListener('click',async e=>{if(e.target.closest('[data-pref^="lang
 function langCard(){return `<div class="side"><h3>اللغة</h3><div class="item lgcard"><span class="ic"><i data-lucide="languages"></i></span><span class="grow"><b translate="no">${LANGS[langOf(prefs.lang)].n}</b></span>${LG_EDIT?`<div class="lgmini" role="group" aria-label="اللغة" translate="no">${Object.entries(LANGS).filter(([k,v])=>!v.hidden||k===prefs.lang).map(([k,v])=>`<button data-pref="lang:${k}" aria-pressed="${langOf(prefs.lang)===k}" title="${v.n}">${v.s}</button>`).join('')}</div>`:`<button class="btn" data-lgedit><i data-lucide="pencil"></i>تغيير</button>`}</div></div>`}
 /* settings as a grouped list with coloured icons; each row opens its own page (model 2, 13/12) */
 let SET_SEC=null;
-/* 15/12: «المقاسات والقيم الافتراضية»: a list — the unit, «مقاسات الصالون», then the model sections
-   (big tables, small tables, armrests and the owner's own sections); each row opens its own page */
+/* 01/01/2027 (asked): three pages instead of one. «المقاسات الافتراضية» in the settings holds only the unit and the measures; «الموديلات» (tables, armrests, boxes,
+   the owner's own sections, sewing sets, cushion designs) and «مكتبة الأقمشة والخشب والألوان» have their buttons in «المزيد» */
 let DFT='home';
 function dfHtml(dis){const U=settings.unit||'cm';
- if(DFT==='salon')return `<div class="srow"><button class="nav prev" data-dft="home"><i data-lucide="chevron-right"></i>المقاسات الافتراضية</button></div><h3 class="dfh">مقاسات الصالون</h3>
- <div class="side dfx">${[['sd','depth','عمق الجلسة'],['sh','height','ارتفاع الإسفنج'],['sf','frontH','ارتفاع واجهة الخشب'],['sg','frontGap','ارتفاع الواجهة عن الأرض'],['sc','corner','مقاس الزاوية'],['sb','box','عرض البوكس'],['sa','arm','عرض المسند'],['sbt','backT','سمك الظهر'],['sbh','backH','ارتفاع الظهر']].map(([id,k,l])=>`<div class="dfrow"><label for="${id}">${l}</label><div class="unit dfin"><input id="${id}" data-set="${k}" inputmode="decimal" lang="en" dir="ltr" value="${esc(settings[k])}" ${dis}><span>cm</span></div></div>`).join('')}</div>`;
+ if(SET_SEC==='defaults')return `<div class="side dfx"><div class="dfrow"><span>وحدة القياس</span><div class="acseg dfunit" role="group" aria-label="وحدة القياس">${['cm','m','in'].map(v=>`<button data-cunit="${v}" data-l="${v}" aria-pressed="${U===v}" aria-label="${v}" ${dis}></button>`).join('')}</div></div></div>
+ <span class="lbl dfcap">مقاسات الصالون</span><div class="side dfx">${[['sd','depth','عمق الجلسة'],['sh','height','ارتفاع الإسفنج'],['sf','frontH','ارتفاع واجهة الخشب'],['sg','frontGap','ارتفاع الواجهة عن الأرض'],['sc','corner','مقاس الزاوية'],['sb','box','عرض البوكس'],['sa','arm','عرض المسند'],['sbt','backT','سمك الظهر'],['sbh','backH','ارتفاع الظهر']].map(([id,k,l])=>`<div class="dfrow"><label for="${id}">${l}</label><div class="unit dfin"><input id="${id}" data-set="${k}" inputmode="decimal" lang="en" dir="ltr" value="${esc(settings[k])}" ${dis}><span>cm</span></div></div>`).join('')}</div>`;
  if(DFT==='newcat')return mcNewHtml(dis);
  if(DFT==='lib'||DFT==='woods'||DFT==='fabs'||DFT==='fsets'){if(DFT!=='lib'){LBX={t:DFT==='woods'?'w':'c',e:null,q:null,er:'',o:''};DFT='lib'}return `<div class="dftm">${lbHtml(dis)}</div>`}
  if(DFT==='cush')return `<div class="dftm">${cdEditor(dis)}</div>`;
  if(DFT==='sews')return `<div class="dftm">${swEditor(dis)}</div>`;
  if(DFT!=='home'&&mcGet(DFT))return `<div class="dftm">${tmEditor(DFT)}</div>`;
  DFT='home';tbSeed();abSeed();const L=Array.isArray(settings.tmodels)?settings.tmodels:[];
- return `<div class="side dfx"><div class="dfrow"><span>وحدة القياس</span><div class="acseg dfunit" role="group" aria-label="وحدة القياس">${['cm','m','in'].map(v=>`<button data-cunit="${v}" data-l="${v}" aria-pressed="${U===v}" aria-label="${v}" ${dis}></button>`).join('')}</div></div></div>
- <div class="side dfl"><button class="dfsec" data-dft="salon"><span class="dfic dfpic">${pPic('salon')}</span><span class="grow"><b>مقاسات الصالون</b><small>عمق الجلسة، الزاوية، البوكس، الظهر…</small></span><i data-lucide="chevron-left"></i></button></div>
- <span class="lbl dfcap">الموديلات</span>
- <div class="side dfl">${mcAll().map(c=>{const n=L.filter(m=>(m.type||'tbig')===c.id&&!m.del).length;return `<button class="dfsec" data-dft="${esc(c.id)}">${PIMG[c.id]?`<span class="dfic dfpic">${pPic(c.id)}</span>`:`<span class="dfic"><i data-lucide="${esc(c.ic)}"></i></span>`}<span class="grow"><b>${esc(c.name)}</b><small>${n?(n===1?'موديل واحد':n+' موديلات'):'لا توجد موديلات بعد'}</small></span><i data-lucide="chevron-left"></i></button>`}).join('')}
- <button class="dfsec" data-dft="lib"><span class="dfic"><i data-lucide="swatch-book"></i></span><span class="grow"><b>الثوب والخشب</b><small>الكتالوجات: ${ctAll().length} · الواجهات: ${frAll().length} · ألوان الخشب: ${woodAll().length}</small></span><i data-lucide="chevron-left"></i></button>
+ return `<div class="side dfl">${mcAll().map(c=>{const n=L.filter(m=>(m.type||'tbig')===c.id&&!m.del).length;return `<button class="dfsec" data-dft="${esc(c.id)}">${PIMG[c.id]?`<span class="dfic dfpic">${pPic(c.id)}</span>`:`<span class="dfic"><i data-lucide="${esc(c.ic)}"></i></span>`}<span class="grow"><b>${esc(c.name)}</b><small>${n?(n===1?'موديل واحد':n+' موديلات'):'لا توجد موديلات بعد'}</small></span><i data-lucide="chevron-left"></i></button>`}).join('')}
  <button class="dfsec" data-dft="sews"><span class="dfic"><i data-lucide="scissors"></i></span><span class="grow"><b>مجموعات الخياطة</b><small>${swAll().length} مجموعات · الافتراضية: ${esc(swDef().n)}</small></span><i data-lucide="chevron-left"></i></button>
  <button class="dfsec" data-dft="cush"><span class="dfic"><i data-lucide="layers"></i></span><span class="grow"><b>تصاميم المخدات</b><small>${cdAll().length} موديلات · القماش A وB وC</small></span><i data-lucide="chevron-left"></i></button>
  ${dis?'':`<button class="dfsec dfadd" data-dft="newcat"><span class="dfic"><i data-lucide="plus"></i></span><span class="grow">إضافة قسم جديد</span></button>`}</div>`}
@@ -87,7 +83,8 @@ function setSecs(A){const dis=A?'':'disabled',n=settings.notif||{},adm=v=>v?'ا�
  <span class="lbl">ألوان التطبيق</span><div class="grid2"><label class="clr"><input type="color" data-cset="green" value="${esc(settings.green)}" ${dis}><span>اللون الأساسي</span></label><label class="clr"><input type="color" data-cset="gold" value="${esc(settings.gold)}" ${dis}><span>لون التمييز</span></label></div>${settings.green!==CDEF.green||settings.gold!==CDEF.gold?`<button class="btn" data-colorx ${dis} style="margin-top:6px">الألوان الأصلية</button>`:''}
  <div class="row"><button class="btn main" data-cosave><i data-lucide="check"></i>حفظ</button><button class="btn" data-cocancel>إلغاء</button></div>`}
  `},
- defaults:{t:'المقاسات والقيم الافتراضية',ic:'ruler',c:2,sum:`<bdi dir="ltr">${{cm:'cm',m:'m',in:'in'}[settings.unit||'cm']}</bdi>`,admin:1,html:()=>dfHtml(dis)},
+ models:{more:1,t:'الموديلات',ic:'shapes',c:2,admin:1,sum:'',html:()=>dfHtml(dis)},lib:{more:1,t:'مكتبة الأقمشة والخشب والألوان',ic:'swatch-book',c:2,admin:1,sum:'',html:()=>dfHtml(dis)},
+ defaults:{t:'المقاسات الافتراضية',ic:'ruler',c:2,sum:`<bdi dir="ltr">${{cm:'cm',m:'m',in:'in'}[settings.unit||'cm']}</bdi>`,admin:1,html:()=>dfHtml(dis)},
  steps:{t:'مراحل العمل',ic:'list-checks',c:3,admin:1,sum:(()=>{const D=(staff.depts||[]).filter(d=>d.name);let n=0;D.forEach(d=>SKINDS.forEach(([k])=>deptSteps(d.id,k).forEach(g=>n+=g.length)));return D.length+' أقسام · '+n+' مرحلة'})(),html:()=>''},
  att:{t:'أوقات العمل',ic:'calendar-clock',c:2,admin:1,sum:'ساعات العمل وأيام الراحة',html:()=>attSetHtml()},
  wx:{t:'تنبيهات الطقس',ic:'cloud-sun',c:2,admin:1,sum:window.WX_READY&&(wxCfg()||{}).on?'مفعّلة':'متوقفة',html:()=>wxSetHtml()},
@@ -101,12 +98,14 @@ function setSecs(A){const dis=A?'':'disabled',n=settings.notif||{},adm=v=>v?'ا�
  reset:{t:'استعادة الإعدادات الافتراضية',ic:'rotate-ccw',c:3,sum:'',html:()=>`<p class="note">تُعيد الألوان واللوغو والوحدة والترقيم والإشعارات وإعداداتك الشخصية إلى الأصل. لا تُحذف أي طلبية أو زبون أو منتج.</p><button class="btn" data-sreset>استعادة الإعدادات الافتراضية</button>`}}}
 /* 14/12: four groups, in the manager's order */
 const SET_GROUPS=[['إعدادات التطبيق',['look','notif','drafts']],['إعدادات الشركة',['company','prices','deal','att','wx','gmap','numbering']],['إعدادات الإنتاج',['steps','defaults','labels']],['إعدادات النظام',['sync','reset']]];
-function vSettings(){const A=isAdmin(),S=setSecs(A),cur=SET_SEC&&S[SET_SEC]&&(A||!S[SET_SEC].admin)?S[SET_SEC]:null;if(!cur||!HOLD_SECS.includes(SET_SEC))SET_HOLD=null;else if(!SET_HOLD)holdStart();
+function vSettings(){/* a page opened by its old way (settings → defaults → a model) */if(SET_SEC==='defaults'&&DFT!=='home'&&DFT!=='salon')SET_SEC=['lib','woods','fabs','fsets'].includes(DFT)?'lib':'models';if(SET_SEC==='lib'&&!['lib','woods','fabs','fsets'].includes(DFT))DFT='lib';
+ const A=isAdmin(),S=setSecs(A),cur=SET_SEC&&S[SET_SEC]&&(A||!S[SET_SEC].admin)?S[SET_SEC]:null;if(!cur||!HOLD_SECS.includes(SET_SEC))SET_HOLD=null;else if(!SET_HOLD)holdStart();
  if(!cur){SET_SEC=null;return `${back('more','المزيد')}<h2 style="margin-top:10px">الإعدادات</h2>
  ${SET_GROUPS.map(([g,ids])=>{const L=ids.filter(id=>A||!S[id].admin);return L.length?`<h3 class="stg-h">${g}</h3><div class="stg-list">${L.map(id=>{const s=S[id];return `<button class="stg-row" data-setsec="${id}"><span class="stg-ic stg-c${s.c}"><i data-lucide="${s.ic}"></i></span><span class="stg-t"><b>${s.t}</b>${s.sum?`<small>${s.sum}</small>`:''}</span><i data-lucide="chevron-left" class="stg-go"></i></button>`}).join('')}</div>`:''}).join('')}`}
- return `<div class="srow"><button class="nav prev" data-setsec=""><i data-lucide="chevron-right"></i>الإعدادات</button></div>
- <div class="stg-head"><span class="stg-ic stg-c${cur.c} stg-big"><i data-lucide="${cur.ic}"></i></span><h2>${cur.t}</h2></div>
- ${cur.html()}${HOLD_SECS.includes(SET_SEC)&&!(SET_SEC==='defaults'&&(DFT==='sews'||DFT==='lib'&&LBX.t!=='w')&&!setDirty())?`<div class="stg-bar"><button class="btn${setDirty()?' main':''}" data-hsave aria-disabled="${!setDirty()}"><i data-lucide="save"></i>حفظ التغييرات</button><button class="btn" data-hundo ${setDirty()?'':'hidden'}>تراجع</button></div>`:''}`}
+ const H=cur.html(),inn=cur.more&&/class="nav prev"/.test(H);/* a page inside has its own way back: only one button */
+ return `${inn?'':`${cur.more?back('more','المزيد'):'<div class="srow"><button class="nav prev" data-setsec=""><i data-lucide="chevron-right"></i>الإعدادات</button></div>'}
+ <div class="stg-head"><span class="stg-ic stg-c${cur.c} stg-big"><i data-lucide="${cur.ic}"></i></span><h2>${cur.t}</h2></div>`}
+ ${H}${HOLD_SECS.includes(SET_SEC)&&!(cur.more&&(DFT==='sews'||DFT==='lib'&&LBX.t!=='w')&&!setDirty())?`<div class="stg-bar"><button class="btn${setDirty()?' main':''}" data-hsave aria-disabled="${!setDirty()}"><i data-lucide="save"></i>حفظ التغييرات</button><button class="btn" data-hundo ${setDirty()?'':'hidden'}>تراجع</button></div>`:''}`}
 function vBackup(){if(!isAdmin())return lockView('النسخ الاحتياطي');const ix=bkIndex(),fail=ix.lastErr&&(!ix.lastOk||ix.lastErr.at>ix.lastOk),kn={auto:'تلقائية',manual:'يدوية',safety:'نسخة أمان'};
  return `${back('more','المزيد')}<h2 style="margin-top:10px">النسخ الاحتياطي</h2>
  <div class="side"><p style="margin:0"><b>المزامنة</b> ترسل كل تعديل فوراً إلى أجهزتك. <b>النسخة الاحتياطية</b> صورة مستقلة مشفّرة لكل البيانات في لحظة معينة، تُستعمل للرجوع إليها.</p></div>
