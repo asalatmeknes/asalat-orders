@@ -16,7 +16,7 @@ with sync_playwright() as p:
         A.click('[data-s3d]'); W(2500); ok(nm + ': opens', A.locator('#s3d canvas').count() == 1 and len(A.errs) == n, A.errs[n:n + 2])
         if not A.locator('#s3d canvas').count(): return
         for c in cams:
-            if A.locator(f'[data-s3="cam:{c}"]').count(): A.click(f'[data-s3="cam:{c}"]'); W(1800)
+            if A.locator(f'[data-s3="cam:{c}"]').count(): A.evaluate("s=>document.querySelector(s).click()", f'[data-s3="cam:{c}"]'); W(1800)
             A.screenshot(path=f'{SH}/{nm}_{c}.png')
         print('  ', E(A, "[...new Set(S3D.PK().map(x=>x.t))].join()")); A.click('[data-s3="close"]'); W(300)
     CU = {'1f1': 'cs', '1f4': 'tr'}

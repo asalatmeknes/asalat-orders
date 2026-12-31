@@ -245,3 +245,12 @@ body.s3open{overflow:hidden}
 #s3d .pbot .prow:has(>.mch),#s3d .pbot .prow:has(>.stp){justify-content:center}#s3d .pbot .prow:has(>.mch,>.s3up){gap:7px;justify-content:safe center}
 #s3d .pbot:has(.mo) .stp{gap:5px}#s3d .pbot:has(.mos) .stp{gap:5px}
 #s3d .pbot:has(.mo,.mos) .stp{flex:1;flex-wrap:wrap;justify-content:center;gap:2px 6px}#s3d .pbot:has(.mo,.mos) .stp>span{width:100%;text-align:center;font-weight:700}#s3d .pbot:has(.mo,.mos) .stp>b{min-width:64px;text-align:center}
+
+/* 31/12: the three views in one button; the full screen at the bottom */
+.s3vw{display:flex;gap:10px;width:46px}.s3vw button{flex:none;position:relative}.s3vw:not(.on) button[aria-pressed=false],.s3vw:not(.on) button:not([aria-pressed]){display:none!important}.s3vw em{display:none}
+.s3vw.on{width:max-content;gap:16px;background:#ffffffe0;border-radius:27px;padding:4px 10px 24px;margin:-4px -4px 0 0;box-shadow:0 2px 14px #0002}.s3vw.on em{display:block;position:absolute;top:100%;inset-inline:-10px;margin-top:3px;font-style:normal;font-size:12px;font-weight:700;line-height:1.2;text-align:center;color:#12302f;white-space:nowrap}
+.s3fsc{position:absolute;bottom:calc(18px + env(safe-area-inset-bottom,0px));inset-inline:0;display:flex;justify-content:center;z-index:5;pointer-events:none}.s3fsc button{pointer-events:auto;width:48px;height:48px;min-height:0;border-radius:50%;border:0;padding:0;display:grid;place-items:center;background:#ffffffd9;box-shadow:0 2px 10px #0003,inset 0 0 0 1px #fff8;color:#16302b}.s3fsc button[aria-pressed=true]{background:#0d4a43;color:#fff}.s3pn .s3fsc{display:none}
+
+/* the accessories: the kinds in the middle, the choices without names */
+#s3d .ack{display:flex;justify-content:center;gap:8px}#s3d .ack button{background:none;border:0;padding:0;min-height:0;height:auto;box-shadow:none!important;display:grid;justify-items:center;gap:4px;flex:1 1 0;max-width:84px;color:#12302f;font:inherit}#s3d .ack i{display:grid;place-items:center;width:52px;height:52px;border-radius:16px;background:#ffffffe0;border:1.5px solid #0a404033}#s3d .ack svg{width:32px;height:32px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}#s3d .ack span{font-size:13px;font-weight:600;line-height:1.2;text-align:center;text-shadow:0 0 5px #fff,0 0 3px #fff}#s3d .ack [aria-pressed=true] i{background:#0a4040;border-color:#0a4040;color:#fff}#s3d .ack .no{opacity:.38}
+#s3d .acn .pc{width:58px!important;height:58px!important;opacity:.9!important}#s3d .acn .prow{gap:9px}
