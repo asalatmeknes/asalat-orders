@@ -356,7 +356,9 @@ function d3x(it){const v=geo(it);if(v.err)return null;const P=pcs(it),fr=[],C=[]
   x.g.C.filter(c=>c.K&&['pa','pb','cs','tr','tb'].includes(c.o)).forEach(c=>C.push({i:c.o==='tb'?'t'+c.K:i++,type:c.o==='tr'?'tri':c.o==='cs'?'cushion':c.o==='tb'?'table':'pass',a:c.o==='tb'?S0(it):c.S,b:c.o==='tb'?S0(it):c.S,X:v.cv(c.K0,x.off),U:vt([-c.u1[0],-c.u1[1]]),V:vt(c.u2)}));
   x.W.forEach((w,j)=>WL.push({k:LX(x.n0+j),a:v.cv(x.g.P[j],x.off),b:v.cv(x.g.P[j+1],x.off),n:vt(x.g.L[j].n),bk:x.ts[j]}))});
  return{P,fr,C,WL,back:Object.values(bands(it)).filter(b=>b.b>b.a).map(b=>[[b.a,0],[b.b,0],[b.b,b.t],[b.a,b.t]].map(([p,q])=>[b.o[0]+b.u[0]*p+b.n[0]*q,b.o[1]+b.u[1]*p+b.n[1]*q]))}}
+/* 31/12 (asked): its corners for a stage of their own: k = the key of S.cuts / S.sz, p and n = the two walls, big = more than «تداخل» is possible, S and max = the size, X = the point of the corner */
+const corners=it=>{const v=geo(it);return v.err?[]:v.l.flatMap((x,j)=>x.g.C.filter(c=>c.f).map(c=>({s:j,k:c.k,p:LX(x.n0+c.w1-1),n:LX(x.n0+c.w2-1),o:c.o,df:c.df,big:!!c.K,S:c.S,max:c.max||0,min:S0(it)+5,X:v.cv(c.K?c.K0:x.g.P[c.w1],x.off)})))};
 const shr=(r,k)=>k?(area(r)>0?shrink(r,k):shrink(r.slice().reverse(),k)):r;
 window.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-oddgo]');if(!b||!b.closest('#app'))return;e.stopPropagation();const it=edit!=null&&order.items[edit];if(it&&it.type==='salon')open(it)});
-return{inR:inside,d3x,ear,shr,backs,strips,cut:(it,k)=>{const v=geo(it);return v.err?0:-(v.dL[k]||0)},open,calc:calcX,frames,plan,cor,pcs,wood,pieceSVG,kind,dimT,ok:it=>!geo(it).err,un:it=>it.shape==='X'&&!it.odd,box:p=>[p.a,p.b],get S(){return S},get G(){return G},get U(){return U},re}})();
+return{inR:inside,d3x,corners,ear,shr,backs,strips,cut:(it,k)=>{const v=geo(it);return v.err?0:-(v.dL[k]||0)},open,calc:calcX,frames,plan,cor,pcs,wood,pieceSVG,kind,dimT,ok:it=>!geo(it).err,un:it=>it.shape==='X'&&!it.odd,box:p=>[p.a,p.b],get S(){return S},get G(){return G},get U(){return U},re}})();
 
