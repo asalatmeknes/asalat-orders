@@ -176,7 +176,7 @@ let fbM='fC';function foam(k,a,b,L,abs){const f=FR[k],sm=abs!=null&&f.sm,R=4.5,p
  const cov=[];let c0=a;L.slice().sort((p,q)=>p.a-q.a).forEach(p=>{const x=Math.max(a,p.a),y=Math.min(b,p.b);if(y<=x)return;if(x>c0+.01)cov.push([c0,x,fbM]);cov.push([x,y,'f'+p.f]);c0=Math.max(c0,y)});if(b>c0+.01)cov.push([c0,b,fbM]);
  cov.forEach(([x,y,m])=>{const e=Math.min(1.2,(y-x)/3),mid=sm?-abs:(x+y)/2;if(sm){seg(x,y,m,mid,1,1);return}seg(x,x+e,m,mid,.5,1);seg(x+e,y-e,m,mid,1,1);seg(y-e,y,m,mid,1,.5)});
  {/* its back, seen from outside a closed salon */const V=(al,y)=>{const c=at(k,al,0);return[c[0],y,c[1],-f.n[0],0,-f.n[1],al,y,.8]};quad(fbM,V(a,H),V(b,H),V(b,SY),V(a,SY))}
- for(const[al,sg]of[[a,-1],[b,1]]){if(sg<0?f.js&&a<.01:f.je&&b>f.w-.01)continue;const n=[f.u[0]*sg,0,f.u[1]*sg],c=at(k,al,D/2),V=r=>{const p=at(k,al,r[0]);return[p[0],r[1],p[1],...n,r[0],r[1],.8]},o=[c[0],(SY+H)/2,c[1],...n,0,0,.8],q=[...pr,[0,H,0,0],pr[0]];for(let i=0;i<q.length-1;i++)put(fbM,o,V(q[i]),V(q[i+1]))}}
+ for(const[al,sg]of[[a,-1],[b,1]]){if(sg<0?f.js&&a<.01:f.je&&b>f.w-.01)continue;const n=[f.u[0]*sg,0,f.u[1]*sg],c=at(k,al,D/2),V=r=>{const p=at(k,al,r[0]);return[p[0],r[1],p[1],...n,r[0],r[1],.8]},o=[c[0],(SY+H)/2,c[1],...n,0,0,.8],q=[...pr,[0,H,0,0],pr[0]];for(let i=0;i<q.length-1;i++)put('fC',o,V(q[i]),V(q[i+1]))}}
 /* a box standing on the main wood, its front towards the room */
 function chest(k,a,b,hh=BH,q0=0){loaf('wood',sq(k,a+.3,b-.3,q0,D-1.5),H-.3,H+hh,.8,.8);front(at(k,a+1,D-1.5),at(k,b-1,D-1.5),[FR[k].n[0],FR[k].n[1]],Math.max(HT,H)+1,H+hh-1)}
 /* the piece of a round salon under the point a (a straight, uncut frame of its own), and how far its own zero is from the side's */
