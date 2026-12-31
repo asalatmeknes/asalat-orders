@@ -59,7 +59,7 @@ function v3Say1(e){V3.msg=e||'';V3.qt=Date.now();const q=v3Now();VPG.say=(e?e+' 
 /* the order is recorded: on its page, with the question about 3D */
 function v3Rec(){const id=order.id;VD=null;vdKeep();if(oConf(order)){vpBar();approveOrder();return}recordOrder(orderMissing(order));v3After(id)}
 function v3After(id){const o=orders.find(x=>x.id===id),I=(o?o.items:[]).map((x,i)=>i).filter(i=>s3dOk(o.items[i])&&!s3dMiss(o.items[i]));goOrder(id);V3={oid:id,I,n:0,k:'',a:{},h:[],end:I.length?'':'تسجلات الطلبية.'};if(I.length&&VPO.d3===2){v3Open();return}if(VPO.d3===0)V3.end='تسجلات الطلبية.';v3Say1(V3.end?'':'تسجلات.')}
-function v3Open(){V3.wt=1;s3dOpen(V3.oid,V3.I[V3.n]);let n=0;const go=()=>{if(!V3)return;const b=v3B('ed');if(S3D&&b){v3Hit(b);V3.a={};setTimeout(()=>{if(V3){v3Go(0);V3.wt=0}},250)}else if(++n<60)setTimeout(go,150);else{V3.end='ما تفتحاتش صفحة 3D.';V3.wt=0;v3Say1()}};go()}
+function v3Open(){V3.wt=1;s3dOpen(V3.oid,V3.I[V3.n]);let n=0;const go=()=>{if(!V3)return;const b=document.querySelector('#s3d .pcol');if(S3D&&b){V3.a={};S3D.re();setTimeout(()=>{if(V3){v3Go(0);V3.wt=0}},250)}else if(++n<60)setTimeout(go,150);else{V3.end='ما تفتحاتش صفحة 3D.';V3.wt=0;v3Say1()}};go()}
 function v3Done(){V3.wt=1;setTimeout(()=>{if(!V3)return;V3.wt=0;const x=document.querySelector('#s3d [data-s3="close"]');if(x)v3Hit(x);if(++V3.n<V3.I.length){V3.k='';v3Say1('تحفظ التصميم. الصالون الثاني:')}else{V3.k='';V3.end='سالينا. الطلبية مسجلة والتصميم محفوظ.';v3Say1()}},900)}
 /* what he said */
 function v3Say(t){const n=lvNorm(t),Y=VQ_YES.some(x=>n===x||n.startsWith(x+' ')),N=VQ_NO.some(x=>n===x||n.startsWith(x+' '));VPG.me=t;if(V3.end)return v3Say1();
@@ -80,7 +80,7 @@ function v3Tell(){const q=v3Now(),m=V3.msg;V3.msg='';V3.qt=Date.now();if(!q){con
 const v3Wait=()=>new Promise(r=>{const t0=Date.now(),go=()=>!V3?r({done:true,say:'سالينا.'}):!V3.wt||Date.now()-t0>11000?(V3.wt=0,r(v3Tell())):setTimeout(go,120);go()});
 function v3Tool(n,a){if(n==='draft_answer'){const r=vpMove(a.value);if(r)return r}if(Date.now()-(V3.qt||0)<1200)return {error:'لم يجب بعد. اسأله هذا السؤال وانتظر جوابه',...v3Tell()};v3Say(n==='draft_back'?'رجع':n==='draft_skip'?(v3St()&&!v3St().yn?'من بعد':'لا'):String(a.value||''));return v3Wait()}
 /* the 3D page he opened himself: the assistant goes on from there */
-function v3Attach(){const b=v3B('ed'),on=v3B('undo');if(!b&&!on)return false;V3={oid:'',I:[0],n:0,k:'',a:{},h:[],qt:0};if(b)v3Hit(b);v3Go(0);return true}
+function v3Attach(){if(!document.querySelector('#s3d .pcol'))return false;V3={oid:'',I:[0],n:0,k:'',a:{},h:[],qt:0};S3D.re();v3Go(0);return true}
 /* a name or a value given for a place of the 3D page («لون الخشب», «المخدة 2 فـ A» = «C كاملة») */
 function v3Page(n,a){if(!V3&&!v3Attach())return {error:'صفحة 3D مفتوحة للمشاهدة فقط'};if(n==='see_page')return v3Tell();V3.qt=0;v3Say([a.name,a.value].filter(Boolean).join(' '));return v3Wait()}
 /* he pressed «تسجيل الطلبية» himself during the talk */
