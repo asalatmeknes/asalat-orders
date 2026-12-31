@@ -86,6 +86,9 @@ function cushSug(g){const L=g.len,ns=g.ns||0,o=[],x=[];/* 30/12: beside a step t
  /* decision of 11/12: foam between two corners (no side cushion possible): if nothing fits 78–90, accept 75–100 */
  if(!o.length&&!ns)for(let n=1;n<=20;n++){const w=L/n;if(w>=CUSH_MIN2&&w<=CUSH_X)x.push({n,s:0,w,m:1})}
  /* decision of 12/12: still nothing → the nearest counts between 75 and 100 (with or without the side cushion), marked «خارج المعتاد» */
+ /* decision of 31/12: foam between two armrests where nothing fits with a 28 on both sides: the manager chooses, a 28 on the one side he
+    wants (cush.sde = on the right), or no 28 and a larger cushion (cush.big) */
+ if(!o.length&&ns===2){const y=[];for(let n=1;n<=20;n++){const w=(L-SIDEC)/n;if(w>=CUSH_MIN&&w<=CUSH_MAX)y.push({n,s:1,w},{n,s:0,w:L/n,...(L/n>CUSH_X?{big:1}:{})})}if(y.length)return y}
  if(!o.length&&!x.length){for(let n=1;n<=20;n++){const w=L/n;if(w>=CUSH_MIN2&&w<=CUSH_X)x.push({n,s:0,w,m:1});if(ns){const w2=(L-SIDEC*ns)/n;if(w2>=CUSH_MIN2&&w2<=CUSH_X)x.push({n,s:ns,w:w2,m:1})}}x.sort((a,b)=>Math.abs(a.w-84)-Math.abs(b.w-84))}
  return(o.length?o:x).slice(0,3)}
 const armMissing=it=>{const c=calc(it),out=[];(endsOf(it)||[]).forEach(([k,p])=>{const e=k+p,t=eKind(it,e),nm=(p==='s'?'بداية ':'نهاية ')+k;if((it.etype||{})[e]==='decor'&&!eDecor(it,e))out.push({e,txt:'طول قطعة الديكور '+nm});if(t==='arm'&&!(it.eshape||{})[e])out.push({e,txt:'شكل مسند '+nm});if(t==='box'&&!(it.bstyle||{})[e])out.push({e,txt:'نوع بوكس '+nm})});
