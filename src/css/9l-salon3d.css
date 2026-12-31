@@ -267,3 +267,5 @@ body.vp3 #s3d .s3cams{margin-top:56px}
 #s3d .s3vw.on{background:#ffffffa6;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 #s3d .pcol .pc{opacity:.72}#s3d .pcol [aria-pressed=true] .pc,#s3d .pcol button:active .pc{opacity:.95}#s3d .pcol em{opacity:1;text-shadow:0 0 5px #fff,0 0 3px #fff}
 #s3d .mo-row:not(.sh-p) button[aria-pressed=false] i,#s3d .mo-row:not(.sh-p) button:not([aria-pressed]) i{background:#ffffff80}#s3d .mo-row:not(.sh-p).tn-g button[aria-pressed=false] i{background:#e1ebe8a6}#s3d .mo-row:not(.sh-p).tn-d button[aria-pressed=false] i{background:#f4ead3a6}#s3d .mo-row:not(.sh-p):not(.tn-d) button[aria-pressed=true] i{background:#0a4040c7}
+
+#s3d .pqr{display:flex;gap:8px;align-items:center}#s3d .pqr .pin{flex:1;min-width:0;background:#fffffff2}#s3d .pqr button{width:44px;min-width:44px;height:44px;border-radius:50%;padding:0;font-size:24px!important;background:#ffffffe0}#s3d .pq0{margin:0;text-align:center;font-weight:600}#s3d .prow [hidden]{display:none!important}
