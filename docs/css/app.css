@@ -1573,6 +1573,16 @@ body.vp3 #s3d .pcol{margin-top:56px}
 #oddpg .ph{display:block;width:100%;max-height:200px;object-fit:contain;border-radius:13px;background:#26323a;margin-bottom:8px}
 @media(min-width:900px){#oddpg #od_st{height:52vh}#oddpg #od_p{width:100%;max-width:640px;margin:0 auto}}
 
+/* 31/12: the stage of the corners of a special shape */
+.ocv{position:sticky;top:0;z-index:2;height:min(36vh,330px);margin:0 -16px 12px;background:#f2efe7;overflow:hidden}.ocv>svg{display:block;width:100%;height:100%;direction:ltr}.ocv text{font-weight:700;text-anchor:middle;dominant-baseline:central}
+.ocm{position:absolute;top:8px;left:10px;z-index:3;display:flex;background:var(--bg);border:1.5px solid var(--line);border-radius:12px;overflow:hidden}.ocm button{border:0;background:none;color:var(--ink);font:inherit;font-size:14px;min-height:40px;min-width:60px;cursor:pointer}.ocm [aria-pressed=true]{background:var(--green);color:#fff}
+.ocv #s3d{position:absolute;inset:0;z-index:1}.ocv #s3d .s3top{display:none}
+.occ{border:1.5px solid var(--line);border-radius:14px;margin-bottom:10px}.occ.on{border-color:var(--pri)}.occ button{font:inherit;color:var(--ink);cursor:pointer}
+.och{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;padding:8px 12px;min-height:52px;text-align:start}.och i{display:grid;place-items:center;width:30px;height:30px;flex:none;border-radius:50%;background:var(--line);font-style:normal;font-weight:700}.occ.on .och i{background:var(--green);color:#fff}.och span{margin-inline-start:auto;color:var(--mut);font-size:14px}
+.ocb{padding:0 12px 12px}.ocb .note{margin:10px 0 0}.ocg{display:flex;gap:6px}.ocg button{flex:1 1 0;min-width:0;padding:4px 2px 8px;font-size:13px;line-height:1.35}.ocg svg{display:block;width:48px;height:48px;margin:0 auto}
+.ocb :is(.ocg,.ocr) button{border:1.5px solid var(--line);border-radius:12px;background:var(--bg)}.ocb [aria-pressed=true]{border-color:var(--pri)!important;box-shadow:inset 0 0 0 1px var(--pri);font-weight:700}
+.ocr{display:flex;align-items:center;gap:8px;margin-top:12px}.ocr span{margin-inline-end:auto;color:var(--mut);font-size:14px}.ocr button{min-width:56px;min-height:48px}.ocr .q{font-size:22px}.ocr output{min-width:80px;text-align:center;font-weight:700}
+
 /* 29/12 (his choices on the model «التطبيق في آيفون ديو»): iPhone Duo keeps one side of the screen for the camera, the clock and the signal (84 of 466). The page moves away from
    that side, and the side becomes a green strip with the alerts, the search and the account under the clock. html.duo is set by 27b-side.js only when ONE side is taken:
    an ordinary iPhone, upright or lying down, never has it. --sr / --sl: what is taken on the right / on the left */
