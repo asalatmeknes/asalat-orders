@@ -31,17 +31,23 @@ function prPay(o){const d=dealOf(o.id),L=((d||{}).rc||[]).filter(x=>!x.x),x=L[L.
 
 /* ---------- a measure changed after the offer ---------- */
 /* q.ms = the pieces as they were computed when the offer was written; compared with today's. An offer from before 25/12 has none: nothing is said */
-const oqMs=o=>oqAll(o).filter(x=>x.g&&x.k!=='x').map((x,i,A)=>({g:x.g,k:x.k,n:x.n,q:x.q,...(i&&A[i-1].g===x.g?{}:{s:x.s})}));
-const oqKey=x=>[x.g||'',x.k,x.n||''].join('|');
-function oqDiff(o,q){q=q||(dealOf(o.id)||{}).q;if(!q||!(q.ms||[]).length)return[];const M=new Map(q.ms.map(x=>[oqKey(x),x])),now=oqAll(o).filter(x=>x.g&&x.k!=='x'),N=new Map(now.map(x=>[oqKey(x),x])),L=new Map((q.lines||q.L||[]).map(x=>[oqKey(x),x])),out=[];
- now.forEach(x=>{const m=M.get(oqKey(x)),l=L.get(oqKey(x));if(!m){/* 26/12: an offer made before the glass had its own line stays as it is */if(!(OQ_GL[x.k]&&['tb','ts'].some(k=>M.has(oqKey({...x,k})))&&!['gb','gs'].some(k=>M.has(oqKey({...x,k})))))out.push({t:'add',x})}else if(dlR(+m.q)!==dlR(+x.q)&&l&&dlR(+l.q)!==dlR(+x.q))out.push({t:'q',x,was:l.q})});
- q.ms.forEach(m=>{if(!N.has(oqKey(m))&&L.has(oqKey(m)))out.push({t:'rm',x:{...m,d:(OQ_P[m.k]||[m.k])[0],u:(OQ_P[m.k]||[])[1]||''}})});return out}
-const oqDifT=c=>c.t==='q'?`<span>${esc(c.x.d)}${c.x.n?` · ${esc(c.x.n)}`:''}: في العرض <bdi>${oqF(c.was)}</bdi>، والآن <b><bdi>${oqF(c.x.q)}</bdi> ${esc(c.x.u)}</b></span>`:`<span>${esc(c.x.d)}${c.x.n?` · ${esc(c.x.n)}`:''}: <b>${c.t==='add'?'جديد، وليس في العرض':'لم يعد في الطلبية'}</b></span>`;
+const oqIn=x=>x.k==='gt'||x.g&&x.k!=='x',oqMs=o=>oqAll(o).filter(oqIn).map((x,i,A)=>({g:x.g,k:x.k,n:x.n,q:x.q,...(x.T?{T:x.T}:{}),...(i&&A[i-1].g===x.g?{}:{s:x.s})}));
+const oqKey=x=>x.k==='gt'?'gt':[x.g||'',x.k,x.n||''].join('|');
+function oqDiff(o,q){q=q||(dealOf(o.id)||{}).q;if(!q||!(q.ms||[]).length)return[];const M=new Map(q.ms.map(x=>[oqKey(x),x])),now=oqAll(o).filter(oqIn),N=new Map(now.map(x=>[oqKey(x),x])),L=new Map((q.lines||q.L||[]).map(x=>[oqKey(x),x])),out=[];
+ /* 01/01: an offer from before the one line of glass keeps its lines, unless the number of glasses changed */
+ const gl=x=>x.k==='gb'||x.k==='gs',tw=now.find(x=>x.k==='gt'),mg=q.ms.filter(gl),was=[...q.ms,...(q.lines||q.L||[])].some(x=>gl(x)||x.k==='tb'||x.k==='ts'),conv=!M.has('gt')&&mg.length&&dlR(mg.reduce((s,x)=>s+ +x.q,0))!==(tw?tw.T.filter(t=>t.s).reduce((s,t)=>s+ +t.q,0):0);
+ now.forEach(x=>{const m=M.get(oqKey(x)),l=L.get(oqKey(x));if(x.k==='gt'){if(!m){if(conv||!was)out.push({t:'add',x})}else if(l&&m.T&&oqTs(m.T)!==oqTs(x.T)&&oqTs(l.T||m.T)!==oqTs(x.T))out.push({t:'q',x,was:''});return}if(!m)out.push({t:'add',x});else if(dlR(+m.q)!==dlR(+x.q)&&l&&dlR(+l.q)!==dlR(+x.q))out.push({t:'q',x,was:l.q})});
+ q.ms.forEach(m=>{if(gl(m)&&!conv)return;if(!N.has(oqKey(m))&&L.has(oqKey(m)))out.push({t:'rm',x:{...m,d:(OQ_P[m.k]||[m.k])[0],u:(OQ_P[m.k]||[])[1]||''}})});return out}
+const oqDifT=c=>c.t==='q'&&c.x.k==='gt'?`<span>${esc(c.x.d)}: <b>تغيّرت الطاولات أو مقاساتها</b></span>`:c.t==='q'?`<span>${esc(c.x.d)}${c.x.n?` · ${esc(c.x.n)}`:''}: في العرض <bdi>${oqF(c.was)}</bdi>، والآن <b><bdi>${oqF(c.x.q)}</bdi> ${esc(c.x.u)}</b></span>`:`<span>${esc(c.x.d)}${c.x.n?` · ${esc(c.x.n)}`:''}: <b>${c.t==='add'?'جديد، وليس في العرض':'لم يعد في الطلبية'}</b></span>`;
 const oqOpen=d=>!!(d&&d.q&&!d.lost&&!(d.c&&['sent','signed','skip'].includes(d.c.st)));
 function oqWarn(o){const d=dealOf(o.id);if(!CANW()||!oqOpen(d)||DLV.f&&DLV.oid===o.id&&view==='deal')return'';const L=oqDiff(o);if(!L.length)return'';
  return `<div class="prw bad" role="status"><b>القياس تغيّر بعد عرض السعر</b>${L.slice(0,4).map(oqDifT).join('')}${L.length>4?`<span>و${L.length-4} تغييرات أخرى</span>`:''}<button class="btn main dlwide" data-oqupd="${esc(o.id)}"><i data-lucide="refresh-cw"></i>تحديث العرض</button><small>لا يتغير شيء عند الزبون إلا بعد أن ترسل له العرض من جديد.</small></div>`}
 /* the offer with today's figures, ready to be read and sent again; the prices he wrote stay */
-function oqUpd(o){const f=dlNewQ(o),D=oqDiff(o,{ms:f.ms,L:f.L});D.forEach(c=>{const i=f.L.findIndex(x=>oqKey(x)===oqKey(c.x));if(c.t==='q'&&i>=0){f.L[i].q=c.x.q;f.L[i].m=c.x.m;delete f.L[i].w}else if(c.t==='rm'&&i>=0)f.L.splice(i,1);else if(c.t==='add'&&i<0){const g=f.L.map(x=>x.g).lastIndexOf(c.x.g);g<0?f.L.push(c.x):f.L.splice(g+1,0,c.x)}});
+function oqUpd(o){const f=dlNewQ(o),D=oqDiff(o,{ms:f.ms,L:f.L});D.forEach(c=>{const i=f.L.findIndex(x=>oqKey(x)===oqKey(c.x));
+  /* the glasses: a price stays with its table; a table whose size changed waits for a new price */
+  if(c.x.k==='gt'&&c.t!=='rm'){const x={...c.x,T:c.x.T.map(t=>({...t}))};if(i>=0){(f.L[i].T||[]).forEach(z=>{const t=x.T.find(t=>t.i===z.i);if(t)t.p=t.n===z.n?z.p:''});x.p=oqTp(x.T);f.L[i]=x;return}
+   ['gb','gs'].forEach(k=>{const z=f.L.find(y=>y.k===k);if(z)x.T.forEach(t=>{if((k==='gb')===!!t.b)t.p=z.p})});f.L=f.L.filter(y=>y.k!=='gb'&&y.k!=='gs');x.p=oqTp(x.T);const g=x.g?f.L.map(y=>y.g).lastIndexOf(x.g):-1;g<0?f.L.push(x):f.L.splice(g+1,0,x);return}
+  if(c.t==='q'&&i>=0){f.L[i].q=c.x.q;f.L[i].m=c.x.m;delete f.L[i].w}else if(c.t==='rm'&&i>=0)f.L.splice(i,1);else if(c.t==='add'&&i<0){const g=f.L.map(x=>x.g).lastIndexOf(c.x.g);g<0?f.L.push(c.x):f.L.splice(g+1,0,c.x)}});
  f.ms=oqMs(o);f.op=Object.fromEntries(oqGrp(f.L).map(g=>[g.g,D.some(c=>c.x.g===g.g)]));return f}
 
 /* ---------- actions ---------- */
