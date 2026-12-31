@@ -28,7 +28,7 @@ const fbStrip=s=>`<span class="fbst">${['A','B','D','C'].map(k=>fbGet(s[k])).fil
 const fbInSets=id=>fsAll().filter(s=>['A','B','D','C'].some(k=>s[k]===id));
 const fbNo=s=>String(s||'').replace(/\s+/g,' ').trim().toLowerCase();
 /* the fabrics a salon needs: those of its cut pieces (before any design: flower, accessory, plain) */
-function fsNeed(it){try{const u=new Set(cdPieces(it,calc(it)).map(p=>p.f));if(u.size)return CD_FORD.filter(f=>u.has(f))}catch(e){}return['A','B','C']}
+function fsNeed(it){try{const u=new Set(cdPieces(it,calc(it),1).map(p=>p.f));if(u.size)return CD_FORD.filter(f=>u.has(f))}catch(e){}return['A','B','C']}
 const fsOk=it=>!!(it.fsel&&it.fsel.ok&&it.fsel.f)&&fsNeed(it).every(f=>it.fsel.f[f]);
 /* orders recorded before 20/12 with their fabric numbers written by hand: nothing to warn about */
 const fsOld=it=>!it.fsel&&fsNeed(it).every(f=>(it.cfab||{})[f]);

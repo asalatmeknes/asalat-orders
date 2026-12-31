@@ -7,7 +7,7 @@ function coverData(o,idxs){const its=idxs.map(i=>o.items[i]).filter(Boolean),sal
  let tb=0,ts=0;sal.forEach(it=>tbList(it).forEach(t=>{const q=Math.max(1,+t.qty||1);if(t.type==='tbig')tb+=q;else if(t.type==='tsmall')ts+=q}));
  const foam=uniq(sal.filter(it=>!sW(it)).map(it=>{const w=num(it.depth),h=num(it.height);return w||h?`${w?f1(w):'—'} × ${h?f1(h):'—'} cm`:''}));
  const wood=uniq(its.map(it=>it.color?String(it.color):''));
- const fab=new Set();sal.filter(it=>!sW(it)).forEach(it=>{try{cdPieces(it,calc(it)).forEach(p=>fab.add(p.f))}catch(e){}});
+ const fab=new Set();sal.filter(it=>!sW(it)).forEach(it=>{try{cdPieces(it,calc(it),1).forEach(p=>fab.add(p.f))}catch(e){}});
  const c=o.client||{},full=clients.find(x=>x.id===o.clientId)||{},loc=uniq([c.emirate||full.emirate,full.city,full.address].map(x=>x&&String(x).trim()));
  /* 18/12: a small plan icon of each salon's shape (its sides as they lie on the plan) */
  const shp=sal.slice(0,3).map(it=>{try{if(it.shape==='X'){const L=ODX.pcs(it).map(p=>p.r);return L.length?L:null}const{d,L,F}=frames(it),P=[];for(const k of sidesOf(it)){const f=F[k];if(!f||f.arc)return null;const l=L(k),at=(a,q)=>[f.o[0]+f.u[0]*a+f.n[0]*q,f.o[1]+f.u[1]*a+f.n[1]*q];P.push([at(0,0),at(l,0),at(l,d),at(0,d)])}return P.length?P:null}catch(e){return null}}).filter(Boolean);
