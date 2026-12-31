@@ -255,3 +255,8 @@ body.s3open{overflow:hidden}
 #s3d .ack{display:flex;justify-content:center;gap:8px}#s3d .ack button{background:none;border:0;padding:0;min-height:0;height:auto;box-shadow:none!important;display:grid;justify-items:center;gap:4px;flex:1 1 0;max-width:84px;color:#12302f;font:inherit}#s3d .ack i{display:grid;place-items:center;width:52px;height:52px;border-radius:16px;background:#ffffffe0;border:1.5px solid #0a404033}#s3d .ack svg{width:32px;height:32px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}#s3d .ack span{font-size:13px;font-weight:600;line-height:1.2;text-align:center;text-shadow:0 0 5px #fff,0 0 3px #fff}#s3d .ack [aria-pressed=true] i{background:#0a4040;border-color:#0a4040;color:#fff}#s3d .ack .no{opacity:.38}
 #s3d .acn .pc{width:58px!important;height:58px!important;opacity:.9!important}#s3d .acn .prow{gap:9px}
 #s3d .s3cams [data-s3=shot] .s3ic{width:30px;height:30px;stroke-width:1.6}/* 31/12 (asked): the camera a little bigger */
+/* 31/12 (asked): the round buttons of the two sides: one size, one line across, the same distance from the edge */
+.s3cams{gap:26px}.s3vw.on{margin:-4px -4px -24px 0;padding-inline-start:4px}
+#s3d .pcol{gap:0!important;padding-top:58px!important;inset-inline-end:2px!important}#s3d .pcol button{width:62px!important;min-width:62px!important;height:72px!important;min-height:72px!important;padding:0!important;margin:0!important;display:grid!important;justify-items:center;align-content:start;gap:3px!important;grid-template-rows:46px auto;opacity:1}
+#s3d .pcol .pc{width:46px!important;height:46px!important;margin:0!important;box-sizing:border-box}
+body.vp3 #s3d .s3cams{margin-top:56px}
