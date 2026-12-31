@@ -6,7 +6,9 @@ const num=v=>{if(v==null||v==='')return 0;const s=String(v).replace(/[٠-٩]/g,d
 const f1=x=>Math.round(x*10)/10;
 const rc=x=>{const f=Math.floor(x);return x-f>0.5?f+1:f};
 
- const icons=()=>{try{window.lucide&&lucide.createIcons()}catch(e){}};
+ /* 31/12: createIcons() makes every icon again, the drawn ones too. When the page was drawn during a press, the icon under the finger was replaced and an iPhone dropped the press
+   (the + had to be pressed twice). The drawn ones are left alone now */
+ const icons=()=>{try{if(!window.lucide||!document.querySelector('i[data-lucide]'))return;const S=[...document.querySelectorAll('svg[data-lucide]')].map(s=>[s,s.getAttribute('data-lucide')]);S.forEach(([s])=>s.removeAttribute('data-lucide'));try{lucide.createIcons()}finally{S.forEach(([s,n])=>s.setAttribute('data-lucide',n))}}catch(e){}};
 const HOT='#d9603b';
 
 const SHAPES={I:{n:'مستقيمة',sides:['A']},L:{n:'شكل L',sides:['A','B']},U:{n:'شكل U',sides:['C','A','B']},O:{n:'صالة G',sides:['A','B','C','D']},P:{n:'مضلع',sides:['A','B','C','D','E']},R:{n:'دائرية',sides:['A']},X:{n:'شكل خاص',sides:[]}};
