@@ -98,7 +98,7 @@ function vqList0(it){const L=[],U=it.uid+'|';let S='';
  S=sstN(it,11);txt('note','ملاحظة','كاين شي ملاحظة على الصالون؟',v=>{it.note=v},{no:'لا'});return L}
 /* the question of now; null = all answered */
 function vqNow(){if(!VD)return null;if(VD.fin)return vpOn()&&VPO.rec&&!VD.norec&&VD.items.length?vqRec():null;const n=VD.items.length,it=VD.items[n-1];
- if(!n||VD.nx)return {id:'p'+n,s:'',q:n?'شنو المنتج الآخر؟':'شنو المنتج؟',t:'opt',o:[[vpOn()?'صالون مغربي':'صالون','salon'],[vpOn()?'ستائر':'ستارة','curtain','ستارة'],...Object.entries(SIMPLE).map(([k,v])=>[v[0],k])],ns:1,end:1,set:v=>{VD.items.push(v==='salon'?newSalon():v==='curtain'?newCurtain():newSimple(v));VD.nx=0}};
+ if(!n||VD.nx)return {id:'p'+n,s:'',q:n?'شنو المنتج الآخر؟':'شنو المنتج؟',t:'opt',o:[[vpOn()?'صالون مغربي':'صالون','salon'],...(addNo('curtain')?[]:[[vpOn()?'ستائر':'ستارة','curtain','ستارة']]),...Object.entries(SIMPLE).map(([k,v])=>[v[0],k])],ns:1,end:1,set:v=>{VD.items.push(v==='salon'?newSalon():v==='curtain'?newCurtain():newSimple(v));VD.nx=0}};
  const L=vqList(it),q=vpOn()?vpPick(it,L.filter(x=>!VD.a[x.id]&&!x.have)):L.find(x=>!VD.a[x.id]&&!x.have);if(q)return {...q,L:it.type==='salon'?(k=>sstL(it).filter((x,i)=>i===8&&!s3dOk(it)||!k.includes(i)))(sskip(it)):null};
  return {id:'m'+n,s:'',q:'نزيد منتج آخر؟',t:'opt',o:[['نعم','1'],['لا','']],ns:1,end:1,set:v=>{if(v)VD.nx=1;else VD.fin=1}}}
 const vqKeep=()=>{const s=JSON.stringify({i:VD.items,a:VD.a,k:VD.ok,x:VD.nx||0});VD.h.push(s);if(VD.h.length>20)VD.h.shift()};

@@ -158,9 +158,11 @@ function drawPlan(svg,it,hi,mode){
  /* 18/12 (sheet plans, technical style): the base wood of a side stops at its corner — a passing side runs to the wall and the other stops at it,
    and a corner piece is drawn in its own shape — so no crossing lines at the corners */
  const TK=!!(svg.dataset&&svg.dataset.tech),TS={},TE={};if(TK&&mode!=='inner')(cornersOf(it)||[]).forEach(([p,n],i)=>{const cn=it.corners[i]||{},a=num(cn.a)||d,b=num(cn.b)||d;if(cn.type==='poly')return;if(cn.type==='pass'){if(cn.over===n)TE[p]=d;else TS[n]=d}else{TE[p]=a;TS[n]=b}});
+ /* 01/01/2027 (asked): the carpenter's plan has no foam to show which side goes on to the wall: the other one stops at it, each piece with its own edge */
+ const WP=!TK&&mode!=='inner'&&sW(it)&&(it.corners||[]).some(x=>x&&x.type==='pass');if(WP)(cornersOf(it)||[]).forEach(([p,n],i)=>{const cn=it.corners[i]||{};if(cn.type==='pass'){if(cn.over===n)TE[p]=d;else TS[n]=d}});
  /* 18/12 (sheet, inner wood plan): no faint wall frame behind the pieces and no gap between two pieces — they only added useless lines */
  const XS=it.shape==='X'?[]:sides;if(it.shape==='X')ODX.plan(it,{mode,mini,TK,P,PL,labels,lines,quad,at,F,L,hi,svg,MAT,BOX,pts,d});
- const inner0=mode==='inner';if(!(TK&&inner0)&&!sF(it))XS.forEach(k=>P(quad(k,TS[k]||0,L(k)-(TE[k]||0),0,d),`fill="${mini?'#c9ccd8':'#8b6b4a'}" fill-opacity="${mini?1:inner0?.12:.55}"`));
+ const inner0=mode==='inner';if(!(TK&&inner0)&&!sF(it))XS.forEach(k=>P(quad(k,TS[k]||0,L(k)-(TE[k]||0),0,d),`fill="${mini?'#c9ccd8':'#8b6b4a'}" fill-opacity="${mini?1:inner0?.12:.55}"${WP?` stroke="#4a3520" stroke-width="${mini?1.5:2}"`:''}`));
  const inner=mode==='inner',IW=inner?innerWood(it):null;
  XS.forEach(k=>{const len=L(k),o=c[k];
   if(inner){const e1=at(k,0,0),e2=at(k,len,0);let ang=Math.atan2(e2[1]-e1[1],e2[0]-e1[0])*180/Math.PI;if(ang>90)ang-=180;if(ang<=-90)ang+=180;pts.push(at(k,len/2,-44));

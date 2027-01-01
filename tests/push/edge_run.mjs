@@ -12,7 +12,7 @@ globalThis.fetch = async (url, o) => {
   if (m) {
     const a = JSON.parse(o.body), args = Object.entries(a).map(([k, v]) => `${k} => ${typeof v === 'string' ? lit(v).replace(/^'"|"'$/g, "'") : lit(v) + '::jsonb'}`).join(',');
     const sql = `set role service_role; select coalesce(to_jsonb(public.${m[1]}(${args}))::text,'null');`;
-    try { const r = execFileSync('psql', ['-h', '/tmp/pg', '-p', '5499', '-U', 'postgres', '-d', 't', '-X', '-q', '-A', '-t', '-v', 'ON_ERROR_STOP=1', '-c', sql], { encoding: 'utf8' }).trim().split('\n').pop();
+    try { const r = execFileSync('psql', ['-h', '/tmp/pg', '-p', '5499', '-U', 'postgres', '-d', process.env.ASL_DB || 't', '-X', '-q', '-A', '-t', '-v', 'ON_ERROR_STOP=1', '-c', sql], { encoding: 'utf8' }).trim().split('\n').pop();
       return new Response(r === 'null' ? '' : r, { status: 200 }); }
     catch (e) { return new Response(String(e.stderr || e), { status: 400 }); }
   }

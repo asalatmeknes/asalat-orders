@@ -25,6 +25,9 @@ const svNets=it=>{const c=calc(it)||{};return Object.fromEntries(sidesOf(it).map
    the products («خشب فقط», «إسفنج فقط») stay as they are. The manager chooses for the whole company */
 const SVA={full:['صانع الأثاث','خشب وإسفنج ومخدات وطاولات'],wood:['النجار','خشب فقط، بدون إسفنج ولا مخدات'],foam:['خياط الأفرشة','إسفنج فقط، القياس مباشرة على الإسفنج']};
 const svNow=()=>SVA[settings.salonV]?settings.salonV:'full';
+/* 01/01/2027 (asked): each version shows only what it works with. The carpenter: no curtains, no fabrics, no sewing; the upholsterer: fabrics only, no wood, no colours.
+   Nothing is erased: the whole version shows everything again */
+const libNm=()=>({wood:'مكتبة الخشب والألوان',foam:'مكتبة الأقمشة'}[svNow()]||'مكتبة الأقمشة والخشب والألوان'),libTabs=()=>({wood:['f','w'],foam:['c']}[svNow()]||['c','f','w']),moreNo=v=>v==='sewm'&&svNow()==='wood',addNo=k=>k==='curtain'&&svNow()==='wood';
 function svAcc(){const v=svNow();return `<div class="side svacc"><h3>نسخة عمل التطبيق</h3><button class="svone" data-svopen aria-haspopup="dialog"><b>${SVA[v][0]}</b><i data-lucide="chevron-down"></i></button><p class="note">تُطبَّق على كل صالون جديد عند الجميع. الطلبيات المسجّلة من قبل تبقى كما هي.</p>${v==='foam'?'<p class="note">من مراجعة الصالون يمكن تحويل طلبية الإسفنج إلى صالون كامل: يبقى الإسفنج كما هو، ويُحسب الخشب حوله.</p>':''}</div>`}
 const svSheet=()=>cncSheet(`<h3 id="shtt">نسخة عمل التطبيق</h3><div class="shb svset" role="group" aria-label="نسخة عمل التطبيق">${Object.entries(SVA).map(([k,[n,d]])=>`<button class="svcard" data-svset="${k}" aria-pressed="${svNow()===k}"><span><b>${n}</b><small>${d}</small></span><i class="svck"></i></button>`).join('')}</div><button class="btn cancel" data-cncx>إغلاق</button>`);
 

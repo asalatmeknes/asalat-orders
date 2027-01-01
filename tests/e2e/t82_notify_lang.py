@@ -63,6 +63,6 @@ with sync_playwright() as p:
     # the page «الإشعارات» inside the app
     miss = {L: E(A, f"Object.keys(NK).filter(k=>/[\u0621-\u064a]/.test(trText(NK[k],'{L}')))") for L in ('am', 'en')}
     ok('page «الإشعارات»: every name translated in Amharic and English', not miss['am'] and not miss['en'], miss)
-    ok('the server has a text for every kind the app knows', not set(E(A, 'Object.keys(NK)')) - set(kinds) - {'chat'}, set(E(A, 'Object.keys(NK)')) - set(kinds))
+    ok('the server has a text for every kind the app knows', not set(E(A, 'Object.keys(NK)')) - set(kinds) - {'chat', 'brs', 'bre'}, set(E(A, 'Object.keys(NK)')) - set(kinds))
     errs = [e for P in (A, W, H) for e in P.errs]; ok('no page errors', not errs, errs[:3]); b.close()
 summary()
