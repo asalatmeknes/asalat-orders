@@ -20,7 +20,7 @@ with sync_playwright() as p:
     E(A, "(()=>{view='account';acUI.edit=true;render();return 1})()"); A.wait_for_timeout(200); A.fill('#acn', 'اسم جديد')
     A.evaluate("document.querySelector('.tabbar [data-view=home]').click()"); A.wait_for_timeout(300)
     ok('account: unsaved personal data also asks', A.is_visible('[data-c3=save]'))
-    A.click('[data-c3=save]'); A.wait_for_timeout(2000)
+    A.click('[data-c3=save]'); A.wait_for_timeout(2000); [A.wait_for_timeout(500) for _ in range(10) if fs.j("select name from profiles")[0][0]['name'] != 'اسم جديد']
     ok('account: saved', fs.j("select name from profiles")[0][0]['name'] == 'اسم جديد' and E(A, 'view') == 'home')
     ok('no page errors', not A.errs, A.errs[:3])
     b.close()

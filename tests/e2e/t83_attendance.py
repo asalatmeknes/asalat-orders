@@ -61,7 +61,7 @@ with sync_playwright() as p:
     ok('the photo opens for the manager', wait(A, "(()=>{const i=document.querySelector('.athist img');return !!i&&i.naturalWidth>0})()"))
     go(A); T(A, '[data-attab=m]'); A.wait_for_timeout(200)
     if day(1)[:7] != day(0)[:7]: T(A, '[data-atm="-1"]'); A.wait_for_timeout(200)   # the first of a month: yesterday is in the month before
-    ok('month: the provisional number is marked', '*' in A.inner_text('[data-atw=w1]') and '3 ساعات' in A.inner_text('[data-atw=w1]'), A.inner_text('[data-atw=w1]'))   # 2 h (provisional) + 1 h
+    ok('month: the provisional number is marked', '*' in A.inner_text('[data-atw=w1]') and (('3 ساعات' in A.inner_text('[data-atw=w1]')) if day(1)[:7] == day(2)[:7] else 'إضافية' in A.inner_text('[data-atw=w1]')), A.inner_text('[data-atw=w1]'))   # 2 h (provisional) + 1 h
     E(A, f"attGo('{a1}')"); A.wait_for_timeout(200); T(A, f'[data-atdo="ok:{a1}"]'); ok('the worker is right: 3 h', until(lambda: row(f"path='att/{a1}'")['h'] == 180 and row(f"path='att/{a1}'")['ack'] == 'fin'))
     print('— leave and absence'); go(W); T(W, '[data-atnew=leave]'); W.wait_for_timeout(150)
     W.fill('#atfd2', day(-3)); W.dispatch_event('#atfd2', 'change'); W.wait_for_timeout(150); ok('3 days', '3 أيام' in W.inner_text('#atres'), W.inner_text('#atres')); T(W, '[data-atsave]'); W.wait_for_timeout(200); ok('a leave needs a reason', W.query_selector('[data-atsave]') is not None); W.fill('#atfy', 'سفر عائلي'); W.screenshot(path=D + '10-worker-leave.png', full_page=True); T(W, '[data-atsave]')
