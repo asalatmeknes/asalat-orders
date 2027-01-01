@@ -271,3 +271,4 @@ body.vp3 #s3d .s3cams{margin-top:56px}
 #s3d .pqr{display:flex;gap:8px;align-items:center}#s3d .pqr .pin{flex:1;min-width:0;background:#fffffff2}#s3d .pqr button{width:44px;min-width:44px;height:44px;border-radius:50%;padding:0;font-size:24px!important;background:#ffffffe0}#s3d .pq0{margin:0;text-align:center;font-weight:600}#s3d .prow [hidden]{display:none!important}
 /* 01/01/2027 */
 #s3d .hold{visibility:hidden;display:flex;pointer-events:none}
+#s3d .axw{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;background:#fff;overflow:hidden;text-decoration:none}#s3d .axw .axf{display:block;background:0 0/200% 100% no-repeat;scale:.78}

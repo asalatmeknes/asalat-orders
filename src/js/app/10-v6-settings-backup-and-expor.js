@@ -83,10 +83,11 @@ function setSecs(A){const dis=A?'':'disabled',n=settings.notif||{},adm=v=>v?'ا�
  <span class="lbl">ألوان التطبيق</span><div class="grid2"><label class="clr"><input type="color" data-cset="green" value="${esc(settings.green)}" ${dis}><span>اللون الأساسي</span></label><label class="clr"><input type="color" data-cset="gold" value="${esc(settings.gold)}" ${dis}><span>لون التمييز</span></label></div>${settings.green!==CDEF.green||settings.gold!==CDEF.gold?`<button class="btn" data-colorx ${dis} style="margin-top:6px">الألوان الأصلية</button>`:''}
  <div class="row"><button class="btn main" data-cosave><i data-lucide="check"></i>حفظ</button><button class="btn" data-cocancel>إلغاء</button></div>`}
  `},
- sewm:{more:1,t:'موديلات الخياطة والمخدات',ic:'scissors',c:2,admin:1,sum:'',html:()=>dfHtml(dis)},models:{more:1,t:'موديلات الخشب',ic:'shapes',c:2,admin:1,sum:'',html:()=>dfHtml(dis)},lib:{more:1,t:'مكتبة الأقمشة والخشب والألوان',ic:'swatch-book',c:2,admin:1,sum:'',html:()=>dfHtml(dis)},
+ accs:{more:1,t:'الأكسسوارات',ic:'lamp',c:2,admin:1,sum:'',html:()=>axHtml(dis)},sewm:{more:1,t:'موديلات الخياطة والمخدات',ic:'scissors',c:2,admin:1,sum:'',html:()=>dfHtml(dis)},models:{more:1,t:'موديلات الخشب',ic:'shapes',c:2,admin:1,sum:'',html:()=>dfHtml(dis)},lib:{more:1,t:'مكتبة الأقمشة والخشب والألوان',ic:'swatch-book',c:2,admin:1,sum:'',html:()=>dfHtml(dis)},
  defaults:{t:'المقاسات الافتراضية',ic:'ruler',c:2,sum:`<bdi dir="ltr">${{cm:'cm',m:'m',in:'in'}[settings.unit||'cm']}</bdi>`,admin:1,html:()=>dfHtml(dis)},
  steps:{t:'مراحل العمل',ic:'list-checks',c:3,admin:1,sum:(()=>{const D=(staff.depts||[]).filter(d=>d.name);let n=0;D.forEach(d=>SKINDS.forEach(([k])=>deptSteps(d.id,k).forEach(g=>n+=g.length)));return D.length+' أقسام · '+n+' مرحلة'})(),html:()=>''},
  att:{t:'أوقات العمل',ic:'calendar-clock',c:2,admin:1,sum:'ساعات العمل وأيام الراحة',html:()=>attSetHtml()},
+ wxd:{t:'طقس الغد',ic:'cloud-sun',c:2,sum:'',go:'wx',html:()=>''},
  wx:{t:'تنبيهات الطقس',ic:'cloud-sun',c:2,admin:1,sum:window.WX_READY&&(wxCfg()||{}).on?'مفعّلة':'متوقفة',html:()=>wxSetHtml()},
  deal:{t:'العقود والدفعات',ic:'file-text',c:1,admin:1,sum:esc(settings.lName||''),html:()=>dlSetHtml(dis)},
  prices:{t:'أسعار العرض الافتراضية',ic:'tags',c:1,admin:1,sum:'القطع والستائر والتوصيل',html:()=>oqSetHtml()},
@@ -97,11 +98,11 @@ function setSecs(A){const dis=A?'':'disabled',n=settings.notif||{},adm=v=>v?'ا�
  `},
  reset:{t:'استعادة الإعدادات الافتراضية',ic:'rotate-ccw',c:3,sum:'',html:()=>`<p class="note">تُعيد الألوان واللوغو والوحدة والترقيم والإشعارات وإعداداتك الشخصية إلى الأصل. لا تُحذف أي طلبية أو زبون أو منتج.</p><button class="btn" data-sreset>استعادة الإعدادات الافتراضية</button>`}}}
 /* 14/12: four groups, in the manager's order */
-const SET_GROUPS=[['إعدادات التطبيق',['look','notif','drafts']],['إعدادات الشركة',['company','prices','deal','att','wx','gmap','numbering']],['إعدادات الإنتاج',['steps','defaults','labels']],['إعدادات النظام',['sync','reset']]];
+const SET_GROUPS=[['إعدادات التطبيق',['look','notif','drafts']],['إعدادات الشركة',['company','prices','deal','att','wxd','wx','gmap','numbering']],['إعدادات الإنتاج',['steps','defaults','labels']],['إعدادات النظام',['sync','reset']]];
 function vSettings(){/* a page opened by its old way (settings → defaults → a model) */if(SET_SEC==='defaults'&&DFT!=='home'&&DFT!=='salon')SET_SEC=['lib','woods','fabs','fsets'].includes(DFT)?'lib':['sews','cush'].includes(DFT)?'sewm':'models';if(SET_SEC==='lib'&&!['lib','woods','fabs','fsets'].includes(DFT))DFT='lib';
  const A=isAdmin(),S=setSecs(A),cur=SET_SEC&&S[SET_SEC]&&(A||!S[SET_SEC].admin)?S[SET_SEC]:null;if(!cur||!HOLD_SECS.includes(SET_SEC))SET_HOLD=null;else if(!SET_HOLD)holdStart();
  if(!cur){SET_SEC=null;return `${back('more','المزيد')}<h2 style="margin-top:10px">الإعدادات</h2>
- ${SET_GROUPS.map(([g,ids])=>{const L=ids.filter(id=>A||!S[id].admin);return L.length?`<h3 class="stg-h">${g}</h3><div class="stg-list">${L.map(id=>{const s=S[id];return `<button class="stg-row" data-setsec="${id}"><span class="stg-ic stg-c${s.c}"><i data-lucide="${s.ic}"></i></span><span class="stg-t"><b>${s.t}</b>${s.sum?`<small>${s.sum}</small>`:''}</span><i data-lucide="chevron-left" class="stg-go"></i></button>`}).join('')}</div>`:''}).join('')}`}
+ ${SET_GROUPS.map(([g,ids])=>{const L=ids.filter(id=>A||!S[id].admin);return L.length?`<h3 class="stg-h">${g}</h3><div class="stg-list">${L.map(id=>{const s=S[id];return `<button class="stg-row" ${s.go?`data-view="${s.go}"`:`data-setsec="${id}"`}><span class="stg-ic stg-c${s.c}"><i data-lucide="${s.ic}"></i></span><span class="stg-t"><b>${s.t}</b>${s.sum?`<small>${s.sum}</small>`:''}</span><i data-lucide="chevron-left" class="stg-go"></i></button>`}).join('')}</div>`:''}).join('')}`}
  const H=cur.html(),inn=cur.more&&/class="nav prev"/.test(H);/* a page inside has its own way back: only one button */
  return `${inn?'':`${cur.more?back('more','المزيد'):'<div class="srow"><button class="nav prev" data-setsec=""><i data-lucide="chevron-right"></i>الإعدادات</button></div>'}
  <div class="stg-head"><span class="stg-ic stg-c${cur.c} stg-big"><i data-lucide="${cur.ic}"></i></span><h2>${cur.t}</h2></div>`}

@@ -69,7 +69,7 @@ function wxCard(p,d){const al=(p.al||[]).filter(a=>WXK[a.k]).sort((x,y)=>(y.l||1
   <div class="wxb" aria-hidden="true">${Array.from({length:17},(_,i)=>`<i${on(i+5)?` class="wxx l${on(i+5)}"`:''}></i>`).join('')}</div><div class="wxr"><bdi>05:00</bdi><bdi>22:00</bdi></div>
   <div class="wxn"><div${bad('wind')}><b>${+p.wind||0}</b><small>الريح كم/س</small></div><div${bad('rain')}><b>${+p.rain||0}</b><small>المطر ملم</small></div><div${bad('heat')}><b>${+p.heat||0}°</b><small>الحرارة</small></div><div${bad('fog')}><b>${p.fog?'نعم':'لا'}</b><small>ضباب</small></div></div></div>`}
 function vWx(){const c=wxCfg(),D=wxDays();
- return `${back('more','المزيد')}<div class="wxt"><h2>طقس الغد</h2>${isAdmin()?'<button class="btn" data-wx="set"><i data-lucide="settings"></i>إعدادات الطقس</button>':''}</div>
+ return `${CANW()?back('settings','الإعدادات'):back('more','المزيد')}<div class="wxt"><h2>طقس الغد</h2>${isAdmin()?'<button class="btn" data-wx="set"><i data-lucide="settings"></i>إعدادات الطقس</button>':''}</div>
  ${D.map(d=>`<h3 class="wxd">${wxDay(d.d)}</h3>${d.p.map(p=>wxCard(p,d)).join('')}`).join('')||`<div class="empty">${c&&c.on?`<span>يظهر هنا طقس الغد كل ليلة ابتداءً من الساعة</span> <bdi>${wxH(c.hh)}</bdi>`:'تنبيهات الطقس متوقفة.'}</div>`}`}
 const wxSrc=()=>'<p class="note wxs"><span>مصدر الطقس:</span> <a href="https://api.met.no/" target="_blank" rel="noopener" translate="no">MET Norway</a> <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener" translate="no">CC BY 4.0</a></p>';
 
