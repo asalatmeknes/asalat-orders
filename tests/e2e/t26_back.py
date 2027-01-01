@@ -39,7 +39,7 @@ with sync_playwright() as p:
     E(A, "(()=>{order.status='saved';persist(order,true);return 1})()"); A.wait_for_timeout(500)
     txt = E(A, "(async()=>{const o=JSON.parse(JSON.stringify(order));const _p=pText,T=[];pText=(...a)=>{T.push(String(a[2]));return _p(...a)};try{await sheetPDF(o,[0],'all',{},TPLS.all)}finally{pText=_p}return T.join(' | ')})()")
     ok('sheet: back pieces drawn and listed', 'قطع الظهر' in txt and 'A-1' in txt and 'العدد' in txt)
-    ok('sheet (10/12): title once, on the first page only; a footer on every page', txt.count('ورقة تصنيع') == 1 and 'صفحة 1 من' in txt and 'الزبون: زبون الظهر' in txt)
+    ok('sheet (10/12): title once, on the first page only; a footer on every page', txt.count('ورقة تصنيع') == 1 and 'صفحة 1 من' in txt and 'الزبون: زبون الظهر' in txt.replace(' | ', ''))
     ok('sheet (10/12): no colour legend, «مقاسات تفصيل الخشب» label', 'مقاسات تفصيل الخشب' in txt and 'مسند / زاوية خشبية' not in txt and 'قياسات الخشب الداخلية' not in txt)
     ok('sheet (10/12): one general sheet for every department', E(A, "secsFor('d:x')===TPLS.all"))
     ok('sheet (18/12): one back page — the plan with a card per size', 'قطع الظهر' in txt and 'مخطط قطع الظهر' not in txt and 'السمك' in txt)

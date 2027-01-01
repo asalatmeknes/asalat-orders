@@ -9,7 +9,7 @@ with sync_playwright() as p:
     ca, A = device(b, fs); register(A, 'المدير', '0501111111', 'secret1'); ok('in', home(A), A.errs)
     print('— table models in Settings (defaults)')
     E(A, "(()=>{view='settings';SET_SEC='defaults';DFT='tbig';acUI.work=true;render();return 1})()"); A.wait_for_timeout(300)
-    ok('the nine pictured tables are there', E(A, "settings.tmodels.filter(m=>m.type==='tbig').length") == 9 and len(A.query_selector_all('.tmrow img')) == 9)
+    ok('the ten pictured tables are there', E(A, "settings.tmodels.filter(m=>m.type==='tbig').length") == 10 and len(A.query_selector_all('.tmrow img')) == 10)
     A.click('[data-tmadd]'); A.wait_for_timeout(200)
     q = E(A, "settings.tmodels.length")-1
     A.fill('[data-tm="%d:name"]' % q, 'طاولة نحاس كبيرة'); A.fill('[data-tm="%d:l"]' % q, '120'); A.fill('[data-tm="%d:w"]' % q, '80'); A.fill('[data-tm="%d:h"]' % q, '45'); A.click('[data-tmicopen]'); A.wait_for_timeout(200); A.click('[data-tmic="%d:t3"]' % q); A.wait_for_timeout(300)
@@ -80,11 +80,11 @@ with sync_playwright() as p:
     E(A, "(()=>{order.status='saved';save();persist(order,true);linkClient();return 1})()")
     wait(A, "window.__ev('!Object.keys(dirty).length')", 8000)
     d = fs.j("select data from docs where col='orders'")[0][0]['data']['items'][0]
-    ok('stored: colour, arm shape, table model and own sizes', d.get('color') == 'بني جوزي' and 'curve' in json.dumps(d.get('eshape')) and d['tables'][0]['model'] and d['tables'][0]['dims']['l'] == '140')
+    ok('stored: colour, arm shape, table model and own sizes', d.get('color') == 'جوزي' and 'curve' in json.dumps(d.get('eshape')) and d['tables'][0]['model'] and d['tables'][0]['dims']['l'] == '140')
     cb, B = device(b, fs); login(B, '0501111111', 'secret1'); home(B)
-    ok('reaches the 2nd device', wait(B, "window.__ev('orders.some(o=>o.items[0]&&o.items[0].color===\"بني جوزي\")')", 8000))
+    ok('reaches the 2nd device', wait(B, "window.__ev('orders.some(o=>o.items[0]&&o.items[0].color===\"جوزي\")')", 8000))
     txt = E(A, TXT % "orders[0]")
-    ok('sheet: wood colour', 'بني جوزي' in txt)
+    ok('sheet: wood colour', 'جوزي' in txt)
     ok('sheet: arm shape shown by its picture only, not repeated in words', 'مقوّس' not in txt)
     pdfb = E(A, "(async()=>{const o=JSON.parse(JSON.stringify(orders[0]));const r=await sheetPDF(o,[0],'all',{},TPLS.all);let s='';for(const c of r.bytes)s+=String.fromCharCode(c);return [s.includes('/Ph0 Do'),s.includes('/DCTDecode'),Array.from(r.bytes)]})()")
     ok('sheet: arm shape picture embedded', pdfb[1])

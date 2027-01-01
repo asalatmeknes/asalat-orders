@@ -38,7 +38,7 @@ with sync_playwright() as p:
     T(W, '[data-atnew=ot]') if E(W, 'view') == 'att' and not W.query_selector('#atres') else None; W.wait_for_timeout(200); T(W, f'[data-atd="{day(1)}"]'); sel(W, 'f', 600); sel(W, 't', 660); ok('inside the working hours: not counted', 'داخل الدوام' in W.inner_text('#atres'))
     sel(W, 'f', 1380); sel(W, 't', 60); ok('past midnight', 'اليوم التالي' in txt(W) and '2 ساعة' in W.inner_text('#atres'), W.inner_text('#atres'))
     print('— weak network'); go(W); T(W, '[data-atnew=ot]'); T(W, f'[data-atd="{day(2)}"]'); sel(W, 'f', 1080); sel(W, 't', 1140); sel(W, 'oid', ''); cw.set_offline(True); W.evaluate("window.dispatchEvent(new Event('offline'))"); T(W, '[data-atsave]'); W.wait_for_timeout(300)
-    ok('without internet: kept, marked «لم تُرسل بعد»', 'لم تُرسل بعد' in txt(W)); cw.set_offline(False); W.evaluate("window.dispatchEvent(new Event('online'))"); ok('sent when the connection is back', until(lambda: row().get('f') == 1080 and row().get('t') == 1140)); a3 = row()['id']; W.wait_for_timeout(500)
+    ok('without internet: kept, marked «لم تُرسل بعد»', 'لم تُرسل بعد' in txt(W)); cw.set_offline(False); W.evaluate("window.dispatchEvent(new Event('online'))"); ok('his page is on the month of that day', E(W, 'atM()') == day(2)[:7]); ok('sent when the connection is back', until(lambda: row().get('f') == 1080 and row().get('t') == 1140)); a3 = row()['id']; W.wait_for_timeout(500)
     ok('three records, none twice', fs.j("select count(*) c from docs where col='att'")[0][0]['c'] == 3)
     ok('another worker sees nothing', E(X, 'ATT.length') == 0)
     print('— manager'); wait(A, "window.__ev('ATT.length===3')"); go(A, 'home'); T(A, '[data-ht=a]'); ok('on the home page: the three requests', A.locator('#hmain .att3 .att1').count() == 3); go(A); A.wait_for_timeout(300)
@@ -59,7 +59,9 @@ with sync_playwright() as p:
     wait(A, f"window.__ev('ATT.some(x=>x.ack===\"obj\")')"); go(A); ok('the objection is first', a1 in A.eval_on_selector('.att3 [data-atopen]', 'e=>e.dataset.atopen')); T(A, f'.att3 [data-atopen="{a1}"]'); A.wait_for_timeout(500); t = txt(A)
     ok('three choices + the steps he marked that day', 'اعتماد ساعات العامل' in t and 'عدد آخر' in t and 'إبقاء قراري' in t and 'تجميع' in t and '20:40' in t, t); A.screenshot(path=D + '09-manager-objection.png', full_page=True)
     ok('the photo opens for the manager', wait(A, "(()=>{const i=document.querySelector('.athist img');return !!i&&i.naturalWidth>0})()"))
-    go(A); T(A, '[data-attab=m]'); A.wait_for_timeout(200); ok('month: the provisional number is marked', '*' in A.inner_text('[data-atw=w1]') and '3 ساعات' in A.inner_text('[data-atw=w1]'), A.inner_text('[data-atw=w1]'))   # 2 h (provisional) + 1 h
+    go(A); T(A, '[data-attab=m]'); A.wait_for_timeout(200)
+    if day(1)[:7] != day(0)[:7]: T(A, '[data-atm="-1"]'); A.wait_for_timeout(200)   # the first of a month: yesterday is in the month before
+    ok('month: the provisional number is marked', '*' in A.inner_text('[data-atw=w1]') and '3 ساعات' in A.inner_text('[data-atw=w1]'), A.inner_text('[data-atw=w1]'))   # 2 h (provisional) + 1 h
     E(A, f"attGo('{a1}')"); A.wait_for_timeout(200); T(A, f'[data-atdo="ok:{a1}"]'); ok('the worker is right: 3 h', until(lambda: row(f"path='att/{a1}'")['h'] == 180 and row(f"path='att/{a1}'")['ack'] == 'fin'))
     print('— leave and absence'); go(W); T(W, '[data-atnew=leave]'); W.wait_for_timeout(150)
     W.fill('#atfd2', day(-3)); W.dispatch_event('#atfd2', 'change'); W.wait_for_timeout(150); ok('3 days', '3 أيام' in W.inner_text('#atres'), W.inner_text('#atres')); T(W, '[data-atsave]'); W.wait_for_timeout(200); ok('a leave needs a reason', W.query_selector('[data-atsave]') is not None); W.fill('#atfy', 'سفر عائلي'); W.screenshot(path=D + '10-worker-leave.png', full_page=True); T(W, '[data-atsave]')

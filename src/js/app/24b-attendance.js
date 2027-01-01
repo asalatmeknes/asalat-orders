@@ -131,7 +131,7 @@ function vAtt(){const M=CANW();if(!M&&!fMe())return `${back('more','المزيد
  if(ATV.p==='ot'||ATV.p==='leave'||ATV.p==='abs')return vAtForm();
  return M?vAtMgr():vAtWrk()}
 const atBack=t=>`<div class="srow"><button class="nav prev" data-atback><i data-lucide="chevron-right"></i>${t}</button></div>`;
-function vAtWrk(){const A=attAll().sort(atSort),me=A.filter(atMine),m=atM(),L=A.filter(x=>atIn(x,m)&&!atMine(x));
+function vAtWrk(){const A=attAll().sort(atSort),me=A.filter(atMine),m=atM(),L=A.filter(x=>(x._pend||atIn(x,m))&&!atMine(x));/* not sent yet: shown in every month */
  return `${back('home','الرئيسية')}<h2 style="margin-top:10px">ساعاتي</h2>${/* 26/12 (asked): the three buttons are in the + only */''}
  ${me.length?`<h3 class="ath">ينتظر ردك</h3>${me.map(x=>{const h=atLast(x,['e','u','n','ded','new']);return atCard(x,A,{act:1})+(h&&h.why?`<p class="atwhy"><span>سبب المدير:</span> ${atWhyT(h.why)}</p>`:'')}).join('')}`:''}
  ${atMonthNav()}${atSumHtml(atSum(A,m))}
@@ -217,7 +217,7 @@ function vAtForm(){const f=ATV.f,k=ATV.p,M=CANW();if(M&&f.pick&&!f.worker)return
 function atSave(){const c=atCheck(),f=ATV.f,k=ATV.p,M=CANW();if(c.miss){toast(c.miss);return}if(c.err){toast(c.err);return}if(c.hit){toast('هذا الوقت مسجل من قبل');return}
  const id=f.id||'a'+Date.now().toString(36)+rid(8),p={id,kind:k,d:f.d,why:f.why.trim()};if(M)p.worker=f.worker;
  if(k==='ot'){p.f=f.f;p.t=atEnd(f);p.oid=f.oid||''}else{p.d2=f.type==='late'?f.d:f.d2;if(k==='abs')p.type=f.type;if(f.type==='late')p.h=f.h;if(M&&k==='abs'&&f.wn)p.wn=true}
- ATV.p='';ATV.f=null;fCall('att_save',{p,p_eid:null},id,null);toast(M?'تم التسجيل':navigator.onLine?'أُرسل إلى المدير':'محفوظ، يُرسل عند عودة الاتصال');atHm();render()}
+ /* recorded for a day of another month (30/12 written on 1/1): his page opens on that month, or he would not find it */if(!M&&!f.id)ATV.m=f.d.slice(0,7);ATV.p='';ATV.f=null;fCall('att_save',{p,p_eid:null},id,null);toast(M?'تم التسجيل':navigator.onLine?'أُرسل إلى المدير':'محفوظ، يُرسل عند عودة الاتصال');atHm();render()}
 
 /* ---------- actions ---------- */
 const attAddMedia=async(kind,blob,name)=>{const a=ATV.act;if(!a||a.k!=='obj')return;if(!blob||!blob.size)return;if((a.media||[]).length>=5){toast('5 ملفات على الأكثر');return}(a.media=a.media||[]).push(await fPrep(kind,blob,name));render(true)};
