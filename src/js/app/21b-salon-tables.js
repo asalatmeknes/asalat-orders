@@ -14,7 +14,8 @@ const TBS={rect:'مستطيلة',square:'مربعة',round:'دائرية',oct:'�
    Square and regular octagon keep l = w, round keeps w = l, so l · w · h stay complete for old readers. */
 const TB_SH=['round','square','rect','oct','octl'];
 const TBF={round:[['l','القطر'],['h','الارتفاع']],square:[['w','العرض'],['h','الارتفاع']],rect:[['l','الطول'],['w','العرض'],['h','الارتفاع']],oct:[['w','العرض الكلي'],['h','الارتفاع']],octl:[['l','الطول'],['w','العرض'],['h','الارتفاع']]};
-const tmSh=m=>m&&TBF[m.sh]?m.sh:(m&&m.rd?'round':'rect');
+/* 01/01/2027: a table of the first list takes the shape of its picture until another one is chosen (an eight-sided one came out rectangular) */
+const tmSh=m=>{if(m&&TBF[m.sh])return m.sh;if(!m)return'rect';if(m.rd)return'round';const z=(TBLIB.find(x=>x[0]===m.ic)||[])[2];return z==='oct'?(num(m.l)&&num(m.w)&&num(m.l)!==num(m.w)?'octl':'oct'):'rect'};
 const tbSh=t=>t.shape||(t.rd?'round':'');
 const tbOct=sh=>sh==='oct'||sh==='octl';
 function tbMirror(o,sh,k){if(sh==='round'&&k==='l')o.w=o.l;if((sh==='square'||sh==='oct')&&k==='w')o.l=o.w}

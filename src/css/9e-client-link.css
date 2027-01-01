@@ -90,3 +90,5 @@
 .arcundo{background:none;border:0;color:#9fe0bf;font:inherit;font-weight:700;margin-inline-start:8px;pointer-events:auto}
 
 .cltl.off{opacity:.42;filter:grayscale(1);pointer-events:none}.clno{flex:1 0 100%;display:grid;gap:8px;border-radius:12px;padding:10px 12px;background:light-dark(#fdf3df,#3a2f16)}.clno p{margin:0;display:flex;gap:8px;line-height:1.45}.clno svg{flex:none;width:20px;height:20px;margin-top:2px}.clno .btn{width:100%;min-height:48px;margin:0;justify-content:center}
+/* 01/01/2027: the clients to choose from (new order, appointment) look like the page of the clients */
+.clpk{width:100%;margin:0 0 8px!important;font:inherit;text-align:start;cursor:pointer;color:inherit}.clpk .clmain{pointer-events:none}.clpk small{flex:none;color:var(--mut)}

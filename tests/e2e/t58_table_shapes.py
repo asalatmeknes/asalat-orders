@@ -9,7 +9,7 @@ with sync_playwright() as p:
     old = E(A, "settings.tmodels.findIndex(m=>!m.rd)")
     E(A, "(()=>{const m=settings.tmodels[%d];m.l='120';m.w='70';m.h='45';return 1})()" % old)
     A.click('[data-tmed="%d"]' % old); A.wait_for_timeout(300)
-    ok('five shape buttons; an old model is «مستطيلة»', len(A.query_selector_all('[data-tmsh]')) == 5 and A.query_selector('[data-tmsh="%d:rect"][aria-pressed=true]' % old) is not None)
+    ok('five shape buttons; an eight-sided picture is eight-sided', len(A.query_selector_all('[data-tmsh]')) == 5 and A.query_selector('[data-tmsh="%d:octl"][aria-pressed=true]' % old) is not None)
     ok('rectangle: الطول · العرض · الارتفاع', labels(A) == ['الطول','العرض','الارتفاع'])
     A.click('[data-tmsh="%d:square"]' % old); A.wait_for_timeout(200)
     ok('square: العرض · الارتفاع, l = w', labels(A) == ['العرض','الارتفاع'] and E(A, "settings.tmodels[%d].l===settings.tmodels[%d].w" % (old, old)))
