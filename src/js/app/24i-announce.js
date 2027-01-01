@@ -22,7 +22,6 @@ if(window.AUTH&&AUTH.ready)AUTH.ready.then(()=>{let n=0;const go=()=>{if(DB&&AUT
 const anOpen=()=>!$('#shsheet').hidden&&!!$('#shbox .anb');
 const anClose=()=>{$('#shsheet').hidden=true;ANF=null};
 const anHead=t=>`<h3 id="shtt">${t}</h3>`;
-const anCount=()=>new Set((AUTH.profiles||[]).filter(p=>p.role==='worker'&&p.status==='active').map(p=>p.uid)).size;
 /* a day and a time in Dubai → the moment */
 const anDue=f=>Date.parse(`${f.d}T${f.t}:00+04:00`);
 function anForm(){const f=ANF;cncSheet(`${anHead('إعلان للجميع')}<div class="shb anb" data-anv="form">

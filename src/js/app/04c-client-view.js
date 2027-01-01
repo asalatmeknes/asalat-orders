@@ -12,5 +12,4 @@ function cMaskClients(list,raw){if(raw)CRAW.c=list;const k=myCinfo();if(!k)retur
 /* the last copies received, so a wider permission shows the details again without waiting for a change */
 const CRAW={o:null,c:null};
 function cMaskAll(){if(!myCinfo())return;orders=cMaskOrders(CRAW.o||orders);clients=cMaskClients(CRAW.c||clients);store('asalat-orders',orders);store('asalat-clients',clients)}
-function stCiHtml(d,i){const c=d.cinfo||{};return `<div class="stnt"><b>ما يراه عمال ${esc(d.name||'القسم')} عن الزبون</b>${CINFO.map(([k,n])=>`<label class="aopt"><input type="checkbox" data-stcik="${i}:${k}" ${c[k]===false?'':'checked'}><span><b>${n}</b></span></label>`).join('')}<p class="note">اضغط «حفظ» لاعتماد التغيير.</p></div>`}
 let STCI=null;

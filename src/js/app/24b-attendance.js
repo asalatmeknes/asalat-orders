@@ -66,7 +66,6 @@ const attErr=e=>{const m=(e&&e.message)||'';return /overlap/.test(m)?'هذا ا�
 const atMine=x=>CANW()?(x.status==='w'||x.ack==='obj'):x.ack==='ask';
 /* functions, not constants: the first drawing of the app (module 22) comes before this file is read */
 function attWait(){try{return attAll().filter(x=>x.status!=='x'&&atMine(x)).length}catch(e){return 0}}
-function attHome(){if(CANW()||!fMe())return'';const n=attWait();return `<button class="dcard atthome${n?' on':''}" data-view="att"><span class="ic"><i data-lucide="calendar-clock"></i></span><span class="grow"><b>ساعاتي</b><small>${n?`<span class="cnt">${n}</span> <span>ينتظر ردك</span>`:'<span>الساعات الإضافية والإجازات</span>'}</small></span><i data-lucide="chevron-left"></i></button>`}
 function attGo(id){const x=attAll().find(y=>y.id===id);if(!x)return false;ATV.p='one';ATV.cur=id;ATV.act=null;ATV.back='';view='att';render();return true}
 
 /* ---------- pieces ---------- */

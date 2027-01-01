@@ -301,7 +301,6 @@ document.addEventListener('input',e=>{const t=e.target,d=t.dataset||{};if(d.cdw!
 /* ---- the sheet: «تفصيل المخدات» (approved 16/12) ---- */
 /* a model card: the drawing once, then one line per net size with its count */
 /* 17/12: smaller cards, three to a row, so the models fit on one page */
-const cdCardH=sizes=>112+sizes.length*34+8;
 /* 17/12 (solution 1): one card per size — the drawing at its real proportions with the cut width written on each piece, and the count in a large badge */
 const CD_SZH=94;
 /* decision of 18/12 (model 3 «العدد جانبي كبير», chosen on the interactive model): the count in a black column on the side; the cushion drawn as a
@@ -316,9 +315,6 @@ function cdSizeSVG(d,len,n,two){const W=300,H=CD_SZH,cw=58,x0=14,x1=W-cw-14,y0=1
   if(P.length>3){/* narrow pieces: the width large, the height under it */const X=(x+w/2).toFixed(1),q=cdR(p.net+2*CD_SA),z=Math.min(19,(w-4)/(q.length*.6)),nm=cdFN(p.f,two),zn=Math.max(6.5,Math.min(11,(w-3)/(nm.length*.55)));tx+=`<text x="${X}" y="${y0+25}" font-size="${z.toFixed(1)}" font-weight="700" text-anchor="middle" fill="#111111" direction="ltr">${q}</text><text x="${X}" y="${y0+41}" font-size="${Math.min(12,(w-4)/2.7).toFixed(1)}" font-weight="700" text-anchor="middle" fill="#111111" direction="ltr">×\u00a0${CD_HC}</text><text x="${X}" y="${y0+57}" font-size="${zn.toFixed(1)}" font-weight="700" text-anchor="middle" fill="#111111">${nm}</text>`;x+=w;return}
   tx+=`<text x="${(x+w/2).toFixed(1)}" y="${y0+bh/2+fs*.1}" font-size="${fs.toFixed(1)}" font-weight="700" text-anchor="middle" fill="#111111" direction="ltr">${t.replace(/ /g,'\u00a0')}</text><text x="${(x+w/2).toFixed(1)}" y="${y0+bh/2+fs*.1+ns+4}" font-size="${ns.toFixed(1)}" font-weight="700" text-anchor="middle" fill="#111111">${cdFN(p.f,two)}</text>`;x+=w});
  return g+tx+'</svg>'}
-function cdCardSVG(d,sizes){const W=300,top=112,H=cdCardH(sizes);
- return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><g transform="translate(66,2) scale(1.2)">${cdDraw(d,{lbl:true})}</g>`+
-  sizes.map(([l,n],j)=>{const y=top+22+j*34;return `<line x1="14" y1="${y+10}" x2="${W-14}" y2="${y+10}" stroke="#cfcfcf" stroke-width="1" stroke-dasharray="3 3"/><text x="${W-18}" y="${y}" font-size="23" font-weight="700" text-anchor="end" fill="#111111" direction="ltr">${cdR(l)} × ${CD_H}</text><text x="18" y="${y}" font-size="23" font-weight="700" text-anchor="start" fill="#3E5C55" direction="ltr">× ${n}</text>`}).join('')+'</svg>'}
 /* 01/01 (asked): one picture per seat for the worker — the seat with its seams, then every piece to scale with its cut sizes. The hatches are those of the sheet;
    one flower on each design piece shows where its head goes. Seats that are alike share a card, with their count */
 const cdFlw=(x,y,k,rot)=>`<g transform="translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${rot?-90:0}) scale(${k.toFixed(2)})"><path d="M0 -1 L0 11" stroke="#111111" stroke-width="1.8" fill="none"/><path d="M0 9 C-6 8 -7 4 -7 2 C-3 3 0 5 0 9 M0 7 C5 6 7 3 7 0 C3 1 0 3 0 7" fill="#111111"/><path d="M-6 -10 L-3 -6 L0 -11 L3 -6 L6 -10 C7 -3 4 0 0 0 C-4 0 -7 -3 -6 -10 Z" fill="#111111"/></g>`;
@@ -353,18 +349,6 @@ function cdSeatSVG(it,x,two){const W=700,D=num(it.depth)||75,H=num(it.height)||2
 const cdLaneS=pl=>Math.min(680/Math.max(...pl.parts.map(p=>p.len),60),440/pl.W),cdLaneH=pl=>Math.round(8+pl.W*cdLaneS(pl)+34);
 /* 17/12: one part of the layout, real scale. Faint arrows = the nap along the roll; the dark edge of a piece = its top (wall side);
    red dashed = a straight cut across the whole width; grey = fabric left over */
-function cdLaneSVG(f,pl,pi){const W=700,s=cdLaneS(pl),FW=pl.W*s,top=8,H=cdLaneH(pl),P=pl.parts[pi||0],PL=P.len,col=CD_FCOL[f],ink='#3E5C55',X=x=>10+(x-P.from)*s;
- let g=`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><rect x="10" y="${top}" width="${(PL*s).toFixed(1)}" height="${FW.toFixed(1)}" fill="#E4E1DA" stroke="#999999" stroke-width="1"/>`;
- const fs0=Math.max(10,Math.min(15,CD_HC*s*.26));
- pl.placed.filter(r=>r.x>=P.from-1e-6&&r.x<P.to-1e-6).forEach(r=>{const o=r.o,x=X(r.x),y=top+r.y*s,w=r.a*s,h=r.b*s,fill=r.rot?'#F7D9CC':o.back?'#FFFFFF':col;
-  g+=`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="${fill}" stroke="${ink}" stroke-width="1"/>`;
-  if(!o.back&&!r.rot&&!o.roll)g+=`<line x1="${(x+1.2).toFixed(1)}" y1="${y.toFixed(1)}" x2="${(x+1.2).toFixed(1)}" y2="${(y+h).toFixed(1)}" stroke="${ink}" stroke-width="2.6"/>`;
-  const num=cdR(o.cut)+((o.h||CD_HC)>CD_HC?' × '+(o.h||CD_HC):''),fs=Math.min(fs0,(w-4)/(num.length*.62),h/2.6),nm=o.name==='امتداد على الإسفنج'?'امتداد':o.name==='وجه مخدة زاوية'?'وجه زاوية':o.name||'',nf=Math.min(fs*.8,11),showN=nm&&nm.length*nf*.55<w-4&&h>fs*2.4;
-  if(fs>=6){if(showN)g+=`<text x="${(x+w/2).toFixed(1)}" y="${(y+h/2-fs*.35).toFixed(1)}" font-size="${nf.toFixed(1)}" text-anchor="middle" fill="${ink}">${esc(nm)}</text>`;
-   g+=`<text x="${(x+w/2).toFixed(1)}" y="${(y+h/2+(showN?fs*.85:fs*.35)).toFixed(1)}" font-size="${fs.toFixed(1)}" font-weight="700" text-anchor="middle" fill="#111111">${num.replace(/ /g,'\u00a0')}</text>`}});
- {const st=Math.max(14,22*s/1.6);for(let ax=10+st/2;ax<10+PL*s;ax+=st)for(let ay=top+st/2;ay<top+FW;ay+=st)g+=`<path d="M${(ax-4).toFixed(1)} ${ay.toFixed(1)} L${(ax+4).toFixed(1)} ${ay.toFixed(1)} M${(ax+1.5).toFixed(1)} ${(ay-2.5).toFixed(1)} L${(ax+4).toFixed(1)} ${ay.toFixed(1)} L${(ax+1.5).toFixed(1)} ${(ay+2.5).toFixed(1)}" stroke="${ink}" stroke-width="0.9" fill="none" opacity="0.25"/>`}
- pl.cuts.filter(c=>c>P.from+1e-6&&c<P.to-1e-6).forEach(c=>{const v=X(c).toFixed(1);g+=`<line x1="${v}" y1="${(top-7).toFixed(1)}" x2="${v}" y2="${(top+FW+7).toFixed(1)}" stroke="#c0392b" stroke-width="1.4" stroke-dasharray="5 3"/>`});
- g+=`<text x="${(10+Math.max(PL*s,600)/2).toFixed(1)}" y="${H-8}" font-size="13" font-weight="700" text-anchor="middle" fill="#333333">${pl.parts.length>1?'طول الجزء':'طول الثوب'} ${cdR(PL)} cm · عرض الثوب ${cdR(pl.W)} · الوبر على طول الثوب · بالمقياس الحقيقي</text></svg>`;return g}
 /* 18/12: the sheet's layout — black and white, a ruler of the straight cuts above the roll, each piece with its two sizes on its
    own edges (bottom = along the roll, side = across it), the left-over size in the grey, no caption under it */
 const cdLaneBH=pl=>Math.round(34+pl.W*cdLaneS(pl)+10);

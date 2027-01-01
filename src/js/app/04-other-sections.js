@@ -3,7 +3,6 @@
 function oWait(o){return !!(o&&o.vw&&!o.noFinal&&o.status!=='saved'&&o.status!=='canceled'&&!(o.items||[]).length)}
 const isDraft=o=>o.status!=='saved'&&o.status!=='canceled';
 const oNo=o=>o.no&&o.noFinal?'\u2066'+(o.noFmt?o.noFmt.p:'#')+String(o.no).padStart(o.noFmt?o.noFmt.d:3,'0')+'\u2069':'';
-const fmtTs=o=>{const t=o.ts;if(!t)return String(o.updated||'').replace(/(\d{1,2}:\d{2}):\d{2}/,'$1');const d=new Date(t),z=n=>String(n).padStart(2,'0');return `${z(d.getDate())}/${z(d.getMonth()+1)}/${d.getFullYear()} · ${z(d.getHours())}:${z(d.getMinutes())}`};
 function hMatch(o,q){q=q.trim().toLowerCase();if(!q)return true;const c=o.client||{},qd=digits(q),no=o.noFinal?String(o.no||''):'';
  if([c.name,c.nick].some(x=>String(x||'').toLowerCase().includes(q)))return true;
  if(qd&&(digits(c.phone).includes(qd)||(no&&(no===String(+qd)||String(o.no).padStart(3,'0').includes(q.replace('#','')) ))))return true;
@@ -11,9 +10,7 @@ function hMatch(o,q){q=q.trim().toLowerCase();if(!q)return true;const c=o.client
 const STAGES=[['new','في انتظار التنفيذ','#3b82f6'],['work','قيد التنفيذ','#c98a1b'],['ready','تم التنفيذ','#8b5cf6'],['done','تم التسليم','#2f9e6b']];let ofilt='all';
 /* order status: the manual one, or the one its products give when steps changed after it (model ب) */
 const stageOf=o=>{const b=o.stage||'new';if(o.status!=='saved'||b==='paused'||b==='done'||!(o.items||[]).some(it=>stFresh(o,it)))return b;if(!o.items.some(x=>itStage(o,x)!=='canceled'))return b;return autoStage(o)};
-function stTxt(o){if(o.status==='canceled')return['ملغاة','var(--hot)'];if(o.status!=='saved')return['مسودة','var(--hot)'];const s=STAGES.find(x=>x[0]===stageOf(o));return[s[1],s[2]]}
 function setStage(id,st){setOrderStatus(id,st)}
-const inFilt=o=>ofilt==='all'?true:ofilt==='draft'?isDraft(o):ofilt==='canceled'?o.status==='canceled':ofilt==='done'?o.status!=='canceled'&&stageOf(o)==='done':o.status!=='canceled'&&stageOf(o)!=='done';
 function chipOf(o){if(o.status==='canceled')return `<span class="stc cx">ملغاة</span>`;if(isDraft(o))return `<span class="stc dr"><i data-lucide="pencil"></i>مسودة</span>`;const st=STAGES.find(x=>x[0]===stageOf(o));return `<span class="stc ok"><i data-lucide="check"></i>${esc(st?st[1]:'جاهزة')}</span>`}
 function orderRow(o){if(!CANW())return orderRow.card(o);const cx=o.status==='canceled';if(oDeliv(o))return arcCan(o)&&!oArc(o)?`<div class="sw one" data-sw="${o.id}"><div class="acts"><button class="a-can" data-arcask="${o.id}"><i data-lucide="archive"></i>أرشفة</button></div>`+orderRow.card(o)+'</div>':orderRow.card(o);return `<div class="sw ${cx?'cx':''}" data-sw="${o.id}"><div class="acts">${cx?`<button class="a-res" data-restore="${o.id}"><i data-lucide="rotate-ccw"></i>استرجاع</button>`:`<button class="a-can" data-cancelo="${o.id}"><i data-lucide="ban"></i>إلغاء</button>`}<button class="a-del" data-askdel="${o.id}"><i data-lucide="trash-2"></i>حذف</button></div>`+orderRow.card(o)+`</div>`}
 orderRow.card=o=>`<div class="item ocard" data-open="${o.id}" role="button" tabindex="0" aria-label="فتح طلبية ${esc(dn(o.client))}"><span class="opw">${orderPics(o)}<span class="ono">${oNo(o)?esc(oNo(o)):'<small>رقم مؤقت</small>'}</span></span><div class="grow"><b>${esc(dn(o.client))}</b><span class="meta">${o.items.length} ${o.items.length===1?'منتج':'منتجات'}</span>${chipOf(o)}${dlvChip(o)}${cqChip(o)}</div></div>`;
@@ -22,11 +19,6 @@ function fitPages(){document.querySelectorAll('.pv').forEach(w=>{const pg=w.firs
 function trashLink(k){const n=trash[k].length;return n?`<button class="btn" data-view="trash" style="margin-top:14px;width:100%"><i data-lucide="trash-2"></i>سلة المحذوفات (${n})</button>`:''}
 const CF=[['nick','اللقب (يظهر افتراضياً)','text'],['name','الاسم الكامل','text'],['phone','الهاتف (واتساب)','tel'],['email','البريد الإلكتروني','email'],['emirate','الإمارة','emirate'],['city','المدينة','text'],['address','العنوان التفصيلي','text'],['map','رابط الموقع (خرائط Google)','url'],['note','ملاحظات','area']];
 const ordersOf=id=>orders.filter(o=>o.clientId===id&&!oWait(o));
-function staffEditor(){const dsel=v=>`<option value="">بدون قسم</option>${staff.depts.map(d=>`<option value="${esc(d.id)}" ${v===d.id?'selected':''}>${esc(d.name||'قسم بدون اسم')}</option>`).join('')}`;
- return `<h3 style="margin-top:18px">الأقسام والعمال</h3><p class="note">تُستعمل لتخصيص التسجيلات وأوراق التصنيع، وتُحفظ في قاعدة البيانات. زر <i data-lucide="file-text" style="width:16px;height:16px;vertical-align:-3px"></i> يحدد محتوى ورقة التصنيع لكل قسم.</p>
- <b style="display:block;margin-top:8px">الأقسام</b>${staff.depts.map((d,i)=>`<div class="srow" style="margin-top:6px;flex-wrap:nowrap"><input data-stf="depts:${i}:name" value="${esc(d.name)}" placeholder="اسم القسم"><button class="kebab" data-tpl="${i}" aria-label="محتوى ورقة التصنيع لقسم ${esc(d.name)}" title="محتوى ورقة التصنيع"><i data-lucide="file-text"></i></button><button class="kebab" data-stci="${i}" aria-expanded="${STCI===i}" aria-label="معلومات الزبون لقسم ${esc(d.name)}" title="معلومات الزبون"><i data-lucide="contact"></i></button><button class="kebab" data-stdel="depts:${i}" aria-label="حذف القسم"><i data-lucide="trash-2"></i></button></div>${STCI===i?stCiHtml(d,i):''}`).join('')}<button class="btn" data-stadd="depts" style="margin-top:6px"><i data-lucide="plus"></i>قسم</button>
- <b style="display:block;margin-top:12px">العمال</b>${staff.workers.map((w,i)=>`<div class="srow" style="margin-top:6px;flex-wrap:nowrap"><input data-stf="workers:${i}:name" value="${esc(w.name)}" placeholder="اسم العامل"><select data-stf="workers:${i}:dept" aria-label="قسم العامل" style="max-width:42%">${dsel(w.dept)}</select><button class="kebab stcol" data-stcol="${i}" aria-pressed="${!!w.collect}" aria-label="صلاحية تحصيل المبالغ" title="صلاحية تحصيل المبالغ"><i data-lucide="banknote"></i></button><button class="kebab" data-stnt="${i}" aria-expanded="${STNT===i}" aria-label="إشعارات العامل" title="إشعارات العامل"><i data-lucide="bell"></i></button><button class="kebab" data-stdel="workers:${i}" aria-label="حذف العامل"><i data-lucide="trash-2"></i></button></div>${STNT===i?stNtHtml(w,i):''}`).join('')}<button class="btn" data-stadd="workers" style="margin-top:6px"><i data-lucide="plus"></i>عامل</button><p class="note"><i data-lucide="banknote"></i> صلاحية تحصيل المبالغ: من يُفعّلها يمكن اختياره مسؤولاً عن التحصيل.</p>
- <div class="row"><button class="btn main" data-stsave>حفظ الأقسام والعمال</button></div>`}
 
 /* ---------- workshop PDF ---------- */
 /* ======================================================================
@@ -92,7 +84,6 @@ const I18NRX=[[/^(\d+) (طلبية|منتج|منتجات|زبون|مسودة|م�
 
 /* decision of 09/12: the manager chooses, for each worker, which notifications reach his devices; the worker only turns them on or off */
 let STNT=null;
-function stNtHtml(w,i){const off=Array.isArray(w.pushOff)?w.pushOff:[];return `<div class="stnt"><b>إشعارات ${esc(w.name||'العامل')}</b>${NT_WRK.map(k=>`<label class="aopt"><input type="checkbox" data-stntk="${i}:${k}" ${off.includes(k)?'':'checked'}><span><b>${esc(NK[k])}</b></span></label>`).join('')}<p class="note">تبقى كل الإشعارات ظاهرة له في الجرس داخل التطبيق. اضغط «حفظ» لاعتماد التغيير.</p></div>`}
 
 /* decision of 09/12: departments, workers and their permissions have their own page in «المزيد» */
 /* decision of 09/12: lists, and one page per worker / department with labelled switches; every change is saved at once */

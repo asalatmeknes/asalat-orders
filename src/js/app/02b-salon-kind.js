@@ -7,7 +7,6 @@
    · a foam salon can become a whole one: THE FOAM KEEPS ITS SIZE and the wood grows around it. it.fx = the foam lengths;
      the wall lengths follow by themselves (fxSync, called from syncR) whenever an armrest, a box, a back or a decoration changes.
    ===================================================================== */
-const SVN={full:['صالون كامل','خشب وإسفنج ومخدات وطاولات'],wood:['خشب فقط','للنجار: بدون إسفنج ولا مخدات'],foam:['إسفنج فقط','القياس مباشرة على الإسفنج']};
 const svTail=it=>sW(it)?' · خشب فقط':sF(it)?' · إسفنج فقط':'';
 const sstN=(it,i)=>i===4&&sF(it)?'قياس الإسفنج':i===7&&sF(it)?'المخدات':i===10&&!sW(it)&&!s3dOk(it)?(sF(it)?'الأقمشة':'الخشب والأقمشة'):SST[i]||'',sstL=it=>SST.map((_,i)=>sstN(it,i));
 /* a corner by its name in this version: the carpenter has no foam corner, the foam order no triangular box */
@@ -28,7 +27,6 @@ const SVA={full:['صانع الأثاث','خشب وإسفنج ومخدات وط�
 const svNow=()=>SVA[settings.salonV]?settings.salonV:'full';
 function svAcc(){const v=svNow();return `<div class="side svacc"><h3>نسخة عمل التطبيق</h3><button class="svone" data-svopen aria-haspopup="dialog"><b>${SVA[v][0]}</b><i data-lucide="chevron-down"></i></button><p class="note">تُطبَّق على كل صالون جديد عند الجميع. الطلبيات المسجّلة من قبل تبقى كما هي.</p>${v==='foam'?'<p class="note">من مراجعة الصالون يمكن تحويل طلبية الإسفنج إلى صالون كامل: يبقى الإسفنج كما هو، ويُحسب الخشب حوله.</p>':''}</div>`}
 const svSheet=()=>cncSheet(`<h3 id="shtt">نسخة عمل التطبيق</h3><div class="shb svset" role="group" aria-label="نسخة عمل التطبيق">${Object.entries(SVA).map(([k,[n,d]])=>`<button class="svcard" data-svset="${k}" aria-pressed="${svNow()===k}"><span><b>${n}</b><small>${d}</small></span><i class="svck"></i></button>`).join('')}</div><button class="btn cancel" data-cncx>إغلاق</button>`);
-const svIco=v=>`<svg viewBox="0 0 84 62" aria-hidden="true">${v!=='foam'?'<path d="M4 4h76v54H54V30H4z" fill="#E3CFA6" stroke="#4a3520" stroke-width="2"/><path d="M4 4h8v26H4zM54 50h26v8H54z" fill="#6b4a2b"/>':''}${v!=='wood'?`<path d="${v==='foam'?'M4 4h76v54H54V30H4z':'M15 8h61v39H58V26H15z'}" fill="#5a6fd6" stroke="#16203a" stroke-width="2"/>`:''}</svg>`;
 
 /* ---------- from foam to the whole salon ---------- */
 let CONV=null;const cvOn=it=>!!CONV&&CONV.uid===itemUid(it);

@@ -7,7 +7,6 @@ const TPLS={all:['wplan','mplan','iplan','wtbl','corners','arms','back','mtbl','
  qc:['wplan','mplan','iplan','wtbl','corners','arms','back','mtbl','ccut','tables','cfront','cplan','cdims','cfab','notes','recs','qc'],deliv:['wplan','mtbl','tables','cfront','cplan','cdims','contact','notes','recs']};
 const TPLN={all:'الورقة الكاملة',carp:'النجارة',sew:'الخياطة',paint:'الصبغ',qc:'معاينة الجودة',deliv:'التوصيل والتركيب'};
 const tplGuess=name=>/نجار/.test(name)?'carp':/خياط/.test(name)?'sew':/صبغ|صباغ|دهان|طلاء/.test(name)?'paint':/جود|معاين|مراقب/.test(name)?'qc':/توصيل|تركيب/.test(name)?'deliv':'all';
-function deptOf(aud){if(!aud||aud==='all')return null;if(aud.startsWith('d:'))return staff.depts.find(d=>'d:'+d.id===aud)||null;const w=staff.workers.find(x=>'w:'+x.id===aud);return w&&w.dept?staff.depts.find(d=>d.id===w.dept)||null:null}
 /* decision of 10/12: one general sheet for every department (no contact data, no QC box) */
 /* 26/12 (asked, instead of the one general sheet of 10/12): each worker gets the sheet of his own department, with its finishing page last; the manager has the complete one and
    can open any of the three. OVS says which parts the drawing leaves out; it is set for one sheet at a time (makeSheet) */

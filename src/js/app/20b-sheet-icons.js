@@ -32,13 +32,5 @@ function tableIconSVG(t,W=260,H=220,noq){const d=t.dims||{},L=num(d.l),Wd=num(d.
  return sicSvg(W,H,g+dims+hl+q)}
 
 /* armrest seen from the side, by its shape (straight / slant / curve), with its width */
-function armIconSVG(shape,width,W=200,H=200){const x0=W/2-48,x1=W/2+48,yb=H-46,yt=22,st=`fill="${SIC.wood}" stroke="${SIC.line}" stroke-width="1.6"`;
- const p=shape==='slant'?`<path d="M${x0} ${yb} L${x0} ${yt+16} L${x1} ${yt} L${x1} ${yb} Z" ${st}/>`
-  :shape==='curve'?`<path d="M${x0} ${yb} L${x0} ${yt+26} Q${x0} ${yt-6} ${W/2} ${yt} Q${x1} ${yt-6} ${x1} ${yt+26} L${x1} ${yb} Z" ${st}/>`
-  :`<rect x="${x0}" y="${yt}" width="${x1-x0}" height="${yb-yt}" ${st}/>`;
- return sicSvg(W,H,`<line x1="18" y1="${yb}" x2="${W-18}" y2="${yb}" stroke="${SIC.mute}" stroke-dasharray="4 4"/>`+p+sicDim(x0,yb+16,x1,yb+16,sicCm(width),14))}
 
 /* box (wooden storage block), seen from above, with its width */
-function boxIconSVG(width,W=200,H=200){const x0=W/2-56,x1=W/2+56,y0=26,y1=H-50,st=`fill="${SIC.woodD}" stroke="${SIC.line}" stroke-width="1.6"`;
- return sicSvg(W,H,`<rect x="${x0}" y="${y0}" width="${x1-x0}" height="${y1-y0}" rx="3" ${st}/><line x1="${x0+8}" y1="${y0+10}" x2="${x1-8}" y2="${y0+10}" stroke="${SIC.bg}" stroke-width="1.4"/>`
-  +sicTxt(W/2,(y0+y1)/2+4,'بوكس',{c:SIC.bg,s:13,w:700,ns:1})+sicDim(x0,y1+16,x1,y1+16,sicCm(width),14))}

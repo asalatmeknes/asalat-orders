@@ -59,9 +59,9 @@ with sync_playwright() as p:
     E(A, f"(()=>{{pvClose();openSheet0(orders.find(o=>o.id==='{oid}'),null);return 1}})()"); E(A, "(async()=>{const w=()=>new Promise(r=>setTimeout(r,200));for(let i=0;i<100&&!document.querySelector('[data-pvsend]:not([disabled])')&&!(PV&&PV.bytes);i++)await w();pvSendWorkers();await w();document.querySelector('#pvaud').value='d:d1';document.querySelector('#v6dlg [data-v6ok]').click();await w();return 1})()"); flushed(A); A.wait_for_timeout(500)
     E(A, "(()=>{pvClose();return 1})()")
     ok('second sheet → sheet updated', [x['k'] for x in notes(w1)][-1] == 'osheet')
-    E(A, f"(()=>{{editOrder('{oid}');order.items[0].note='قماش مخمل';order.items[1].height='270';saveOrder();return 1}})()"); flushed(A)
+    E(A, f"(()=>{{editOrder('{oid}');order.items[0].note='قماش مخمل';order.items[1].height='270';linkClient();order.status='saved';save();persist(order,true);ntEdited(order);return 1}})()"); flushed(A)
     ok('approved edit of 2 products = ONE notification', [x['k'] for x in notes(w1)].count('oedit') == 1)
-    E(A, f"(()=>{{editOrder('{oid}');saveOrder();return 1}})()"); flushed(A)
+    E(A, f"(()=>{{editOrder('{oid}');linkClient();order.status='saved';save();persist(order,true);ntEdited(order);return 1}})()"); flushed(A)
     ok('saving without changes sends nothing', [x['k'] for x in notes(w1)].count('oedit') == 1)
     for to, k in (('paused', 'opause'), ('resume', 'oresume'), ('canceled', 'ocancel')):
         A.evaluate(f"window.__ev(\"(setOrderStatus('{oid}','{to}'),1)\")"); A.wait_for_timeout(300); A.click('#v6dlg [data-v6ok]'); flushed(A)

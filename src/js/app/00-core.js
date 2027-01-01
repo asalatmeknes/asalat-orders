@@ -134,8 +134,6 @@ const blank=()=>({id:'o'+Date.now().toString(36)+Math.random().toString(36).slic
 let order=load('asalat-draft',null)||blank();
 let view='home',step=0,edit=null,sstep=0,tab='wood',selC=0,curClient=null;
 let clients=load('asalat-clients',[]);let trash=load('asalat-trash',{o:[],c:[]});const DAY=864e5,KEEP=30;
-function splitTrash(kind){const arr=kind==='o'?orders:clients,del=arr.filter(x=>x.deleted),live=arr.filter(x=>!x.deleted),ids=new Set(del.map(x=>x.id)),liveIds=new Set(live.map(x=>x.id));trash[kind]=[...del,...trash[kind].filter(x=>!ids.has(x.id)&&!liveIds.has(x.id)&&(!DB||!dbReadyK(kind)))].sort((a,b)=>b.deleted-a.deleted);if(kind==='o')orders=live;else clients=live;store('asalat-trash',trash);purge()}
-function dbReadyK(k){return k==='o'?dbReady:cliReady}
 function colOf(k){return k==='o'?'orders':'clients'}
 function hardDel(k,id){if(k==='o'&&prKeep(id)){toast('هذه الطلبية فيها عقد أو دفعات: تبقى محفوظة ولا تُحذف نهائياً');return}const gone=trash[k].find(x=>x.id===id);if(k==='o'&&gone){allMedia(gone).forEach(m=>dropMedia(m));(gone.shares||[]).forEach(sh=>{if(DB)DB.doc('shares/'+sh.sid).delete().catch(()=>{})})}clearDirty(colOf(k),id);trash[k]=trash[k].filter(x=>x.id!==id);store('asalat-trash',trash);if(DB){const c=colOf(k);inflight++;updSync();writing=writing.then(()=>DB.collection(c).doc(id).delete()).catch(()=>{}).finally(()=>{inflight--;updSync()})}}
 /* empty the bin at once: everything leaves the list now, one request per 100 documents, and the server copies still
@@ -163,7 +161,6 @@ function upsertLocal(o){const c=JSON.parse(JSON.stringify(o)),i=orders.findIndex
 function findLocal(col,id){const k=col==='orders'?'o':'c',arr=k==='o'?orders:clients;return arr.find(x=>x.id===id)||trash[k].find(x=>x.id===id)||null}
 function setLocal(col,id,f){const k=col==='orders'?'o':'c';[k==='o'?orders:clients,trash[k]].forEach(a=>a.forEach(x=>{if(x.id===id)f(x)}));if(col==='orders'&&order.id===id){f(order);store('asalat-draft',order)}store(k==='o'?'asalat-orders':'asalat-clients',k==='o'?orders:clients);store('asalat-trash',trash)}
 let inflight=0,mediaBusy=0,numbering=false;const fails=new Map(),pendGo={},chain={};
-function busyKey(col,id){return isDirty(col,id)}
 const strip=o=>{const c=JSON.parse(JSON.stringify(o||{}));delete c.rev;delete c.dev;delete c.ts;delete c.updated;delete c.resume;return JSON.stringify(c)};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function pushDoc(col,id){const key=keyOf(col,id);if(conflicts[key])return;const local=findLocal(col,id);if(!local){clearDirty(col,id);return}

@@ -32,7 +32,6 @@ function tbMiniSVG(sh,d){d=d||{};const v=k=>num(d[k])?f1(num(d[k])):(TBF[sh]||[]
  else g+=`<polygon points="${oc(50,40,44,26,9)}" ${st}/>`+ar(6,32,94,32)+tx(50,24,v('l'))+ar(72,14,72,66)+tx(72,52,v('w'));
  return `<svg class="tbmini" viewBox="0 0 100 80" width="100" height="80" role="img" aria-label="اتجاه القياسات">${g}</svg>`}
 const tbList=it=>Array.isArray(it.tables)?it.tables:[];
-const tbModels=type=>(Array.isArray(settings.tmodels)?settings.tmodels:[]).filter(m=>m&&m.name&&(!type||!m.type||m.type===type));
 const tbModelName=t=>{const m=t.model&&(settings.tmodels||[]).find(x=>x.id===t.model);return m?m.name:(t.mname||'')};
 /* 15/12: a round table (t.rd / model.rd) is written by its diameter: «Ø 100 × 45 cm» */
 const tbD1Txt=(d,rd)=>{d=d||{};if(rd){const D=num(d.l)||num(d.w),H=num(d.h);return D||H?'Ø '+(D?f1(D):'—')+' × '+(H?f1(H):'—')+'‎ cm':''}const v=[d.l,d.w,d.h].map(num);return v.some(Boolean)?v.map(x=>x?f1(x):'—').join(' × ')+'‎ cm':''};

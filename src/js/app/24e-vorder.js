@@ -5,7 +5,6 @@
    Cancelling, deleting, delivering and payments: a card with a long press. Prices and deductions stay by hand.
    ===================================================================== */
 const VD_KEY='asalat-vdraft';let VD=(d=>d&&d.at>Date.now()-12*36e5?{a:{},h:[],...(d.a?{}:{fin:1}),...d}:null)(load(VD_KEY,null));
-const VD_SH={I:'مستقيمة',L:'شكل L',U:'شكل U',O:'صالة G',P:'مضلع',R:'دائرية'};
 const vdOn=()=>!!VD&&(VD.pg?view==='new'&&order.id===VD.oid:!!$('#vdraft')&&!$('#vdraft').hidden);
 const vdKeep=()=>{if(VD){VD.at=Date.now();store(VD_KEY,VD)}else try{localStorage.removeItem(VD_KEY)}catch(e){}};
 const vdCli=()=>VD.cid?clients.find(c=>c.id===VD.cid):null;

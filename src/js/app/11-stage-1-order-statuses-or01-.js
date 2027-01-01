@@ -82,8 +82,5 @@ document.addEventListener('input',e=>{const t=e.target,d=t.dataset||{};if(d.oq!=
 function odates(o){const d=o.dates||{},L=Object.entries(DNAME).filter(([k])=>d[k]).map(([k,n])=>`<span><small>${n}</small> <b>${fmtDay(d[k])}</b></span>`);return L.length?`<div class="odates">${L.join('')}</div>`:''}
 function itemOk(o,it,st){if(!['exec','wait','work','ready','done'].includes(st))return true;const s=itStage(o,it);return st==='exec'?(s==='ready'||s==='done'):st==='wait'?s==='new':s===st}
 function repMatch(o,st){if(['exec','wait','work','ready','done'].includes(st))return!o.deleted&&o.status==='saved'&&stageOf(o)!=='paused'&&o.items.some(it=>itemOk(o,it,st));return stMatch(o,st)}
-function itemStatuses(o){if(o.status!=='saved'||!o.items.length)return'';const done=o.items.filter(it=>['ready','done'].includes(itStage(o,it))).length;
- return `<div class="side" style="margin-top:10px"><h3>حالة المنتجات</h3><div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="${o.items.length}" aria-valuenow="${done}"><i style="inline-size:${Math.round(done/o.items.length*100)}%"></i></div><p class="note"><b>${done}</b> <span>من</span> <b>${o.items.length}</b> <span>منتجات تم تنفيذها أو تسليمها</span></p>
- ${o.items.map((it,i)=>{const s=itStage(o,it);return `<div class="istrow"><b>${esc(itemName(it,i))}</b><div class="segc">${ISTS.map(([k,n])=>`<button data-istset="${o.id}:${i}:${k}" aria-pressed="${s===k}" ${s===k?'disabled':''}>${n}</button>`).join('')}</div></div>`}).join('')}</div>`}
 
 /* V7 stage 2 */

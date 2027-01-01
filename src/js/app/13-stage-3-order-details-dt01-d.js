@@ -5,10 +5,6 @@ let DT={id:null,tab:'items',menu:false,sig:''};
 const dtSig=o=>o?[o.ts||0,o.rev||0,o.status,o.stage,(o.items||[]).length,allMedia(o).length].join('|'):'';
 function dtDay(t){if(!t)return'';const d=new Date(t),z=n=>String(n).padStart(2,'0');return `${z(d.getDate())}/${z(d.getMonth()+1)}/${d.getFullYear()}`}
 function dtClient(o){return o.clientId&&clients.find(c=>c.id===o.clientId)||null}
-function dtContacts(o){const c=dtClient(o),ph=(c&&c.phone)||o.client.phone,map=c&&c.map;const b=[];
- if(ph)b.push(`<a class="btn" href="tel:${esc(digits(ph))}"><i data-lucide="phone"></i>اتصال</a>`,`<a class="btn" href="https://wa.me/${esc(waNum(ph))}" target="_blank" rel="noopener"><i data-lucide="message-circle"></i>واتساب</a>`);
- if(map)b.push(`<a class="btn" href="${esc(map)}" target="_blank" rel="noopener"><i data-lucide="map-pin"></i>الموقع</a>`);
- return b.length?`<div class="row dtcon">${b.join('')}</div>`:''}
 function dtSync(o){const p=dirty[keyOf('orders',o.id)]||allMedia(o).some(m=>!mDone(m)&&m.fail!=='big');if(!p)return'';return `<span class="dtsync ${p?'wait':'ok'}"><i data-lucide="${p?'cloud-upload':'cloud-check'}"></i>${p?'بانتظار المزامنة':'متزامنة'}</span>`}
 function vOrderView(){const o=orders.find(x=>x.id===curOrder);if(!o)return `<div class="empty">الطلبية غير موجودة.</div><div class="row"><button class="btn" data-view="orders">رجوع</button></div>`;
  if(DT.id!==o.id){DT={id:o.id,tab:'items',menu:false,sig:''}}DT.sig=dtSig(o);if(clCan(o)){if(CL[o.id]===undefined)clLoad(o.id);else if(CL[o.id]===null)setTimeout(clEnsure,0,o.id)}

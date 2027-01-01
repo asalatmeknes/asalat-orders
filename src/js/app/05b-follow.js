@@ -17,7 +17,6 @@ const FTM=Object.fromEntries(FT.map(t=>[t[0],t]));
 const FS=[['new','جديدة'],['wait','انتظار التنفيذ'],['doing','قيد التنفيذ'],['done','تم التنفيذ'],['ready','جاهزة للتوصيل'],['delivered','تم التسليم'],['closed','مكتملة'],['paused','موقوفة'],['canceled','ملغية']];
 const FSN=Object.fromEntries(FS);
 const FSTEP={collected:'تم التحصيل',start:'بدء التنفيذ',done:'تم التنفيذ',ready:'جاهزة للتوصيل',delivered:'تم التسليم',close:'إغلاق المتابعة'};
-const FNK={assign:'أُسندت إليك متابعة',edit:'عُدّلت تعليمات متابعة',done:'انتهى تنفيذ متابعة',ready:'متابعة جاهزة للتوصيل',delivered:'تم تسليم متابعة',postpone:'طلب تأجيل متابعة',problem:'إبلاغ عن مشكلة في متابعة',proposed:'متابعة جديدة سجّلها عامل',reopen:'أُعيد فتح متابعة',note:'ملاحظة جديدة على متابعة',late:'متابعة متأخرة عن موعدها'};
 /* payment of a follow-up with a fee (manager only) */
 const FPAY=[['unpaid','لم يُدفع بعد'],['paid','تم الدفع'],['approved','موافقة على التسليم دون دفع']],FPAYN={unpaid:'لم يُدفع بعد',paid:'تم الدفع',approved:'التسليم موافق عليه دون دفع',collected:'حصّله عامل التوصيل'},fPayName=x=>FPAYN[(x&&x.pstat)||'unpaid']||FPAYN.unpaid;
 /* a fee still to be paid blocks the delivery until it is collected, paid, or the manager approves */
@@ -119,7 +118,6 @@ fRebuild();
 let IREP=load('asalat-ireps',{});
 const myDept=()=>((staff.workers||[]).find(w=>w.id===fMe())||{}).dept||'';
 const irepOf=(o,it)=>((IREP[o.id]||{}).items||{})[itemUid(it)]||{};
-const irepPending=(o,it)=>fq.some(e=>e.fn==='item_done'&&e.args.p_order===o.id&&e.args.p_item===itemUid(it));
 function subFollows(){if(!DB||subFollows.on||!window.AUTH||!AUTH.active())return;subFollows.on=1;
  try{DB.collection('ireps').onSnapshot(s=>{IREP={};s.docs.forEach(d=>{const x=d.data();if(x&&x.id)IREP[x.id]=x});store('asalat-ireps',IREP);if(view==='order')render(true)},()=>{})}catch(e){}
  try{DB.collection('follows').onSnapshot(s=>{fRemote=s.docs.map(d=>d.data()).filter(f=>f&&f.id);fReady=true;fSave();fRebuild();fRender()},()=>{})}catch(e){}
@@ -138,7 +136,6 @@ if(window.AUTH&&AUTH.ready)AUTH.ready.then(()=>{const go=()=>{if(DB&&AUTH.active
 
 /* ---------- pieces of the interface ---------- */
 const fStChip=f=>`<span class="stc ${f.status==='closed'?'ok':['canceled','paused'].includes(f.status)?'cx':f.status==='new'?'dr':'fs'}">${FSN[f.status]||f.status}</span>`;
-function fThumb(f){const im=(f.media||[]).find(m=>m.kind==='image');return im?`<span class="fth"><img data-msrc="${im.id}" alt=""></span>`:`<span class="ic"><i data-lucide="${(FTM[f.type]||FTM.other)[2]}"></i></span>`}
 function fCard(f,opt={}){const c=fCardIn(f,opt);if(!fMgr()||f.deleted||opt.noSwipe)return c;const cx=f.status==='canceled';
  return `<div class="sw${cx?' one':''}" data-sw="f${f.id}"><div class="acts">${cx?'':`<button class="a-can" data-fswc="${f.id}"><i data-lucide="ban"></i>إلغاء</button>`}<button class="a-del" data-fswd="${f.id}"><i data-lucide="trash-2"></i>حذف</button></div>${c}</div>`}
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-fswc],[data-fswd]');if(!b)return;e.stopPropagation();const id=b.dataset.fswc||b.dataset.fswd,f=follows.find(x=>x.id===id);if(!f)return;
@@ -155,13 +152,6 @@ function fCardIn(f,opt={}){const t=FTM[f.type]||FTM.other,fin=ffin[f.id],amt=fMg
  ${amt?`<span class="ftags"><span class="stc cx"><i data-lucide="banknote"></i>${amt} درهم${fFeeOpen(f)?' · لم يُدفع':''}</span></span>`:''}</div></div>`}
 
 /* home: a short line, only when something is open (MG18) */
-function fMoneyLeft(){return follows.filter(f=>!f.deleted&&f.status!=='canceled'&&(fFeeOpen(f)||fDebt(f))).reduce((s,f)=>s+fLeft(fFee(f)),0)}
-function hSum(){const n=k=>orders.filter(o=>ostOf(o)===k).length,late=follows.filter(f=>!f.deleted&&fLate(f)).length,m=fMoneyLeft();
- /* 22/12 (chosen on the model): no icons, the number first; the late card turns brick only when something is late */
- const c=(k,t,v,cls='')=>`<button class="hsc${cls}" data-hsum="${k}"><b>${v}</b><span class="hsl">${t}</span></button>`;
- return `<div class="hsum">${c('new','في انتظار التنفيذ',n('new'))}${c('ready','جاهزة للتوصيل',n('ready'))}${c('late','متابعات متأخرة',late,late?' bad':'')}${c('money','مبالغ لم تُحصَّل',m?`${Math.round(m).toLocaleString('en-US')} <small>درهم</small>`:'0',m?' sum':'')}</div>`}
-function fHomeLine(){const op=follows.filter(f=>FOPEN(f.status)),late=op.filter(fLate).length;if(!op.length)return'';
- return `<button class="dcard" data-view="follows"><span class="ic"><i data-lucide="list-checks"></i></span><span class="grow"><b>المتابعات</b><small><span class="cnt">${op.length}</span> <span>مفتوحة</span>${late?` · <span class="hot">${late} متأخرة</span>`:''}${op.filter(f=>f.urgent).length?` · ${op.filter(f=>f.urgent).length} مستعجلة`:''}</small></span><i data-lucide="chevron-left"></i></button>`}
 /* order page: «المتابعات» tab = manual follow-ups + automatic missing information (unchanged) */
 function fTab(o,miss){const L=fFor(o).sort((a,b)=>(FOPEN(b.status)-FOPEN(a.status))||(b.no||0)-(a.no||0)),open=L.filter(f=>FOPEN(f.status)),done=L.filter(f=>!FOPEN(f.status));
  const canAdd=o.status==='saved'&&(fMgr()||AUTH.active());

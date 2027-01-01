@@ -234,9 +234,9 @@ const esck=e=>{if(e.key==='Escape'){{const q=document.getElementById('v6dlg');if
 el.addEventListener('click',e=>{const b=e.target.closest('[data-s3]');if(!b)return;const[c,v]=b.dataset.s3.split(':');let re=1,ch=0;
  if(c==='close'){tryClose();return}if(c==='cam'){/* 31/12 (asked): the three views in one button: a press opens the others, a choice closes it */const w=$('vw');if(!w.classList.contains('on')&&b.getAttribute('aria-pressed')==='true'){w.classList.add('on');return}w.classList.remove('on');go(v);el.querySelectorAll('[data-s3^="cam:"]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));return}if(c==='save'){if(save3()){const t=$('tag');t.textContent='تم الحفظ في الطلبية';t.hidden=false;setTimeout(()=>{if(alive)t.textContent=TAG},2200)}return}
  if(c==='undo'){it.cdes=JSON.parse(JSON.stringify(base));cdState(it);CK.forEach(k=>S[k]=base3[k]||0);Object.assign(RG,base3.rug);hxSet(base3.h);EDT.clear();fbk=fber='';JSON.parse(base7).forEach((v,i)=>{if(v)it[FK[i]]=v;else delete it[FK[i]]});it.scu=it.scu||{};it.ends=it.ends||{};it.cush=it.cush||{};const q=JSON.parse(orig.eshape);if(q)it.eshape=q;else delete it.eshape;for(const k of['front','fgap','color','wcol'])if(orig[k]===undefined)delete it[k];else it[k]=orig[k];const f=JSON.parse(base5);if(f)it.s3f=f;else delete it.s3f;dirtyO=false;sel=null;pal=false;loadPh()}
- else if(c==='x'){sel=null;pal=false;shp=null}else if(c==='pal'){pal=!!edk||!pal;sel=null;edk=''}
- else if(c==='tab'){tab=v;$('sel').scrollTop=0}else if(c==='ak')armK=v;else if(c==='gofab'){sel=null;pal=true;tab='fab'}
- else if(ro&&/^(ed|phx|ak)/.test(c))return;else if(c==='ed'){edk=v;ui();$('sel').scrollTop=0;return}else if(c==='eddone'){edk='';if(!sel&&P.sec!=='mo')pal=true}
+ else if(c==='x'){sel=null;pal=false;shp=null}else if(c==='pal'){if(!ro)return;pal=!pal;sel=null;edk=''}
+ else if(c==='tab'){tab=v;$('sel').scrollTop=0}else if(c==='ak')armK=v;
+ else if(ro&&/^(ed|phx|ak)/.test(c))return;else if(c==='ed'){edk=v;ui();$('sel').scrollTop=0;return}else if(c==='eddone'){edk=''}
  else if(c==='rg'&&!ro){const[k,n]=v.split('=');RG[k]=+n;if(k==='s')RG.w=RG.l=0;ch=1}else if(c==='rsz'&&!ro){[RG.w,RG.l]=v.split('x').map(Number);ch=1}
  else if((c==='rsw'||c==='rsl')&&!ro){const k=c[2],[,,w,l]=rugD.map(Math.round),n=Math.min(700,Math.max(80,Math.round((k==='w'?w:l)/10)*10+ +v));if(RG.s)RG.w=RG.l=n;else{RG.w=RG.w||w;RG.l=RG.l||l;RG[k]=n}ch=1}
  else if(/^(fs|fk|fb|fok|xt)$/.test(c)){if(ro)return;fber='';if(c==='xt')xt=!xt;else if(c==='fk')fbk=fbk===v?'':v;

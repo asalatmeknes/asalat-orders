@@ -52,13 +52,6 @@ function backFit(L){const n=L.length;[0,n-1].filter((v,i,a)=>a.indexOf(v)===i).f
   if(n===1){L[i]=SHEET;return}const j=i===0?1:n-2;if(L[j]+o<=SHEET){L[i]=SHEET;L[j]+=o}});return L}
 function triGeom(S,d){const r2=Math.SQRT2,c=S+d-d*r2;return{S,d,c,ok:S>d&&c>0,side:d,back:d*(r2-1),diag:c*r2,chamfer:(S-d)*r2}}
 /* decision of 10/12: pass corner card — a simple top view: the passing side runs to the wall, the other stops at it, with a red arrow */
-function passSVG(ov,st,W=300,H=270,flip){const k=1.25,d=75*k,x0=40,y0=H-36,X=x=>flip?W-x:x,R=(x,y,w,h,f)=>`<rect x="${flip?W-x-w:x}" y="${y}" width="${w}" height="${h}" fill="${f}"/>`,FO='#5a6fd6',WO='#8b6b4a',CU='#ffffff';
- const tag=(x,y,t)=>`<rect x="${X(x)-14}" y="${y-12}" width="28" height="24" rx="4" fill="#0a4040"/><text x="${X(x)}" y="${y+5}" text-anchor="middle" font-size="15" font-weight="700" fill="#ffffff">${esc(t)}</text>`;
- let s=R(x0,30,d,y0-d-30,WO)+R(x0,y0-d,W-x0-40,d,WO)+R(x0+4,34,d-8,y0-d-38,FO)+R(x0+4,y0-d+4,W-x0-48,d-8,FO)+R(x0+6,38,20,y0-d-46,CU)+R(x0+6,y0-26,W-x0-52,20,CU);
- s+=tag(x0+d/2+8,(y0-d+30)/2+10,st)+tag(x0+d+60,y0-d/2,ov);const ax1=X(W-50),ax2=X(x0+14),ay=y0-d/2;
- s+=`<defs><marker id="pr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#c0392b"/></marker></defs><line x1="${ax1}" y1="${ay}" x2="${ax2}" y2="${ay}" stroke="#c0392b" stroke-width="3" stroke-dasharray="7 5" marker-end="url(#pr)"/>`;
- s+=`<text x="${X(x0+d+(W-x0-d-40)/2)}" y="${y0-d-14}" text-anchor="middle" font-size="15" font-weight="700" fill="#c0392b">يمر ${esc(ov)} حتى الجدار</text>`;
- return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Tajawal, Arial, sans-serif">${s}</svg>`}
 /* 18/12 (sheet): the pass corner drawn as it lies on the salon plan — same directions, not a fixed picture — so the worker reads it without turning it */
 function passPlanSVG(it,i,W=300,H=270){const{F}=frames(it),[p,n]=cornersOf(it)[i],cn=it.corners[i]||{},ov=cn.over||n,st=ov===n?p:n,dir=k=>k===n?F[n].u:[-F[p].u[0],-F[p].u[1]],d=75,LO=d*2.7,LS=d*1.5;
  const uo=dir(ov),no=F[ov].n,us=dir(st),ns=F[st].n,pt=(u,a,nn,q)=>[u[0]*a+nn[0]*q,u[1]*a+nn[1]*q],RO=[pt(uo,0,no,0),pt(uo,LO,no,0),pt(uo,LO,no,d),pt(uo,0,no,d)],RS=[pt(us,d,ns,0),pt(us,d+LS,ns,0),pt(us,d+LS,ns,d),pt(us,d,ns,d)];
@@ -275,7 +268,5 @@ if(l.cls==='bpid')return `<text x="${x}" y="${y+4}" transform="rotate(${l.deg} $
  svg.innerHTML=s;
  if(wood){const ov=svg.parentElement.querySelector('.ov');if(isLF(it)&&dims.A&&dims.C&&dims.A[0]-dims.C[0]<112){const m=(dims.A[0]+dims.C[0])/2;dims.A[0]=m+56;dims.C[0]=m-56}if(ov)ov.querySelectorAll('.dimin').forEach(el=>{const p=dims[el.dataset.k];if(p){el.style.left=p[0]+'px';el.style.top=p[1]+'px'}})}}
 function drawAll(){const it=edit!=null&&order.items[edit];if(!it||it.type!=='salon')return;document.querySelectorAll('svg[data-plan]').forEach(s=>drawPlan(s,it,s.dataset.hi||null,s.dataset.plan))}
-const LEGEND=`<div class="legend"><span><i style="background:#8b6b4a;opacity:.7"></i>الخشب</span><span><i style="background:#5a6fd6"></i>الإسفنج</span><span><i style="background:#262b3d"></i>مسند / زاوية خشبية</span><span><i style="background:#6b4a2b"></i>بوكس</span></div>`;
-const legendFor=it=>backT(it)?LEGEND.replace(/<\/div>$/,`<span><i style="background:${BACKC}"></i>الظهر</span></div>`):LEGEND;
 const mini=(hi)=>`<div class="mini"><svg data-plan="mini" data-hi="${hi}" aria-hidden="true"></svg></div>`;
 

@@ -26,7 +26,6 @@ const wxNowH=()=>+new Date().toLocaleString('en-GB',{hour:'2-digit',hour12:false
 /* 30/12: the ready sentences in Darija and Egyptian too; a sentence he wrote himself stays as he wrote it */
 const WX_SAY={rain:{'ar-MA':'دخلو الحوايج للمحل وغطيو الخشب.','ar-EG':'دخّلوا الحاجة المحل وغطّوا الخشب.'},wind:{'ar-MA':'تبتو الحوايج ودخلو اللي برا.','ar-EG':'ثبّتوا الحاجة ودخّلوا اللي برّه.'},fog:{'ar-MA':'خرجو معطلين وسوقو بشوية.','ar-EG':'اتحركوا متأخر وسوقوا بالراحة.'},road:{'ar-MA':'غطيو السلعة وسوقو بشوية.','ar-EG':'غطّوا الحمولة وسوقوا بالراحة.'},heat:{'ar-MA':'شربو الما ورتاحو فالضل.','ar-EG':'اشربوا مية وارتاحوا في الضل.'}};
 const wxDo=(k,p)=>{const T=(wxCfg()||WX_DEF).T||{},q=p&&p.rd&&T.road?'road':k,t=T[q]||{};return (t.ar===WX_DEF.T[q].ar&&WX_SAY[q][langOf(prefs.lang)])||anText(t.ar||'',t)};
-const wxWhen=a=>`<span>من الساعة</span> <bdi>${wxH(a.a)}</bdi> <span>إلى الساعة</span> <bdi>${wxH(a.b)}</bdi>`;
 const wxTo=p=>`<span>في الطريق إلى</span> ${p.rd.map(e=>`<span>${esc(e)}</span>`).join('، ')}`;
 /* 26/12 (asked, chosen on the model «بطاقات تنبيه الطقس»): a warning is a big card in the middle, the first thing seen when the app is opened, from the notification or from
    its icon: «انتباه» or «خطر» (l = 1 | 2, his two limits). Nothing else can be touched before «فهمت»; then it does not come back to him, and the app is on its home page.
