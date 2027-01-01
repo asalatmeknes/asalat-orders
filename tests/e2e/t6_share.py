@@ -21,7 +21,7 @@ with sync_playwright() as p:
     cw, W = device(b, fs, w=390, h=844); login(W, '0502222222', 'temp123'); home(W)
     ok('worker: More tab shown (follow-ups, decision of 08/12)', W.evaluate("getComputedStyle(document.querySelector('.tabbar [data-view=more]')).display!=='none'"))
     W.evaluate("document.querySelector('.tabbar [data-view=more]').click()"); W.wait_for_timeout(300)
-    ok('worker More shows only المتابعات', E(W, 'view') != 'more' or W.eval_on_selector_all('.mtile', 'e=>e.map(x=>x.dataset.view)') == ['follows'])
+    m = W.eval_on_selector_all('.mtile', 'e=>e.map(x=>x.dataset.view)'); ok('worker More: the weather, his hours of work, the numbers; nothing of the manager', set(m) == {'wx', 'wtm', 'srv'}, m)
     W.screenshot(path='/tmp/wk.png')
     b.close()
 summary()

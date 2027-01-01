@@ -1,5 +1,5 @@
 from base import *
-from fixtures import SETUP
+SETUP = """(()=>{staff={depts:[{id:'carp',name:'النجارة'},{id:'sew',name:'الخياطة'}],workers:[{id:'w1',name:'حميد',dept:'carp'}]};return 1})()"""
 build(); srv = serve(); fs = FakeSupa()
 with sync_playwright() as p:
     b = launch(p)
@@ -12,17 +12,16 @@ with sync_playwright() as p:
     ok('tabs fit without scrolling', E(A, "(()=>{const t=document.querySelector('.dttabs');return t.scrollWidth<=t.clientWidth+1})()"))
     ok('no call / WhatsApp / location buttons on the order page', A.query_selector('.dthead .dtcon') is None)
     ok('no «متزامنة» when synced', 'متزامنة' not in A.inner_text('.dthead') or 'بانتظار' in A.inner_text('.dthead'))
-    ok('item status chip uses status colour', A.query_selector('.dtc .dts .stc.st-new') is not None)
-    ok('missing info label', 'معلومات ناقصة' in A.inner_text('.dtpane'))
-    ok('table has a picture', A.query_selector_all('.dtc')[1].query_selector('.dtfig .mini svg') is not None)
-    ok('name under the picture', E(A, "(()=>{const f=document.querySelector('.dtc .dtfig'),m=f.querySelector('.mini').getBoundingClientRect(),t=f.querySelector('b').getBoundingClientRect();return t.top>=m.bottom-1})()"))
+    ok('the three products to choose from, the first one open', A.locator('.dtpk').count() == 3 and A.locator('.dtpk.on').count() == 1)
+    ok('missing info label', A.locator('.dtpm').count() == 2 and 'ناقصة' in A.inner_text('.dtpane'))
+    ok('table has a picture', A.query_selector_all('.dtpk')[1].query_selector('.dtfig .mini svg') is not None)
     A.screenshot(path='/tmp/orderview.png', full_page=True)
     E(A, "(()=>{document.querySelector('[data-dtmiss$=\":2\"]').click();return 1})()"); A.wait_for_timeout(300)
     ok('missing chip shows the list', 'قياس الجدار ناقص' in A.inner_text('#v6dlg') and not A.query_selector('#v6dlg').is_hidden())
     A.click('#v6dlg [data-v6ok]'); A.wait_for_timeout(500)
     ok('«استكمال الآن» opens the wood step of that product', E(A, "view==='new'&&edit===2&&sstep===4"))
     E(A, f"(()=>{{goOrder('{oid}');return 1}})()"); A.wait_for_timeout(400)
-    cov = E(A, "(()=>{const a=document.querySelector('.dtsw .acts').getBoundingClientRect(),el=document.elementFromPoint(a.left+a.width/2,a.top+a.height/2);const w=el.closest('.dtwrap');return !!w&&getComputedStyle(w).backgroundColor!=='rgba(0, 0, 0, 0)'})()")
+    cov = E(A, "(()=>{let a2;const el=(document.querySelector('.dtsw').scrollIntoView({block:'center'}),a2=document.querySelector('.dtsw .acts').getBoundingClientRect(),document.elementFromPoint(a2.left+a2.width/2,a2.top+a2.height/2));const w=el&&el.closest('.dtwrap');return !!w&&getComputedStyle(w).backgroundColor!=='rgba(0, 0, 0, 0)'})()")
     ok('closed card hides the swipe buttons', cov)
     ok('product cards: swipe actions cancel + delete', len(A.query_selector_all('.dtsw .acts [data-icx$=":canceled"]')) == 3 and len(A.query_selector_all('.dtsw .acts [data-dtidel]')) == 3)
     E(A, "(()=>{document.querySelector('.dtsw [data-icx$=\":2:canceled\"]').click();return 1})()"); A.wait_for_timeout(300); A.click('#v6dlg [data-v6ok]'); A.wait_for_timeout(400)

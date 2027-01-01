@@ -14,6 +14,6 @@ with sync_playwright() as p:
         a = R(); ok('the text of the page', ('اختر الخشب الذي' in A.inner_text('#app')) == (v == 'wood'))
         if v == 'wood':
             ok('each piece of wood has its edge', a.count('stroke="#4a3520"') == 3, a[:400]); A.screenshot(path=f'{SH}/vr_pass.png'); A.locator('#app [data-over="0:C"]').last.click(); W(300); ok('the other side goes on: the drawing changes', R() != a); A.screenshot(path=f'{SH}/vr_pass2.png')
-        E(A, "(order.status='saved',save(),persist(order,true),1)"); W(1200); E(A, "(s3dOpen(order.id,0),1)"); W(2000); ok('360 in 3D', A.locator('#s3d [data-pt=tour]').is_visible()); A.click('#s3d [data-pt=tour]'); W(700); ok('it turns', A.get_attribute('#s3d [data-pt=tour]', 'aria-pressed') == 'true'); A.click('#s3d [data-pt=tour]'); W(200); A.screenshot(path=f'{SH}/vr_{v}.png'); E(A, "(S3D.kill(),1)")
+        E(A, "(order.status='saved',save(),persist(order,true),1)"); W(1200); E(A, "(s3dOpen(order.id,0),1)"); W(2000); ok('only looked at: «إغلاق», nothing to take back', A.locator('#s3d .s3top [data-s3=close]').count() == 1 and A.locator('#s3d .s3top [data-pt=undo]').count() == 0); ok('360 in 3D', A.locator('#s3d [data-pt=tour]').is_visible()); A.click('#s3d [data-pt=tour]'); W(700); ok('it turns', A.get_attribute('#s3d [data-pt=tour]', 'aria-pressed') == 'true'); A.click('#s3d [data-pt=tour]'); W(200); A.screenshot(path=f'{SH}/vr_{v}.png'); E(A, "(S3D.kill(),1)")
     ok('no page errors', not A.errs, A.errs[:3]); b.close()
 summary()

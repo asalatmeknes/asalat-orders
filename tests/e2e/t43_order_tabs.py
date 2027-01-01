@@ -1,5 +1,5 @@
 from base import *
-from fixtures import SETUP
+SETUP = """(()=>{staff={depts:[{id:'carp',name:'النجارة'},{id:'sew',name:'الخياطة'}],workers:[{id:'w1',name:'حميد',dept:'carp'}]};return 1})()"""
 build(); srv = serve(); fs = FakeSupa()
 with sync_playwright() as p:
     b = launch(p)
@@ -8,9 +8,9 @@ with sync_playwright() as p:
     E(A, r"""(()=>{const it=newSalon();it.shape='U';it.wood=Object.assign(it.wood,{A:'500',B:'300',C:'300'});ensure(it);
      const mk=(no,st,x)=>Object.assign({...blank(),client:{nick:'زبون '+no,name:'',phone:'05011122'+no,emirate:'دبي'},items:[JSON.parse(JSON.stringify(it))],no,noFinal:true,status:'saved',stage:st},x||{});
      orders.push(mk(10,'new'),mk(11,'new'),mk(12,'ready'),mk(13,'done'),mk(14,'new',{status:'canceled'}));orders.forEach(o=>dirty[o.id]=1);view='home';render();return 1})()"""); A.wait_for_timeout(500)
-    A.click('[data-allorders]'); A.wait_for_timeout(300)
+    E(A, "(()=>{ofilt='all';view='orders';render();return 1})()"); A.wait_for_timeout(300)
     n = lambda: len(A.query_selector_all('#olist .hcard'))
-    ok('four tabs', len(A.query_selector_all('[data-ogrp]')) == 4)
+    ok('five tabs, the archive last', [x.get_attribute('data-ogrp') for x in A.query_selector_all('[data-ogrp]')] == ['all', 'open', 'end', 'cx', 'arc'])
     ok('all tab selected, all orders shown', A.get_attribute('[data-ogrp=all]','aria-selected')=='true' and n()==5, n())
     ok('no status list in the menu', (A.click('[data-ofm=more]') or True) and A.query_selector('.ddm [data-ofst]') is None and A.query_selector('.ddm [data-ofper]') is not None)
     A.click('[data-ofm=more]'); A.wait_for_timeout(200)
@@ -25,12 +25,7 @@ with sync_playwright() as p:
     ok('ended tab: executed + delivered', n()==2, n())
     A.click('[data-ogrp=cx]'); A.wait_for_timeout(300)
     ok('canceled tab: one order, no chips', n()==1 and A.query_selector('.filt [data-ofst]') is None)
-    E(A, "(()=>{view='home';render();return 1})()"); A.wait_for_timeout(200)
-    A.click('[data-hsum=ready]'); A.wait_for_timeout(300)
-    ok('home ready card opens ended tab with executed chip', A.get_attribute('[data-ogrp=end]','aria-selected')=='true' and n()==1)
-    E(A, "(()=>{view='home';render();return 1})()"); A.wait_for_timeout(200)
-    A.click('[data-allorders]'); A.wait_for_timeout(300)
-    ok('show all resets to all tab', A.get_attribute('[data-ogrp=all]','aria-selected')=='true' and n()==5)
+    A.click('[data-ogrp=end]'); A.wait_for_timeout(200); A.click('.filt [data-ofst=ready]'); A.wait_for_timeout(200); ok('«جاهزة» alone', n()==1 and 'جاهزة' in A.inner_text('.filt')); A.click('[data-ogrp=all]'); A.wait_for_timeout(200); ok('all again', n()==5)
     A.screenshot(path='/tmp/otabs.png')
     ok('no errors', not A.errs, A.errs)
     b.close()

@@ -5,7 +5,7 @@ with sync_playwright() as p:
     ca, A = device(b, fs, w=390, h=844)
     register(A, 'المدير', '0501111111', 'secret1'); ok('in', home(A))
     E(A, "(()=>{view='settings';SET_SEC='defaults';render();return 1})()"); A.wait_for_timeout(400)
-    ok('defaults in settings', A.query_selector('[data-acwork]') is not None)
+    ok('defaults in settings: the unit and the measures only', A.query_selector('#sd') is not None and A.query_selector('[data-cunit]') is not None and A.locator('.dfsec').count() == 0)
     E(A, "(()=>{view='more';render();return 1})()"); A.wait_for_timeout(300)
     ok('«العمال والصلاحيات» tile in More', A.query_selector('.mtile[data-view=staff]') is not None)
     A.click('.mtile[data-view=staff]'); A.wait_for_timeout(300)

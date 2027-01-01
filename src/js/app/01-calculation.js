@@ -74,7 +74,7 @@ const bkCols=(it,c,k,a,b)=>{let R=[[a,b]];((c[k]||{}).boxes||[]).forEach(([p,q],
 /* where the next back piece starts: past the column when the last one ended at it */
 const bkSkip=(it,c,k,p)=>{((c[k]||{}).boxes||[]).forEach(([x,y],j)=>{const m=((it.mids||{})[k]||[])[j]||{};if(m.t==='col'&&p>x-1.5&&p<y-.5)p=y});return p};
 const midParts=(m,p)=>{const w=midW(m);if(m.t!=='dec')return[{k:m.t==='col'?'col':'box',a:p,b:p+w}];const a=num(m.aw)||(m.ar==='box'?40:10),k=m.ar==='box'?'box':'arm',s=m.sd==='s'||m.sd==='b',e=m.sd==='e'||m.sd==='b';return[...(s?[{k,a:p,b:p+a,z:'s'}]:[]),{k:'dec',a:p+(s?a:0),b:p+w-(e?a:0)},...(e?[{k,a:p+w-a,b:p+w,z:'e'}]:[])]};
-function calc(it){if(it.shape==='X')return ODX.calc(it);syncR(it);const sh=SHAPES[it.shape];if(!sh)return null;const d=num(it.depth)||75,out={};
+function calc(it){for(const k of['cush','ends','wood'])if(!it[k])it[k]={};if(it.shape==='X')return ODX.calc(it);syncR(it);const sh=SHAPES[it.shape];if(!sh)return null;const d=num(it.depth)||75,out={};
  sidesOf(it).forEach(k=>{out[k]={wood:woodEff(it,k),s:0,e:0,ded:[]}});
  const ded=(k,pos,v,lab)=>{out[k][pos]+=v;if(v)out[k].ded.push(`${f1(v)} (${lab})`)};
  (cornersOf(it)||[]).forEach(([p,n],i)=>{const c=it.corners[i]||{};
