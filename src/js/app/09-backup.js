@@ -41,7 +41,7 @@ setInterval(()=>{try{bkAuto()}catch(e){}},3600e3);
    V6 — statistics (IS01–IS24, IS33). No financial figures anywhere.
    ====================================================================== */
 const PERS=[['today','اليوم'],['yday','أمس'],['week','هذا الأسبوع'],['month','هذا الشهر'],['pmonth','الشهر السابق'],['year','هذه السنة'],['all','جميع الفترات'],['custom','فترة مخصصة']];
-const STS=[['exec','المنفذة (تم التنفيذ + تم التسليم)'],['wait','في انتظار التنفيذ'],['work','قيد التنفيذ'],['ready','تم التنفيذ'],['done','تم التسليم'],['canceled','ملغية'],['paused','موقوفة مؤقتاً'],['draft','مسودة'],['deleted','محذوفة'],['all','جميع الحالات']];
+const STS=[['exec','المنفذة (جاهزة + مُسلّمة)'],['wait','في انتظار التنفيذ'],['work','قيد التنفيذ'],['ready','جاهزة'],['done','مُسلّمة'],['canceled','ملغية'],['paused','موقوفة مؤقتاً'],['draft','مسودة'],['deleted','محذوفة'],['all','جميع الحالات']];
 let SS={per:'all',from:'',to:'',st:'exec',menu:null,drill:null,tab:'ov'};
 function perRange(p,from,to){const n=new Date(),d0=x=>{const d=new Date(x);d.setHours(0,0,0,0);return d.getTime()},D=864e5,t=d0(n);
  if(p==='today')return[t,t+D-1];if(p==='yday')return[t-D,t-1];if(p==='week'){const w=(n.getDay()+6)%7;return[t-w*D,t+D-1]}if(p==='month')return[new Date(n.getFullYear(),n.getMonth(),1).getTime(),t+D-1];

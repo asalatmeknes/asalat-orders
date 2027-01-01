@@ -1,11 +1,12 @@
 /* ======================================================================
    V7 · stage 1 — order statuses (OR01–OR30, NO31 product status)
    ====================================================================== */
-const OSTS=[['new','في انتظار التنفيذ'],['work','قيد التنفيذ'],['ready','تم التنفيذ'],['done','تم التسليم'],['paused','موقوفة مؤقتاً'],['canceled','ملغية']];
+const OSTS=[['new','في انتظار التنفيذ'],['work','قيد التنفيذ'],['ready','جاهزة'],['done','مُسلّمة'],['paused','موقوفة مؤقتاً'],['canceled','ملغية']];
 const ISTS=OSTS.filter(x=>x[0]!=='canceled'&&x[0]!=='paused');
 const ostOf=o=>o.status==='canceled'?'canceled':isDraft(o)?'draft':stageOf(o);
 const ostName=k=>k==='draft'?'مسودة':(OSTS.find(x=>x[0]===k)||[,k])[1];
-const itName=k=>k==='canceled'?'ملغى':ostName(k);
+/* 01/01/2027 (asked): one name everywhere, the one of the steps of the order: «جاهزة», «مُسلّمة»; for a product «جاهز», «مُسلّم» */
+const itName=k=>({canceled:'ملغى',ready:'جاهز',done:'مُسلّم'}[k])||ostName(k);
 const DKEY={work:'start',ready:'finish',done:'delivered',canceled:'canceled',paused:'paused'};
 const DNAME={start:'بدء التنفيذ',finish:'انتهاء التنفيذ',delivered:'التسليم',canceled:'الإلغاء',paused:'الإيقاف المؤقت'};
 async function canStatus(){return settings.statusAdmin?await needAdmin():true}
