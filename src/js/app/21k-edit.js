@@ -36,7 +36,7 @@ function pvItem(){const it=newSalon();delete it.sv;delete it.d3w;it.shape='L';it
  it.tables=[{type:'tbig',qty:'1',dims:{l:'100',w:'100',h:'45'}}];it.cush={};const c=calc(it);sidesOf(it).forEach(k=>c[k].segs.forEach(g=>{const m=g.ns&&g.len>200?1:0;it.cush[g.key]={n:String(Math.max(1,Math.round((g.len-28*m)/84))),at:g.len,sd:m}}));
  const s=fsAll().find(x=>x.A&&x.B&&x.C);if(s){for(const k of['A','B','C'])fbPut(it,k,fbGet(s[k]));it.s3c={...(it.s3c||{}),h:Object.fromEntries(['A','B','C'].map(k=>[k,fbHex((fbGet(s[k])||{}).h)]))}}
  it.cdes={all:'m1',ov:{},lib:{},ext:{},mad:{},cf:{}};cdList(it,calc(it)).forEach(q=>{it.cdes.ov[q.key]='m1'});it.scu={};it.uid='pv';return it}
-const pvKind=()=>{if(view!=='settings')return'';const e=edNow();return e?e.k:SET_SEC==='accs'?AXK:SET_SEC==='lib'?'front':DFT==='small'?'small':'cush'};
+const pvKind=()=>{if(view!=='settings')return'';const e=edNow();return e?e.k:SET_SEC==='accs'?AXK:DFT==='fronts'?'front':DFT==='small'?'small':'cush'};
 /* what this page puts on the salon: fields of the product, and the size of the rug */
 function pvPatch(b){const k=pvKind(),e=edNow(),d=e&&e.d,o=edCp(b);o.s3f=o.s3f||{};
  if(d&&d.id)LPV[k]=d.id;if(k==='cush'&&!d){const m=cdAll().find(x=>x.id===LPV.cush)||cdAll()[0];if(m)Object.keys(o.cdes.ov).forEach(q=>{o.cdes.ov[q]=m.id});o.scu={hide:1}}if(k==='cush'&&d){o.cdes.lib={pv:{...d,id:'pv'}};Object.keys(o.cdes.ov).forEach(q=>{o.cdes.ov[q]='pv'});o.scu={hide:1}}

@@ -224,7 +224,7 @@ function syncOrdersFromClient(c){const s=snap(c),same=o=>JSON.stringify(snap(o.c
  orders.forEach(o=>{if(o.clientId===c.id&&!same(o)){o.client=snap(c);upsertLocal(o);writeDoc('orders',o)}});
  let tc=false;trash.o.forEach(o=>{if(o.clientId===c.id&&!same(o)){o.client=snap(c);tc=true;writeDoc('orders',o,true)}});if(tc)store('asalat-trash',trash);if(order.clientId===c.id){order.client=snap(c);store('asalat-draft',order)}}
 function migrate(){if(migrated)return;migrated=true;setTimeout(fixCnos,800);orders.forEach(o=>{if(o.clientId||(!o.client.name&&!o.client.nick&&!o.client.phone))return;let c=findClient(o.client);if(!c){c=newClient(o.client);persistClient(c)}o.clientId=c.id;upsertLocal(o);writeDoc('orders',o)})}
-const save=()=>{lastEdit={id:order.id,t:Date.now()};refreshMissing(order);order.updated=new Date().toLocaleString('ar-MA');order.ts=Date.now();store('asalat-draft',order);persist(order)};
+const save=()=>{lastEdit={id:order.id,t:Date.now()};fcOrder(order);refreshMissing(order);order.updated=new Date().toLocaleString('ar-MA');order.ts=Date.now();store('asalat-draft',order);persist(order)};
 try{if(window.claude&&claude.use)claude.use('db').then(d=>{DB=d;if(!DB)return;if(WM)return;subStaff();subSettings();subBackups();subUsers();subFollows();if(session){const u=me();if(u)acTouch(u)}let tm=setTimeout(()=>{if(!dbReady&&view!=='new')toast('تعذّر الوصول إلى الطلبيات المحفوظة الآن')},10000);
  DB.collection('orders').onSnapshot(snap=>{const part=!!snap.metadata.partial;let raw=snap.docs.map(x=>x.data()).filter(o=>o&&o.id&&o.client&&Array.isArray(o.items));if(!CANW()&&part&&CRAW.o){const s=new Set(raw.map(o=>o.id));raw=[...raw,...CRAW.o.filter(o=>o.arc&&!s.has(o.id))]}
   if(!part)ARC_OK=true;const remote=cMaskOrders(raw,!CANW());const push=mergeCol('orders',remote,part);
@@ -255,11 +255,12 @@ const toast=m=>{if(SAVEMSG.test(m)&&Date.now()-lastBtnT<4000){const b=likeBtn(la
  const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2200)};
 /* 19/12: height = the foam (it was called «ارتفاع القاعدة»); front = the wooden front, fgap = its distance from the floor (older orders: 17 and 3) */
 const FRONT_H=17,FRONT_GAP=3;
-/* 26/12 (asked): a new salon starts all plain (سامبل, model م3): its cushions, its corners and the small cushions, until a design is chosen in 3D. cdes.u = started plain (it travels with the designs, to the client's page too) */
+/* 26/12 (asked): a new salon starts all plain (سامبل, model م3): its cushions, its corners and the small cushions, until a design is chosen in 3D. cdes.u = started plain (it travels with the designs, to the client's page too).
+   02/01 (his rules): no longer plain: the large cushions, the foam and the corners are laid out by 21n-first-cloth.js (cdes.ar), the small ones still start plain */
 /* 27/12 (asked): a new salon starts with a front and a colour of the wood, the ones the 3D page shows; he changes them there before the client sees it */
 const wdDef=()=>{const w=woodFind('جوزي')||woodAll()[0];return{color:w.n,wcol:{n:w.n,h:w.h},s3c:{fr:0,fk:1}}};
 /* d3w: nobody has saved its 3D yet; the client's link waits for it (13d-client-link.js) */
-const newSalon=()=>({type:'salon',d3w:1,...(settings.salonV==='foam'?{}:wdDef()),...(settings.salonV==='wood'?{sv:'w'}:settings.salonV==='foam'?{sv:'f'}:{}),shape:'',depth:settings.depth,height:settings.height,front:settings.frontH||'17',fgap:settings.frontGap??'3',wood:{A:'',B:'',C:'',D:''},corners:[],ends:{},cush:{},cdes:{all:'m3',u:1,...(typeof smDef==='function'?smDef():{})},cdreq:1,note:'',uid:'i'+rid(10),...(typeof swDef==='function'&&swDef().k!=='n'?{sew:swCopy(swDef())}:{})});
+const newSalon=()=>({type:'salon',d3w:1,...(settings.salonV==='foam'?{}:wdDef()),...(settings.salonV==='wood'?{sv:'w'}:settings.salonV==='foam'?{sv:'f'}:{}),shape:'',depth:settings.depth,height:settings.height,front:settings.frontH||'17',fgap:settings.frontGap??'3',wood:{A:'',B:'',C:'',D:''},corners:[],ends:{},cush:{},cdes:{all:'m3',ar:{},...(typeof smDef==='function'?smDef():{})},cdreq:1,note:'',uid:'i'+rid(10),...(typeof swDef==='function'&&swDef().k!=='n'?{sew:swCopy(swDef())}:{})});
 function ensure(it){const cs=cornersOf(it)||[];if(it.shape==='P'){while(it.corners.length<cs.length)it.corners.push({type:'poly',a:settings.corner,b:settings.corner});it.corners.forEach(c=>{c.type='poly';c.b=c.a})}
  while(it.corners.length<cs.length)it.corners.push({type:'cushion',a:settings.corner,b:settings.corner});it.corners.length=cs.length;
  cs.forEach(([p,n],i)=>{const c=it.corners[i];if(c.over!==p&&c.over!==n)c.over=n==='A'?n:p});

@@ -1,4 +1,4 @@
-/* Asalat Orders — the 3D salon for the client page, built 20270102130951 by build.py from src/js/app. Do not edit. */
+/* Asalat Orders — the 3D salon for the client page, built 20270102182350 by build.py from src/js/app. Do not edit. */
 (()=>{
 const settings={},load=(k,d)=>d,store=()=>{},itemUid=()=>"",itemTitle=()=>"",askDlg=async()=>false;let S3D=null;const SV=g=>{if(!g.sv&&(g.etype||{}).sv)g.sv=g.etype.sv;return g};let GBL=null;const GBC={},s3get=async id=>/^gp/.test(id)&&GBL?GBC[id]||(GBC[id]=GBL(id).catch(()=>{delete GBC[id];return""})):"",s3put=()=>{};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -37,7 +37,8 @@ const eDecor=(it,e)=>!sF(it)&&((it.etype||{})[e]==='decor')?num((it.dlen||{})[e]
 const eW=(it,e)=>eKind(it,e)==='none'?0:num((it.ends||{})[e]);
 const ENDS={X:[],R:[['A','s'],['A','e']],I:[['A','s'],['A','e']],L:[['A','s'],['B','e']],U:[['C','s'],['B','e']],O:[]};
 const FRONT_H=17,FRONT_GAP=3;
-/* 26/12 (asked): a new salon starts all plain (سامبل, model م3): its cushions, its corners and the small cushions, until a design is chosen in 3D. cdes.u = started plain (it travels with the designs, to the client's page too) */
+/* 26/12 (asked): a new salon starts all plain (سامبل, model م3): its cushions, its corners and the small cushions, until a design is chosen in 3D. cdes.u = started plain (it travels with the designs, to the client's page too).
+   02/01 (his rules): no longer plain: the large cushions, the foam and the corners are laid out by 21n-first-cloth.js (cdes.ar), the small ones still start plain */
 /* 27/12 (asked): a new salon starts with a front and a colour of the wood, the ones the 3D page shows; he changes them there before the client sees it */
 const SIDEC=28,CUSH_MIN=78,CUSH_MAX=90,CUSH_X=100,CUSH_MIN2=75;
 /* 18/12: a count is recorded with the foam length it was chosen for (cush.at); if that length changes, the count is dropped and asked again.
@@ -173,7 +174,7 @@ function cdCorners(it){if(it.shape==='X')return ODX.cor(it);const d=num(it.depth
    one back (foam length × foam height, + the seam) and two ends (foam width × foam height, + the seam). A curved piece is not a rectangle: its cut is not known yet */
 const SC_Z=[['عنابي','#8e1230'],['ذهبي','#b8954a'],['زيتي','#5d6238'],['كحلي','#1d2f5c'],['زمردي','#0f5a4c'],['بني','#5f4330'],['وردي','#b9838a'],['أسود','#26262a']],SC_D={m:{s:'v',f:'B',b:'z0'},f:{s:'h',f:'B',b:'C'},b:{s:'p',f:'B',b:'z0'}},SC_M={m:[60,30,13],f:[45,45,14],b:[50,50,14]},SC_S={p:'كاملة',h:'مقسومة',v:'ظرف'};
 /* 02/01/2027: the usual sizes of the day the order was made (21m-smalls.js); x = this kind is not put by itself */
-const SC_NM={m:'مستطيلة',f:'مربعة أمامية',b:'مربعة خلفية'},scKind=k=>k[0]==='m'?'m':k.slice(-1),scLookOf=(it,k)=>({...(k[0]==='n'&&k.slice(-1)==='f'?{s:'p',f:'A',b:'A'}/* 30/12 (asked): the front one beside the armrest is in A */:(it.cdes||{}).u?{s:'p',f:'C',b:'C'}:SC_D[scKind(k)]),...smOwn(it,k),...((it.scu||{}).k||{})[scKind(k)],...((it.scu||{}).o||{})[k]}),smOwn=(it,k)=>{const q=((it.cdes||{}).sm||{})[scKind(k)];return q&&!q.x?q:{}},scOffOf=(it,k)=>{const o=((it.scu||{}).off||{})[k];return o!=null?!!o:!!(((it.cdes||{}).sm||{})[scKind(k)]||{}).x},scSz=(k,L)=>L&&Array.isArray(L.z)?L.z:SC_M[k],scNm=(k,L)=>L&&L.n||SC_NM[k],scFN=(f,two)=>f[0]==='z'?'سادة '+SC_Z[+f.slice(1)][0]:cdFN(f,two);
+const SC_NM={m:'مستطيلة',f:'مربعة أمامية',b:'مربعة خلفية'},scKind=k=>k[0]==='m'?'m':k.slice(-1),scLookOf=(it,k)=>({...(k[0]==='n'&&k.slice(-1)==='f'?{s:'p',f:'A',b:'A'}/* 30/12 (asked): the front one beside the armrest is in A */:(it.cdes||{}).u||(it.cdes||{}).ar/* 02/01: his rules lay out the large ones only */?{s:'p',f:'C',b:'C'}:SC_D[scKind(k)]),...smOwn(it,k),...((it.scu||{}).k||{})[scKind(k)],...((it.scu||{}).o||{})[k]}),smOwn=(it,k)=>{const q=((it.cdes||{}).sm||{})[scKind(k)];return q&&!q.x?q:{}},scOffOf=(it,k)=>{const o=((it.scu||{}).off||{})[k];return o!=null?!!o:!!(((it.cdes||{}).sm||{})[scKind(k)]||{}).x},scSz=(k,L)=>L&&Array.isArray(L.z)?L.z:SC_M[k],scNm=(k,L)=>L&&L.n||SC_NM[k],scFN=(f,two)=>f[0]==='z'?'سادة '+SC_Z[+f.slice(1)][0]:cdFN(f,two);
 const scMidOf=(it,c)=>{const L=cdList(it,c),R=[];L.forEach((q,i)=>{const n=L[i+1],a=q.seg.a+SIDEC*(q.seg.sdS||0)+q.i*q.seg.cs+q.len;if(!n||n.side!==q.side)return;const b=n.seg.a+SIDEC*(n.seg.sdS||0)+n.i*n.seg.cs;if(Math.abs(b-a)<3)R.push({key:'m:'+q.key,side:q.side,x:(a+b)/2})});
  /* 21/12 (asked): also between the corner cushion and the large one beside it (corner without a box: both sides; «تداخل»: the side that stops), never where the two corner cushions meet */
  const ed=(k,x)=>L.some(q=>{const a=q.seg.a+SIDEC*(q.seg.sdS||0)+q.i*q.seg.cs;return q.side===k&&(Math.abs(a-x)<6||Math.abs(a+q.len-x)<6)}),add=(i,k,x)=>{if(ed(k,x))R.push({key:`m:co:${i}:${k}`,side:k,x})};

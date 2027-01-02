@@ -1569,6 +1569,8 @@ body.ro.wfab .tabbar [data-view="new"]{display:flex!important}body.ro.wfab .tabb
 #srv .c,#srv .sm,#srv .mo,#srv .gr button{color:#12302f}#srv h2.pt{font-size:26px;margin:12px 0 2px}#srv .acts{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:9px;margin:0 0 14px}#srv .acts button{min-height:50px;border:0;border-radius:15px;background:var(--l);color:var(--g);font:inherit;font-weight:700;cursor:pointer}#srv .acts .go1{background:#b8954a;color:#1b1405}
 #srv .swr{display:flex;align-items:center;gap:12px;min-height:52px;border-bottom:1px solid var(--b);font-weight:500}#srv .swr span{flex:1}#srv .swr input{width:24px;height:24px;min-height:24px;accent-color:var(--g)}
 #srv .a svg,#srvdg .a svg{flex:none}#srvdg{border:0;padding:0;margin:auto auto 0;width:100%;max-width:520px;max-height:92dvh;border-radius:22px 22px 0 0;background:#fff;direction:rtl;overflow:auto}#srvdg::backdrop{background:#0009}#srvdg .d{padding:16px 16px max(18px,env(safe-area-inset-bottom,0px))}
+/* the row «الواجهات» in the wood models */
+.dfic.dfpic .lbf{width:44px;height:34px;border-radius:6px}
 
 /* «الموردين» and the foam message (27/12): the page (#sup) and its window (#supdg) */
 #sup,#supdg{--g:light-dark(#0A4040,#d1af82);--og:light-dark(#fff,#0A2E2E);--l:light-dark(#e1ebe8,#17403c);--b:light-dark(#cfd8d5,#2c4e4c);--m:light-dark(#4d6562,#a8bab7);--p:light-dark(#fff,#0f2b2a);--w:light-dark(#f3e6c4,#4a3a14);--wi:light-dark(#5c4310,#f3e0b0);font-size:calc(16px*var(--fs,1));line-height:1.4;color:var(--ink)}
