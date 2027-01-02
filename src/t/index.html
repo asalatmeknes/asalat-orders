@@ -602,6 +602,7 @@ input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;displa
   if (gs.length) {
     const js = document.createElement('script'); js.src = '../js/salon3d.js?v=__BUILD__';
     js.onload = () => setTimeout(async () => { for (let n = 0; n < gs.length; n++) {
+      if (SALON3D.mesh) SALON3D.mesh(id => rpc('client_photo', { p_token: tk, p_id: id }, 60000).then(r => r && r.m || ''));  /* 02/01/2027: the 3D file of a chandelier or a vase, when the salon is opened */
       if (SALON3D.miss && SALON3D.miss(gs[n].g)) continue;  /* 21/12: shown always, so a salon with missing measurements is left out */
       const it = gs[n], ph = g => SALON3D.photos(g, id => rpc('client_photo', { p_token: tk, p_id: id }, 20000).catch(() => null)), im = await ph(it.g);
       let url = ''; try { url = SALON3D.shot(it.g, 480, 360, im); } catch (e) { console.warn(e); }

@@ -1,7 +1,7 @@
 /* =====================================================================
    02/01/2027 (asked): a chandelier or a vase from a 3D file. Only .glb is read: one file with the shape and its colours inside. It is made light once, here, on the phone of the manager
    (at most GB_MAX triangles, pictures of at most 512), and kept like a photo (s3ph/<id>); the accessory has only {id} and a picture of it, which is what shows
-   until the shape has arrived, and on the client's page. One thing = height 1, standing on y = 0, centred:
+   until the shape has arrived. The client's page reads it too, only for what his own order uses (client_photo). One thing = height 1, standing on y = 0, centred:
    {v:1, r: width ÷ height, P:[{n: points, p: places, o: directions, t: where on the picture, k: colours of the points, i: triangles, c: colour, m: metal 0–1, x: picture}]}
    ===================================================================== */
 const GB_MAX=24000;

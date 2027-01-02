@@ -240,6 +240,14 @@ begin
   select data into o from public.docs where path = 'orders/' || l.order_id;
   if o is null or o ? 'deleted' or coalesce(o->>'status','') not in ('saved','draft') or (o->>'status' = 'draft' and public.deal_client(l.order_id) is null) then return null; end if;
   if coalesce(public.deal_client(l.order_id)->>'phase','open') <> 'open' and not coalesce((public.deal_client(l.order_id)->>'d3')::boolean,false) then return null; end if;   -- 23/12
+  -- 02/01/2027: the 3D file of a chandelier or a vase that this order uses (its copy in s3acc.x, of the salon or of one of its looks): {m}
+  if exists (select 1 from jsonb_array_elements(coalesce(o->'items','[]'::jsonb)) it, lateral (select it->'s3acc'->'x' x union all select lo->'d'->'s3acc'->'x' from jsonb_array_elements(case when jsonb_typeof(it->'looks') = 'array' then it->'looks' else '[]'::jsonb end) lo) z,
+                 jsonb_each(case when jsonb_typeof(z.x) = 'object' then z.x else '{}'::jsonb end) f
+                 where it->>'type' = 'salon' and f.value->'g'->>'id' = p_id) then
+    select data into d from public.docs where path = 's3ph/' || p_id;
+    if d is not null and (d->>'u') like '{"v":1,%' then return jsonb_build_object('m', d->'u'); end if;
+    return null;
+  end if;
   if not exists (select 1 from jsonb_array_elements(coalesce(o->'items','[]'::jsonb)) it, lateral (select it->'s3f' x union all select lo->'d'->'s3f' from jsonb_array_elements(case when jsonb_typeof(it->'looks') = 'array' then it->'looks' else '[]'::jsonb end) lo) z,
                  jsonb_each(case when jsonb_typeof(z.x) = 'object' then z.x else '{}'::jsonb end) f
                  where it->>'type' = 'salon' and f.key in ('A','B','C','D','W','R') and f.value->>'id' = p_id) then return null; end if;

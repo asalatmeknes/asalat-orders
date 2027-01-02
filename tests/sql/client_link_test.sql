@@ -86,6 +86,18 @@ select 'L33 the looks, his salon place, the one shown' t, j->'items'->1->>'i'='1
 select 'L34 heights: the settings and this salon''s own; small cushions kept' t, j->'items'->1->'g'->'mh'='{"m1":"60","m2":"70"}' and j->'items'->1->'g' ? 'scu' ok from lv;
 select 'L35 nothing private in the looks' t, j::text not like '%سر%' and j::text not like '%javascript%' and j::text not like '%fsel%' and j::text not like '%price%' ok from lv;
 select 'L36 the photo of a look, not another one' t, public.client_photo((select tk from k3),'pB')->>'u' like '%BB' and public.client_photo((select tk from k3),'pC') is null ok;
+-- 02/01/2027: the 3D file of an accessory: only one this order uses, only a 3D file
+reset role; insert into docs(path,data) values('s3ph/gpA','{"id":"gpA","u":"{\"v\":1,\"r\":1,\"P\":[]}"}'),('s3ph/gpB','{"id":"gpB","u":"{\"v\":1,\"r\":1,\"P\":[]}"}'),('s3ph/gpC','{"id":"gpC","u":"secret"}');
+create temp table ob as select data from docs where path='orders/o1';
+update docs set data = jsonb_set(data,'{items,1,s3acc}','{"tb":"x1","x":{"x1":{"n":"v","g":{"id":"gpA"}},"x2":{"g":{"id":"gpC"}},"x3":{"g":{"id":"pC"}}}}') where path='orders/o1'; set role anon;
+select 'L36a the 3D file of his vase' t, public.client_photo((select tk from k3),'gpA')->>'m' like '{"v":1,%' ok;
+select 'L36b not one of another order' t, public.client_photo((select tk from k3),'gpB') is null ok;
+select 'L36c nothing that is not a 3D file' t, public.client_photo((select tk from k3),'gpC') is null and public.client_photo((select tk from k3),'pC') is null ok;
+select 'L36d nothing with a wrong link; photos as before' t, public.client_photo('abcdefghijklm','gpA') is null and public.client_photo((select tk from k3),'pB')->>'u' like '%BB' ok;
+reset role; update docs set data = (select data from ob) where path='orders/o1';
+update docs set data = jsonb_set(data,'{items,1,looks,1,d,s3acc}','{"x":{"x1":{"g":{"id":"gpB"}}}}') where path='orders/o1'; set role anon;
+select 'L36e of one of his looks' t, public.client_photo((select tk from k3),'gpB')->>'m' is not null ok;
+reset role; update docs set data = (select data from ob) where path='orders/o1'; set role anon;
 select 'L37 he agrees to the second look' t, public.client_design((select tk from k3), j->'dz'->>'v', true, null, '{"1":1,"0":1,"9":0,"x":2}')->'dz'->>'st'='ok' ok from lv;
 reset role; select 'L38 the order takes it, nothing else' t, i->>'color'='أبيض' and i->'s3f'->'A'->>'id'='pB' and i->'fsel'->>'n'='340' and (i->'fsel'->>'ok')::bigint>1 and not i ? 'price' and i->'wood'->>'A'='400' and i->>'look'='1' and i->>'lookId'='l2' and not i ? 'mh' and data->'items'->0='{"uid":"b","type":"curtain"}' and data->'dz'->'g'=public.order_design(data) ok from (select data, data->'items'->1 i from docs where path='orders/o1') x;
 update docs set data = jsonb_set(data,'{items,1,looks,0,id}','"l9"') where path='orders/o1'; set role anon;
