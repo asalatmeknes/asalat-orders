@@ -1,4 +1,4 @@
-/* Asalat Orders — built 20270102121213 from src/js/app (103 modules). Do not edit: edit src/ and run build.py */
+/* Asalat Orders — built 20270102122347 from src/js/app (103 modules). Do not edit: edit src/ and run build.py */
 {
 const $=s=>document.querySelector(s);
 function ROLE(){return window.AUTH&&AUTH.role?AUTH.role():null}
@@ -6886,7 +6886,7 @@ const phSee=()=>{const c=document.getElementById('phc'),p=document.getElementByI
 /* =====================================================================
    02/01/2027 (asked): a chandelier or a vase from a 3D file. Only .glb is read: one file with the shape and its colours inside. It is made light once, here, on the phone of the manager
    (at most GB_MAX triangles, pictures of at most 512), and kept like a photo (s3ph/<id>); the accessory has only {id} and a picture of it, which is what shows
-   until the shape has arrived, and on the client's page. One thing = height 1, standing on y = 0, centred:
+   until the shape has arrived. The client's page reads it too, only for what his own order uses (client_photo). One thing = height 1, standing on y = 0, centred:
    {v:1, r: width ÷ height, P:[{n: points, p: places, o: directions, t: where on the picture, k: colours of the points, i: triangles, c: colour, m: metal 0–1, x: picture}]}
    ===================================================================== */
 const GB_MAX=24000;
@@ -9674,7 +9674,7 @@ const addB=O=>{for(const m in O)if(m==='halo')HL.push(...O[m]);else B[m]=B[m]?B[
 /* the places of this salon where something may stand */
 /* 01/01/2027 (asked): his own accessories, from a photo: a picture that stands upright and turns to the eye (21j-accs.js). The order has its own copy */
 let AXL=[],axp=null,axv=null,axb=null;const AXT={},axGet=id=>ACC[id]?null:((it.s3acc||{}).x||{})[id]||axS().L.find(x=>x.id===id)||null;
-/* 02/01/2027: with a 3D file (21l-glb.js) the shape itself is drawn once it has arrived; until then, and on the client's page, its picture */const AXG={};let gbp=null;const axMesh=g=>{if(!g||!g.id||typeof gbUp!=='function')return null;let m=AXG[g.id];if(!m){m=AXG[g.id]={};(async()=>{const u=await s3get(g.id);if(!u||!alive)return;const M=JSON.parse(u);if(!gbp)gbp=gbProg(gl);const A=await gbUp(gl,gbp,M);if(alive){m.A=A;dirty=1}})().catch(e=>{console.warn('glb',e);setTimeout(()=>{delete AXG[g.id]},20000)})}return m};
+/* 02/01/2027: with a 3D file (21l-glb.js) the shape itself is drawn once it has arrived; until then, and in the small still picture of the client's page, its picture */const AXG={};let gbp=null;const axMesh=g=>{if(!g||!g.id||opt.shot||typeof gbUp!=='function')return null;let m=AXG[g.id];if(!m){m=AXG[g.id]={};(async()=>{const u=await s3get(g.id);if(!u||!alive)return;const M=JSON.parse(u);if(!gbp)gbp=gbProg(gl);const A=await gbUp(gl,gbp,M);if(alive){m.A=A;dirty=1}})().catch(e=>{console.warn('glb',e);setTimeout(()=>{delete AXG[g.id]},20000)})}return m};
 function axPut(){AXL=[];if(typeof axS!=='function')return;const L=AC.map(q=>({q,x:axGet(acOf(q))}));if(typeof CE==='string')L.push({lamp:1,x:axGet(CE),q:{x:LX[0],z:LX[1],y:0,r:1e3,a:.3}});L.forEach(({q,x,lamp})=>{if(!x||!axU(x.u))return;const s=Math.min(1,q.r*1.15/Math.max(3,x.h*x.r/2)),h=x.h*s;AXL.push({u:x.u,x:q.x,y:lamp?WH-34-h:q.y+.2,z:q.z,h,w:h*x.r,lamp,m:axMesh(x.g),a:q.a||0});if(!AXT[x.u]){AXT[x.u]={};axTex(x.u).then(c=>{if(!alive)return;const t=gl.createTexture();gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);AXT[x.u].t=t;dirty=1}).catch(()=>{})}})}
 function axDraw(){if(!AXL.length||P.fk==='rug')return;if(!axp){axp=mkp(`#version 300 es
 in vec3 p;in vec2 t;uniform mat4 M;out vec2 v;void main(){v=t;gl_Position=M*vec4(p,1.);}`,`#version 300 es
