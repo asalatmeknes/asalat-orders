@@ -263,40 +263,36 @@ window.addEventListener('click',e=>{const b=e.target.closest('[data-cdcu],[data-
  if(d.cdext!=null){if(!CDSEL||b.disabled)return;if(s.ext[CDSEL])delete s.ext[CDSEL];else s.ext[CDSEL]=1;save();render(true);return}
  CDSH=null;CDSEL=null;CDSEG=null;CDCOR=null;render(true)},true);
 
-/* ---- Settings → المقاسات الافتراضية → «تصاميم المخدات» (held: saved with «حفظ التغييرات») ---- */
-let CDED=null,CDERR='';const CD_TN={1:'قطعة واحدة',2:'2 قطع',3:'3 قطع',4:'4 قطع',5:'5 قطع'};
-function cdEditor(dis){const L=cdAll();
- if(CDED!=null&&L[CDED]){const i=CDED,m=L[i],n=cdNorm(m),names=n.t===1?['الوجه']:n.t===2?['النصف الأيسر','النصف الأيمن']:n.t===3?['الطرف الأيسر','الوسط','الطرف الأيمن']:n.f.map((_,p)=>p===0?'اليسار':p===n.t-1?'اليمين':n.t===5&&p===2?'الوسط':'القطعة '+(p+1));
-  return `<div class="srow"><button class="nav prev" data-cdback><i data-lucide="chevron-right"></i>تصاميم المخدات</button></div>
-  <div class="side"><div class="cdprev">${cdSVG(m,{w:220,lbl:true})}<span class="cdc">${esc(m.c)}</span></div>
-  <label class="lbl" for="cdn">اسم الموديل</label><input id="cdn" data-cdn="${i}" value="${esc(cdN(m))}" placeholder="وردة في الوسط" ${dis}>
-  <p class="note cderr" id="cderr" ${CDERR?'':'hidden'} style="color:var(--bad)">${esc(CDERR)}</p>
-  <div class="dfrow cdnr"><label for="cdtn">عدد قطع الوجه</label><select id="cdtn" data-cdtn="${i}" ${dis}>${[1,2,3,4,5].map(v=>`<option value="${v}"${n.t===v?' selected':''}>${CD_TN[v]}</option>`).join('')}</select></div>
-  ${n.t>2?'<div class="cdfh"><span class="lbl">قماش كل قطعة</span><span class="lbl">العرض cm</span></div>':'<span class="lbl">قماش كل قطعة</span>'}${names.map((nm,p)=>`<div class="dfrow cdfr${n.t>2?' w':''}"><span>${nm}</span><div class="segc cdfseg">${['A','B','C'].map(F=>`<button data-cdf="${i}:${p}:${F}" aria-pressed="${n.f[p]===F}" aria-label="${nm} ${F}" ${dis}><span class="cdsw" style="background:${CD_FCOL[F]}">${F}</span></button>`).join('')}</div>${n.t>3?`<input data-cdw="${i}:${p}" inputmode="decimal" lang="en" dir="ltr" placeholder="تلقائي" aria-label="عرض ${nm} بالسنتيمتر" value="${esc((m.w||[])[p]||'')}" ${dis}>`:n.t===3?p===1?`<input id="cdmid" data-cdmid="${i}" inputmode="decimal" lang="en" dir="ltr" aria-label="عرض الوسط بالسنتيمتر" value="${esc(m.mid||CD_MID)}" ${dis}>`:'<em>تلقائي</em>':''}</div>`).join('')}
+/* ---- «المزيد» → موديلات الخياطة والمخدات → «تصاميم المخدات». 02/01/2027 (asked): the way back was refused while the name was empty or the design already existed, and a second
+   «حفظ» at the bottom could save a model without a name: now a draft (21k-edit.js), one «حفظ», steps back, and the way back always works ---- */
+const CD_TN={1:'قطعة واحدة',2:'2 قطع',3:'3 قطع',4:'4 قطع',5:'5 قطع'};
+function cdEditor(dis){const L=cdAll(),e=edNow('cush');
+ if(e){const m=e.d,n=cdNorm(m),names=n.t===1?['الوجه']:n.t===2?['النصف الأيسر','النصف الأيمن']:n.t===3?['الطرف الأيسر','الوسط','الطرف الأيمن']:n.f.map((_,p)=>p===0?'اليسار':p===n.t-1?'اليمين':n.t===5&&p===2?'الوسط':'القطعة '+(p+1));
+  return edHead('تصاميم المخدات',m.id?'تعديل '+esc(m.c):'موديل جديد '+esc(m.c))+pvHtml()+`<div class="side"><div class="cdprev">${cdSVG(m,{w:150,lbl:true})}<span class="cdc">${esc(m.c)}</span></div>
+  <label class="lbl" for="cdn">اسم الموديل</label><input id="cdn" data-edf="n" value="${esc(cdN(m))}" placeholder="إن بقي فارغاً يُسمّى «موديل ${esc(m.c)}»" ${dis}>
+  <div class="dfrow cdnr"><label for="cdtn">عدد قطع الوجه</label><select id="cdtn" data-cdtn ${dis}>${[1,2,3,4,5].map(v=>`<option value="${v}"${n.t===v?' selected':''}>${CD_TN[v]}</option>`).join('')}</select></div>
+  ${n.t>2?'<div class="cdfh"><span class="lbl">قماش كل قطعة</span><span class="lbl">العرض cm</span></div>':'<span class="lbl">قماش كل قطعة</span>'}${names.map((nm,p)=>`<div class="dfrow cdfr${n.t>2?' w':''}"><span>${nm}</span><div class="segc cdfseg">${['A','B','C'].map(F=>`<button data-cdf="${p}:${F}" aria-pressed="${n.f[p]===F}" aria-label="${nm} ${F}" ${dis}><span class="cdsw" style="background:${CD_FCOL[F]}">${F}</span></button>`).join('')}</div>${n.t>3?`<input data-cdw="${p}" inputmode="decimal" lang="en" dir="ltr" placeholder="تلقائي" aria-label="عرض ${nm} بالسنتيمتر" value="${esc((m.w||[])[p]||'')}" ${dis}>`:n.t===3?p===1?`<input id="cdmid" data-cdmid inputmode="decimal" lang="en" dir="ltr" aria-label="عرض الوسط بالسنتيمتر" value="${esc(m.mid||CD_MID)}" ${dis}>`:'<em>تلقائي</em>':''}</div>`).join('')}
   ${n.t>2?`<p class="note" style="margin:6px 0 0">العرض صافي، والقص = الصافي + 2 (1 سم من كل جهة). ${n.t>3?'الخانة الفارغة تأخذ حصتها من الباقي بالتساوي.':'الطرفان يأخذان الباقي.'}</p>`:''}
-  <div class="dfrow"><span>يظهر في الطلبيات</span><button class="lksw" role="switch" aria-checked="${!m.hid}" aria-label="يظهر في الطلبيات" data-cdhid="${i}" ${dis}></button></div></div>
-  <div class="row"><button class="btn pri" data-cdok ${dis}><i data-lucide="check"></i>تم</button>${m.own?`<button class="btn" data-cddel="${i}" style="color:var(--bad)" ${dis}><i data-lucide="trash-2"></i>حذف الموديل</button>`:''}</div>
-  <p class="note">تعديل موديل هنا لا يغيّر الطلبيات المسجلة سابقاً. الموديل الموقوف لا يظهر في الطلبيات الجديدة.</p>`}
- CDED=null;CDERR='';
- return `<div class="srow"><button class="nav prev" data-dft="home"><i data-lucide="chevron-right"></i>الخياطة والمخدات</button></div><h3 class="dfh">تصاميم المخدات</h3>
- <div class="side dfl">${L.map((m,i)=>{const n=cdNorm(m);return `<button class="tmrow cdrow" data-cded="${i}" ${m.hid?'style="opacity:.55"':''}>${cdSVG(m,{w:76})}<span class="grow"><b><span class="cdc">${esc(m.c)}</span> ${esc(cdN(m)||'موديل بدون اسم')}</b>${m.hid?' <small class="tmhid">موقوف</small>':''}<small>${n.t===1?'قطعة واحدة':n.t===2?'2 قطع — نصف ونصف':n.t===3?'3 قطع — الوسط '+cdR(n.mid):CD_TN[n.t]}</small></span><i data-lucide="chevron-left"></i></button>`}).join('')}</div>
- <div class="row"><button class="btn" data-cdadd ${dis}><i data-lucide="plus"></i>موديل جديد</button></div>
+  <div class="dfrow"><span>يظهر في الطلبيات</span><button class="lksw" role="switch" aria-checked="${!m.hid}" aria-label="يظهر في الطلبيات" data-edt="hid" ${dis}></button></div>${edEr()}</div>
+  ${m.own&&m.id&&!dis?'<div class="row"><button class="btn" data-cddel style="color:var(--bad)"><i data-lucide="trash-2"></i>حذف الموديل</button></div>':''}<p class="note">تعديل موديل هنا لا يغيّر الطلبيات المسجلة سابقاً. الموديل الموقوف لا يظهر في الطلبيات الجديدة.</p>${edBar(dis)}`}
+ return `<div class="srow"><button class="nav prev" data-dft="home"><i data-lucide="chevron-right"></i>الخياطة والمخدات</button></div><h3 class="dfh">تصاميم المخدات</h3>${pvHtml()}
+ <div class="side dfl">${L.map((m,i)=>{const n=cdNorm(m);return `<button class="tmrow cdrow" data-cded="${i}" ${m.hid?'style="opacity:.55"':''}>${cdSVG(m,{w:76})}<span class="grow"><b><span class="cdc">${esc(m.c)}</span> ${esc(cdN(m)||'موديل '+m.c)}</b>${m.hid?' <small class="tmhid">موقوف</small>':''}<small>${n.t===1?'قطعة واحدة':n.t===2?'2 قطع — نصف ونصف':n.t===3?'3 قطع — الوسط '+cdR(n.mid):CD_TN[n.t]}</small></span><i data-lucide="chevron-left"></i></button>`}).join('')}</div>
+ <div class="row"><button class="btn pri" data-cdadd ${dis}><i data-lucide="plus"></i>موديل جديد</button></div>
  <p class="note">الارتفاع ${CD_H} صافي / ${CD_HC} قص لكل المخدات، وهامش 1 سم لكل حافة تلتقي بقطعة أخرى.</p>`}
-function cdCheck(i){const L=cdAll(),m=L[i];if(!m)return'';if(!String(cdN(m)).trim())return 'اكتب اسماً للموديل';const sg=cdSig(m);if(L.some((x,j)=>j!==i&&cdSig(x)===sg))return 'هذا التركيب موجود في موديل آخر';const n=cdNorm(m);if(n.w&&n.w.every(x=>x))return 'اترك قطعة واحدة على الأقل بدون عرض، لتأخذ الباقي حسب طول المخدة';if(n.w&&n.w.reduce((a,b)=>a+b,0)+5*n.w.filter(x=>!x).length>75)return 'مجموع العروض كبير: أصغر مخدة طولها 75';return''}
-window.addEventListener('click',async e=>{const b=e.target.closest('[data-cded],[data-cdback],[data-cdok],[data-cdadd],[data-cdf],[data-cdhid],[data-cddel]');if(!b||!b.closest('#app'))return;e.stopPropagation();const d=b.dataset;
- if(d.cded!=null){CDED=+d.cded;CDERR='';render(true);scrollTo(0,0);return}
- if(d.cdback!=null||d.cdok!=null){if(CDED!=null&&CANW()){const er=cdCheck(CDED);if(er){CDERR=er;render(true);return}}CDED=null;CDERR='';render(true);scrollTo(0,0);return}
- if(!CANW()||b.disabled)return;cdMat();const L=settings.cdes;
- if(d.cdadd!=null){const k=Math.max(0,...L.map(m=>+String(m.c||'').replace(/\D/g,'')||0))+1;L.push({id:'cd'+rid(8),c:'م'+k,n:'',t:3,f:['C','A','C'],mid:CD_MID,own:1});CDED=L.length-1;CDERR='';render(true);scrollTo(0,0);return}
- if(d.cdf){const[i,p,F]=d.cdf.split(':'),m=L[+i];if(!m)return;m.f=cdNorm(m).f;m.f[+p]=F}
- else if(d.cdhid!=null){const m=L[+d.cdhid];if(!m)return;if(m.hid)delete m.hid;else m.hid=1}
- else if(d.cddel!=null){const m=L[+d.cddel];if(!m||!m.own)return;if(!(await askDlg({title:'حذف الموديل؟',msg:'الطلبيات المسجلة سابقاً تحتفظ بتصميمها.',ok:'حذف',danger:1})))return;L.splice(+d.cddel,1);CDED=null}
- CDERR='';saveCompany();render(true)},true);
+function cdCheck(m){const sg=cdSig(m),y=cdAll().find(x=>x.id!==m.id&&cdSig(x)===sg);if(y)return `هذا التركيب موجود من قبل: ${y.c} ${cdN(y)}`;const n=cdNorm(m);if(n.w&&n.w.every(x=>x))return 'اترك قطعة واحدة على الأقل بدون عرض، لتأخذ الباقي حسب طول المخدة';if(n.w&&n.w.reduce((a,b)=>a+b,0)+5*n.w.filter(x=>!x).length>75)return 'مجموع العروض كبير: أصغر مخدة طولها 75';return''}
+function cdSave(d){const er=cdCheck(d);if(er)return er;cdMat();const L=settings.cdes,m=edCp(d);m.n=String(cdN(m)||'').trim()||'موديل '+m.c;if(!m.id)m.id='cd'+rid(8);const i=L.findIndex(x=>x.id===m.id);if(i<0)L.push(m);else L[i]=m;fbSave();return''}
+const cdPv=()=>{const pv=document.querySelector('.cdprev svg');if(pv&&edNow('cush'))pv.innerHTML=cdDraw(EDX.d,{lbl:true})};
+window.addEventListener('click',async e=>{const b=e.target.closest('[data-cded],[data-cdadd],[data-cdf],[data-cddel]');if(!b||!b.closest('#app'))return;e.stopPropagation();const d=b.dataset;
+ if(d.cded!=null){const m=cdAll()[+d.cded];if(m)edOpen('cush',m,{ok:cdSave});return}
+ if(!CANW()||b.disabled)return;
+ if(d.cdadd!=null){const k=Math.max(0,...cdAll().map(m=>+String(m.c||'').replace(/\D/g,'')||0))+1;edOpen('cush',{c:'م'+k,n:'',t:3,f:['A','C','A'],mid:CD_MID,own:1},{ok:cdSave});return}
+ if(!edNow('cush'))return;
+ if(d.cdf){const[p,F]=d.cdf.split(':');edChg(m=>{m.f=cdNorm(m).f;m.f[+p]=F})}
+ else if(d.cddel!=null){const id=EDX.d.id;if(!(await askDlg({title:'حذف الموديل؟',msg:'الطلبيات المسجلة سابقاً تحتفظ بتصميمها.',ok:'حذف',danger:1})))return;cdMat();settings.cdes=settings.cdes.filter(x=>x.id!==id);EDX=null;fbSave();edTop()}},true);
 /* the number of pieces, from the list: the design and the plain take turns */
-document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||t.dataset.cdtn==null||!CANW())return;cdMat();const m=settings.cdes[+t.dataset.cdtn],v=+t.value;if(!m||!CD_TN[v])return;const f=m.f||[],X=f.find(x=>x!=='C')||'A';m.t=v;m.f=v===1?[X]:v===2?[f[0]||'C',X]:Array.from({length:v},(_,i)=>i%2?X:'C');if(v===2&&m.f[0]!=='C')m.f[1]='C';if(v===3)m.mid=m.mid||CD_MID;else delete m.mid;delete m.w;CDERR='';saveCompany();render(true)});
-document.addEventListener('input',e=>{const t=e.target,d=t.dataset||{};if(d.cdw!=null&&CANW()){cdMat();const[i,p]=d.cdw.split(':'),m=settings.cdes[+i];if(!m)return;m.w=Array.from({length:+m.t},(_,k)=>(m.w||[])[k]||'');m.w[+p]=t.value.trim();if(!m.w.some(x=>num(x)))delete m.w;const pv=document.querySelector('.cdprev svg');if(pv)pv.innerHTML=cdDraw(m,{lbl:true});return}
- if((d.cdn==null&&d.cdmid==null)||!CANW())return;cdMat();const m=settings.cdes[+(d.cdn!=null?d.cdn:d.cdmid)];if(!m)return;
- if(d.cdn!=null){m.n=t.value;const r=document.getElementById('cderr');if(r)r.hidden=true;CDERR=''}else{m.mid=t.value;const v=num(t.value);if(v>0){const pv=document.querySelector('.cdprev svg');if(pv)pv.innerHTML=cdDraw(m,{lbl:true})}}});
+document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||t.dataset.cdtn==null||!CANW()||!edNow('cush'))return;const v=+t.value;if(!CD_TN[v])return;edChg(m=>{const f=m.f||[],X=f.find(x=>x!=='C')||'A';m.t=v;m.f=v===1?[X]:v===2?[f[0]||'C',X]:Array.from({length:v},(_,i)=>i%2?X:'C');if(v===2&&m.f[0]!=='C')m.f[1]='C';if(v===3)m.mid=m.mid||CD_MID;else delete m.mid;delete m.w})});
+document.addEventListener('input',e=>{const t=e.target,d=t.dataset||{};if(d.cdw==null&&d.cdmid==null||!CANW()||!edNow('cush'))return;const k='w'+(d.cdw??'m');if(edTyp!==k){edStep();edTyp=k}const m=EDX.d;
+ if(d.cdw!=null){m.w=Array.from({length:+m.t},(_,q)=>(m.w||[])[q]||'');m.w[+d.cdw]=t.value.trim();if(!m.w.some(x=>num(x)))delete m.w}else m.mid=t.value;cdPv();edBtn();pvSync()});
 
 /* ---- the sheet: «تفصيل المخدات» (approved 16/12) ---- */
 /* a model card: the drawing once, then one line per net size with its count */
@@ -394,8 +390,8 @@ function cdSheet(it,c,T,B){const G=cdGroups(it,c);if(!G.length)return false;cons
   let items=mk(3);for(let c=4;c<=6&&H(items)>AV;c++)items=mk(c);B.push({group:true,items})}
  if(swBl(it))B.push(...bPara(`البليزة: لكل مخدة كبيرة جنبان ${cdR(swG(it)+2*CD_SA)} × ${CD_HC} سامبل (في قطع القص ومخطط القص)`,{size:PFS.sm,c:PC.m}),bGap(4));
  /* 21/12: the small cushions chosen in 3D — one line per kind, shape and fabrics; their pieces go with the others (plain colours in their own table) */
- {const L=scList(it,c);if(L.length){const R=new Map();L.forEach(q=>{const k=[q.k,q.L.s,q.L.s==='p'?'':q.L.f,q.L.b].join('|');R.set(k,(R.get(k)||0)+1)});
-  T('المخدات الصغيرة',[.3,.16,.22,.2,.12],['النوع','الشكل','القماش العلوي / الغطاء','القماش','العدد'],[...R].map(([k,n])=>{const[kk,sh,f,b]=k.split('|');return[SC_NM[kk]+' '+SC_M[kk][0]+'×'+SC_M[kk][1],SC_S[sh],f?scFN(f,two):'—',scFN(b,two),String(n)]}));
+ {const L=scList(it,c);if(L.length){const R=new Map();L.forEach(q=>{const k=[scNm(q.k,q.L).replace(/\|/g,' ')+' '+scSz(q.k,q.L).slice(0,2).join('×'),q.L.s,q.L.s==='p'?'':q.L.f,q.L.b].join('|');R.set(k,(R.get(k)||0)+1)});
+  T('المخدات الصغيرة',[.3,.16,.22,.2,.12],['النوع','الشكل','القماش العلوي / الغطاء','القماش','العدد'],[...R].map(([k,n])=>{const[kk,sh,f,b]=k.split('|');return[kk,SC_S[sh],f?scFN(f,two):'—',scFN(b,two),String(n)]}));
   B.push(...bPara('هامش 1 سم لكل حافة · الظهر سامبل · '+(L.some(q=>q.L.s!=='p')?'ارتفاع الغطاء والجزء العلوي مؤقت (حسب الرسم) إلى أن يُحدَّد':''),{size:PFS.sm,c:PC.m}),bGap(6));
   const Z=new Map();SP.filter(p=>!CD_FORD.includes(p.f)).forEach(p=>{const k=[p.f,p.name,p.cut,p.h].join('|');Z.set(k,(Z.get(k)||0)+1)});
   if(Z.size){T('قماش سادة للمخدات الصغيرة',[.24,.34,.14,.14,.14],['اللون','القطعة','القص','الارتفاع','العدد'],[...Z].map(([k,n])=>{const[f,nm,cu,h]=k.split('|');return[scFN(f,two),nm,cu,h,String(n)]}));B.push(bGap(6))}}}
@@ -424,7 +420,8 @@ function cdSheet(it,c,T,B){const G=cdGroups(it,c);if(!G.length)return false;cons
 /* 21/12: the small cushions (chosen on the trial). Placed in 3D; kept in it.scu = {hide, off, k: look per kind, o: look per cushion}.
    Kinds: m = oblong between two large cushions, f / b = front / back square at a triangular corner. Look {s: shape, f: flap or upper fabric, b: fabric of the cushion}. */
 const SC_Z=[['عنابي','#8e1230'],['ذهبي','#b8954a'],['زيتي','#5d6238'],['كحلي','#1d2f5c'],['زمردي','#0f5a4c'],['بني','#5f4330'],['وردي','#b9838a'],['أسود','#26262a']],SC_D={m:{s:'v',f:'B',b:'z0'},f:{s:'h',f:'B',b:'C'},b:{s:'p',f:'B',b:'z0'}},SC_M={m:[60,30,13],f:[45,45,14],b:[50,50,14]},SC_S={p:'كاملة',h:'مقسومة',v:'ظرف'};
-const SC_NM={m:'مستطيلة',f:'مربعة أمامية',b:'مربعة خلفية'},scKind=k=>k[0]==='m'?'m':k.slice(-1),scLookOf=(it,k)=>({...(k[0]==='n'&&k.slice(-1)==='f'?{s:'p',f:'A',b:'A'}/* 30/12 (asked): the front one beside the armrest is in A */:(it.cdes||{}).u?{s:'p',f:'C',b:'C'}:SC_D[scKind(k)]),...((it.scu||{}).k||{})[scKind(k)],...((it.scu||{}).o||{})[k]}),scOffOf=(it,k)=>!!((it.scu||{}).off||{})[k],scFN=(f,two)=>f[0]==='z'?'سادة '+SC_Z[+f.slice(1)][0]:cdFN(f,two);
+/* 02/01/2027: the usual sizes of the day the order was made (21m-smalls.js); x = this kind is not put by itself */
+const SC_NM={m:'مستطيلة',f:'مربعة أمامية',b:'مربعة خلفية'},scKind=k=>k[0]==='m'?'m':k.slice(-1),scLookOf=(it,k)=>({...(k[0]==='n'&&k.slice(-1)==='f'?{s:'p',f:'A',b:'A'}/* 30/12 (asked): the front one beside the armrest is in A */:(it.cdes||{}).u?{s:'p',f:'C',b:'C'}:SC_D[scKind(k)]),...smOwn(it,k),...((it.scu||{}).k||{})[scKind(k)],...((it.scu||{}).o||{})[k]}),smOwn=(it,k)=>{const q=((it.cdes||{}).sm||{})[scKind(k)];return q&&!q.x?q:{}},scOffOf=(it,k)=>{const o=((it.scu||{}).off||{})[k];return o!=null?!!o:!!(((it.cdes||{}).sm||{})[scKind(k)]||{}).x},scSz=(k,L)=>L&&Array.isArray(L.z)?L.z:SC_M[k],scNm=(k,L)=>L&&L.n||SC_NM[k],scFN=(f,two)=>f[0]==='z'?'سادة '+SC_Z[+f.slice(1)][0]:cdFN(f,two);
 const scMidOf=(it,c)=>{const L=cdList(it,c),R=[];L.forEach((q,i)=>{const n=L[i+1],a=q.seg.a+SIDEC*(q.seg.sdS||0)+q.i*q.seg.cs+q.len;if(!n||n.side!==q.side)return;const b=n.seg.a+SIDEC*(n.seg.sdS||0)+n.i*n.seg.cs;if(Math.abs(b-a)<3)R.push({key:'m:'+q.key,side:q.side,x:(a+b)/2})});
  /* 21/12 (asked): also between the corner cushion and the large one beside it (corner without a box: both sides; «تداخل»: the side that stops), never where the two corner cushions meet */
  const ed=(k,x)=>L.some(q=>{const a=q.seg.a+SIDEC*(q.seg.sdS||0)+q.i*q.seg.cs;return q.side===k&&(Math.abs(a-x)<6||Math.abs(a+q.len-x)<6)}),add=(i,k,x)=>{if(ed(k,x))R.push({key:`m:co:${i}:${k}`,side:k,x})};
@@ -437,7 +434,7 @@ const SC_T={a:12,far:0,out:10};
 const scKeysOf=(it,c)=>scMidOf(it,c).map(q=>q.key).concat(sdPos(c).filter(p=>sdOf(it,p).k==='s').flatMap(p=>['b','f'].map(z=>`n:${p}:${z}`)),(it.shape==='X'?cdCorners(it):cornersOf(it)||[]).flatMap((z,i)=>(it.shape==='X'?z:it.corners[i]).type==='tri'?['p','n'].flatMap(e=>['f','b'].map(z=>`c:${i}:${e}:${z}`)):[]));
 /* on the sheet only once chosen in 3D (as the workers see them) */
 const scList=(it,c)=>!it.scu||it.scu.hide?[]:scKeysOf(it,c).filter(k=>!scOffOf(it,k)).map(k=>({key:k,k:scKind(k),L:scLookOf(it,k)}));
-function scPieces(it,c){const P=[],A=2*CD_SA;scList(it,c).forEach(({k,L})=>{const[w,h]=SC_M[k],cut=w+A,nm=' '+SC_NM[k];
+function scPieces(it,c){const P=[],A=2*CD_SA;scList(it,c).forEach(({k,L})=>{const[w,h]=scSz(k,L),cut=w+A,nm=' '+scNm(k,L);
  if(L.s==='h'){const u=Math.round(h*.54);P.push({f:L.f,name:'علوي'+nm,cut,h:u+A},{f:L.b,name:'سفلي'+nm,cut,h:h-u+A})}else P.push({f:L.b,name:'وجه'+nm,cut,h:h+A});
  if(L.s==='v')P.push({f:L.f,name:'غطاء'+nm,cut,h:Math.round(h*.71)+A});P.push({f:'C',name:'ظهر'+nm,cut,h:h+A});if(k==='m'&&swBl(it))for(let j=0;j<2;j++)P.push({f:L.b[0]==='z'||L.b==='C'?L.b:'C',name:'جنب'+nm,cut:swG(it)+A,h:h+A})});return P}
 /* 21/12: sewing sets (chosen on the interactive model). settings.sews = [{id, n, k: 'n' plain | 'bl' بليزة/شنطة, g: gusset cm, cord: cm}], settings.sewDef = id.

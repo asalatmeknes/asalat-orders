@@ -1,0 +1,29 @@
+/* =====================================================================
+   02/01/2027 (asked): the page of the small cushions. settings.smalls = [{id, n, p: place m | f | b | s (beside the armrest), s: whole / cut / envelope, f, b: fabrics, w, h, hid}].
+   The three of the app have the ids m, f, b. An order keeps its own copy: a look {s, f, b, z:[w,h,t], n} in it.scu, and the usual sizes of the day it was made in it.cdes.sm,
+   so that a change here never touches a recorded order (it.cdes.sm is there only when one of the three was changed).
+   ===================================================================== */
+const SM_P={m:'بين المخدات الكبيرة',f:'الزاوية، من الأمام',b:'الزاوية، من الخلف',s:'حدا المسند'};
+const SM_B=()=>['m','f','b'].map(k=>({id:k,n:SC_NM[k],p:k,...SC_D[k],w:SC_M[k][0],h:SC_M[k][1]}));
+const smAll=()=>{const S=(Array.isArray(settings.smalls)?settings.smalls:[]).filter(x=>x&&x.id&&SM_P[x.p]&&SC_S[x.s]&&num(x.w)&&num(x.h));return[...SM_B().map(b=>S.find(x=>x.id===b.id)||b),...S.filter(x=>!/^[mfb]$/.test(x.id))]};
+const smLook=x=>({s:x.s,f:x.f,b:x.b,z:[num(x.w),num(x.h),Math.round(Math.min(15,Math.max(11,num(x.h)*.29)))],n:String(x.n||'')});
+/* for a new salon: only what differs from the usual three. Its fabrics stay plain like the rest until they are chosen */
+const smDef=()=>{const o={};(Array.isArray(settings.smalls)?settings.smalls:[]).forEach(x=>{if(!/^[mfb]$/.test(x.id||''))return;const b=SM_B().find(q=>q.id===x.id),L=smLook(x);if(x.hid)o[x.id]={x:1};else if(L.s!==b.s||num(x.w)!==b.w||num(x.h)!==b.h||x.n!==b.n)o[x.id]={s:L.s,z:L.z,n:L.n}});return Object.keys(o).length?{sm:o}:{}};
+function smSave(d){const n=String(d.n||'').trim();if(!(num(d.w)>=20&&num(d.w)<=90))return'الطول بين 20 و90 cm';if(!(num(d.h)>=15&&num(d.h)<=70))return'الارتفاع بين 15 و70 cm';
+ const L=(Array.isArray(settings.smalls)?settings.smalls:[]).map(x=>({...x})),x={...d,id:d.id||'q'+rid(8),n:n||'مخدة صغيرة '+(smAll().length+1),w:num(d.w),h:num(d.h)},i=L.findIndex(y=>y.id===x.id);if(i<0)L.push(x);else L[i]=x;settings.smalls=L;fbSave();return''}
+const smPic=(x,w=76)=>{const k=Math.min(80/num(x.w),56/num(x.h)),a=num(x.w)*k,b=num(x.h)*k,F=f=>f[0]==='z'?SC_Z[+f.slice(1)][1]:CD_FCOL[f];return`<svg width="${w}" viewBox="${-(90-a)/2} ${-(64-b)/2} 90 64" aria-hidden="true"><rect width="${a}" height="${b}" rx="5" fill="${F(x.b)}"/>${x.s==='h'?`<path d="M0 ${b*.54}V5a5 5 0 0 1 5-5h${a-10}a5 5 0 0 1 5 5v${b*.54-5}z" fill="${F(x.f)}"/>`:x.s==='v'?`<path d="M2 0H${a-2}L${a/2} ${b*.71}z" fill="${F(x.f)}" stroke="#0003"/>`:''}<rect width="${a}" height="${b}" rx="5" fill="none" stroke="#3e5c55" stroke-width="2"/></svg>`};
+const smCloth=(f,dis)=>`<div class="smc">${['A','B','C'].map(k=>`<button data-edv="${f}:${k}" aria-pressed="${EDX.d[f]===k}" style="background:${CD_FCOL[k]}" aria-label="${CD_FNAME[k]}" ${dis}>${k}</button>`).join('')}${SC_Z.map((z,i)=>i?`<button data-edv="${f}:z${i}" aria-pressed="${EDX.d[f]==='z'+i}" style="background:${z[1]}" aria-label="سادة ${z[0]}" title="سادة ${z[0]}" ${dis}></button>`:'').join('')}</div>`;
+function smHtml(dis){const e=edNow('small');if(e){const d=e.d,own=!/^[mfb]$/.test(d.id||'');
+  return edHead('المخدات الصغيرة',d.id?'تعديل '+esc(JSON.parse(e.o).n):'مخدة صغيرة جديدة')+pvHtml()+`<div class="side"><label class="lbl" for="smn" style="margin-top:0">الاسم</label><input id="smn" data-edf="n" maxlength="24" value="${esc(d.n)}" placeholder="مثال: مستطيلة مخمل" ${dis}>
+  ${own?`<label class="lbl" for="smp">مكانها</label><select id="smp" data-smp ${dis}>${Object.entries(SM_P).map(([k,t])=>`<option value="${k}"${d.p===k?' selected':''}>${t}</option>`).join('')}</select>`:`<p class="note">المكان: ${SM_P[d.p]}</p>`}
+  <span class="lbl">الشكل</span><div class="segc">${Object.entries(SC_S).map(([k,t])=>`<button data-edv="s:${k}" aria-pressed="${d.s===k}" ${dis}>${t}</button>`).join('')}</div>${edRng('w','الطول',20,90,1,'cm')}${edRng('h','الارتفاع',15,70,1,'cm')}
+  ${d.s==='p'?'':`<span class="lbl">${d.s==='v'?'قماش الغطاء':'القماش العلوي'}</span>${smCloth('f',dis)}`}<span class="lbl">${d.s==='h'?'القماش السفلي':'قماش المخدة'}</span>${smCloth('b',dis)}
+  ${own?'':edSw('hid','موقوفة: لا توضع في الصالونات الجديدة',dis)}${edEr()}</div>${own&&d.id&&!dis?`<div class="row"><button class="btn" data-sm="del" style="color:var(--bad)"><i data-lucide="trash-2"></i>حذف</button></div>`:''}${edBar(dis)}`}
+ return `<div class="srow"><button class="nav prev" data-dft="home"><i data-lucide="chevron-right"></i>الخياطة والمخدات</button></div><h3 class="dfh">المخدات الصغيرة</h3>${pvHtml()}
+ <div class="side dfl">${smAll().map(x=>`<button class="tmrow cdrow" data-sm="ed:${esc(x.id)}" ${x.hid?'style="opacity:.55"':''}>${smPic(x)}<span class="grow"><b>${esc(x.n)}</b>${x.hid?' <small class="tmhid">موقوفة</small>':''}<small>${SM_P[x.p]} · <bdi dir="ltr">${num(x.w)} × ${num(x.h)} cm</bdi></small></span><i data-lucide="chevron-left"></i></button>`).join('')}</div>
+ ${dis?'':'<div class="row"><button class="btn pri" data-sm="new"><i data-lucide="plus"></i>مخدة صغيرة جديدة</button></div>'}<p class="note">تختارها في صفحة 3D عند الضغط على مخدة صغيرة. الطلبيات المسجّلة لا تتغير.</p>`}
+window.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-sm]');if(!b||!b.closest('#app'))return;e.stopPropagation();const[c,v]=b.dataset.sm.split(':');
+ if(c==='ed'){const x=smAll().find(z=>z.id===v);if(x)edOpen('small',x,{ok:smSave});return}if(!CANW())return;
+ if(c==='new'){edOpen('small',{n:'',p:'m',s:'p',f:'B',b:'A',w:55,h:35},{ok:smSave});return}
+ if(c==='del'){const d=EDX.d;if(!(await askDlg({title:'حذف المخدة؟',msg:'الطلبيات التي اختيرت فيها تحتفظ بها.',ok:'حذف',danger:1})))return;settings.smalls=(settings.smalls||[]).filter(x=>x.id!==d.id);EDX=null;fbSave();edTop()}},true);
+document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.smp!=null&&edNow('small')&&CANW())edChg(d=>{d.p=e.target.value})});

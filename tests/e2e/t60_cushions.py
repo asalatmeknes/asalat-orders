@@ -13,14 +13,10 @@ with sync_playwright() as p:
     ok('nine models م1–م9 drawn', len(A.query_selector_all('.cdrow svg')) == 9 and 'م9' in A.inner_text('#app'))
     A.click('[data-cdadd]'); A.wait_for_timeout(300)
     ok('new model gets م10', 'م10' in A.inner_text('#app'))
-    A.click('[data-cdok]'); A.wait_for_timeout(200)
-    ok('no name → error, stays', 'اكتب اسماً' in A.inner_text('#app') and A.query_selector('[data-cdn]') is not None)
-    A.fill('[data-cdn]', 'تجربة'); A.wait_for_timeout(100); A.click('[data-cdok]'); A.wait_for_timeout(200)
-    ok('same combination as م4 → refused', 'موجود في موديل آخر' in A.inner_text('#app'))
-    A.fill('[data-cdmid]', '40'); A.wait_for_timeout(100); A.click('[data-cdok]'); A.wait_for_timeout(300)
+    A.fill('#cdn', 'تجربة'); A.select_option('#cdtn', '1'); A.wait_for_timeout(100); A.click('[data-ed=save]'); A.wait_for_timeout(200)
+    ok('same combination as م1 → said', 'موجود من قبل' in A.inner_text('#app'))
+    A.select_option('#cdtn', '3'); A.wait_for_timeout(100); A.fill('[data-cdmid]', '40'); A.click('[data-cdf="0:C"]'); A.click('[data-cdf="1:A"]'); A.click('[data-cdf="2:C"]'); A.wait_for_timeout(100); A.click('[data-ed=save]'); A.wait_for_timeout(300)   # 02/01/2027: one «حفظ», written at once
     ok('back to the list with 10 models', len(A.query_selector_all('.cdrow')) == 10)
-    ok('change held (save bar active)', E(A, "setDirty()") is True)
-    A.click('[data-hsave]'); A.wait_for_timeout(1200)
     for _ in range(20):
         if 'تجربة' in json.dumps(fs.j("select data from docs where path='meta/settings'"), ensure_ascii=False): break
         A.wait_for_timeout(500)

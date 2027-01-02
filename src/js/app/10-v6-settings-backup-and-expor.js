@@ -18,7 +18,7 @@ function ask3({title,msg}){return new Promise(res=>{const el=$('#v6dlg');
 const EDITS=[];
 EDITS.push({dirty:coDirty,save:()=>{CO_EDIT=false;CO_SNAP=null;toast('تم حفظ بيانات الشركة')},discard:()=>{coRestore();CO_EDIT=false;CO_SNAP=null}});
 /* settings sections: changes wait for «حفظ التغييرات»; leaving asks to save or not (13/12) */
-let SET_HOLD=null;const HOLD_SECS=['numbering','drafts','notif','defaults','models','sewm','lib','labels','deal'];
+let SET_HOLD=null;const HOLD_SECS=['numbering','drafts','notif','defaults','models','lib','labels','deal'];
 const holdS=()=>{const o={};Object.keys(settings).forEach(k=>{if(k!=='at'&&k!=='_dirty')o[k]=settings[k]});return JSON.stringify(o)};
 const holdOff=()=>JSON.stringify((typeof me==='function'&&me()||{}).pushOff||[]);
 const holdNow=()=>holdS()+'|'+JSON.stringify(prefs)+'|'+holdOff();
@@ -33,7 +33,7 @@ EDITS.push({dirty:setDirty,save:holdSave,discard:holdDiscard});
 function holdBar(){const b=document.querySelector('[data-hsave]');if(!b)return;const d=setDirty();b.classList.toggle('main',d);b.setAttribute('aria-disabled',String(!d));const u=document.querySelector('[data-hundo]');if(u)u.hidden=!d}
 window.addEventListener('input',()=>setTimeout(holdBar,0));window.addEventListener('change',()=>setTimeout(holdBar,0));
 async function leaveOk(){const e=EDITS.find(x=>x.dirty());if(!e)return true;const r=await ask3({title:'تغييرات غير محفوظة',msg:'عدّلت بيانات ولم تحفظها. هل تريد حفظ التغييرات؟'});
- if(r==='stay')return false;if(r==='save')await e.save();else await e.discard();return true}
+ if(r==='stay')return false;if(r==='save'){if((await e.save())===false)return false}else await e.discard();return true}
 window.addEventListener('click',async e=>{if(e.target.closest('[data-pref^="lang:"]'))LG_EDIT=false;
  const g=e.target.closest('[data-dsedit],[data-dsdone],[data-lgedit]');if(g){e.stopPropagation();const d=g.dataset;if(d.dsedit!=null)DS_EDIT=true;else if(d.dsdone!=null)DS_EDIT=false;else LG_EDIT=true;render(true);return}
  const b=e.target.closest('[data-coedit],[data-cosave],[data-cocancel]');if(b){e.stopPropagation();const d=b.dataset;
@@ -58,14 +58,16 @@ function dfHtml(dis){const U=settings.unit||'cm';
  if(DFT==='newcat')return mcNewHtml(dis);
  if(DFT==='lib'||DFT==='woods'||DFT==='fabs'||DFT==='fsets'){if(DFT!=='lib'){LBX={t:DFT==='woods'?'w':'c',e:null,q:null,er:'',o:''};DFT='lib'}return `<div class="dftm">${lbHtml(dis)}</div>`}
  if(DFT==='cush')return `<div class="dftm">${cdEditor(dis)}</div>`;
+ if(DFT==='small')return `<div class="dftm">${smHtml(dis)}</div>`;
  if(DFT==='sews')return `<div class="dftm">${swEditor(dis)}</div>`;
  if(DFT!=='home'&&mcGet(DFT))return `<div class="dftm">${tmEditor(DFT)}</div>`;
  if(SET_SEC==='sewm'){DFT='home';return `<div class="side dfl"><button class="dfsec" data-dft="sews"><span class="dfic"><i data-lucide="scissors"></i></span><span class="grow"><b>موديلات الخياطة</b><small>${swAll().length} موديلات · الافتراضية: ${esc(swDef().n)}</small></span><i data-lucide="chevron-left"></i></button>
- <button class="dfsec" data-dft="cush"><span class="dfic"><i data-lucide="layers"></i></span><span class="grow"><b>تصاميم المخدات</b><small>${cdAll().length} موديلات · القماش A وB وC</small></span><i data-lucide="chevron-left"></i></button></div>`}
+ <button class="dfsec" data-dft="cush"><span class="dfic"><i data-lucide="layers"></i></span><span class="grow"><b>تصاميم المخدات</b><small>${cdAll().length} موديلات · القماش A وB وC</small></span><i data-lucide="chevron-left"></i></button>
+ <button class="dfsec" data-dft="small"><span class="dfic"><i data-lucide="square"></i></span><span class="grow"><b>المخدات الصغيرة</b><small>${smAll().length} مخدات · الشكل والمقاس والقماش</small></span><i data-lucide="chevron-left"></i></button></div>`}
  DFT='home';tbSeed();abSeed();const L=Array.isArray(settings.tmodels)?settings.tmodels:[];
  return `<div class="side dfl">${mcAll().map(c=>{const n=L.filter(m=>(m.type||'tbig')===c.id&&!m.del).length;return `<button class="dfsec" data-dft="${esc(c.id)}">${PIMG[c.id]?`<span class="dfic dfpic">${pPic(c.id)}</span>`:`<span class="dfic"><i data-lucide="${esc(c.ic)}"></i></span>`}<span class="grow"><b>${esc(c.name)}</b><small>${n?(n===1?'موديل واحد':n+' موديلات'):'لا توجد موديلات بعد'}</small></span><i data-lucide="chevron-left"></i></button>`}).join('')}
  ${dis?'':`<button class="dfsec dfadd" data-dft="newcat"><span class="dfic"><i data-lucide="plus"></i></span><span class="grow">إضافة قسم جديد</span></button>`}</div>`}
-window.addEventListener('click',e=>{const b=e.target.closest('[data-dft]');if(!b||!b.closest('#app'))return;e.stopPropagation();DFT=b.dataset.dft;TMED=null;LBX={t:LBX.t,e:null,q:null,er:'',o:''};CDED=null;TMPICK=false;render(true);window.scrollTo(0,0)});
+window.addEventListener('click',e=>{const b=e.target.closest('[data-dft]');if(!b||!b.closest('#app'))return;e.stopPropagation();DFT=b.dataset.dft;TMED=null;LBX={t:LBX.t,e:null,q:null,er:'',o:''};EDX=null;TMPICK=false;render(true);window.scrollTo(0,0)});
 const numEx=()=>esc((settings.numPrefix||'')+String(Math.max(+settings.numStart||1,1)).padStart(+settings.numPad||3,'0'));
 function setSecs(A){const dis=A?'':'disabled',n=settings.notif||{},adm=v=>v?'المدير فقط':'لكل المستخدمين',sa=!!settings.statusAdmin,ca=!!settings.clientAdmin,C=typeof lblCfg==='function'?lblCfg():null;
  return {
@@ -106,7 +108,7 @@ function vSettings(){/* a page opened by its old way (settings → defaults → 
  const H=cur.html(),inn=cur.more&&/class="nav prev"/.test(H);/* a page inside has its own way back: only one button */
  return `${inn?'':`${cur.more?back('more','المزيد'):'<div class="srow"><button class="nav prev" data-setsec=""><i data-lucide="chevron-right"></i>الإعدادات</button></div>'}
  <div class="stg-head"><span class="stg-ic stg-c${cur.c} stg-big"><i data-lucide="${cur.ic}"></i></span><h2>${cur.t}</h2></div>`}
- ${H}${HOLD_SECS.includes(SET_SEC)&&!(cur.more&&(DFT==='sews'||DFT==='lib'&&LBX.t!=='w')&&!setDirty())?`<div class="stg-bar"><button class="btn${setDirty()?' main':''}" data-hsave aria-disabled="${!setDirty()}"><i data-lucide="save"></i>حفظ التغييرات</button><button class="btn" data-hundo ${setDirty()?'':'hidden'}>تراجع</button></div>`:''}`}
+ ${H}${HOLD_SECS.includes(SET_SEC)&&!(cur.more&&(DFT==='sews'||DFT==='lib'&&LBX.t!=='w')&&!setDirty())&&!edNow()?`<div class="stg-bar"><button class="btn${setDirty()?' main':''}" data-hsave aria-disabled="${!setDirty()}"><i data-lucide="save"></i>حفظ التغييرات</button><button class="btn" data-hundo ${setDirty()?'':'hidden'}>تراجع</button></div>`:''}`}
 function vBackup(){if(!isAdmin())return lockView('النسخ الاحتياطي');const ix=bkIndex(),fail=ix.lastErr&&(!ix.lastOk||ix.lastErr.at>ix.lastOk),kn={auto:'تلقائية',manual:'يدوية',safety:'نسخة أمان'};
  return `${back('more','المزيد')}<h2 style="margin-top:10px">النسخ الاحتياطي</h2>
  <div class="side"><p style="margin:0"><b>المزامنة</b> ترسل كل تعديل فوراً إلى أجهزتك. <b>النسخة الاحتياطية</b> صورة مستقلة مشفّرة لكل البيانات في لحظة معينة، تُستعمل للرجوع إليها.</p></div>

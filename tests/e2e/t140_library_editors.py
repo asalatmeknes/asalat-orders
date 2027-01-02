@@ -1,0 +1,35 @@
+# 02/01/2027: the editors of the library: cushion designs, small cushions, rugs, chandeliers, vases (photo and .glb), fronts, fabrics; «زبون جديد» on top
+from base import *
+build(); srv=serve(); fs=FakeSupa()
+H = os.path.dirname(os.path.abspath(__file__)) + '/'; SH = os.environ.get('SHOTS', '/tmp')
+with sync_playwright() as p:
+    b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
+    ca,A=device(b,fs); A.on('console',lambda m:print('   [con]',m.text[:300]) if m.type in('warning','error') and 'GL Driver' not in m.text and 'ERR_' not in m.text else None)
+    register(A,'المدير','0501111111','secret1'); home(A); W=A.wait_for_timeout
+    sh=lambda n:(W(1500),A.screenshot(path=f'{SH}/n_{n}.png'))
+    print('— cushion designs'); E(A,"(view='sewm',render(),1)"); W(300); sh('home'); A.click('[data-dft=cush]'); W(2500); sh('cush')
+    ok('the 3D on top', A.locator('#pvw canvas').count()>0)
+    A.click('[data-cdadd]'); W(300); A.click('[data-cdf="1:B"]'); W(500); sh('cushnew')
+    A.click('[data-ed=back]'); W(300); ok('no name: asked, not refused','غير محفوظة' in A.inner_text('body')); A.click('[data-c3=discard]') if A.locator('[data-c3=discard]').count() else print(A.evaluate("[...document.querySelectorAll('[data-c3]')].map(x=>x.dataset.c3)")); W(300)
+    ok('back on the list, nothing kept', A.locator('[data-cded]').count()==9 and E(A,"(settings.cdes||[]).length")in(0,9))
+    A.click('[data-cdadd]'); W(200); A.select_option('#cdtn','5'); W(200); n5=A.locator('.cdfr').count(); A.click('[data-ed=undo]'); W(200); ok('undo: one step', n5==5 and A.locator('.cdfr').count()==3); A.select_option('#cdtn','5'); W(200); A.click('[data-ed=save]'); W(500)
+    ok('saved without a name: its code', A.locator('[data-cded]').count()==10 and 'موديل م10' in A.inner_text('[data-cded="9"]'), A.inner_text('[data-cded] >> nth=9')); ok('kept', E(A,"settings.cdes.length")==10 and not E(A,"settings.cdes[9].id==null"))
+    A.click('[data-cded="0"]'); W(200); A.click('[data-cdf="0:C"]'); W(200); A.click('[data-ed=save]'); W(300); ok('the same design as another: said', 'موجود من قبل' in A.inner_text('.ederr')); A.click('[data-ed=back]'); W(200); A.click('[data-c3=discard]'); W(200); ok('and back works', A.locator('[data-cded]').count()==10)
+    print('— small cushions'); A.click('[data-dft=home]'); W(200); A.click('[data-dft=small]'); sh('small'); A.click('[data-sm=new]'); W(200); A.click('[data-edv="s:v"]'); W(200); A.click('[data-edv="b:z3"]'); W(200); A.evaluate("(()=>{const i=document.querySelector('#edr_w');i.value=78;i.dispatchEvent(new Event('input',{bubbles:true}));i.dispatchEvent(new Event('change',{bubbles:true}))})()"); sh('smallnew'); A.fill('#smn','مخمل كحلي'); A.click('[data-ed=save]'); W(400); ok('added', A.locator('[data-sm^="ed:"]').count()==4 and 'مخمل كحلي' in A.inner_text('.dfl'))
+    A.click('[data-sm="ed:f"]'); W(200); A.evaluate("(()=>{const i=document.querySelector('#edr_h');i.value=40;i.dispatchEvent(new Event('input',{bubbles:true}));i.dispatchEvent(new Event('change',{bubbles:true}))})()"); A.click('[data-ed=save]'); W(300); ok('a new salon takes the new usual size', E(A,"JSON.stringify(newSalon().cdes.sm.f.z.slice(0,2))")=='[45,40]', E(A,"JSON.stringify(newSalon().cdes)"))
+    print('— accessories'); E(A,"(view='accs',render(),1)"); W(1500); sh('rugs'); ok('rugs 10', A.locator('.axg .axt .axm').count()==10); A.click('[data-ax="rm:rug1"]'); W(200); A.click('#v6dlg [data-v6ok]'); W(300); ok('one deleted', A.locator('.axg .axt .axm').count()==9 and A.locator('[data-ax="back:rug1"]').count()==1); A.click('[data-ax="back:rug1"]'); W(200); ok('and back', A.locator('.axg .axt .axm').count()==10)
+    A.click('[data-ax=new]'); W(200); A.locator('[data-axim]').nth(1).set_input_files(H + 'lib_rug.jpg'); wait(A,"!!document.querySelector('#phc canvas')",8000); sh('rugnew'); A.fill('#axn','زربية رباطية'); A.click('[data-ed=save]'); W(600); ok('a rug added', A.locator('.axg .axt .axm').count()==11)
+    A.click('[data-ax="k:lamp"]'); sh('lamps'); A.click('[data-ax=new]'); W(200); A.click('[data-edv="how:g"]'); W(200); A.set_input_files('[data-axgl]',{'name':'a.fbx','mimeType':'x','buffer':b'abc'}); W(400); ok('another kind of file: explained','FBX' in A.inner_text('.axinf')); A.set_input_files('[data-axgl]',H + 'lib_vase.glb'); wait(A,"!!document.querySelector('#edr_h')",15000); sh('lampglb')
+    A.click('[data-ed=save]'); W(500); ok('a chandelier from a 3D file', E(A,"settings.accs.L.filter(x=>x.k==='lamp'&&x.g).length")==1)
+    A.click('[data-ax="k:stand"]'); W(300); A.click('[data-ax=new]'); W(200); A.locator('[data-axim]').nth(1).set_input_files(H+'vase.jpg'); wait(A,"!!document.querySelector('#edr_tol')",15000); sh('vase'); A.click('[data-ed=save]'); W(400); ok('a vase from a photo', E(A,"settings.accs.L.length")==3)
+    print('— fronts'); E(A,"(view='lib',render(),1)"); W(300); A.click('[data-lb="tab:f"]'); sh('fronts'); A.click('[data-lb=new]'); W(200); A.set_input_files('[data-lbph]',H + 'lib_front.jpg'); wait(A,"!!document.querySelector('#phc canvas')",8000); sh('frontnew')
+    E(A,"(EDX.d.q=[[.383,.345],[.617,.345],[.617,.655],[.383,.655]],EDX.live('q'),render(true),1)"); W(300); E(A,"(EDX.d.w=40,EDX.live('w'),render(true),1)"); sh('frontcrop'); A.evaluate("document.querySelector('.frw').scrollIntoView({block:'center'})"); A.click('[data-edv="wc:w4"]'); sh('frontwood'); A.click('[data-edv="wc:"]'); W(200); A.fill('#lbn','نجوم'); W(100); A.click('[data-ed=save]'); W(300); ok('the same name: said','موجود' in A.inner_text('.ederr')); A.fill('#lbn','نجوم كبيرة'); A.click('[data-ed=save]'); W(600); ok('the front kept with its size', E(A,"JSON.stringify(settings.fronts[settings.fronts.length-1].ph.mode+settings.fronts[settings.fronts.length-1].ph.w)")=='"w40"', E(A,"JSON.stringify({...settings.fronts[4],th:0})"))
+    print('— fabrics'); A.click('[data-lb="tab:c"]'); W(200); A.click('[data-lb=new]'); W(200); A.fill('#lbn','214'); A.click('[data-lb="col:-1"]'); W(200)
+    for k,f in (('A',H + 'lib_fab.jpg'),('B',H + 'lib_fab.jpg'),('C',H+'vase.jpg')):
+        A.click(f'[data-lb="slot:{k}"]'); W(200); A.set_input_files('[data-lbph]',f); wait(A,"!!document.querySelector('#phc canvas')",8000); W(200)
+        if k=='A': sh('fab')
+        A.click('[data-ed=save]'); W(300)
+    sh('colour'); A.click('[data-lb=save]'); W(200); A.click('[data-lb=save]'); W(500); ok('the catalogue kept', E(A,"fsAll().length")==1 and E(A,"fbAll().length")==3); 
+    print('— client'); E(A,"(order=blank(),step=0,view='new',render(),1)") ; W(400); sh('client'); r=A.evaluate("(()=>{const a=document.querySelector('[data-ncnew]').getBoundingClientRect(),b=document.querySelector('#cs').getBoundingClientRect();return [a.left,a.bottom,b.left,b.top]})()"); ok('on top, on the left, over the search', r[1]<=r[3] and r[0]<60, r); A.click('[data-ncnew]'); sh('client2')
+    ok('no errors', not A.errs, A.errs[:3]); b.close()
+summary()

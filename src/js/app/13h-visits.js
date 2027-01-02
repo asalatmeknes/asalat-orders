@@ -113,9 +113,9 @@ function vsAdH(f,inp,pg){const h=`${inp('nm','الاسم الكامل (اختي�
  if(!pg)return h+inp('map','رابط الموقع من واتساب أو Google Maps (اختياري)','dir="ltr" inputmode="url" autocomplete="off" placeholder="https://"');
  const k=[(f.ad||f.hs)&&'العنوان',f.map&&'الموقع'].filter(Boolean).join(' و');return `<details class="vsad" data-vsad${f.op?' open':''}><summary>${k?'تعديل العنوان':'إضافة العنوان بنفسي (اختياري)'}</summary><p class="note">اكتب ما تعرفه فقط. يجده الزبون مكتوباً في صفحته، ويكمل الناقص.</p>${h}</details>${k?`<p class="note">${k} عندنا: <span translate="no">${esc(f.ad||f.hs?vsAdL({em:f.em,area:f.ad,house:f.hs}):'على الخريطة')}</span></p>`:''}`}
 document.addEventListener('toggle',e=>{if(e.target.dataset&&e.target.dataset.vsad!=null&&VSV.f)VSV.f.op=e.target.open?1:0},true);
-function vsCliPick(){const n=VSQ.n;return `<h3>الزبون</h3><label class="lbl" for="vscs">ابحث عن زبون (الاسم أو الهاتف)</label><input id="vscs" data-vscs placeholder="ابحث…" autocomplete="off" value="${esc(VSQ.q)}"><div id="vscp">${vsFound(VSQ.q)}</div>
+function vsCliPick(){const n=VSQ.n;return `<div class="clhd"><h3>الزبون</h3>${n?'':'<button class="btn main" data-vsnnew><i data-lucide="user-plus"></i>زبون جديد</button>'}</div><label class="lbl" for="vscs">ابحث عن زبون (الاسم أو الهاتف)</label><input id="vscs" data-vscs placeholder="ابحث…" autocomplete="off" value="${esc(VSQ.q)}"><div id="vscp">${vsFound(VSQ.q)}</div>
  ${n?`<div class="side" style="margin-top:12px"><h3>زبون جديد</h3>${vsIn('nick','اللقب',n.nick)}${vsIn('phone','الهاتف (واتساب)',n.phone,VS_TEL)}<p class="crerr" aria-live="polite">${esc(VSV.err)}</p><div class="row"><button class="btn main" data-vsnsave>إضافة واختيار</button><button class="btn" data-vsnx>إلغاء</button></div></div>`
- :`<div class="row"><button class="btn" data-vsnnew><i data-lucide="user-plus"></i>زبون جديد</button></div>`}
+ :''}
  ${recentClients().length?`<span class="lbl">آخر الزبائن</span>${recentClients().map(x=>cliRow(x,`data-vspk="${esc(x.id)}"`)).join('')}`:''}`}
 /* before any measurement the appointment may go to another client */
 const vsFree=v=>!!v&&v.st==='new'&&!((orders.find(o=>o.id===v.oid)||{items:[]}).items||[]).length&&!DEALS[v.oid];

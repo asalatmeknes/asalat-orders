@@ -14,7 +14,7 @@ with sync_playwright() as p:
     print('— the library: a catalogue, its colours by photos')
     C = lambda c: (A.click(f'[data-lb="{c}"]'), A.wait_for_timeout(250)); err = lambda: A.inner_text('.fberr')
     E(A, "(()=>{view='lib';render();return 1})()"); A.wait_for_timeout(200); C('new'); C('save'); ok('a number or a name is needed', 'رقم الكتالوج' in err()); A.fill('#lbn', '200'); C('save'); ok('…and one colour at least', 'لوناً واحداً' in err()); C('col:-1'); C('save'); ok('flower, accessory and plain needed', 'ناقص' in err() and 'وردة' in err(), err())
-    for k in 'ABC': A.set_input_files(f'[data-lbim="{k}"]', '/tmp/t72.jpg'); A.wait_for_timeout(700)
+    for k in 'ABC': A.click(f'[data-lb="slot:{k}"]'); A.wait_for_timeout(200); A.set_input_files('[data-lbph]', '/tmp/t72.jpg'); wait(A, "!!document.querySelector('#phc canvas')"); A.wait_for_timeout(300); A.click('[data-ed=save]'); A.wait_for_timeout(300)   # 02/01/2027: each photo has its own page, with its borders
     A.fill('#lbc', 'زمردي'); C('save'); A.fill('#lbw', '20'); C('save'); ok('width checked', 'بين 60' in err()); A.fill('#lbw', '150'); C('save'); A.wait_for_timeout(300)
     ok('one colour, without accessory 2', E(A, "fsAll().length") == 1 and not E(A, "!!fsAll()[0].D") and E(A, "fbAll().length") == 3); ids = E(A, "['A','B','C'].map(k=>fsAll()[0][k])"); shot('lib')
     ok('the photo: its repeat found, only a small picture in the settings', E(A, "(()=>{const x=fbGet(fsAll()[0].A);return JSON.stringify(x).length<6000&&!('_u' in x)&&x.ph.c[2]>0&&x.w==='150'})()") is True, E(A, "JSON.stringify(fbGet(fsAll()[0].A)).length"))

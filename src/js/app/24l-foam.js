@@ -14,7 +14,7 @@ function pcs(it){if(it.type!=='salon'||sW(it))return[];const c=calc(it)||{},M=ne
  sidesOf(it).forEach(k=>{if(c[k]&&c[k].wood)c[k].segs.forEach(g=>{if(it.shape!=='X')add('m',Math.round(g.len*10)/10,D,HH,1);add('b',num(g.cs),CD_H,0,+g.cn||0);add('j',28,CD_H,0,+g.sd||0)})});
  if(it.shape==='X')ODX.pcs(it).forEach(p=>{if(p.k==='f')add('m',p.a,p.b,HH,1)});
  if(it.shape!=='P')(cornersOf(it)||[]).forEach((_,j)=>{const n=it.corners[j]||{};if(n.type==='cushion')add('c',num(n.a),num(n.b),HH,1);else if(n.type==='tri')add('f',num(n.a),D,HH,1)});
- cdCorners(it).forEach(z=>z.cush.forEach(q=>add('a',q.len,CD_H,0,1)));scList(it,c).forEach(q=>add('s',SC_M[q.k][0],SC_M[q.k][1],0,1));
+ cdCorners(it).forEach(z=>z.cush.forEach(q=>add('a',q.len,CD_H,0,1)));scList(it,c).forEach(q=>add('s',scSz(q.k,q.L)[0],scSz(q.k,q.L)[1],0,1));
  return[...M].map(([q,n])=>{const[k,...v]=q.split('|');return[k,...v.map(Number),n]})}
 const ofO=o=>{const h=C.get(o.id);if(h&&h.ts===o.ts&&h.o===o)return h.P;const P=[];(o.items||[]).forEach(it=>{if(itStage(o,it)==='canceled')return;try{pcs(it).forEach(p=>P.push(p))}catch(e){console.warn('foam',e)}});C.set(o.id,{o,ts:o.ts,P});return P};
 const sig=o=>ofO(o).map(p=>p.join('x')).sort().join(','),can=o=>CANW()&&!!o&&o.status==='saved'&&!o.deleted&&!oArc(o)&&oConf(o)&&ofO(o).length>0,LS=()=>orders.filter(o=>can(o)&&(o.stage||'new')!=='done').sort((a,b)=>(b.no||0)-(a.no||0));
