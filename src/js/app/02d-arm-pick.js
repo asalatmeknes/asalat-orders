@@ -9,7 +9,7 @@ const abW=v=>num(v)?`<bdi dir="ltr">${f1(num(v))} cm</bdi>`:'';
 const abImg=(id)=>{const m=abModel(id);return{n:m?m.name:'',s:m?tbImgSrc(m):''}};
 /* the chosen picture on the page, or the button that asks for it */
 const abCard=(at,kind,id,sub)=>{const x=id?abImg(id):null,nm=kind==='box'?'البوكس':'المسند';return x?`<button class="abp" data-abp="${at}" aria-label="${nm}: ${esc(x.n)}. اضغط للتغيير">${x.s?`<img src="${x.s}" alt="">`:`<b>${esc(x.n)}</b>`}${sub?`<span>${sub}</span>`:''}</button>`:`<button class="abp no" data-abp="${at}">اختر شكل ${nm}${sub?`<span>${sub}</span>`:''}</button>`};
-const abPics=(kind,cur,attr)=>`<div class="armpics abg">${abPicks(kind,cur).map(m=>{const src=tbImgSrc(m),n=esc(m.name);return `<button class="armpic ${cur===m.id?'on':''}" ${attr(m.id)} aria-pressed="${cur===m.id}" aria-label="${n}">${src?`<img src="${src}" alt="">`:`<span>${n}</span>`}</button>`}).join('')||'<p class="note">لا توجد أشكال بعد. أضفها من المزيد ← موديلات الخشب.</p>'}</div>`;
+const abPics=(kind,cur,attr)=>`<div class="armpics abg">${abPicks(kind,cur).map(m=>{const src=tbImgSrc(m),n=esc(m.name);return `<button class="armpic ${cur===m.id?'on':''}" ${attr(m.id)} aria-pressed="${cur===m.id}" aria-label="${n}">${src?`<img src="${src}" alt="">`:`<span>${n}</span>`}</button>`}).join('')||'<p class="note">لا توجد أشكال بعد. أضفها من المزيد ← عناصر التصميم ← موديلات الخشب.</p>'}</div>`;
 const endNm=e=>(e.slice(-1)==='s'?'بداية ':'نهاية ')+e.slice(0,-1);
 function armsUI(it){const E=(endsOf(it)||[]).map(([a,b])=>a+b);if(!E.length)return'';
  /* 01/01 (asked): one button for each end, and the kinds once, for the end that is chosen */
